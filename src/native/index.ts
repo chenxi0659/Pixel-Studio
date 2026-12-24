@@ -1,0 +1,119 @@
+import { isTauri } from '@tauri-apps/api/core'
+import { getCurrentWebview } from '@tauri-apps/api/webview'
+import { open, save } from '@tauri-apps/plugin-dialog'
+import { readFile, stat, writeFile } from '@tauri-apps/plugin-fs'
+
+const formats = new Map([
+  ['png', 'image/png'],
+  ['jpg', 'image/jpeg'],
+  ['jpeg', 'image/jpeg'],
+  ['webp', 'image/webp'],
+  ['bmp', 'image/bmp'],
+])
+const extensions = [...formats.keys()]
+const maxFileSize = 64 * 1024 * 1024
+const maxBatchSize = 256 * 1024 * 1024
+
+function validateFile(name: string, size: number, total: number) {
+  const mime = formats.get(name.split('.').pop()?.toLowerCase() ?? '')
+  if (!mime) throw new Error('仅支持 PNG、JPEG、WebP 和 BMP 图片。')
+  if (!size) throw new Error('文件为空。')
+  if (size > maxFileSize) throw new Error('单张图片不能超过 64 MiB。')
+  if (total + size > maxBatchSize) throw new Error('单次导入不能超过 256 MiB，请分批导入。')
+  return mime
+}
+
+function browserFiles(list: FileList | null) {
+  const files = Array.from(list ?? [])
+  let total = 0
+  for (const file of files) {
+    validateFile(file.name, file.size, total)
+    total += file.size
+  }
+  return files
+}
+
+async function nativeFiles(paths: string[]) {
+  // Read sequentially to avoid buffering concurrent IPC responses for a large batch.
+  const files: File[] = []
+  let total = 0
+  for (const path of paths) {
+    const name = path.split(/[\\/]/).pop() ?? ''
+    const info = await stat(path)
+    if (!info.isFile) throw new Error('请选择图片文件，暂不支持文件夹。')
+    const type = validateFile(name, info.size, total)
+    const data = await readFile(path)
+    validateFile(name, data.byteLength, total)
+    files.push(new File([data], name, { type }))
+    total += data.byteLength
+  }
+  return files
+}
+
+export async function pickImages(): Promise<File[]> {
+  if (isTauri()) {
+    const paths = await open({ multiple: true, filters: [{ name: '图片', extensions }] })
+    return nativeFiles(paths ?? [])
+  }
+
+  return new Promise((resolve, reject) => {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.multiple = true
+    input.accept = extensions.map((ext) => '.' + ext).join(',')
+    input.onchange = () => {
+      try {
+        resolve(browserFiles(input.files))
+      } catch (error) {
+        reject(error)
+      }
+    }
+    input.oncancel = () => resolve([])
+    input.click()
+  })
+}
+
+export async function savePng(blob: Blob): Promise<boolean> {
+  const name = 'Pixel Studio.png'
+  if (isTauri()) {
+    const path = await save({ defaultPath: name, filters: [{ name: 'PNG', extensions: ['png'] }] })
+    if (!path) return false
+    if (!/\.png$/i.test(path)) throw new Error('请使用 .png 文件扩展名。')
+    await writeFile(path, new Uint8Array(await blob.arrayBuffer()))
+  } else {
+    const link = document.createElement('a')
+    link.download = name
+    link.href = URL.createObjectURL(blob)
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000)
+  }
+  return true
+}
+
+export async function listenDrop(
+  onFiles: (files: File[]) => void,
+  onError: (error: unknown) => void,
+): Promise<() => void> {
+  if (isTauri()) {
+    return getCurrentWebview().onDragDropEvent(({ payload }) => {
+      if (payload.type === 'drop') void nativeFiles(payload.paths).then(onFiles).catch(onError)
+    })
+  }
+
+  const prevent = (event: DragEvent) => event.preventDefault()
+  function drop(event: DragEvent) {
+    event.preventDefault()
+    if (!event.dataTransfer?.files.length) return
+    try {
+      onFiles(browserFiles(event.dataTransfer.files))
+    } catch (error) {
+      onError(error)
+    }
+  }
+  window.addEventListener('dragover', prevent)
+  window.addEventListener('drop', drop)
+  return () => {
+    window.removeEventListener('dragover', prevent)
+    window.removeEventListener('drop', drop)
+  }
+}
