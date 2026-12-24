@@ -1,29 +1,35 @@
-import { Canvas, FabricImage, config } from 'fabric'
+import { ActiveSelection, Canvas, FabricObject, config, util } from 'fabric'
 import { getAsset } from '../assets'
 import { useEditor, setViewportSize } from '../core/store'
 import type { Editor, Layer } from '../model'
-import { placement } from './coordinates'
+import { drawLayer } from '../render'
+import { attachSnap } from './snap'
+import { attachCrop } from './crop'
 import { attachNavigation } from './navigation'
 
 const accent = '#7165f5'
-function makeObject(layer: Layer) {
-  return new FabricImage(getAsset(layer.assetId).image, {
-    originX: 'center',
-    originY: 'center',
-    strokeWidth: 0,
-    lockScalingFlip: true,
-    lockSkewX: true,
-    lockSkewY: true,
-    borderColor: accent,
-    cornerStrokeColor: accent,
-    cornerColor: '#fff',
-    transparentCorners: false,
-    cornerSize: 9,
-    cornerStyle: 'rect',
-    objectCaching: false,
-  })
+const style = {
+  originX: 'center' as const,
+  originY: 'center' as const,
+  strokeWidth: 0,
+  lockScalingFlip: true,
+  lockSkewX: true,
+  lockSkewY: true,
+  borderColor: accent,
+  cornerStrokeColor: accent,
+  cornerColor: '#fff',
+  transparentCorners: false,
+  cornerSize: 9,
+  objectCaching: false,
 }
-
+class Picture extends FabricObject {
+  constructor(public layer: Layer) {
+    super(style)
+  }
+  override _render(ctx: CanvasRenderingContext2D) {
+    drawLayer(ctx, this.layer, getAsset(this.layer.assetId).image)
+  }
+}
 function checkerboard() {
   const pattern = document.createElement('canvas')
   pattern.width = pattern.height = 16
@@ -40,7 +46,9 @@ export function mountWorkspace(host: HTMLDivElement) {
   const element = document.createElement('canvas')
   host.append(element)
   const canvas = new Canvas(element, {
-    selection: false,
+    selection: true,
+    selectionColor: '#7165f520',
+    selectionBorderColor: accent,
     selectionKey: null,
     altActionKey: null,
     enablePointerEvents: true,
@@ -64,8 +72,8 @@ export function mountWorkspace(host: HTMLDivElement) {
     ctx.strokeRect(-0.5, -0.5, w + 1, h + 1)
     ctx.restore()
   })
-  const objects = new Map<string, FabricImage>()
-  const ids = new WeakMap<FabricImage, string>()
+  const objects = new Map<string, Picture>()
+  const clearGuides = attachSnap(canvas)
   let syncing = false
   function reconcile(layers: Layer[]) {
     const live = new Set(layers.map((l) => l.id))
@@ -79,14 +87,25 @@ export function mountWorkspace(host: HTMLDivElement) {
     layers.forEach((layer, index) => {
       let obj = objects.get(layer.id)
       if (!obj) {
-        obj = makeObject(layer)
+        obj = new Picture(layer)
         objects.set(layer.id, obj)
-        ids.set(obj, layer.id)
+
         canvas.add(obj)
         order.push(obj)
       }
+      obj.layer = layer
       obj.set({
-        ...placement(layer, obj.width, obj.height),
+        width: layer.width,
+        height: layer.height,
+        scaleX: 1,
+        scaleY: 1,
+        angle: layer.rotation,
+        skewX: 0,
+        skewY: 0,
+        flipX: false,
+        flipY: false,
+        selectable: !layer.locked,
+        evented: !layer.locked,
         left: layer.x,
         top: layer.y,
         visible: layer.visible,
@@ -117,20 +136,44 @@ export function mountWorkspace(host: HTMLDivElement) {
   function sync(state: Editor, old?: Editor) {
     syncing = true
     try {
-      const { project, view, selectedId } = state
+      const { project, view, selectedIds, cropDraft } = state
       const interrupted =
-        transforming && (project !== old?.project || selectedId !== old?.selectedId)
+        transforming && (project !== old?.project || selectedIds !== old?.selectedIds)
       if (interrupted) {
+        clearGuides()
         transforming = false
         canvas.endCurrentTransform()
       }
       if (old?.view !== view)
         canvas.setViewportTransform([view.zoom, 0, 0, view.zoom, view.x, view.y])
-      if (interrupted || old?.project !== project) reconcile(project.layers)
-      const active = selectedId ? objects.get(selectedId) : undefined
-      if (active?.visible) {
-        if (canvas.getActiveObject() !== active) canvas.setActiveObject(active)
-      } else if (canvas.getActiveObject()) canvas.discardActiveObject()
+      const rebuild = interrupted || old?.project !== project || !!old?.cropDraft !== !!cropDraft
+      if (rebuild) {
+        canvas.discardActiveObject()
+        reconcile(project.layers)
+        if (cropDraft && state.selectedId) objects.get(state.selectedId)?.set('visible', false)
+      }
+      if (rebuild || selectedIds !== old?.selectedIds) {
+        const desired = cropDraft
+          ? []
+          : selectedIds
+              .map((id) => objects.get(id))
+              .filter((o): o is Picture => !!o?.visible && o.selectable)
+        const active = canvas.getActiveObjects()
+        if (desired.length !== active.length || !desired.every((o) => active.includes(o))) {
+          canvas.discardActiveObject()
+          if (desired.length === 1) canvas.setActiveObject(desired[0])
+          else if (desired.length > 1)
+            canvas.setActiveObject(new ActiveSelection(desired, { ...style, canvas }))
+        }
+        const group = canvas.getActiveObject()
+        if (group instanceof ActiveSelection) {
+          group.set(style)
+          group.setControlsVisibility({ mt: false, mb: false, ml: false, mr: false })
+          group.setCoords()
+        }
+        // Arbitrary group scaling would shear individually rotated layers.
+        canvas.uniScaleKey = group instanceof ActiveSelection ? null : 'shiftKey'
+      }
       canvas.requestRenderAll()
     } finally {
       syncing = false
@@ -138,27 +181,59 @@ export function mountWorkspace(host: HTMLDivElement) {
   }
   function selectionChanged() {
     if (syncing) return
-    const active = canvas.getActiveObject()
-    const id = active instanceof FabricImage ? ids.get(active) : null
-    useEditor.getState().select(id ?? null)
+    const selected = canvas.getActiveObjects().filter((o): o is Picture => o instanceof Picture)
+    useEditor.getState().selectMany(selected.map((o) => o.layer.id))
   }
   canvas.on('selection:created', selectionChanged)
   canvas.on('selection:updated', selectionChanged)
   canvas.on('selection:cleared', selectionChanged)
   canvas.on('object:modified', ({ target }) => {
     transforming = false
-    if (syncing || !(target instanceof FabricImage)) return
-    const id = ids.get(target)
-    if (id)
-      useEditor.getState().patch(id, {
-        x: target.left,
-        y: target.top,
-        width: target.width * target.scaleX,
-        height: target.height * target.scaleY,
-        rotation: target.angle,
-      })
+    if (syncing) return
+    const items = target instanceof ActiveSelection ? target.getObjects() : [target]
+    const changes: Record<string, Partial<Layer>> = {}
+    for (const obj of items) {
+      if (!(obj instanceof Picture)) continue
+      const {
+        translateX: x,
+        translateY: y,
+        angle,
+        scaleX,
+        scaleY,
+      } = util.qrDecompose(obj.calcTransformMatrix())
+      const sameAngle = Math.abs(Math.sin(((angle - obj.layer.rotation) * Math.PI) / 360)) < 1e-10
+      changes[obj.layer.id] = {
+        x,
+        y,
+        width: Math.abs(scaleX - 1) < 1e-10 ? obj.width : obj.width * scaleX,
+        height: Math.abs(scaleY - 1) < 1e-10 ? obj.height : obj.height * scaleY,
+        rotation: sameAngle ? obj.layer.rotation : angle,
+      }
+    }
+    // Wait until Fabric has left its finalize handler before dissolving the selection.
+    queueMicrotask(() => useEditor.getState().patchMany(changes))
   })
   const detach = attachNavigation(canvas)
+  const detachCrop = attachCrop(canvas)
+  function choose(e: PointerEvent) {
+    if (e.button !== 0) return
+    const { target } = canvas.searchPossibleTargets(canvas.getObjects(), canvas.getScenePoint(e))
+    if (!(target instanceof Picture)) return
+    const state = useEditor.getState()
+    if (e.shiftKey || e.ctrlKey || e.metaKey) {
+      if (canvas.getActiveObject()?.findControl(canvas.getViewportPoint(e))) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      state.toggle(target.layer.id)
+    } else if (
+      target.layer.groupId &&
+      !state.selectedIds.includes(target.layer.id) &&
+      !(canvas.findTarget(e).target instanceof ActiveSelection)
+    ) {
+      state.select(target.layer.id)
+    }
+  }
+  canvas.upperCanvasEl.addEventListener('pointerdown', choose, true)
   const unsubscribe = useEditor.subscribe(sync)
   function resize() {
     const width = host.clientWidth,
@@ -176,6 +251,8 @@ export function mountWorkspace(host: HTMLDivElement) {
   return () => {
     window.removeEventListener('keydown', interrupt, true)
     unsubscribe()
+    canvas.upperCanvasEl.removeEventListener('pointerdown', choose, true)
+    detachCrop()
     detach()
     window.removeEventListener('resize', resize)
     observer.disconnect()
