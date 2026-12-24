@@ -1,0 +1,14 @@
+{
+  "identifier": "editor",
+  "description": "File dialogs and user-selected or dropped files only",
+  "windows": ["main"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "dialog:allow-open",
+    "dialog:allow-save",
+    "fs:allow-stat",
+    "fs:allow-read-file",
+    "fs:allow-write-file"
+  ]
+}
