@@ -1,6 +1,6 @@
 # Pixel Studio 0.1.0 交付记录
 
-Phase 0 完成。Phase 1 功能已集成，主要验收通过，原生手工复核项见 [TESTING](TESTING.md)。启动与本机构建位置见 [README](../README.md)。初始 D:\PixelStudio 为空，无 Git 历史或 GitHub URL。当前为本地 main，按模块提交，未配置远程、推送或发布。
+Phase 0 完成。Phase 1 功能已集成，主要验收通过，原生手工复核项见 [TESTING](TESTING.md)。启动与本机构建位置见 [README](../README.md)。初始 D:\PixelStudio 为空，无 Git 历史或 GitHub URL。现已将 origin 指向 [chenxi0659/Pixel-Studio](https://github.com/chenxi0659/Pixel-Studio)，主分支为 main，按模块提交。未发布 GitHub Release。
 
 ## 实现范围
 
@@ -26,4 +26,4 @@ Phase 0 完成。Phase 1 功能已集成，主要验收通过，原生手工复�
 
 尚无可编辑项目存储、恢复、裁剪、蒙版、分组、多选、剪贴板、滤镜、标注和多格式导出。当前载入静态图片，未专门处理动画帧。大批量素材与历史同时驻留会占用内存。前端主块超过 Vite 默认警告值。未实测其他操作系统、资源管理器真实拖放、跨屏切换和长期内存压力。原生关闭确认实际按钮仍需手工复核。
 
-本机缺少系统 Rust 和 MSVC，使用 .tools 下便携 Rust、系统 MinGW 与 WebView2。临时下载副本保留在 Git 忽略目录。未生成安装包。下一阶段按 [路线](ROADMAP.md) 先补原生回归，再开发裁剪与蒙版的局部坐标和像素测试。
+首次构建时本机缺少系统 Rust 和 MSVC，使用 .tools 下便携 Rust、系统 MinGW 与 WebView2。临时下载副本保留在 Git 忽略目录。未生成安装包。下一阶段按 [路线](ROADMAP.md) 先补原生回归，再开发裁剪与蒙版的局部坐标和像素测试。

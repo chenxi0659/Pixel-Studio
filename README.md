@@ -9,13 +9,13 @@ Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 支持在无�
 从源码开发需要 Node.js 24、pnpm 12.16.1、Rust 稳定版、Windows WebView2 和匹配的 C++ 链接工具链。常规 Windows 开发建议使用 MSVC、Windows SDK 和 Rust MSVC 目标。本次验证使用本机已有的 MinGW 及项目内 Rust GNU 1.100.1。开发 PowerShell 可直接运行下列命令。
 
 ```powershell
-cd D:\PixelStudio
-if (Test-Path ./.tools/env.ps1) { . ./.tools/env.ps1 }
+# 在仓库根目录执行，系统已安装 Rust 时优先使用系统工具链
+if (!(Get-Command cargo -ErrorAction SilentlyContinue) -and (Test-Path ./.tools/env.ps1)) { . ./.tools/env.ps1 }
 pnpm install --frozen-lockfile
 pnpm tauri dev
 ```
 
-新克隆没有 .tools，请预先安装系统工具链。单独运行 `pnpm dev` 可在浏览器预览，请勿和 tauri dev 同时占用 localhost:1420。构建桌面程序使用 `pnpm tauri build --no-bundle`，默认输出在 src-tauri/target/release，本机环境脚本改为 .tools/target/release。尚未制作安装包或签名。
+新克隆没有 .tools，请预先安装系统工具链。单独运行 `pnpm dev` 可在浏览器预览，请勿和 tauri dev 同时占用 localhost:1420。构建桌面程序使用 `pnpm tauri build --no-bundle`，默认输出在 src-tauri/target/release，加载本机便携环境脚本后改为 .tools/target/release。尚未制作安装包或签名。
 
 ## 使用
 
