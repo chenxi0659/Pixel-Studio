@@ -18,6 +18,19 @@ async function openImages(page: Page, ...names: string[]) {
   await page.locator('header').getByText('导入图片').click()
   await (await chooser).setFiles(names.map(fixture))
   await expect(page.locator('[data-layer]')).toHaveCount(names.length)
+  await expect(page.locator('.operation')).toHaveCount(0)
+}
+
+async function actualPixels(page: Page) {
+  await expect(page.locator('.operation')).toHaveCount(0)
+  await page.getByRole('button', { name: '实际像素 (1)' }).click()
+  await expect(page.getByLabel('缩放比例')).toHaveText('100%')
+}
+
+async function canvasCentre(page: Page) {
+  const box = await page.locator('.upper-canvas').boundingBox()
+  if (!box) throw new Error('upper canvas is not visible')
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
 }
 
 async function exportPixels(page: Page) {
@@ -128,7 +141,7 @@ test('rotated crop and circular mask change exported pixels and undo independent
 
 test('mask content drag and removal preserve the frame and undo in one step', async ({ page }) => {
   await openImages(page, 'mask.png')
-  await page.keyboard.press('1')
+  await actualPixels(page)
   await page.getByText('形状蒙版', { exact: true }).click()
   await expect(page.getByLabel('内部水平偏移')).toHaveCount(0)
   await page.getByRole('button', { name: '矩形', exact: true }).click()
@@ -157,7 +170,7 @@ test('mask content drag and removal preserve the frame and undo in one step', as
 })
 test('pointer crop on a horizontally flipped image and full-frame restore', async ({ page }) => {
   await openImages(page, 'flip.png')
-  await page.keyboard.press('1')
+  await actualPixels(page)
   await page.getByLabel('水平翻转').click()
   const b = (await page.locator('.upper-canvas').boundingBox())!
   const x = b.x + b.width / 2,
@@ -179,7 +192,7 @@ test('pointer crop on a horizontally flipped image and full-frame restore', asyn
 })
 test('snaps to the artboard center, allows temporary bypass and drags layers', async ({ page }) => {
   await openImages(page, 'snap.png')
-  await page.keyboard.press('1')
+  await actualPixels(page)
   const b = (await page.locator('.upper-canvas').boundingBox())!
   const x = b.x + b.width / 2,
     y = b.y + b.height / 2
@@ -206,4 +219,97 @@ test('snaps to the artboard center, allows temporary bypass and drags layers', a
   await expect(rows.last()).toContainText('副本')
   await page.keyboard.press('Control+z')
   await expect(rows.first()).toContainText('副本')
+})
+
+test('keyboard 1 fires immediately when the import operation leaves the DOM', async ({ page }) => {
+  await page.goto('/')
+  const zoom = page.getByLabel('缩放比例')
+  const fit = (await zoom.textContent())!
+  expect(fit).not.toBe('100%')
+  // 在 .operation 被移除的同一次 MutationObserver 回调里同步按键，复现旧闭包 busy 吞键的窗口。
+  await page.evaluate(() => {
+    const state = { seen: false, fired: false }
+    ;(window as typeof window & { __zoomRace?: typeof state }).__zoomRace = state
+    const observer = new MutationObserver((records) => {
+      for (const record of records)
+        for (const node of record.addedNodes)
+          if (node instanceof Element && (node.matches('.operation') || node.querySelector('.operation')))
+            state.seen = true
+      if (state.seen && !state.fired && !document.querySelector('.operation')) {
+        state.fired = true
+        document.body.dispatchEvent(
+          new KeyboardEvent('keydown', { key: '1', bubbles: true, cancelable: true }),
+        )
+      }
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+  })
+  const chooser = page.waitForEvent('filechooser')
+  await page.locator('header').getByText('导入图片').click()
+  await (await chooser).setFiles(fixture('zoom.png'))
+  await expect(page.locator('[data-layer]')).toHaveCount(1)
+  await expect(page.locator('.operation')).toHaveCount(0)
+  const race = await page.evaluate(
+    () => (window as typeof window & { __zoomRace?: { seen: boolean; fired: boolean } }).__zoomRace,
+  )
+  expect(race).toEqual({ seen: true, fired: true })
+  await expect(zoom).toHaveText('100%')
+  await page.keyboard.press('0')
+  await expect(zoom).toHaveText(fit)
+  await page.keyboard.press('1')
+  await expect(zoom).toHaveText('100%')
+})
+
+test('Ctrl+Alt without a mask falls through to Ctrl selection instead of swallowing the click', async ({
+  page,
+}) => {
+  await openImages(page, 'halves.png')
+  await actualPixels(page)
+  const active = page.locator('[data-layer][data-active=true]')
+  const centre = await canvasCentre(page)
+  await expect(active).toHaveCount(1)
+
+  // 无蒙版时内移监听必须让 engine.choose 收到同一次 Ctrl 点击并切换选择。
+  await page.keyboard.down('Control')
+  await page.keyboard.down('Alt')
+  await page.mouse.click(centre.x, centre.y)
+  await page.keyboard.up('Alt')
+  await page.keyboard.up('Control')
+  await expect(active).toHaveCount(0)
+
+  await page.keyboard.down('Control')
+  await page.mouse.click(centre.x, centre.y)
+  await page.keyboard.up('Control')
+  await expect(active).toHaveCount(1)
+})
+
+test('an in-flight export makes the editor inert and ignores pointer/keyboard edits', async ({
+  page,
+}) => {
+  await openImages(page, 'halves.png')
+  const rows = page.locator('[data-layer]')
+  const undo = page.locator('header').getByLabel('撤销 (Ctrl+Z)')
+  await expect(undo).toBeEnabled()
+  const box = await undo.boundingBox()
+  if (!box) throw new Error('undo button is not visible')
+
+  // 仅把导出流程里 30 ms 的等待放大，保证点击确实落在 busy 窗口内。
+  await page.evaluate(() => {
+    const real = window.setTimeout.bind(window)
+    window.setTimeout = ((fn: TimerHandler, ms?: number, ...args: unknown[]) =>
+      real(fn, ms === 30 ? 400 : ms, ...args)) as typeof window.setTimeout
+  })
+  const download = page.waitForEvent('download')
+  await page.locator('header').getByText('导出 PNG').click()
+  await expect(page.locator('.operation')).toBeVisible()
+  await expect(page.locator('.ps-shell')).toHaveAttribute('inert', '')
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await page.keyboard.press('Control+z')
+  await expect(page.locator('.operation')).toHaveCount(0)
+  await download
+  await expect(rows).toHaveCount(1)
+  await expect(page.getByText('PNG 已导出')).toBeVisible()
+
+  await undo.click()
+  await expect(rows).toHaveCount(0)
 })
