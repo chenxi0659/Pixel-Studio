@@ -50,6 +50,7 @@ function BoardOverlay({ busy, importImages }: Pick<Actions, 'busy' | 'importImag
 function StatusBar() {
   const { width, height, layers } = useEditor((s) => s.project)
   const id = useEditor((s) => s.selectedId)
+  const count = useEditor((s) => s.selectedIds.length)
   const selected = layers.find((layer) => layer.id === id)
   const zoom = useEditor((s) => s.view.zoom)
   const { zoomTo } = useEditor.getState()
@@ -60,13 +61,17 @@ function StatusBar() {
       <i />
       <Layers />
       {layers.length} 个图层
-      {selected && (
-        <>
-          <i />
-          <span>
-            {selected.name} · {Math.round(selected.width)} × {Math.round(selected.height)} px
-          </span>
-        </>
+      {count > 1 ? (
+        <span>已选择 {count} 个图层</span>
+      ) : (
+        selected && (
+          <>
+            <i />
+            <span>
+              {selected.name} · {Math.round(selected.width)} × {Math.round(selected.height)} px
+            </span>
+          </>
+        )
       )}
       <div className="ps-spacer" />
       <Button hint="缩小" disabled={zoom <= 0.02} onClick={() => zoomTo(zoom / 1.25)}>
@@ -102,7 +107,9 @@ function StatusBar() {
 }
 
 export function EditorShell({ children, ...actions }: Actions & { children: ReactNode }) {
-  const [collapsed, setCollapsed] = useState(false)
+  const [hidden, setCollapsed] = useState(false)
+  const cropping = useEditor((s) => !!s.cropDraft)
+  const collapsed = hidden && !cropping
   const [width, setWidth] = useState(288)
   const [helpOpen, setHelpOpen] = useState(false)
   const help = () => setHelpOpen(true)
