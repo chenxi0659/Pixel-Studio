@@ -1,0 +1,115 @@
+import { useEffect, useRef, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import './style.css'
+import { EditorShell } from './ui'
+import { Workspace } from './canvas'
+import { pickImages, savePng, listenDrop } from './native'
+import { retainedIds, useEditor } from './core/store'
+import { shortcut } from './core/keys'
+import { collect, importLayer } from './assets'
+import { renderPng } from './export/png'
+import type { Actions, Layer } from './model'
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
+function App() {
+  const [busy, setBusy] = useState<string | null>(null)
+  const [notice, notify] = useState('')
+  const running = useRef(false)
+  function run(label: string, job: () => Promise<void>) {
+    if (running.current) return
+    running.current = true
+    setBusy(label)
+    notify('')
+    job()
+      .catch((e) => notify(message(e)))
+      .finally(() => {
+        running.current = false
+        collect(retainedIds())
+        setBusy(null)
+      })
+  }
+  function load(files?: File[]) {
+    run('正在导入图片', async () => {
+      const inputs = files ?? (await pickImages())
+      const { project, add } = useEditor.getState()
+      const items: Layer[] = [],
+        errors: string[] = []
+      for (const file of inputs) {
+        try {
+          items.push(await importLayer(file, project, items.length))
+        } catch (e) {
+          errors.push(file.name + ' · ' + message(e))
+        }
+      }
+      add(items)
+      if (errors.length)
+        notify(
+          errors.slice(0, 3).join(' / ') +
+            (errors.length > 3 ? ' 等 ' + errors.length + ' 个错误' : ''),
+        )
+    })
+  }
+  const actions: Actions = {
+    busy,
+    importImages: () => load(),
+    exportPng: () =>
+      run('正在导出 PNG', async () => {
+        await new Promise((resolve) => setTimeout(resolve, 30))
+        const blob = await renderPng(useEditor.getState().project)
+        if (await savePng(blob)) notify('PNG 已导出')
+      }),
+    newProject: () => {
+      if (
+        !running.current &&
+        (!useEditor.getState().dirty ||
+          window.confirm('新建将清除当前图层与历史记录。已导出的 PNG 不受影响。继续吗？'))
+      )
+        useEditor.getState().reset()
+    },
+  }
+  useEffect(() => {
+    const keys = (event: KeyboardEvent) => shortcut(event, actions)
+    window.addEventListener('keydown', keys)
+    return () => window.removeEventListener('keydown', keys)
+  })
+  useEffect(() => {
+    const unsub = useEditor.subscribe((s, old) => {
+      if (s.project !== old.project && !running.current) collect(retainedIds())
+    })
+    const drop = listenDrop(load, (e) => notify(message(e))).catch((e) => notify(message(e)))
+    const guard = (e: BeforeUnloadEvent) => {
+      if (useEditor.getState().dirty) {
+        e.preventDefault()
+        e.returnValue = true
+      }
+    }
+    window.addEventListener('beforeunload', guard)
+    return () => {
+      unsub()
+      void drop.then((fn) => fn?.())
+      window.removeEventListener('beforeunload', guard)
+    }
+  }, [])
+  useEffect(() => {
+    const timer = setTimeout(() => notify(''), 6000)
+    return () => clearTimeout(timer)
+  }, [notice])
+  return (
+    <>
+      <EditorShell {...actions}>
+        <Workspace />
+      </EditorShell>
+      {busy && (
+        <div className="operation" role="status">
+          <span>{busy}…</span>
+        </div>
+      )}
+      {notice && (
+        <button className="notice" role="status" onClick={() => notify('')}>
+          {notice} ×
+        </button>
+      )}
+    </>
+  )
+}
+createRoot(document.getElementById('root')!).render(<App />)

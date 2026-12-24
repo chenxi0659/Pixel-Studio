@@ -1,0 +1,33 @@
+@import 'tailwindcss' source('.');
+.operation,
+.notice {
+  position: fixed;
+  z-index: 1000;
+  font:
+    14px 'Microsoft Yahei UI',
+    sans-serif;
+}
+.operation {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #0003;
+  cursor: progress;
+}
+.operation span,
+.notice {
+  background: #282932;
+  color: white;
+  padding: 12px 18px;
+  border: 1px solid #ffffff24;
+  border-radius: 8px;
+  box-shadow: 0 4px 24px #0003;
+}
+.notice {
+  bottom: 55px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 80vw;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
