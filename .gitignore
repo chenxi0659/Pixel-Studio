@@ -1,0 +1,10 @@
+.tools/
+node_modules/
+dist/
+target/
+src-tauri/gen/
+test-results/
+playwright-report/
+*.local
+*.log
+*.tsbuildinfo
