@@ -13,9 +13,9 @@ test('4K PNG matches at three zoom levels, clips to artboard and preserves trans
   await page.goto('/renderer-test')
   const results = await page.evaluate(async () => {
     const from = async (path: string) => import(path)
-    const { useEditor } = (await from('/src/core/store.ts')) as typeof import('../src/core/store')
-    const { renderPng } = (await from('/src/export/png.ts')) as typeof import('../src/export/png')
-    const { importLayer } = (await from('/src/assets/index.ts')) as typeof import('../src/assets')
+    const { useEditor, renderPng, importLayer } = (await from(
+      '/tests/renderer.ts',
+    )) as typeof import('./renderer')
     const e = useEditor.getState()
     e.resize(3840, 2160)
     async function solid(width: number, height: number, color: string) {

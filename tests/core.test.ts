@@ -66,3 +66,17 @@ it('rejects invalid canvas allocations', () => {
     expect(() => checkSize(w, h)).toThrow()
   expect(() => checkSize(7680, 4320)).not.toThrow()
 })
+it('refits when undo crosses a resize and otherwise preserves manual pan', () => {
+  setViewportSize(1050, 840)
+  const e = state()
+  e.resize(7680, 4320)
+  const fit = state().view
+  e.resize(1920, 1080)
+  e.undo()
+  expect(state().view).toEqual(fit)
+  e.add([item])
+  const pan = { zoom: 2, x: 356, y: 123 }
+  e.setView(pan)
+  e.undo()
+  expect(state().view).toEqual(pan)
+})
