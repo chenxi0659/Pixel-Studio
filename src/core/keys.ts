@@ -1,0 +1,54 @@
+import type { Actions } from '../model'
+import { useEditor } from './store'
+export function shortcut(event: KeyboardEvent, actions: Actions) {
+  if (
+    event.defaultPrevented ||
+    event.isComposing ||
+    event.altKey ||
+    document.querySelector('[role="dialog"],[role="menu"],[role="alertdialog"]') ||
+    (event.target instanceof HTMLElement &&
+      (event.target.isContentEditable ||
+        event.target.closest('input,textarea,select,[role="slider"]')))
+  )
+    return
+  const key = event.key.toLowerCase(),
+    mod = event.ctrlKey || event.metaKey
+  const e = useEditor.getState(),
+    id = e.selectedId
+  const commands: Record<string, () => void> = mod
+    ? {
+        n: actions.newProject,
+        i: actions.importImages,
+        e: actions.exportPng,
+        z: event.shiftKey ? e.redo : e.undo,
+        y: e.redo,
+        d: () => id && e.duplicate(id),
+      }
+    : {
+        v: () => e.setTool('select'),
+        h: () => e.setTool('hand'),
+        0: () => e.zoomTo('fit'),
+        1: () => e.zoomTo(1),
+        escape: () => {
+          e.select(null)
+          e.setTool('select')
+        },
+        delete: () => id && e.remove(id),
+      }
+  const step = event.shiftKey ? 10 : 1
+  const shift: Record<string, number[]> = {
+    arrowleft: [-step, 0],
+    arrowright: [step, 0],
+    arrowup: [0, -step],
+    arrowdown: [0, step],
+  }
+  const layer = e.project.layers.find((l) => l.id === id)
+  if (!mod && layer && Object.hasOwn(shift, key)) {
+    event.preventDefault()
+    const [dx, dy] = shift[key]
+    if (!actions.busy) e.patch(layer.id, { x: layer.x + dx, y: layer.y + dy })
+  } else if (Object.hasOwn(commands, key)) {
+    event.preventDefault()
+    if (!actions.busy && !event.repeat) commands[key]()
+  }
+}

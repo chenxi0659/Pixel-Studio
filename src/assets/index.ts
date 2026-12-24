@@ -1,0 +1,68 @@
+import type { Asset, Layer, Project } from '../model'
+
+const assets = new Map<string, Asset>()
+export function getAsset(id: string): Asset {
+  const item = assets.get(id)
+  if (!item) throw new Error('找不到图片素材，请重新导入')
+  return item
+}
+export function collect(keep: Set<string>) {
+  for (const [id, { image }] of assets) {
+    if (keep.has(id)) continue
+    URL.revokeObjectURL(image.src)
+    assets.delete(id)
+  }
+}
+
+export async function importLayer(file: File, project: Project, index: number): Promise<Layer> {
+  if (file.size > 64 * 1024 * 1024) throw new Error('文件超过 64 MiB')
+  const buffer = await file.arrayBuffer()
+  const head = new Uint8Array(buffer, 0, Math.min(12, file.size))
+  const magic = String.fromCharCode(...head)
+  if (!(
+    magic.startsWith('\x89PNG\r\n\x1a\n') ||
+    magic.startsWith('\xff\xd8\xff') ||
+    magic.startsWith('BM') ||
+    (magic.startsWith('RIFF') && magic.endsWith('WEBP'))
+  ))
+    throw new Error('仅支持 PNG、JPEG、WebP 和 BMP')
+  const assetId = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buffer)), (b) =>
+    b.toString(16).padStart(2, '0'),
+  ).join('')
+  if (!assets.has(assetId)) {
+    const image = new Image()
+    image.src = URL.createObjectURL(file)
+    try {
+      await new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve()
+        image.onerror = () => reject(new Error('无法解码图片'))
+      })
+      const pixels = image.naturalWidth * image.naturalHeight
+      let total = pixels
+      for (const { image: source } of assets.values())
+        total += source.naturalWidth * source.naturalHeight
+      if (!pixels || pixels > 48e6 || total > 128e6)
+        throw new Error('超过图片内存限制（单张 4800 万，总计含历史 1.28 亿像素）')
+      await image.decode()
+      assets.set(assetId, { id: assetId, file, image })
+    } catch (e) {
+      URL.revokeObjectURL(image.src)
+      throw e
+    }
+  }
+  const { naturalWidth: w, naturalHeight: h } = getAsset(assetId).image
+  const scale = Math.min(1, project.width / w, project.height / h)
+  const offset = (index % 8) * Math.min(32, project.width / 40, project.height / 40)
+  return {
+    id: crypto.randomUUID(),
+    assetId,
+    name: file.name,
+    x: project.width / 2 + offset,
+    y: project.height / 2 + offset,
+    width: w * scale,
+    height: h * scale,
+    rotation: 0,
+    opacity: 1,
+    visible: true,
+  }
+}
