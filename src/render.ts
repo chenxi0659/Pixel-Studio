@@ -1,0 +1,70 @@
+import type { Layer, Mask } from './model'
+import { whole } from './core/crop'
+
+function shape(ctx: CanvasRenderingContext2D, mask: Mask, w: number, h: number) {
+  const a = w / 2,
+    b = h / 2
+  ctx.beginPath()
+  switch (mask) {
+    case 'rect':
+      ctx.rect(-a, -b, w, h)
+      break
+    case 'rounded':
+      ctx.roundRect(-a, -b, w, h, Math.min(w, h) * 0.16)
+      break
+    case 'circle':
+      ctx.arc(0, 0, Math.min(a, b), 0, Math.PI * 2)
+      break
+    case 'ellipse':
+      ctx.ellipse(0, 0, a, b, 0, 0, Math.PI * 2)
+      break
+    case 'heart':
+      ctx.moveTo(0, b)
+      ctx.bezierCurveTo(-0.22 * a, 0.7 * b, -a, 0.1 * b, -a, -0.42 * b)
+      ctx.bezierCurveTo(-a, -1.1 * b, -0.32 * a, -1.21 * b, 0, -0.62 * b)
+      ctx.bezierCurveTo(0.32 * a, -1.21 * b, a, -1.1 * b, a, -0.42 * b)
+      ctx.bezierCurveTo(a, 0.1 * b, 0.22 * a, 0.7 * b, 0, b)
+      break
+    default: {
+      const n = { triangle: 3, pentagon: 5, hexagon: 6, diamond: 4, star: 10 }[mask]
+      const points = Array.from({ length: n }, (_, i) => {
+        const angle = (2 * Math.PI * i) / n - Math.PI / 2,
+          r = mask === 'star' && i % 2 ? 0.45 : 1
+        return [Math.cos(angle) * r, Math.sin(angle) * r]
+      })
+      const xs = points.map((p) => p[0]),
+        ys = points.map((p) => p[1])
+      const minX = Math.min(...xs),
+        minY = Math.min(...ys)
+      for (const [x, y] of points)
+        ctx.lineTo(
+          ((x - minX) / (Math.max(...xs) - minX)) * w - a,
+          ((y - minY) / (Math.max(...ys) - minY)) * h - b,
+        )
+    }
+  }
+  ctx.closePath()
+}
+// Both export and Fabric apply position, rotation and opacity outside this routine.
+export function drawLayer(ctx: CanvasRenderingContext2D, l: Layer, image: HTMLImageElement) {
+  const { width: w, height: h } = l,
+    c = l.crop ?? whole
+  ctx.save()
+  const angle = ((l.maskAngle ?? 0) * Math.PI) / 180
+  ctx.rotate(angle)
+  shape(ctx, l.mask ?? 'rect', w, h)
+  ctx.clip()
+  ctx.rotate(-angle)
+  ctx.translate((l.innerX ?? 0) * w, (l.innerY ?? 0) * h)
+  const zoom = l.innerZoom ?? 1
+  ctx.scale((l.flipX ? -1 : 1) * zoom, (l.flipY ? -1 : 1) * zoom)
+  // Map the entire source into the frame. Panning can reveal pixels outside a previous crop.
+  ctx.drawImage(
+    image,
+    -w / 2 - (w * c.x) / c.width,
+    -h / 2 - (h * c.y) / c.height,
+    w / c.width,
+    h / c.height,
+  )
+  ctx.restore()
+}

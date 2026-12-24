@@ -1,4 +1,4 @@
-import { imageMatrix } from '../canvas/coordinates'
+import { drawLayer } from '../render'
 import { getAsset } from '../assets'
 import { checkSize } from '../core/store'
 import type { Project } from '../model'
@@ -18,10 +18,11 @@ export async function renderPng(project: Project): Promise<Blob> {
       if (!layer.visible || !layer.opacity) continue
       const { image } = getAsset(layer.assetId)
       ctx.save()
-      ctx.setTransform(...imageMatrix(layer, image.naturalWidth, image.naturalHeight))
+      ctx.translate(layer.x, layer.y)
+      ctx.rotate((layer.rotation * Math.PI) / 180)
 
       ctx.globalAlpha = layer.opacity
-      ctx.drawImage(image, 0, 0)
+      drawLayer(ctx, layer, image)
       ctx.restore()
     }
     return await new Promise<Blob>((resolve, reject) =>

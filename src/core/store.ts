@@ -1,13 +1,15 @@
 import { create } from 'zustand'
-import type { Editor, Project, View } from '../model'
+import { cropFrame, fitRatio, fullFrame, validCrop, whole } from './crop'
+import { keyOf, layout } from './layout'
+import type { Editor, Project, View, Layer, Change } from '../model'
 
 const blank = (): Project => ({ version: 1, width: 1920, height: 1080, layers: [] })
-type Snapshot = Pick<Editor, 'project' | 'selectedId'>
+type Snapshot = Pick<Editor, 'project' | 'selectedIds'>
 const before: Snapshot[] = [],
   after: Snapshot[] = []
 let initial = blank()
 let size = { width: 0, height: 0 }
-const snapshot = ({ project, selectedId }: Editor) => ({ project, selectedId })
+const snapshot = ({ project, selectedIds }: Editor) => ({ project, selectedIds })
 const clamp = (n: number) => Math.min(16, Math.max(0.02, n))
 function viewport(project: Project, view: View, value: number | 'fit'): View {
   const { width: w, height: h } = size
@@ -49,22 +51,33 @@ export function retainedIds() {
   return ids
 }
 export const useEditor = create<Editor>((set, get) => {
-  function restore({ project, selectedId }: Snapshot) {
+  const selection = (selectedIds: string[]) => ({
+    selectedIds,
+    selectedId: selectedIds.at(-1) ?? null,
+  })
+  const idle = { cropDraft: null, cropRatio: null }
+  function restore({ project, selectedIds }: Snapshot) {
     set({
       project,
-      selectedId,
+      ...selection(selectedIds),
+      ...idle,
       dirty: project !== initial,
       canUndo: before.length > 0,
       canRedo: after.length > 0,
     })
   }
-  function commit(project: Project, selectedId = get().selectedId) {
+  function commit(project: Project, selectedIds = get().selectedIds) {
+    if (get().cropDraft) return
     before.push(snapshot(get()))
     if (before.length > 80) before.shift()
     after.length = 0
-    restore({ project, selectedId })
+    restore({ project, selectedIds })
   }
   function step(source: Snapshot[], dest: Snapshot[]) {
+    if (get().cropDraft) {
+      set(idle)
+      return
+    }
     const next = source.pop()
     if (!next) return
     const { width, height } = get().project
@@ -72,72 +85,208 @@ export const useEditor = create<Editor>((set, get) => {
     restore(next)
     if (next.project.width !== width || next.project.height !== height) get().zoomTo('fit')
   }
+  function expand(ids: string[]) {
+    const { layers } = get().project
+    const byId = new Map(layers.map((l) => [l.id, l]))
+    const result = new Set<string>()
+    for (const id of ids) {
+      const l = byId.get(id)
+      if (!l) continue
+      if (l.groupId && !result.has(id))
+        for (const other of layers) if (other.groupId === l.groupId) result.add(other.id)
+      result.delete(id)
+      result.add(id)
+    }
+    return [...result]
+  }
+  function selected(id?: string) {
+    const { project, selectedIds } = get()
+    const ids = new Set(id && !selectedIds.includes(id) ? expand([id]) : selectedIds)
+    return project.layers.filter((l) => ids.has(l.id))
+  }
+  function change(updates: Record<string, Change>) {
+    const { project } = get()
+    let changed = false
+    const layers = project.layers.map((old) => {
+      const patch = updates[old.id]
+      if (!patch) return old
+      const keys = Object.keys(patch) as (keyof Change)[]
+      if (old.locked && keys.some((k) => !['name', 'visible', 'locked'].includes(k))) return old
+      if (!keys.some((k) => old[k] !== patch[k])) return old
+      const next = { ...old, ...patch }
+      if (
+        ![
+          next.x,
+          next.y,
+          next.rotation,
+          next.width,
+          next.height,
+          next.opacity,
+          next.maskAngle ?? 0,
+          next.innerX ?? 0,
+          next.innerY ?? 0,
+          next.innerZoom ?? 1,
+        ].every(Number.isFinite) ||
+        next.width <= 0 ||
+        next.height <= 0 ||
+        next.opacity < 0 ||
+        next.opacity > 1 ||
+        (next.innerZoom ?? 1) <= 0 ||
+        (next.crop && !validCrop(next.crop))
+      )
+        return old
+      changed = true
+      return next
+    })
+    if (changed) commit({ ...project, layers })
+  }
+  function regroup(groupId?: string) {
+    const items = selected()
+    if (items.some((l) => l.locked) || items.length < 2) return
+    if (groupId && new Set(items.map(keyOf)).size < 2) return
+    change(Object.fromEntries(items.map((l) => [l.id, { groupId }])))
+  }
+  function current(): Layer | undefined {
+    const s = get()
+    return s.selectedIds.length === 1
+      ? s.project.layers.find((l) => l.id === s.selectedId && !l.locked && l.visible)
+      : undefined
+  }
+  function move(items: Layer[], targetId: string, above: boolean) {
+    const { project } = get()
+    if (!items.length || items.some((l) => l.id === targetId || l.locked)) return
+    const layers = project.layers.filter((l) => !items.includes(l))
+    const i = layers.findIndex((l) => l.id === targetId)
+    if (i < 0) return
+    layers.splice(i + Number(above), 0, ...items)
+    if (layers.some((l, i) => l !== project.layers[i])) commit({ ...project, layers })
+  }
   return {
     project: initial,
-    selectedId: null,
+    ...selection([]),
+    ...idle,
+    snap: true,
+    setSnap: (snap) => set({ snap }),
     view: { x: 0, y: 0, zoom: 1 },
     tool: 'select',
     dirty: false,
     canUndo: false,
     canRedo: false,
-    select: (id) => set({ selectedId: get().project.layers.some((l) => l.id === id) ? id : null }),
+    select: (id) => get().selectMany(id ? [id] : []),
+    selectMany: (ids) => {
+      if (get().cropDraft) return
+      const next = expand(ids)
+      const prev = get().selectedIds
+      if (next.length !== prev.length || next.some((id, i) => id !== prev[i])) set(selection(next))
+    },
+    toggle: (id) => {
+      const { selectedIds, selectMany } = get()
+      const targets = expand([id])
+      selectMany(
+        selectedIds.includes(id)
+          ? selectedIds.filter((other) => !targets.includes(other))
+          : [...selectedIds, id],
+      )
+    },
     setTool: (tool) => set({ tool }),
     setView: (view) => set({ view }),
     zoomTo: (value) => set({ view: viewport(get().project, get().view, value) }),
-    patch: (id, changes) => {
-      const { project } = get()
-      const layers = [...project.layers],
-        i = layers.findIndex((l) => l.id === id)
-      if (i < 0) return
-      const old = layers[i],
-        next = { ...old, ...changes }
+    patch: (id, changes) => change({ [id]: changes }),
+    patchMany: change,
+    group: () => regroup(crypto.randomUUID()),
+    ungroup: () => regroup(),
+    align: (mode) => {
+      const items = selected()
+      if (items.length && !items.some((l) => l.locked)) change(layout(get().project, items, mode))
+    },
+    beginCrop: () => {
+      const l = current()
+      if (l) set({ cropDraft: l.crop ?? whole, cropRatio: null, tool: 'select' })
+    },
+    setCropRatio: (ratio) => {
+      const l = current(),
+        c = get().cropDraft
+      if (!l || !c) return
+      if (ratio === null) set({ cropRatio: null })
+      else if (Number.isFinite(ratio) && ratio > 0)
+        set({ cropRatio: ratio, cropDraft: fitRatio(fullFrame(l), whole, ratio) })
+    },
+    setCropDraft: (crop) => {
+      if (get().cropDraft && validCrop(crop)) set({ cropDraft: crop })
+    },
+    cancelCrop: () => set(idle),
+    applyCrop: () => {
+      const l = current(),
+        crop = get().cropDraft
+      if (!l || !crop) return
+      set(idle)
+      const old = l.crop ?? whole
       if (
-        ![next.x, next.y, next.width, next.height, next.rotation, next.opacity].every(
-          Number.isFinite,
-        ) ||
-        next.width <= 0 ||
-        next.height <= 0 ||
-        next.opacity < 0 ||
-        next.opacity > 1
+        old.x === crop.x &&
+        old.y === crop.y &&
+        old.width === crop.width &&
+        old.height === crop.height
       )
         return
-      if ((Object.keys(changes) as (keyof typeof changes)[]).every((k) => old[k] === next[k]))
-        return
-      layers[i] = next
-      commit({ ...project, layers })
+      const { x, y, width, height } = cropFrame(fullFrame(l), crop)
+      change({ [l.id]: { x, y, width, height, crop } })
+    },
+    resetCrop: () => {
+      const l = current()
+      if (!l) return
+      set(idle)
+      if (!l.crop) return
+      const { x, y, width, height } = fullFrame(l)
+      change({ [l.id]: { x, y, width, height, crop: undefined } })
     },
     add: (items) => {
       if (!items.length) return
       const { project } = get()
-      commit({ ...project, layers: [...project.layers, ...items] }, items[items.length - 1].id)
+      const last = items[items.length - 1]
+      commit(
+        { ...project, layers: [...project.layers, ...items] },
+        items.filter((l) => keyOf(l) === keyOf(last)).map((l) => l.id),
+      )
     },
     remove: (id) => {
-      const { project, selectedId } = get()
-      const layers = project.layers.filter((l) => l.id !== id)
-      if (layers.length !== project.layers.length)
-        commit({ ...project, layers }, selectedId === id ? null : selectedId)
+      const { project, selectedIds } = get(),
+        items = selected(id)
+      if (!items.length || items.some((l) => l.locked)) return
+      const layers = project.layers.filter((l) => !items.includes(l))
+      commit(
+        { ...project, layers },
+        selectedIds.filter((id) => layers.some((l) => l.id === id)),
+      )
     },
     duplicate: (id) => {
-      const item = get().project.layers.find((l) => l.id === id)
-      if (item)
-        get().add([
-          {
-            ...item,
-            id: crypto.randomUUID(),
-            name: item.name + ' 副本',
-            x: item.x + 24,
-            y: item.y + 24,
-          },
-        ])
-    },
-    reorder: (id, direction) => {
       const { project } = get(),
-        layers = [...project.layers],
-        i = layers.findIndex((l) => l.id === id),
-        j = i + direction
-      if (i < 0 || !layers[j]) return
-      ;[layers[i], layers[j]] = [layers[j], layers[i]]
-      commit({ ...project, layers })
+        groups = new Map<string, string>()
+      const items = selected(id).map((l) => {
+        if (l.groupId && !groups.has(l.groupId)) groups.set(l.groupId, crypto.randomUUID())
+        return {
+          ...l,
+          id: crypto.randomUUID(),
+          locked: false,
+          groupId: l.groupId ? groups.get(l.groupId) : undefined,
+          name: l.name + ' 副本',
+          x: l.x + 24,
+          y: l.y + 24,
+        }
+      })
+      if (items.length)
+        commit(
+          { ...project, layers: [...project.layers, ...items] },
+          items.map((l) => l.id),
+        )
+    },
+    moveTo: (id, target, above) => move(selected(id), target, above),
+    reorder: (id, direction) => {
+      const { layers } = get().project,
+        items = selected(id)
+      if (!items.length) return
+      const at = layers.indexOf(direction === 1 ? items[items.length - 1] : items[0])
+      const target = layers[at + direction]
+      if (target) move(items, target.id, direction === 1)
     },
     resize: (width, height) => {
       checkSize(width, height)
@@ -153,11 +302,12 @@ export const useEditor = create<Editor>((set, get) => {
       initial = blank()
       set({
         project: initial,
+        ...selection([]),
+        ...idle,
         canUndo: false,
         canRedo: false,
         dirty: false,
         tool: 'select',
-        selectedId: null,
         view: viewport(initial, get().view, 'fit'),
       })
     },
