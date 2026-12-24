@@ -21,6 +21,7 @@ function App() {
   const [busy, setBusy] = useState<string | null>(null)
   const [notice, notify] = useState('')
   const running = useRef(false)
+  const busyRef = useRef<string | null>(null)
   function run(label: string, job: () => Promise<void>) {
     if (running.current) return
     if (useEditor.getState().cropDraft) {
@@ -28,12 +29,14 @@ function App() {
       return
     }
     running.current = true
+    busyRef.current = label
     setBusy(label)
     notify('')
     job()
       .catch((e) => notify(message(e)))
       .finally(() => {
         running.current = false
+        busyRef.current = null
         collectUnused()
         setBusy(null)
       })
@@ -60,7 +63,10 @@ function App() {
     })
   }
   const actions: Actions = {
-    busy,
+    // 读取同一次事件循环里的实时忙碌状态，避免长任务刚结束时旧闭包仍吞掉快捷键。
+    get busy() {
+      return busyRef.current
+    },
     importImages: () => load(),
     exportPng: () =>
       run('正在导出 PNG', async () => {
