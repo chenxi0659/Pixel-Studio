@@ -6,17 +6,27 @@ import { Workspace } from './canvas'
 import { pickImages, savePng, listenDrop, guardClose } from './native'
 import { retainedIds, useEditor } from './core/store'
 import { shortcut } from './core/keys'
+import { attachClipboard, clipboardAssetIds } from './native/clipboard'
 import { collect, importLayer } from './assets'
 import { renderPng } from './export/png'
 import type { Actions, Layer } from './model'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
+function collectUnused() {
+  const keep = retainedIds()
+  for (const id of clipboardAssetIds()) keep.add(id)
+  collect(keep)
+}
 function App() {
   const [busy, setBusy] = useState<string | null>(null)
   const [notice, notify] = useState('')
   const running = useRef(false)
   function run(label: string, job: () => Promise<void>) {
     if (running.current) return
+    if (useEditor.getState().cropDraft) {
+      notify('请先应用或取消裁剪')
+      return
+    }
     running.current = true
     setBusy(label)
     notify('')
@@ -24,7 +34,7 @@ function App() {
       .catch((e) => notify(message(e)))
       .finally(() => {
         running.current = false
-        collect(retainedIds())
+        collectUnused()
         setBusy(null)
       })
   }
@@ -74,8 +84,9 @@ function App() {
   })
   useEffect(() => {
     const unsub = useEditor.subscribe((s, old) => {
-      if (s.project !== old.project && !running.current) collect(retainedIds())
+      if (s.project !== old.project && !running.current) collectUnused()
     })
+    const detach = attachClipboard(load, () => running.current, notify)
     const drop = listenDrop(load, (e) => notify(message(e))).catch((e) => notify(message(e)))
     const close = guardClose(() => useEditor.getState().dirty || running.current).catch((e) =>
       notify(message(e)),
@@ -89,6 +100,7 @@ function App() {
     window.addEventListener('beforeunload', guard)
     return () => {
       unsub()
+      detach()
       void close.then((fn) => fn?.())
       void drop.then((fn) => fn?.())
       window.removeEventListener('beforeunload', guard)

@@ -15,6 +15,15 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
     mod = event.ctrlKey || event.metaKey
   const e = useEditor.getState(),
     id = e.selectedId
+  if (e.cropDraft) {
+    if (key === 'enter' || key === 'escape') {
+      event.preventDefault()
+      if (!event.repeat && !actions.busy) (key === 'enter' ? e.applyCrop : e.cancelCrop)()
+    } else if (mod && ['a', 'g', 'd', 'e', 'i', 'n', 'z', 'y'].includes(key)) event.preventDefault()
+    else if (!mod && key === '0') e.zoomTo('fit')
+    else if (!mod && key === '1') e.zoomTo(1)
+    return
+  }
   const commands: Record<string, () => void> = mod
     ? {
         n: actions.newProject,
@@ -23,9 +32,13 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
         z: event.shiftKey ? e.redo : e.undo,
         y: e.redo,
         d: () => id && e.duplicate(id),
+        g: event.shiftKey ? e.ungroup : e.group,
+        a: () =>
+          e.selectMany(e.project.layers.filter((l) => l.visible && !l.locked).map((l) => l.id)),
       }
     : {
         v: () => e.setTool('select'),
+        c: e.beginCrop,
         h: () => e.setTool('hand'),
         0: () => e.zoomTo('fit'),
         1: () => e.zoomTo(1),
@@ -46,7 +59,9 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
   if (!mod && layer && Object.hasOwn(shift, key)) {
     event.preventDefault()
     const [dx, dy] = shift[key]
-    if (!actions.busy) e.patch(layer.id, { x: layer.x + dx, y: layer.y + dy })
+    const items = e.project.layers.filter((l) => e.selectedIds.includes(l.id))
+    if (!actions.busy && !items.some((l) => l.locked))
+      e.patchMany(Object.fromEntries(items.map((l) => [l.id, { x: l.x + dx, y: l.y + dy }])))
   } else if (Object.hasOwn(commands, key)) {
     event.preventDefault()
     if (!actions.busy && !event.repeat) commands[key]()
