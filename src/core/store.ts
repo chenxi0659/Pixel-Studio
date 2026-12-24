@@ -67,8 +67,10 @@ export const useEditor = create<Editor>((set, get) => {
   function step(source: Snapshot[], dest: Snapshot[]) {
     const next = source.pop()
     if (!next) return
+    const { width, height } = get().project
     dest.push(snapshot(get()))
     restore(next)
+    if (next.project.width !== width || next.project.height !== height) get().zoomTo('fit')
   }
   return {
     project: initial,

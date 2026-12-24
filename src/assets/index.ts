@@ -1,4 +1,5 @@
 import type { Asset, Layer, Project } from '../model'
+import { imageSize } from 'image-size'
 
 const assets = new Map<string, Asset>()
 export function getAsset(id: string): Asset {
@@ -30,23 +31,35 @@ export async function importLayer(file: File, project: Project, index: number): 
     b.toString(16).padStart(2, '0'),
   ).join('')
   if (!assets.has(assetId)) {
+    // Reject oversized images before the browser allocates the decoded surface.
+    let dimensions
+    try {
+      dimensions = imageSize(new Uint8Array(buffer))
+    } catch {
+      throw new Error('无法读取图片尺寸，请确认文件完整')
+    }
+    let cachedPixels = 0
+    for (const { image } of assets.values())
+      cachedPixels += image.naturalWidth * image.naturalHeight
+    function checkPixels(pixels: number) {
+      if (!pixels || pixels > 48e6 || cachedPixels + pixels > 128e6)
+        throw new Error('超过图片内存限制（单张 4800 万，总计含历史 1.28 亿像素）')
+    }
+    checkPixels(dimensions.width * dimensions.height)
     const image = new Image()
-    image.src = URL.createObjectURL(file)
+    image.decoding = 'async'
+    const url = URL.createObjectURL(file)
     try {
       await new Promise<void>((resolve, reject) => {
         image.onload = () => resolve()
         image.onerror = () => reject(new Error('无法解码图片'))
+        image.src = url
       })
-      const pixels = image.naturalWidth * image.naturalHeight
-      let total = pixels
-      for (const { image: source } of assets.values())
-        total += source.naturalWidth * source.naturalHeight
-      if (!pixels || pixels > 48e6 || total > 128e6)
-        throw new Error('超过图片内存限制（单张 4800 万，总计含历史 1.28 亿像素）')
+      checkPixels(image.naturalWidth * image.naturalHeight)
       await image.decode()
       assets.set(assetId, { id: assetId, file, image })
     } catch (e) {
-      URL.revokeObjectURL(image.src)
+      URL.revokeObjectURL(url)
       throw e
     }
   }
@@ -57,8 +70,15 @@ export async function importLayer(file: File, project: Project, index: number): 
     id: crypto.randomUUID(),
     assetId,
     name: file.name,
-    x: project.width / 2 + offset,
-    y: project.height / 2 + offset,
+    // Align unscaled source edges to whole pixels even on odd/even mismatches.
+    x:
+      scale === 1
+        ? Math.round((project.width - w) / 2 + offset) + w / 2
+        : project.width / 2 + offset,
+    y:
+      scale === 1
+        ? Math.round((project.height - h) / 2 + offset) + h / 2
+        : project.height / 2 + offset,
     width: w * scale,
     height: h * scale,
     rotation: 0,

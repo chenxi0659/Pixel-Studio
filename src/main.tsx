@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './style.css'
 import { EditorShell } from './ui'
 import { Workspace } from './canvas'
-import { pickImages, savePng, listenDrop } from './native'
+import { pickImages, savePng, listenDrop, guardClose } from './native'
 import { retainedIds, useEditor } from './core/store'
 import { shortcut } from './core/keys'
 import { collect, importLayer } from './assets'
@@ -77,6 +77,9 @@ function App() {
       if (s.project !== old.project && !running.current) collect(retainedIds())
     })
     const drop = listenDrop(load, (e) => notify(message(e))).catch((e) => notify(message(e)))
+    const close = guardClose(() => useEditor.getState().dirty || running.current).catch((e) =>
+      notify(message(e)),
+    )
     const guard = (e: BeforeUnloadEvent) => {
       if (useEditor.getState().dirty) {
         e.preventDefault()
@@ -86,6 +89,7 @@ function App() {
     window.addEventListener('beforeunload', guard)
     return () => {
       unsub()
+      void close.then((fn) => fn?.())
       void drop.then((fn) => fn?.())
       window.removeEventListener('beforeunload', guard)
     }
