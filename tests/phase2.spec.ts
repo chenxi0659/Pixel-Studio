@@ -1,0 +1,209 @@
+import { readFile } from 'node:fs/promises'
+import { test, expect, type Page } from '@playwright/test'
+import { PNG } from 'pngjs'
+
+function fixture(name: string) {
+  const png = new PNG({ width: 240, height: 120 })
+  png.data.fill(0)
+  for (let p = 0; p < 240 * 120; p++) {
+    png.data[p * 4 + (p % 240 < 120 ? 0 : 2)] = 255
+    png.data[p * 4 + 3] = 255
+  }
+  return { name, mimeType: 'image/png', buffer: PNG.sync.write(png) }
+}
+
+async function openImages(page: Page, ...names: string[]) {
+  await page.goto('/')
+  const chooser = page.waitForEvent('filechooser')
+  await page.locator('header').getByText('导入图片').click()
+  await (await chooser).setFiles(names.map(fixture))
+  await expect(page.locator('[data-layer]')).toHaveCount(names.length)
+}
+
+async function exportPixels(page: Page) {
+  const next = page.waitForEvent('download')
+  await page.locator('header').getByText('导出 PNG').click()
+  const png = PNG.sync.read(await readFile(await (await next).path()))
+  return (x: number, y: number) => {
+    const offset = ((540 + y) * png.width + 960 + x) * 4
+    return [...png.data.subarray(offset, offset + 4)]
+  }
+}
+
+test('group selection, internal copy/paste, lock protection and external paste', async ({
+  page,
+}) => {
+  await openImages(page, 'left.png', 'right.png')
+  const rows = page.locator('[data-layer]')
+  const active = page.locator('[data-layer][data-active=true]')
+  await page.getByText('left.png', { exact: true }).click({ modifiers: ['Control'] })
+  await expect(active).toHaveCount(2)
+  await page.keyboard.press('Control+g')
+  await expect(page.getByLabel('组合成员')).toHaveCount(2)
+  await page.keyboard.press('Escape')
+  await page.getByText('right.png', { exact: true }).click()
+  await expect(active).toHaveCount(2)
+  // Only DataTransfer objects are used, never the machine clipboard.
+  const clipboard = await page.evaluateHandle(() => new DataTransfer())
+  const send = (action: 'copy' | 'cut' | 'paste') =>
+    clipboard.evaluate((data, type) => {
+      const event = new ClipboardEvent(type, {
+        clipboardData: data,
+        bubbles: true,
+        cancelable: true,
+      })
+      document.body.dispatchEvent(event)
+      return event.defaultPrevented
+    }, action)
+  expect(await send('copy')).toBe(true)
+  expect(await send('paste')).toBe(true)
+  await expect(rows).toHaveCount(4)
+  await expect(active).toHaveCount(2)
+  await expect(page.getByLabel('组合成员')).toHaveCount(4)
+  await page.keyboard.press('Control+z')
+  await expect(rows).toHaveCount(2)
+  await page.keyboard.press('Control+Shift+g')
+  await expect(page.getByLabel('组合成员')).toHaveCount(0)
+  const row = rows.filter({ hasText: 'left.png' })
+  await row.getByText('left.png').click()
+  await row.getByLabel('锁定图层').click()
+  await page.keyboard.press('Delete')
+  await expect(rows).toHaveCount(2)
+  await send('cut')
+  await expect(rows).toHaveCount(2)
+  await page.keyboard.press('Control+a')
+  await expect(active).toHaveCount(1)
+  await expect(active).toContainText('right.png')
+  await clipboard.evaluate(
+    (data, bytes) =>
+      data.items.add(new File([new Uint8Array(bytes)], 'external.png', { type: 'image/png' })) !==
+      null,
+    Array.from(fixture('external.png').buffer),
+  )
+  expect(await send('paste')).toBe(true)
+  await clipboard.dispose()
+  await expect(rows).toHaveCount(3)
+  await expect(active).toContainText('external.png')
+})
+
+test('rotated crop and circular mask change exported pixels and undo independently', async ({
+  page,
+}) => {
+  await openImages(page, 'halves.png')
+  await page.getByRole('button', { name: '锁定宽高比' }).click()
+  const width = page.getByLabel('图片宽度')
+  await width.fill('320')
+  await width.press('Enter')
+  await expect(page.getByLabel('图片高度')).toHaveValue('120')
+  const angle = page.getByLabel('旋转角度')
+  await angle.fill('90')
+  await angle.press('Enter')
+  await page.keyboard.press('c')
+  await page.getByRole('button', { name: '1:1', exact: true }).click()
+  await page.getByText('应用裁剪').click()
+  await expect(page.getByLabel('图片宽度')).toHaveValue('120')
+  await page.getByText('形状蒙版', { exact: true }).click()
+  await page.getByRole('button', { name: '圆形', exact: true }).click()
+  const red = [255, 0, 0, 255],
+    blue = [0, 0, 255, 255],
+    empty = [0, 0, 0, 0]
+  const masked = await exportPixels(page)
+  expect(masked(0, -35)).toEqual(red)
+  expect(masked(0, 35)).toEqual(blue)
+  expect(masked(50, 50)).toEqual(empty)
+  await page.keyboard.press('Control+z')
+  const square = await exportPixels(page)
+  expect(square(50, 50)).toEqual(blue)
+  expect(square(0, -90)).toEqual(empty)
+  await page.keyboard.press('Control+z')
+  const original = await exportPixels(page)
+  expect(original(0, -145)).toEqual(red)
+  expect(original(0, 145)).toEqual(blue)
+  await page.keyboard.press('Control+y')
+  await page.keyboard.press('Control+y')
+  const again = await exportPixels(page)
+  expect(again(50, 50)).toEqual(empty)
+  expect(again(0, 35)).toEqual(blue)
+})
+
+test('mask content drag and removal preserve the frame and undo in one step', async ({ page }) => {
+  await openImages(page, 'mask.png')
+  await page.keyboard.press('1')
+  await page.getByText('形状蒙版', { exact: true }).click()
+  await expect(page.getByLabel('内部水平偏移')).toHaveCount(0)
+  await page.getByRole('button', { name: '矩形', exact: true }).click()
+  const b = (await page.locator('.upper-canvas').boundingBox())!
+  const x = b.x + b.width / 2,
+    y = b.y + b.height / 2
+  await page.keyboard.down('Control')
+  await page.keyboard.down('Alt')
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 60, y, { steps: 8 })
+  await page.mouse.up()
+  await page.keyboard.up('Alt')
+  await page.keyboard.up('Control')
+  await expect(page.getByLabel('内部水平偏移')).toHaveValue('25')
+  const moved = await exportPixels(page)
+  expect(moved(30, 0)).toEqual([255, 0, 0, 255])
+  expect(moved(-90, 0)[3]).toBe(0)
+  await page.keyboard.press('Control+z')
+  await expect(page.getByLabel('内部水平偏移')).toHaveValue('0')
+  await page.keyboard.press('Control+y')
+  await page.getByText('移除蒙版并重置内容').click()
+  const restored = await exportPixels(page)
+  expect(restored(30, 0)).toEqual([0, 0, 255, 255])
+  expect(restored(-90, 0)[3]).toBe(255)
+})
+test('pointer crop on a horizontally flipped image and full-frame restore', async ({ page }) => {
+  await openImages(page, 'flip.png')
+  await page.keyboard.press('1')
+  await page.getByLabel('水平翻转').click()
+  const b = (await page.locator('.upper-canvas').boundingBox())!
+  const x = b.x + b.width / 2,
+    y = b.y + b.height / 2
+  await page.keyboard.press('c')
+  await expect(page.getByText('应用裁剪')).toBeVisible()
+  await page.mouse.move(x - 100, y - 40)
+  await page.mouse.down()
+  await page.mouse.move(x - 20, y + 40, { steps: 6 })
+  await page.mouse.up()
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('图片宽度')).toHaveValue('80')
+  const crop = await exportPixels(page)
+  expect(crop(-50, 0)).toEqual([0, 0, 255, 255])
+  expect(crop(40, 0)[3]).toBe(0)
+  await page.getByLabel('恢复原图框').click()
+  await expect(page.getByLabel('图片宽度')).toHaveValue('240')
+  await expect(page.getByLabel('位置 X')).toHaveValue('960')
+})
+test('snaps to the artboard center, allows temporary bypass and drags layers', async ({ page }) => {
+  await openImages(page, 'snap.png')
+  await page.keyboard.press('1')
+  const b = (await page.locator('.upper-canvas').boundingBox())!
+  const x = b.x + b.width / 2,
+    y = b.y + b.height / 2
+  const drag = async (dx: number) => {
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + dx, y, { steps: 5 })
+    await page.mouse.up()
+  }
+  await drag(3)
+  await expect(page.getByLabel('位置 X')).toHaveValue('960')
+  await page.keyboard.down('Alt')
+  await drag(3)
+  await page.keyboard.up('Alt')
+  await expect(page.getByLabel('位置 X')).toHaveValue('963')
+  await page.keyboard.press('Control+d')
+  const rows = page.locator('[data-layer]')
+  const target = (await rows.last().boundingBox())!
+  const handle = (await rows.first().getByLabel('拖动排序').boundingBox())!
+  await page.mouse.move(handle.x + 5, handle.y + 5)
+  await page.mouse.down()
+  await page.mouse.move(target.x + 65, target.y + target.height - 5, { steps: 8 })
+  await page.mouse.up()
+  await expect(rows.last()).toContainText('副本')
+  await page.keyboard.press('Control+z')
+  await expect(rows.first()).toContainText('副本')
+})

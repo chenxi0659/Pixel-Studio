@@ -50,13 +50,19 @@ export function drawLayer(ctx: CanvasRenderingContext2D, l: Layer, image: HTMLIm
   const { width: w, height: h } = l,
     c = l.crop ?? whole
   ctx.save()
-  const angle = ((l.maskAngle ?? 0) * Math.PI) / 180
+  const angle = l.mask ? ((l.maskAngle ?? 0) * Math.PI) / 180 : 0
+  if (angle) {
+    // The rotated local path must not reveal pixels outside the transform handles.
+    ctx.beginPath()
+    ctx.rect(-w / 2, -h / 2, w, h)
+    ctx.clip()
+  }
   ctx.rotate(angle)
   shape(ctx, l.mask ?? 'rect', w, h)
   ctx.clip()
   ctx.rotate(-angle)
-  ctx.translate((l.innerX ?? 0) * w, (l.innerY ?? 0) * h)
-  const zoom = l.innerZoom ?? 1
+  if (l.mask) ctx.translate((l.innerX ?? 0) * w, (l.innerY ?? 0) * h)
+  const zoom = l.mask ? (l.innerZoom ?? 1) : 1
   ctx.scale((l.flipX ? -1 : 1) * zoom, (l.flipY ? -1 : 1) * zoom)
   // Map the entire source into the frame. Panning can reveal pixels outside a previous crop.
   ctx.drawImage(

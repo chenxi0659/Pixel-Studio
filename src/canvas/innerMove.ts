@@ -71,8 +71,8 @@ export function attachInnerMove(canvas: Canvas, selected: () => Picture | undefi
           const delta = local(ev).subtract(start)
           draft = {
             ...original,
-            innerX: (original.innerX ?? 0) + delta.x / original.width,
-            innerY: (original.innerY ?? 0) + delta.y / original.height,
+            innerX: Math.max(-1, Math.min(1, (original.innerX ?? 0) + delta.x / original.width)),
+            innerY: Math.max(-1, Math.min(1, (original.innerY ?? 0) + delta.y / original.height)),
           }
           obj.layer = draft
           canvas.requestRenderAll()

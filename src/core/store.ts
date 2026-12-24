@@ -106,9 +106,20 @@ export const useEditor = create<Editor>((set, get) => {
   }
   function change(updates: Record<string, Change>) {
     const { project } = get()
+    // A partial lock or hide would let Fabric transform just part of a group.
+    const flags = new Map<string, Change>()
+    for (const { id, groupId } of project.layers) {
+      const change = updates[id]
+      if (!groupId || !change) continue
+      const pair = flags.get(groupId) ?? {}
+      if (change.visible !== undefined) pair.visible = change.visible
+      if (change.locked !== undefined) pair.locked = change.locked
+      if (Object.keys(pair).length) flags.set(groupId, pair)
+    }
     let changed = false
     const layers = project.layers.map((old) => {
-      const patch = updates[old.id]
+      const common = old.groupId && flags.get(old.groupId)
+      const patch = common ? { ...updates[old.id], ...common } : updates[old.id]
       if (!patch) return old
       const keys = Object.keys(patch) as (keyof Change)[]
       if (old.locked && keys.some((k) => !['name', 'visible', 'locked'].includes(k))) return old
@@ -144,6 +155,7 @@ export const useEditor = create<Editor>((set, get) => {
     const items = selected()
     if (items.some((l) => l.locked) || items.length < 2) return
     if (groupId && new Set(items.map(keyOf)).size < 2) return
+    if (groupId && items.some((l) => l.visible !== items[0].visible)) return
     change(Object.fromEntries(items.map((l) => [l.id, { groupId }])))
   }
   function current(): Layer | undefined {
@@ -259,6 +271,7 @@ export const useEditor = create<Editor>((set, get) => {
       )
     },
     duplicate: (id) => {
+      if (selected(id).some((l) => l.locked)) return
       const { project } = get(),
         groups = new Map<string, string>()
       const items = selected(id).map((l) => {

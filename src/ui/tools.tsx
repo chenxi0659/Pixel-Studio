@@ -70,6 +70,7 @@ export function Alignment({ count }: { count: number }) {
 }
 export function MultiProperties({ selected }: { selected: Layer[] }) {
   const { select, group, ungroup } = useEditor.getState()
+  const mixed = selected.some((l) => l.visible !== selected[0].visible)
   const count = new Set(selected.map((l) => l.groupId ?? l.id)).size
   return (
     <section className="ps-properties">
@@ -85,7 +86,7 @@ export function MultiProperties({ selected }: { selected: Layer[] }) {
       ) : (
         <>
           <div className="ps-fields">
-            <Button variant="outline" size="small" disabled={count === 1} onClick={group}>
+            <Button variant="outline" size="small" disabled={count === 1 || mixed} onClick={group}>
               <Group />
               组合
             </Button>
@@ -99,6 +100,7 @@ export function MultiProperties({ selected }: { selected: Layer[] }) {
               解组
             </Button>
           </div>
+          {mixed && <p>组合前请统一所选图层的显隐状态。</p>}
           <Alignment count={count} />
         </>
       )}
@@ -107,7 +109,7 @@ export function MultiProperties({ selected }: { selected: Layer[] }) {
 }
 
 const shapes: [Mask, string, LucideIcon][] = [
-  ['rect', '无蒙版', RectangleHorizontal],
+  ['rect', '矩形', RectangleHorizontal],
   ['rounded', '圆角矩形', RectangleEllipsis],
   ['circle', '圆形', Circle],
   ['ellipse', '椭圆形', Circle],
@@ -120,7 +122,7 @@ const shapes: [Mask, string, LucideIcon][] = [
 ]
 export function MaskProperties({ layer }: { layer: Layer }) {
   const { patch } = useEditor.getState()
-  const { id, mask = 'rect', maskAngle = 0, innerZoom = 1, innerX = 0, innerY = 0 } = layer
+  const { id, mask, maskAngle = 0, innerZoom = 1, innerX = 0, innerY = 0 } = layer
   return (
     <>
       <div className="ps-shapes">
@@ -129,68 +131,68 @@ export function MaskProperties({ layer }: { layer: Layer }) {
             key={shape}
             hint={label}
             aria-pressed={shape === mask}
-            onClick={() =>
-              patch(
-                id,
-                shape === 'rect'
-                  ? { mask: shape, maskAngle: 0, innerZoom: 1, innerX: 0, innerY: 0 }
-                  : { mask: shape },
-              )
-            }
+            onClick={() => patch(id, { mask: shape })}
           >
             <Icon style={shape === 'ellipse' ? { transform: 'scaleY(.65)' } : undefined} />
           </Button>
         ))}
       </div>
-      <div className="ps-fields">
-        <Field
-          prefix="角度"
-          label="蒙版旋转"
-          unit="°"
-          value={maskAngle}
-          commit={(value) => patch(id, { maskAngle: value })}
-        />
-        <Field
-          prefix="缩放"
-          label="内部缩放"
-          min={10}
-          max={1000}
-          unit="%"
-          value={innerZoom * 100}
-          commit={(value) => patch(id, { innerZoom: value / 100 })}
-        />
-      </div>
-      <div className="ps-fields">
-        <Field
-          prefix="X"
-          label="内部水平偏移"
-          unit="%"
-          min={-100}
-          max={100}
-          value={innerX * 100}
-          commit={(value) => patch(id, { innerX: value / 100 })}
-        />
-        <Field
-          prefix="Y"
-          label="内部垂直偏移"
-          unit="%"
-          min={-100}
-          max={100}
-          value={innerY * 100}
-          commit={(value) => patch(id, { innerY: value / 100 })}
-        />
-      </div>
-      <p>按住 Ctrl + Alt 拖动图片，或输入图框偏移百分比（±100%）。</p>
-      <Button
-        size="small"
-        variant="outline"
-        onClick={() =>
-          patch(id, { mask: 'rect', maskAngle: 0, innerZoom: 1, innerX: 0, innerY: 0 })
-        }
-      >
-        <RotateCcw />
-        移除蒙版并重置内容
-      </Button>
+      {mask ? (
+        <>
+          {' '}
+          <div className="ps-fields">
+            <Field
+              prefix="角度"
+              label="蒙版旋转"
+              unit="°"
+              value={maskAngle}
+              commit={(value) => patch(id, { maskAngle: value })}
+            />
+            <Field
+              prefix="缩放"
+              label="内部缩放"
+              min={10}
+              max={1000}
+              unit="%"
+              value={innerZoom * 100}
+              commit={(value) => patch(id, { innerZoom: value / 100 })}
+            />
+          </div>
+          <div className="ps-fields">
+            <Field
+              prefix="X"
+              label="内部水平偏移"
+              unit="%"
+              min={-100}
+              max={100}
+              value={innerX * 100}
+              commit={(value) => patch(id, { innerX: value / 100 })}
+            />
+            <Field
+              prefix="Y"
+              label="内部垂直偏移"
+              unit="%"
+              min={-100}
+              max={100}
+              value={innerY * 100}
+              commit={(value) => patch(id, { innerY: value / 100 })}
+            />
+          </div>
+          <p>按住 Ctrl + Alt 拖动图片，或输入图框偏移百分比（±100%）。</p>
+          <Button
+            size="small"
+            variant="outline"
+            onClick={() =>
+              patch(id, { mask: undefined, maskAngle: 0, innerZoom: 1, innerX: 0, innerY: 0 })
+            }
+          >
+            <RotateCcw />
+            移除蒙版并重置内容
+          </Button>
+        </>
+      ) : (
+        <p>当前无蒙版。选择上方形状后，可独立调整蒙版和内部图片。</p>
+      )}
     </>
   )
 }

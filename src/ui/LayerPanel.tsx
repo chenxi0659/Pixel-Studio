@@ -149,13 +149,23 @@ export function LayerPanel({ layers, ids, cropping, busy, importImages }: PanelP
                   </button>
                 )}
                 <Button
-                  hint={locked ? '解锁图层' : '锁定图层'}
+                  hint={
+                    groupId ? (locked ? '解锁组合' : '锁定组合') : locked ? '解锁图层' : '锁定图层'
+                  }
                   onClick={() => patch(id, { locked: !locked })}
                 >
                   {locked ? <Lock /> : <LockOpen />}
                 </Button>
                 <Button
-                  hint={visible ? '隐藏图层' : '显示图层'}
+                  hint={
+                    groupId
+                      ? visible
+                        ? '隐藏组合'
+                        : '显示组合'
+                      : visible
+                        ? '隐藏图层'
+                        : '显示图层'
+                  }
                   onClick={() => patch(id, { visible: !visible })}
                 >
                   {visible ? <Eye /> : <EyeOff />}
