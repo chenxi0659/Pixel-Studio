@@ -1,0 +1,238 @@
+import { useEffect, useState } from 'react'
+import { Dialog } from 'radix-ui'
+import {
+  Check,
+  FilePlus2,
+  Download,
+  Hand,
+  ImagePlus,
+  Keyboard,
+  Monitor,
+  Moon,
+  MousePointer2,
+  PanelRightClose,
+  PanelRightOpen,
+  Redo2,
+  Sun,
+  Undo2,
+  X,
+} from 'lucide-react'
+import { useEditor } from '../core/store'
+import type { Actions } from '../model'
+import { Button, Menu, Divider, Item } from './primitives'
+
+interface Panels {
+  collapsed: boolean
+  toggle: () => void
+  help: () => void
+}
+export function TopBar({
+  importImages,
+  exportPng,
+  newProject,
+  busy,
+  collapsed,
+  toggle,
+  help,
+}: Actions & Panels) {
+  const dirty = useEditor((s) => s.dirty)
+  const canUndo = useEditor((s) => s.canUndo)
+  const canRedo = useEditor((s) => s.canRedo)
+  const selected = useEditor((s) => s.selectedId)
+  const { undo, redo, duplicate, remove, zoomTo } = useEditor.getState()
+  return (
+    <header className="ps-header">
+      <div className="ps-brand">
+        <svg viewBox="0 0 28 28" width="26" height="26" aria-hidden>
+          <rect x="1" y="2" width="12" height="12" rx="3" fill="#887cff" />
+          <rect x="15" y="2" width="12" height="12" rx="6" fill="#b3abff" />
+          <path d="M1 16h12a11 11 0 0 1-11 11H1z" fill="#7165f5" />
+          <rect x="15" y="16" width="6" height="6" rx="1.5" fill="#9388ff" />
+        </svg>
+        <strong>Pixel Studio</strong>
+      </div>
+      <nav>
+        <Menu trigger={<Button size="small">文件</Button>}>
+          <Item shortcut="Ctrl+N" action={newProject} disabled={!!busy}>
+            <FilePlus2 />
+            新建项目
+          </Item>
+          <Item shortcut="Ctrl+I" action={importImages} disabled={!!busy}>
+            <ImagePlus />
+            导入图片
+          </Item>
+          <Divider />
+          <Item shortcut="Ctrl+E" action={exportPng} disabled={!!busy}>
+            <Download />
+            导出 PNG
+          </Item>
+        </Menu>
+        <Menu trigger={<Button size="small">编辑</Button>}>
+          <Item shortcut="Ctrl+Z" action={undo} disabled={!canUndo}>
+            撤销
+          </Item>
+          <Item shortcut="Ctrl+Y" action={redo} disabled={!canRedo}>
+            重做
+          </Item>
+          <Divider />
+          <Item
+            shortcut="Ctrl+D"
+            action={() => selected && duplicate(selected)}
+            disabled={!selected}
+          >
+            复制图层
+          </Item>
+          <Item shortcut="Delete" action={() => selected && remove(selected)} disabled={!selected}>
+            删除图层
+          </Item>
+        </Menu>
+        <Menu trigger={<Button size="small">视图</Button>}>
+          <Item shortcut="0" action={() => zoomTo('fit')}>
+            适应窗口
+          </Item>
+          <Item shortcut="1" action={() => zoomTo(1)}>
+            实际像素
+          </Item>
+          <Item action={toggle}>{collapsed ? '展开' : '收起'}右侧面板</Item>
+          <Divider />
+          <Item shortcut="?" action={help}>
+            快捷键
+          </Item>
+        </Menu>
+      </nav>
+      <div className="ps-project">
+        未命名项目{dirty && <span title="项目暂未保存，关闭后修改将丢失">未保存</span>}
+      </div>
+      <div className="ps-actions">
+        <Button hint="撤销 (Ctrl+Z)" onClick={undo} disabled={!canUndo}>
+          <Undo2 />
+        </Button>
+        <Button hint="重做 (Ctrl+Y)" onClick={redo} disabled={!canRedo}>
+          <Redo2 />
+        </Button>
+        <i />
+        <Button
+          variant="outline"
+          size="default"
+          onClick={importImages}
+          disabled={!!busy}
+          title="Ctrl+I"
+        >
+          <ImagePlus />
+          导入图片
+        </Button>
+        <Button
+          variant="default"
+          size="default"
+          onClick={exportPng}
+          disabled={!!busy}
+          title="导出 PNG (Ctrl+E)"
+        >
+          <Download />
+          导出 PNG
+        </Button>
+        <Button hint={collapsed ? '展开右侧面板' : '收起右侧面板'} onClick={toggle}>
+          {collapsed ? <PanelRightOpen /> : <PanelRightClose />}
+        </Button>
+      </div>
+    </header>
+  )
+}
+
+const themes = [
+  ['dark', '深色', Moon],
+  ['light', '浅色', Sun],
+  ['system', '跟随系统', Monitor],
+] as const
+function ThemeMenu() {
+  const [theme, setTheme] = useState(() => localStorage.getItem('pixel-theme') ?? 'dark')
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem('pixel-theme', theme)
+  }, [theme])
+  const Icon = themes.find((t) => t[0] === theme)?.[2] ?? Moon
+  return (
+    <Menu
+      trigger={
+        <Button aria-label="界面主题" title="界面主题">
+          <Icon />
+        </Button>
+      }
+    >
+      {themes.map(([id, label, Glyph]) => (
+        <Item key={id} action={() => setTheme(id)}>
+          <Glyph />
+          {label}
+          {theme === id && <Check className="ml-auto" />}
+        </Item>
+      ))}
+    </Menu>
+  )
+}
+
+export function Rail({
+  help,
+  importImages,
+  busy,
+}: Pick<Panels, 'help'> & Pick<Actions, 'importImages' | 'busy'>) {
+  const tool = useEditor((s) => s.tool)
+  const { setTool } = useEditor.getState()
+  return (
+    <aside aria-label="工具栏" className="ps-rail">
+      <Button hint="选择 (V)" aria-pressed={tool === 'select'} onClick={() => setTool('select')}>
+        <MousePointer2 fill="currentColor" />
+      </Button>
+      <Button hint="平移 (H)" aria-pressed={tool === 'hand'} onClick={() => setTool('hand')}>
+        <Hand />
+      </Button>
+      <i />
+      <Button hint="导入图片 (Ctrl+I)" onClick={importImages} disabled={!!busy}>
+        <ImagePlus />
+      </Button>
+      <div className="ps-spacer" />
+      <ThemeMenu />
+      <Button hint="快捷键 (?)" onClick={help}>
+        <Keyboard />
+      </Button>
+    </aside>
+  )
+}
+
+const keys = [
+  ['新建项目', 'Ctrl + N'],
+  ['导入图片', 'Ctrl + I'],
+  ['导出 PNG', 'Ctrl + E'],
+  ['撤销', 'Ctrl + Z'],
+  ['重做', 'Ctrl + Y / Ctrl + Shift + Z'],
+  ['复制图层', 'Ctrl + D'],
+  ['删除图层', 'Delete'],
+  ['选择 / 平移工具', 'V / H'],
+  ['临时平移', '空格 + 拖动'],
+  ['微调 / 大幅移动', '方向键 / Shift + 方向键'],
+  ['缩放工作区', '鼠标滚轮'],
+  ['适应窗口 / 实际像素', '0 / 1'],
+  ['取消选择', 'Esc'],
+]
+export function Help({ open, onChange }: { open: boolean; onChange: (open: boolean) => void }) {
+  return (
+    <Dialog.Root open={open} onOpenChange={onChange}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="ps-overlay" />
+        <Dialog.Content className="ps-help" aria-describedby={undefined}>
+          <Dialog.Title>键盘与鼠标快捷键</Dialog.Title>
+          <Dialog.Close asChild>
+            <Button aria-label="关闭">
+              <X />
+            </Button>
+          </Dialog.Close>
+          {keys.map(([text, shortcut]) => (
+            <div key={text}>
+              {text}
+              <kbd>{shortcut}</kbd>
+            </div>
+          ))}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}

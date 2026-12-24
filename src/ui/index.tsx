@@ -1,0 +1,180 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { Tooltip } from 'radix-ui'
+import {
+  Check,
+  ChevronDown,
+  Frame,
+  ImagePlus,
+  Layers,
+  Maximize,
+  Minus,
+  Plus,
+  Scan,
+  Upload,
+} from 'lucide-react'
+import type { Actions } from '../model'
+import { useEditor } from '../core/store'
+import { Button, Item, Menu } from './primitives'
+import { TopBar, Rail, Help } from './navigation'
+import { Inspector } from './Inspector'
+import './editor.css'
+
+function BoardOverlay({ busy, importImages }: Pick<Actions, 'busy' | 'importImages'>) {
+  const { width, height, layers } = useEditor((s) => s.project)
+  const { x, y, zoom } = useEditor((s) => s.view)
+  const hand = useEditor((s) => s.tool === 'hand')
+  const w = width * zoom,
+    h = height * zoom
+  return (
+    <div className="ps-board-overlay" style={{ left: x, top: y, width: w, height: h }}>
+      {w > 110 && (
+        <div className="ps-tag">
+          {width} × {height}
+        </div>
+      )}
+      {!layers.length && w >= 236 && h >= 158 && (
+        <div className="ps-drop">
+          <ImagePlus />
+          <strong>拖放图片到这里</strong>
+          <span>支持 PNG、JPEG、WebP 和 BMP</span>
+          <Button variant="default" size="default" onClick={importImages} disabled={!!busy || hand}>
+            <Upload />
+            导入图片<kbd>Ctrl I</kbd>
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function StatusBar() {
+  const { width, height, layers } = useEditor((s) => s.project)
+  const id = useEditor((s) => s.selectedId)
+  const selected = layers.find((layer) => layer.id === id)
+  const zoom = useEditor((s) => s.view.zoom)
+  const { zoomTo } = useEditor.getState()
+  return (
+    <footer className="ps-status">
+      <Frame />
+      {width} × {height} px
+      <i />
+      <Layers />
+      {layers.length} 个图层
+      {selected && (
+        <>
+          <i />
+          <span>
+            {selected.name} · {Math.round(selected.width)} × {Math.round(selected.height)} px
+          </span>
+        </>
+      )}
+      <div className="ps-spacer" />
+      <Button hint="缩小" disabled={zoom <= 0.02} onClick={() => zoomTo(zoom / 1.25)}>
+        <Minus />
+      </Button>
+      <Menu
+        align="end"
+        trigger={
+          <Button className="ps-zoom" size="small" aria-label="缩放比例">
+            {Number((zoom * 100).toFixed(1))}%<ChevronDown />
+          </Button>
+        }
+      >
+        {[25, 50, 75, 100, 150, 200, 400].map((value) => (
+          <Item key={value} action={() => zoomTo(value / 100)}>
+            {value}%{zoom === value / 100 && <Check />}
+          </Item>
+        ))}
+      </Menu>
+      <Button hint="放大" disabled={zoom >= 16} onClick={() => zoomTo(zoom * 1.25)}>
+        <Plus />
+      </Button>
+      <i />
+      <Button hint="适应窗口 (0)" onClick={() => zoomTo('fit')}>
+        <Maximize />
+      </Button>
+      <Button hint="实际像素 (1)" size="small" onClick={() => zoomTo(1)}>
+        <Scan />
+        100%
+      </Button>
+    </footer>
+  )
+}
+
+export function EditorShell({ children, ...actions }: Actions & { children: ReactNode }) {
+  const [collapsed, setCollapsed] = useState(false)
+  const [width, setWidth] = useState(288)
+  const [helpOpen, setHelpOpen] = useState(false)
+  const help = () => setHelpOpen(true)
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (
+        event.defaultPrevented ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.key !== '?' ||
+        document.querySelector('[role=menu], [role=dialog]')
+      )
+        return
+      if (
+        event.target instanceof HTMLElement &&
+        event.target.closest('input,textarea,[contenteditable]')
+      )
+        return
+      setHelpOpen(true)
+    }
+    window.addEventListener('keydown', shortcut)
+    return () => window.removeEventListener('keydown', shortcut)
+  }, [])
+  const resize = (w: number) => setWidth(Math.max(260, Math.min(460, w)))
+  return (
+    <Tooltip.Provider delayDuration={350}>
+      <div className="ps-shell">
+        <TopBar
+          {...actions}
+          collapsed={collapsed}
+          toggle={() => setCollapsed(!collapsed)}
+          help={help}
+        />
+        <div className="ps-body">
+          <Rail {...actions} help={help} />
+          <main className="ps-workspace">
+            {children}
+            <BoardOverlay {...actions} />
+          </main>
+          {!collapsed && (
+            <div className="ps-side" style={{ width }}>
+              <div
+                className="ps-split"
+                role="separator"
+                tabIndex={0}
+                aria-orientation="vertical"
+                aria-label="调整面板宽度"
+                aria-valuenow={width}
+                aria-valuemin={260}
+                aria-valuemax={460}
+                onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+                onPointerMove={(e) => {
+                  if (e.currentTarget.hasPointerCapture(e.pointerId))
+                    resize(window.innerWidth - e.clientX)
+                }}
+                onKeyDown={(e) => {
+                  if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    resize(width + (e.key === 'ArrowLeft' ? 10 : -10))
+                  }
+                }}
+                onDoubleClick={() => setWidth(288)}
+              />
+              <Inspector {...actions} />
+            </div>
+          )}
+        </div>
+        <StatusBar />
+      </div>
+      <Help open={helpOpen} onChange={setHelpOpen} />
+    </Tooltip.Provider>
+  )
+}
