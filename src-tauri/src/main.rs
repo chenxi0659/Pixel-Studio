@@ -1,4 +1,7 @@
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![cfg_attr(
+    not(any(debug_assertions, feature = "ci-smoke")),
+    windows_subsystem = "windows"
+)]
 
 use std::path::Path;
 use tauri::{
@@ -23,7 +26,9 @@ async fn save_png(window: tauri::Window, request: Request<'_>) -> Result<bool, S
     if !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
         return Err("导出数据不是 PNG".into());
     }
-    let Some(file) = window.dialog().file()
+    let Some(file) = window
+        .dialog()
+        .file()
         .set_parent(&window)
         .set_file_name("Pixel Studio.png")
         .add_filter("PNG", &["png"])
@@ -39,21 +44,42 @@ async fn save_png(window: tauri::Window, request: Request<'_>) -> Result<bool, S
     Ok(true)
 }
 
+#[cfg(feature = "ci-smoke")]
+#[tauri::command]
+fn smoke_result(result: String) {
+    println!("WebView2 check: {result}");
+    std::process::exit(if result == "3840x2160" { 0 } else { 1 });
+}
+
 fn main() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(feature = "ci-smoke")]
+    let builder = builder
+        .on_page_load(|webview, payload| {
+            println!("WebView2 navigation: {:?}", payload.event());
+            if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+                webview
+                    .eval(include_str!("../../scripts/webview-check.js"))
+                    .expect("inject check");
+            }
+        })
+        .invoke_handler(tauri::generate_handler![save_png, smoke_result]);
+    #[cfg(not(feature = "ci-smoke"))]
+    let builder = builder.invoke_handler(tauri::generate_handler![save_png]);
+    builder
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .on_window_event(|window, event| {
             if let WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event {
                 // Plugin-wide automatic scoping would also authorize entire directories.
                 for path in paths {
-                    if has_extension(path, &["png", "jpg", "jpeg", "webp", "bmp"]) && path.is_file() {
+                    if has_extension(path, &["png", "jpg", "jpeg", "webp", "bmp"]) && path.is_file()
+                    {
                         let _ = window.fs_scope().allow_file(path);
                     }
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![save_png])
         .run(tauri::generate_context!())
         .expect("failed to launch Pixel Studio");
 }
@@ -65,7 +91,13 @@ mod tests {
     #[test]
     fn only_png_destinations_are_valid() {
         assert!(has_extension(Path::new("相册 1.PNG"), &["png"]));
-        for invalid in ["image.png.exe", ".png", "png", "image.png/child", "photo.jpeg"] {
+        for invalid in [
+            "image.png.exe",
+            ".png",
+            "png",
+            "image.png/child",
+            "photo.jpeg",
+        ] {
             assert!(!has_extension(Path::new(invalid), &["png"]));
         }
     }

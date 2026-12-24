@@ -54,5 +54,12 @@ jobs:
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
           Get-Item $runtime -ErrorAction Stop | Select-Object FullName
+      - name: Build instrumented WebView2 test variant
+        run: pnpm tauri build --no-bundle --features ci-smoke
       - name: Launch editor in WebView2
-        run: node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe
+        timeout-minutes: 2
+        run: |
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--disable-gpu'
+          & ./src-tauri/target/release/pixel-studio.exe | Tee-Object -Variable output
+          $output
+          if ($LASTEXITCODE -ne 0 -or $output -notcontains 'WebView2 check: 3840x2160') { throw 'Missing successful WebView2 result' }
