@@ -1,7 +1,7 @@
-import { isTauri } from '@tauri-apps/api/core'
+import { isTauri, invoke } from '@tauri-apps/api/core'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
-import { open, save } from '@tauri-apps/plugin-dialog'
-import { readFile, stat, writeFile } from '@tauri-apps/plugin-fs'
+import { open } from '@tauri-apps/plugin-dialog'
+import { readFile, stat } from '@tauri-apps/plugin-fs'
 
 const formats = new Map([
   ['png', 'image/png'],
@@ -76,10 +76,7 @@ export async function pickImages(): Promise<File[]> {
 export async function savePng(blob: Blob): Promise<boolean> {
   const name = 'Pixel Studio.png'
   if (isTauri()) {
-    const path = await save({ defaultPath: name, filters: [{ name: 'PNG', extensions: ['png'] }] })
-    if (!path) return false
-    if (!/\.png$/i.test(path)) throw new Error('请使用 .png 文件扩展名。')
-    await writeFile(path, new Uint8Array(await blob.arrayBuffer()))
+    return invoke<boolean>('save_png', new Uint8Array(await blob.arrayBuffer()))
   } else {
     const link = document.createElement('a')
     link.download = name

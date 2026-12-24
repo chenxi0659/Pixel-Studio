@@ -9,6 +9,7 @@
     "devUrl": "http://localhost:1420",
     "frontendDist": "../dist"
   },
+  "plugins": { "fs": { "scopeDroppedPaths": false } },
   "app": {
     "windows": [
       {
