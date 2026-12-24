@@ -1,7 +1,8 @@
-import { isTauri } from '@tauri-apps/api/core'
+import { isTauri, invoke } from '@tauri-apps/api/core'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
-import { open, save } from '@tauri-apps/plugin-dialog'
-import { readFile, stat, writeFile } from '@tauri-apps/plugin-fs'
+import { getCurrentWindow } from '@tauri-apps/api/window'
+import { confirm, open } from '@tauri-apps/plugin-dialog'
+import { readFile, stat } from '@tauri-apps/plugin-fs'
 
 const formats = new Map([
   ['png', 'image/png'],
@@ -76,10 +77,7 @@ export async function pickImages(): Promise<File[]> {
 export async function savePng(blob: Blob): Promise<boolean> {
   const name = 'Pixel Studio.png'
   if (isTauri()) {
-    const path = await save({ defaultPath: name, filters: [{ name: 'PNG', extensions: ['png'] }] })
-    if (!path) return false
-    if (!/\.png$/i.test(path)) throw new Error('请使用 .png 文件扩展名。')
-    await writeFile(path, new Uint8Array(await blob.arrayBuffer()))
+    return invoke<boolean>('save_png', new Uint8Array(await blob.arrayBuffer()))
   } else {
     const link = document.createElement('a')
     link.download = name
@@ -116,4 +114,29 @@ export async function listenDrop(
     window.removeEventListener('dragover', prevent)
     window.removeEventListener('drop', drop)
   }
+}
+
+export async function guardClose(isDirty: () => boolean): Promise<() => void> {
+  if (!isTauri()) return () => {}
+  let pending = false
+  return getCurrentWindow().onCloseRequested(async (event) => {
+    if (pending) {
+      event.preventDefault()
+      return
+    }
+    if (!isDirty()) return
+    pending = true
+    try {
+      const question = '关闭后将丢失当前图层和编辑记录，已导出的 PNG 不受影响。确定退出吗？'
+      const discard = await confirm(question, {
+        title: '退出 Pixel Studio',
+        kind: 'warning',
+        okLabel: '放弃编辑并退出',
+        cancelLabel: '继续编辑',
+      }).catch(() => window.confirm(question))
+      if (!discard) event.preventDefault()
+    } finally {
+      pending = false
+    }
+  })
 }
