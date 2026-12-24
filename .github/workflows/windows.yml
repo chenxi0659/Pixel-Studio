@@ -44,7 +44,15 @@ jobs:
         run: pnpm tauri build --no-bundle
       - name: Verify lockfiles
         run: git diff --exit-code -- pnpm-lock.yaml src-tauri/Cargo.lock
-      - name: Launch editor in WebView2
-        run: node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe
       - name: Editor interactions and pixel checks in Edge
         run: pnpm e2e --timeout=60000
+      - name: Ensure WebView2 runtime is installed
+        run: |
+          $runtime = "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe"
+          if (!(Test-Path $runtime)) {
+            choco install webview2-runtime --yes --no-progress
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          Get-Item $runtime -ErrorAction Stop | Select-Object FullName
+      - name: Launch editor in WebView2
+        run: node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe
