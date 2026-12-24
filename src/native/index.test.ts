@@ -1,16 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { guardClose, pickImages, savePng } from './index'
+import { listenDrop, guardClose, pickImages, savePng } from './index'
 
 const native = vi.hoisted(() => ({
   isTauri: vi.fn(() => true),
   invoke: vi.fn(),
   confirm: vi.fn(),
   onCloseRequested: vi.fn(),
+  onDragDropEvent: vi.fn(),
   open: vi.fn(),
   readFile: vi.fn(),
   stat: vi.fn(),
 }))
 vi.mock('@tauri-apps/api/core', () => native)
+vi.mock('@tauri-apps/api/webview', () => ({ getCurrentWebview: () => native }))
 vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => native }))
 vi.mock('@tauri-apps/plugin-dialog', () => native)
 vi.mock('@tauri-apps/plugin-fs', () => native)
@@ -51,5 +53,42 @@ describe('desktop boundary', () => {
     const data = new Uint8Array([137, 80, 78, 71])
     expect(await savePng(new Blob([data]))).toBe(false)
     expect(native.invoke).toHaveBeenCalledWith('save_png', data)
+  })
+})
+
+describe('Tauri drop bridge', () => {
+  it('only reads completed drops in order and returns native cleanup', async () => {
+    const cleanup = vi.fn(),
+      load = vi.fn(),
+      fail = vi.fn()
+    native.onDragDropEvent.mockResolvedValueOnce(cleanup)
+    native.stat.mockResolvedValue({ isFile: true, size: 1 })
+    native.readFile.mockResolvedValue(new Uint8Array([42]))
+    const detach = await listenDrop(load, fail)
+    const callback = native.onDragDropEvent.mock.calls[0][0]
+    const paths = ['D:\\相册\\照片.PNG', 'D:/images/b.jpg']
+    callback({ payload: { type: 'enter', paths } })
+    expect(native.stat).not.toHaveBeenCalled()
+    callback({ payload: { type: 'drop', paths } })
+    await vi.waitFor(() => expect(load).toHaveBeenCalledOnce())
+    const files = load.mock.calls[0][0] as File[]
+    expect(files.map((file) => [file.name, file.type])).toEqual([
+      ['照片.PNG', 'image/png'],
+      ['b.jpg', 'image/jpeg'],
+    ])
+    expect(fail).not.toHaveBeenCalled()
+    detach()
+    expect(cleanup).toHaveBeenCalledOnce()
+  })
+  it('forwards denied native drops without reading files', async () => {
+    const load = vi.fn(),
+      fail = vi.fn()
+    const error = Error('access denied')
+    native.stat.mockRejectedValueOnce(error)
+    await listenDrop(load, fail)
+    native.onDragDropEvent.mock.calls[0][0]({ payload: { type: 'drop', paths: ['private.png'] } })
+    await vi.waitFor(() => expect(fail).toHaveBeenCalledWith(error))
+    expect(native.readFile).not.toHaveBeenCalled()
+    expect(load).not.toHaveBeenCalled()
   })
 })
