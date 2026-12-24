@@ -3,6 +3,7 @@ import { getAsset } from '../assets'
 import { useEditor, setViewportSize } from '../core/store'
 import type { Editor, Layer } from '../model'
 import { drawLayer } from '../render'
+import { attachInnerMove } from './innerMove'
 import { attachSnap } from './snap'
 import { attachCrop } from './crop'
 import { attachNavigation } from './navigation'
@@ -215,6 +216,12 @@ export function mountWorkspace(host: HTMLDivElement) {
   })
   const detach = attachNavigation(canvas)
   const detachCrop = attachCrop(canvas)
+  const detachInner = attachInnerMove(canvas, () => {
+    const active = canvas.getActiveObject()
+    return active instanceof Picture && useEditor.getState().selectedIds.length === 1
+      ? active
+      : undefined
+  })
   function choose(e: PointerEvent) {
     if (e.button !== 0) return
     const { target } = canvas.searchPossibleTargets(canvas.getObjects(), canvas.getScenePoint(e))
@@ -252,6 +259,7 @@ export function mountWorkspace(host: HTMLDivElement) {
     window.removeEventListener('keydown', interrupt, true)
     unsubscribe()
     canvas.upperCanvasEl.removeEventListener('pointerdown', choose, true)
+    detachInner()
     detachCrop()
     detach()
     window.removeEventListener('resize', resize)
