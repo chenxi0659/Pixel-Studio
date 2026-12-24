@@ -31,3 +31,15 @@ pnpm tauri build --no-bundle
 2. 在两个不同显示比例的屏幕之间移动原生窗口，确认指针锚点、旋转柄与属性位置一致。检查浅色与跟随系统。
 3. 在有编辑记录时关闭窗口，分别选继续编辑和退出，检查防重复弹窗。当前覆盖模拟确认逻辑和原生监听注册。测试取消保存、只读路径和文件锁冲突。
 4. 接近 8K、累计 1.28 亿输入像素或大量图层时，记录峰值内存、导入和导出时间、重置后资源释放。当前仅做边界检查，尚无持续压力测试数据。
+
+## GitHub Actions 远程验证
+
+[Windows verification](https://github.com/chenxi0659/Pixel-Studio/actions/workflows/windows.yml) 在 main 有代码变更时自动运行，也可从 Actions 页手动执行。仅修改 Markdown 或 docs 不触发。工作流只读仓库，不发布 Release 或上传安装包。
+
+运行器使用 Node 24、pnpm 12.16.1、稳定版 Windows x64 MSVC Rust。冻结安装后执行类型检查、Lint、Vitest、Rust 测试和 Tauri 优化构建，再核对锁文件未变化，在 Edge 中测试编辑与实际导出像素。工作流检查 WebView2 运行时，缺失时通过 Chocolatey 安装。最后额外构建启用 ci-smoke 特性的 EXE，WebView2 页面完成加载后执行 scripts/webview-check.js，检查 Fabric 画布、点击 4K 预设，读取宽高输入框。必须收到 3840x2160 且进程返回成功。此特性仅供隔离的 CI 构建，测试完成会自动退出。远程验证不依赖本机 .tools 目录。文件对话框与资源管理器拖放仍需单独验证。
+
+本机可用以下命令独立验证普通发布版。它通过临时 WebView2 配置和本地调试端口操作真实窗口。前两轮 GitHub 运行器无法连接该端口，因此远程测试使用上述应用内检查。将参数替换为实际路径。
+
+```powershell
+node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe
+```

@@ -6,7 +6,7 @@ Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 支持在无�
 
 本机可双击 `.tools/PixelStudio-Windows/pixel-studio.exe`。移动时请连同同目录的 WebView2Loader.dll 一起复制。该本机构建不进入 Git。
 
-从源码开发需要 Node.js 24、pnpm 12.16.1、Rust 稳定版、Windows WebView2 和匹配的 C++ 链接工具链。常规 Windows 开发建议使用 MSVC、Windows SDK 和 Rust MSVC 目标。本次验证使用本机已有的 MinGW 及项目内 Rust GNU 1.100.1。开发 PowerShell 可直接运行下列命令。
+从源码开发需要 Node.js 24、pnpm 12.16.1、Rust 稳定版、Windows WebView2 和匹配的 C++ 链接工具链。常规 Windows 开发建议使用 MSVC、Windows SDK 和 Rust MSVC 目标。本机已使用系统 Rust GNU 1.100.1 和 MinGW 验证，另有 [Windows MSVC 自动验证](https://github.com/chenxi0659/Pixel-Studio/actions/workflows/windows.yml)。开发 PowerShell 可直接运行下列命令。
 
 ```powershell
 # 在仓库根目录执行，系统已安装 Rust 时优先使用系统工具链

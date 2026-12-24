@@ -27,3 +27,9 @@ Phase 0 完成。Phase 1 功能已集成，主要验收通过，原生手工复�
 尚无可编辑项目存储、恢复、裁剪、蒙版、分组、多选、剪贴板、滤镜、标注和多格式导出。当前载入静态图片，未专门处理动画帧。大批量素材与历史同时驻留会占用内存。前端主块超过 Vite 默认警告值。未实测其他操作系统、资源管理器真实拖放、跨屏切换和长期内存压力。原生关闭确认实际按钮仍需手工复核。
 
 首次构建时本机缺少系统 Rust 和 MSVC，使用 .tools 下便携 Rust、系统 MinGW 与 WebView2。临时下载副本保留在 Git 忽略目录。未生成安装包。下一阶段按 [路线](ROADMAP.md) 先补原生回归，再开发裁剪与蒙版的局部坐标和像素测试。
+
+## Windows 双工具链验证
+
+[GitHub Actions 51598969892](https://github.com/chenxi0659/Pixel-Studio/actions/runs/51598969892) 在 f85c1b9 完成。Windows x64 MSVC、Rust 1.100.1、Node 24。类型、Lint、Vitest 16、Rust 1、Edge 6、发布版构建、锁文件检查及 ci-smoke 专用版 WebView2 4K 切换全部通过。前两轮远程调试端口连接超时，改用条件编译的页面检查。测试进程退出时有 Chromium 窗口类注销 1412 日志，成功结果已在退出前读回。远程不发布产物，测试版会覆盖运行器上的普通 EXE，正式发布禁止启用 ci-smoke 或 --all-features。
+
+本机已使用新装的系统 Rust 1.100.1 GNU 和 MinGW 通过 cargo test --locked、Tauri 发布构建和普通 EXE 的 WebView2 4K 检查。无需加载便携环境。QA 子智能体检查测试可移植性，review 子智能体复核配置与测试入口隔离，主智能体实现工作流并负责运行、排错和验收。
