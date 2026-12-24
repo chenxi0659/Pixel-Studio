@@ -1,0 +1,31 @@
+# Pixel Studio
+
+Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 支持在无限工作区摆放多张图片，以透明画板的真实像素尺寸导出 PNG。**当前不保存可编辑项目，关闭窗口会丢失图层与历史。**
+
+## 快速开始
+
+本机可双击 `.tools/PixelStudio-Windows/pixel-studio.exe`。移动时请连同同目录的 WebView2Loader.dll 一起复制。该本机构建不进入 Git。
+
+从源码开发需要 Node.js 24、pnpm 12.16.1、Rust 稳定版、Windows WebView2 和匹配的 C++ 链接工具链。常规 Windows 开发建议使用 MSVC、Windows SDK 和 Rust MSVC 目标。本次验证使用本机已有的 MinGW 及项目内 Rust GNU 1.100.1。开发 PowerShell 可直接运行下列命令。
+
+```powershell
+cd D:\PixelStudio
+if (Test-Path ./.tools/env.ps1) { . ./.tools/env.ps1 }
+pnpm install --frozen-lockfile
+pnpm tauri dev
+```
+
+新克隆没有 .tools，请预先安装系统工具链。单独运行 `pnpm dev` 可在浏览器预览，请勿和 tauri dev 同时占用 localhost:1420。构建桌面程序使用 `pnpm tauri build --no-bundle`，默认输出在 src-tauri/target/release，本机环境脚本改为 .tools/target/release。尚未制作安装包或签名。
+
+## 使用
+
+1. 在右侧选择 4K 等预设，或输入宽高并按 Enter。选中图层时点击“画布属性”返回。
+2. 拖入图片或按 Ctrl+I，多张导入记作一步。滚轮以指针为中心缩放，空格拖动平移，0 适应窗口，1 恢复 100%。
+3. 拖动图片、角点、边点或顶部旋转柄，在属性区输入中心点、尺寸、角度和不透明度。图层列表支持显隐、上下移、复制、删除。Ctrl+Z 撤销，Ctrl+Y 重做，? 查看快捷键。
+4. Ctrl+E 导出 PNG。棋盘格表示透明，只有画板内可见内容会写入文件。导出图片不会保存项目。
+
+## 技术与文档
+
+Tauri 2、Rust、React 19、严格 TypeScript、Vite 8、Tailwind CSS 4、Radix 与 CVA 组合的 shadcn/ui 风格本地组件、Lucide、Zustand 5、Fabric 7、Canvas 2D、Vitest、Playwright。依赖锁定在 pnpm-lock.yaml 与 src-tauri/Cargo.lock。
+
+[产品需求](docs/PRODUCT.md) · [架构](docs/ARCHITECTURE.md) · [设计决策](docs/DECISIONS.md) · [路线](docs/ROADMAP.md) · [进度](docs/PROGRESS.md) · [测试](docs/TESTING.md) · [协作规范](AGENTS.md)
