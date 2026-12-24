@@ -1,4 +1,32 @@
+export type Mask =
+  | 'rect'
+  | 'rounded'
+  | 'circle'
+  | 'ellipse'
+  | 'heart'
+  | 'triangle'
+  | 'pentagon'
+  | 'hexagon'
+  | 'star'
+  | 'diamond'
+export type Align = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom' | 'spaceX' | 'spaceY'
+export interface Crop {
+  x: number
+  y: number
+  width: number
+  height: number
+}
 export interface Layer {
+  locked?: boolean
+  groupId?: string
+  flipX?: boolean
+  flipY?: boolean
+  crop?: Crop
+  mask?: Mask
+  maskAngle?: number
+  innerZoom?: number
+  innerX?: number
+  innerY?: number
   id: string
   assetId: string
   name: string
@@ -23,7 +51,26 @@ export interface View {
   y: number
 }
 export type Tool = 'select' | 'hand'
+export type Change = Partial<Omit<Layer, 'id' | 'assetId'>>
 export interface Editor {
+  selectedIds: string[]
+  selectMany: (ids: string[]) => void
+  toggle: (id: string) => void
+  patchMany: (updates: Record<string, Change>) => void
+  group: () => void
+  ungroup: () => void
+  align: (mode: Align) => void
+  moveTo: (id: string, targetId: string, above: boolean) => void
+  snap: boolean
+  setSnap: (value: boolean) => void
+  cropDraft: Crop | null
+  cropRatio: number | null
+  beginCrop: () => void
+  setCropRatio: (ratio: number | null) => void
+  setCropDraft: (crop: Crop) => void
+  applyCrop: () => void
+  cancelCrop: () => void
+  resetCrop: () => void
   project: Project
   selectedId: string | null
   view: View
