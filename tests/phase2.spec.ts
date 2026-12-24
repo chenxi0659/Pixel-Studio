@@ -313,3 +313,41 @@ test('an in-flight export makes the editor inert and ignores pointer/keyboard ed
   await undo.click()
   await expect(rows).toHaveCount(0)
 })
+
+test('edit menu items in the portal are disabled while a drop import is busy', async ({ page }) => {
+  await openImages(page, 'zoom.png')
+  await page.getByRole('button', { name: '编辑', exact: true }).click()
+  const undo = page.getByRole('menuitem', { name: /撤销/ })
+  const redo = page.getByRole('menuitem', { name: /重做/ })
+  const duplicate = page.getByRole('menuitem', { name: /复制图层/ })
+  const remove = page.getByRole('menuitem', { name: /删除图层/ })
+  await expect(undo).toBeEnabled()
+  await expect(duplicate).toBeEnabled()
+
+  // Drop import is dispatched while the portal menu is already open; slow Blob decoding
+  // so the edit items can be inspected during the busy window.
+  await page.evaluate(async (b64) => {
+    const original = Blob.prototype.arrayBuffer
+    Blob.prototype.arrayBuffer = async function () {
+      await new Promise((resolve) => setTimeout(resolve, 800))
+      return original.call(this)
+    }
+    const bytes = Uint8Array.from(atob(b64), (char) => char.charCodeAt(0))
+    const data = new DataTransfer()
+    data.items.add(new File([bytes], 'dropped.png', { type: 'image/png' }))
+    window.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }))
+  }, fixture('dropped.png').buffer.toString('base64'))
+
+  await expect(page.locator('.operation')).toBeVisible()
+  await expect(page.locator('.ps-shell')).toHaveAttribute('inert', '')
+  await expect(page.getByRole('menu')).toBeVisible()
+  await expect(undo).toBeDisabled()
+  await expect(redo).toBeDisabled()
+  await expect(duplicate).toBeDisabled()
+  await expect(remove).toBeDisabled()
+  await undo.evaluate((element) => (element as HTMLElement).click())
+
+  await expect(page.locator('.operation')).toHaveCount(0)
+  await expect(page.locator('[data-layer]')).toHaveCount(2)
+})
+

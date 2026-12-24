@@ -72,24 +72,24 @@ export function TopBar({
           </Item>
         </Menu>
         <Menu trigger={<Button size="small">编辑</Button>}>
-          <Item shortcut="Ctrl+Z" action={undo} disabled={!canUndo || cropping}>
+          <Item shortcut="Ctrl+Z" action={undo} disabled={!!busy || !canUndo || cropping}>
             撤销
           </Item>
-          <Item shortcut="Ctrl+Y" action={redo} disabled={!canRedo || cropping}>
+          <Item shortcut="Ctrl+Y" action={redo} disabled={!!busy || !canRedo || cropping}>
             重做
           </Item>
           <Divider />
           <Item
             shortcut="Ctrl+D"
             action={() => selected && duplicate(selected)}
-            disabled={!selected || blocked || cropping}
+            disabled={!!busy || !selected || blocked || cropping}
           >
             复制图层
           </Item>
           <Item
             shortcut="Delete"
             action={() => selected && remove(selected)}
-            disabled={!selected || blocked || cropping}
+            disabled={!!busy || !selected || blocked || cropping}
           >
             删除图层
           </Item>
@@ -105,7 +105,7 @@ export function TopBar({
             {collapsed ? '展开' : '收起'}右侧面板
           </Item>
           <Divider />
-          <Item shortcut="?" action={help}>
+          <Item shortcut="?" action={help} disabled={!!busy}>
             快捷键
           </Item>
         </Menu>
