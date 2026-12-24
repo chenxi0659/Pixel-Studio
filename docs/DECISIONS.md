@@ -7,3 +7,16 @@
 - React 界面沿用 shadcn/ui 的 Radix、Slot、CVA 组合方式，组件在 src/ui/primitives.tsx 本地维护，未拉取整套模板。主题以 CSS 变量与 localStorage 管理。中文文案目前集中在组件和服务中，后续提取语言包。
 - 桌面使用系统标题栏、文件选择器和 WebView2。关闭文件夹自动授权，仅对实际拖入的受支持图片添加读路径。前端没有通用写文件权限。Rust save_png 检验 PNG 签名，再由用户指定保存路径。开发环境缺少 MSVC，改用项目内 GNU 工具链，不调整系统 PATH。
 - 首次交付优先验证 Windows 可执行文件。项目容器、安装包和签名分别留到 Phase 4、5。
+
+## Phase 2 决策（已验收）
+
+- 裁剪保存相对原图、未翻转方向的归一化 Crop，不重采样源像素；重复裁剪仍以原图为基准。cropDraft 是独立草稿，仅在应用时生成一次历史；fullFrame 负责反推旋转、翻转、非等比缩放后的完整图框。
+- 蒙版与内部缩放/平移在 drawLayer 内统一处理，预览与导出共用同一条绘制路径；蒙版旋转与内部变换分开存储，避免改变裁剪或原图坐标。
+- 组合使用扁平 groupId，不做嵌套树。缩放、显隐、锁定与删除以整组为单位；混合显隐状态禁止组合，避免组合把隐藏内容显示出来。锁定层只允许修改名称、显隐和锁定本身；隐藏层不参与全选、组合和删除。
+- 多选顺序与选中项随历史事务恢复；对齐以旋转后的外框为准；单选对齐画板，多选对齐所选对象；等间距至少三个对象。拖拽排序在 pointerup 时提交并可与 Ctrl+Z 回滚。
+- 吸附阈值按屏幕像素折算为项目像素（5 / zoom），Alt 临时关闭，参考线只绘制不写入文档；吸附和移动同时提交。
+- 内部剪贴板保存图层快照并引用未复制的原图；粘贴重映射 id 与 groupId 并保留堆叠及裁剪。只有内部剪贴板没有可粘贴图片时才读取系统图片。锁定层不剪切，写入失败时不删除。
+- 快捷键必须在导入刚完成时立即生效：过去 actions.busy 随 React 渲染闭包捕获旧值。现在 busyRef 存实时忙碌标签，actions.busy 改为 getter；保留 running ref 防止并发任务。回归测试在 .operation 移除的 MutationObserver 回调内同步按键，确保修复前可复现、修复后通过。
+- 本阶段独立测试新增 tests/phase2-independent.spec.ts，只用合成 ClipboardEvent 与 DataTransfer，不触碰本机用户剪贴板；浏览器交互、原生验证与 1× PNG 仍是本阶段验收边界，高分辨率导出与项目保存在 Phase 4。
+- busy 期间编辑器 shell 整体 inert，并在 shell 内控件上不逐一重复判断；导入、导出等待窗口内指针与焦点不能触发撤销、删除或字段修改，键盘快捷键仍读取实时 busyRef。Radix 菜单 portal 不在 inert 子树内，TopBar 的四个编辑菜单项与帮助项仍显式按 busy 禁用，并加 portal+drop e2e（修 review F2 及 task-3 残留）。
+- Ctrl+Alt 仅在“单选、带蒙版且命中自身”时才开始内移手势并消费 pointerdown；无蒙版或未命中时事件继续到 engine 的 Ctrl/Shift 选择切换，避免吞掉普通多选点击（修 review F1）。

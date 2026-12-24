@@ -1,6 +1,33 @@
-**当前阶段：Phase 2 开发中，尚未验收。接手请先读 [CHECKPOINT.md](CHECKPOINT.md)。以下是 Phase 1 的历史记录。**
+**当前阶段：Phase 2 核心编辑已于 2026-12-24 完成本地验收，Phase 3 尚未开始。** 检查点已归档到 [CHECKPOINT.md](CHECKPOINT.md)，Phase 1 历史记录保留在本页后部。
 
-# Pixel Studio 0.1.0 交付记录
+## Phase 2 验收记录（2026-12-24）
+
+Phase 2 在 Phase 1 的无限画板与图层基础上补齐核心编辑：非破坏性裁剪（固定比例、旋转/翻转后的指针裁剪、恢复原图框）、10 种形状蒙版与内部缩放/旋转/偏移（Ctrl+Alt 内移）、多选与分组/解组、组锁定与显隐、对齐与等间距、拖拽排序、智能吸附（Alt 临时绕过）、内部与外部图片剪贴板。导出仍为 1× 透明画板 PNG；尚未实现可编辑项目存储、高分辨率导出或 Phase 3 标注美化。
+
+### 三项 e2e 的修复
+- 根因：`src/main.tsx` 的 `actions.busy` 是 React 渲染时的旧闭包值。导入任务结束、`.operation` 已移除但 effect 尚未重绑时，快捷键处理仍读到 `busy=true`，吞掉 `1`，后续像素断言按 47.1% 适应缩放计算。修复为 `busyRef` 实时 getter；`running` 仍防止并发长任务。
+- `tests/phase2.spec.ts` 在导入后等待 `.operation` 消失，通过“实际像素 (1)”按钮及 `缩放比例=100%` 断言进入 100% 再执行像素断言；新增“在 `.operation` 移除的同一次 MutationObserver 回调里同步派发 keydown”的回归，修复前必红、修复后必绿。QA 用修复前副本实测得到 47.1%。
+- 复验：`pnpm typecheck`、`pnpm lint` 通过；Vitest 35/35（6 文件）；Playwright 24/24（31.6 s，1 worker；`phase2.spec.ts` 9/9）；`cargo test --locked` 1/1；`pnpm build` 通过（主 JS 716.32 kB，gzip 227.71 kB；CSS 19.12 kB，gzip 5.38 kB；仍有 >500 kB 提示）；`pnpm tauri build --no-bundle` 生成 22,885,663 字节 EXE（SHA-256 `AA88A3C5…`；含 portal busy 修复的最终源码）；`node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe` 通过（WebView2 载入编辑器并切换到 3840×2160）。
+- Windows 交付副本 `.tools/PixelStudio-Windows` 已同步新 EXE 与 WebView2Loader.dll。完整命令、计数与哈希见 [TESTING.md](TESTING.md)。
+- GitHub Actions：[Windows verification 51608340977](https://github.com/chenxi0659/Pixel-Studio/actions/runs/51608340977) 在 af380dd 全部成功（2026-12-24，约 9 分 42 秒）：typecheck、lint、Vitest、Rust tests、Windows 构建、锁文件检查、Edge e2e、ci-smoke WebView2 4K 切换全部通过。
+
+### 独立测试与代码审查（真实子智能体）
+- `qa`（task-1）：在只读需求与接口约定下独立编写 `tests/phase2-independent.spec.ts` 9 条端到端：旋转 4:3 裁剪、缩放后的指针裁剪、菱形蒙版、椭圆 Ctrl+Alt 内移与移除、组/解组与锁定、混合显隐与隐藏层、吸附/Alt/排序撤销、内部及合成 DataTransfer 外部剪贴板、导入后 keyboard-1 竞态。QA 还指出原始“直接按 1”的回归在修复前也会通过，并改为同步 MutationObserver 场景；单独验证了像素、alpha 包围盒与 undo/redo。该文件只使用合成 ClipboardEvent/DataTransfer，不触碰本机用户剪贴板。
+- `review`（task-2）：独立通读 Phase 2 diff 与坐标/裁剪/蒙版/历史/UI 代码并运行 Playwright 探针。结论：无 blocker、无 major。2 个已复现 minor：F1，Ctrl+Alt 内移监听在合法性检查前吞掉 Ctrl 多选点击（`src/canvas/innerMove.ts`）；F2，文件任务 busy 期间编辑入口仍可撤销/编辑，导出会读撤销后的状态（`src/ui/navigation.tsx`、`src/ui/Inspector.tsx`）。两者已修复并各加一条 e2e 回归。
+- `review`（task-3 复验）：F1 已关闭（修复前副本 `toHaveCount(0)` 实测 1）；F2 的 EditorShell inert 路径生效，但发现 Radix 编辑菜单 portal 挂到 body、不在 inert 子树内，busy 时仍可点“撤销”使 layers 1→0。主智能体给四个编辑菜单项与帮助项加 busy 禁用，并加 portal+drop e2e（修复前会失败）。review 还更正保真度：`.operation` 全屏遮罩和键盘门控在修复前已拦住真实指针/键盘，原 in-flight 测试的唯一失败点是 `inert` 属性断言；inert 仍对辅助技术/程序化路径有意义，故保留属性守卫并另覆盖 portal。
+- 已接受的 nit 与未验证边界见本页“已知限制与下一步”及 TESTING“待手工复核与已知限制”。F7 过期文档数字已在本轮更新。
+
+### 已知限制与下一步（Phase 2 边界）
+- 指针拖拽缩放可把图层压到极小（实测 0.024×0.012），没有最小可交互尺寸；属性输入仍拒绝 `<=0` 的宽高。重新拉起可撤销。
+- 内部剪贴板快照只有下一次 copy/cut 才替换；新建/重置项目不会清空它，故旧图层仍可粘贴到新项目（素材由 collect 保留并回收，不是内存泄漏）。
+- 属性 Field 的非法输入会静默恢复原值；方向键长按 auto-repeat 每个 keydown 都提交一步历史，可能快速填满 80 步。均不影响数据正确性。
+- busy 的 inert 切换会把先前聚焦的按钮变为 body 焦点，任务结束后没有恢复；只影响辅助技术/焦点路径，未在真实 Tauri 读屏场景验证。
+- 未实测：真实 Tauri 剪贴板与文件对话框、资源管理器真实拖放、跨屏 DPI、8K/1.28 亿像素压力、组旋转/缩放极端组合、旋转后的吸附、非连续多选排序及 Chromium/Edge 之外的浏览器。原生冒烟只验证 WebView2 载入与 4K 切换。
+- 按 [ROADMAP.md](ROADMAP.md)，项目保存/恢复、高分辨率与多格式导出在 Phase 4，标注美化是 Phase 3；本轮未进入 Phase 3。多智能体本轮实际使用 `qa` 与 `review` 两名子智能体（运行上限 8，按共享任务板认领 task-1/2/3），主智能体负责接口、修复、整合、构建与发布；旧分支 p2canvas/p2ui/p2native 已在前一轮合入。
+
+---
+
+# Phase 1 历史交付记录（0.1.0）
 
 Phase 0 完成。Phase 1 功能已集成，主要验收通过，原生手工复核项见 [TESTING](TESTING.md)。启动与本机构建位置见 [README](../README.md)。初始 D:\PixelStudio 为空，无 Git 历史或 GitHub URL。现已将 origin 指向 [chenxi0659/Pixel-Studio](https://github.com/chenxi0659/Pixel-Studio)，主分支为 main，按模块提交。未发布 GitHub Release。
 

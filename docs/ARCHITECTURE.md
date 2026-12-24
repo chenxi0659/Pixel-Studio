@@ -25,3 +25,14 @@ src/native 另提供 guardClose(isDirty)，在 Tauri 关闭请求中判断未保
 - src/render.ts 提供 drawLayer(ctx:CanvasRenderingContext2D,layer:Layer,image:HTMLImageElement)，在以图层中心为原点、宽高为 layer.width/height 的局部坐标中绘图。调用者负责外部位置、旋转、透明度。Fabric 若用旧对象尺寸需按对象尺寸传参。flipX/Y 只翻转图像内容。maskAngle 为角度，innerZoom 为倍率，innerX/Y 为相对图框宽高的平移比例（0.1 即向右或下偏移 10%），均在局部坐标。
 - crop 是相对原图的归一化矩形，未翻转方向，默认 0,0,1,1。src/core/crop.ts 导出 fullFrame(layer:Layer):Layer 反推未裁剪几何，cropFrame(full:Layer,crop:Crop):Layer 生成裁后图层。cropDraft 非空时进入裁剪模式，B 使用 fullFrame 显示完整原图（保留翻转，暂不显示蒙版和内部变换），并绘制拖动裁剪区域，setCropDraft 传未翻转归一化原图坐标。cropRatio 是输出图框宽高比，null 自由；setCropRatio 在 store 中自动居中裁切到指定比例。Enter 应用、Esc 取消由主入口处理。仅 applyCrop 一步历史。C 提供裁剪入口、比例、应用/取消与恢复原图框，以及蒙版、内部缩放平移数值。手势通过 canvas 执行。
 - 主入口绑定 Ctrl+A/G/Shift+G/C/X/V、C 裁剪、Enter、Esc、Delete、方向等。剪贴板优先粘贴外部图片，内部保持编辑参数。
+
+### Phase 2 验收后的实现落点
+
+- 裁剪状态与几何：src/core/crop.ts 的 fullFrame/cropFrame 以未翻转原图的归一化 Crop 为合同；src/canvas/crop.ts 处理旋转对象的指针裁剪、固定比例与 Shift 重画。cropDraft 只在 store 中，不进入 Project；应用裁剪才生成一步历史，取消不改变历史。
+- 蒙版与内部图像：src/render.ts 的 drawLayer 同时服务浏览器预览和 1× PNG 导出；剪切路径随 maskAngle 旋转，innerZoom/innerX/innerY 只改变蒙版内的图像。src/canvas/innerMove.ts 将 Ctrl+Alt 拖动合成一个事务。10 种形状定义在 src/model.ts 的 Mask。
+- 选择、组合与布局：组合用扁平 groupId 表示；selectMany/toggle 自动扩展组，组内 visible/locked 原子同步。src/core/layout.ts 计算旋转后的对齐边界与等间距。历史事务保存选中项。
+- 吸附与排序：src/canvas/snap.ts 在 5 屏幕像素阈值内吸附画板与其他可见图层的边和中心线，Alt 临时关闭；src/ui/LayerPanel.tsx 的拖拽排序与 src/core/store.ts 的 reorder 同属一个可撤销事务。
+- 剪贴板：src/native/clipboard.ts 保存内部图层快照（引用原图，不复制数据）并重映射 id/groupId；存在外部图片时优先粘贴图片，锁定图层不能剪切。
+- 忙碌状态与快捷键：src/main.tsx 的 actions.busy 用 getter 读取 busyRef，避免导入结束到 React 重新绑定 effect 之间的旧闭包吞掉 1/0 等快捷键；running ref 仍防止并发长任务。回归测试在 .operation 移除的同一次 MutationObserver 回调里同步派发 keydown。
+- 忙时互斥：src/ui/index.tsx 的 EditorShell 在 actions.busy 为真时给根节点加 inert 和 aria-busy，文件任务（导入、导出）期间由浏览器阻断 shell 的指针、焦点与修改；键盘仍由 src/core/keys.ts 的 actions.busy 门控。Radix 菜单 portal 挂到 body，不在 inert 子树内，所以 TopBar 的四个编辑菜单项和帮助项还显式按 busy 禁用，并有 portal+drop e2e。
+- 蒙版内移的指针归属：src/canvas/innerMove.ts 只在单选、带 mask 且 findTarget 命中该对象的 Ctrl+Alt pointerdown 上 preventDefault/stopImmediatePropagation；其余点击交给 src/canvas/engine.ts 的 Ctrl/Shift 选择切换。

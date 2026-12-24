@@ -1,4 +1,6 @@
-# Phase 2 接手检查点（未验收）
+# Phase 2 接手检查点（已归档）
+
+> **2026-12-24 归档：** Phase 2 已完成本地验收并进入 main 验证流程，验收记录见 [PROGRESS.md](PROGRESS.md) 与 [TESTING.md](TESTING.md)。以下为交接时的原始正文，留作历史快照；其中“2/5 通过”“尚未推送”等描述不再代表当前状态。
 
 用户要求优先保存进度以便切换模型。直接在 D:\PixelStudio 的 main 继续，代码提交 68acc6f，Phase 1 基线 origin/main 26c99dd。Phase 2 尚未推送，勿从远端覆盖本地。先读 AGENTS.md、README、PROGRESS、ARCHITECTURE 末节、ROADMAP。下次会话请使用真实子智能体分工，最多三名并行。无需从头开发。
 
