@@ -1,3 +1,5 @@
+**当前阶段：Phase 2 开发中，尚未验收。接手请先读 [CHECKPOINT.md](CHECKPOINT.md)。以下是 Phase 1 的历史记录。**
+
 # Pixel Studio 0.1.0 交付记录
 
 Phase 0 完成。Phase 1 功能已集成，主要验收通过，原生手工复核项见 [TESTING](TESTING.md)。启动与本机构建位置见 [README](../README.md)。初始 D:\PixelStudio 为空，无 Git 历史或 GitHub URL。现已将 origin 指向 [chenxi0659/Pixel-Studio](https://github.com/chenxi0659/Pixel-Studio)，主分支为 main，按模块提交。未发布 GitHub Release。
