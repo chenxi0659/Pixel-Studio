@@ -100,13 +100,33 @@ export function mountWorkspace(host: HTMLDivElement) {
       }
     })
   }
+  // Fabric finalizes on deselection and emits object:modified even for Esc.
+  // End the gesture under the sync guard, then restore the committed geometry.
+  let transforming = false
+  canvas.on('before:transform', () => {
+    transforming = true
+  })
+  canvas.on('mouse:up', () => {
+    transforming = false
+  })
+  function interrupt(event: KeyboardEvent) {
+    if (!transforming || ['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return
+    sync(useEditor.getState())
+  }
+  window.addEventListener('keydown', interrupt, true)
   function sync(state: Editor, old?: Editor) {
     syncing = true
     try {
       const { project, view, selectedId } = state
+      const interrupted =
+        transforming && (project !== old?.project || selectedId !== old?.selectedId)
+      if (interrupted) {
+        transforming = false
+        canvas.endCurrentTransform()
+      }
       if (old?.view !== view)
         canvas.setViewportTransform([view.zoom, 0, 0, view.zoom, view.x, view.y])
-      if (old?.project !== project) reconcile(project.layers)
+      if (interrupted || old?.project !== project) reconcile(project.layers)
       const active = selectedId ? objects.get(selectedId) : undefined
       if (active?.visible) {
         if (canvas.getActiveObject() !== active) canvas.setActiveObject(active)
@@ -126,6 +146,7 @@ export function mountWorkspace(host: HTMLDivElement) {
   canvas.on('selection:updated', selectionChanged)
   canvas.on('selection:cleared', selectionChanged)
   canvas.on('object:modified', ({ target }) => {
+    transforming = false
     if (syncing || !(target instanceof FabricImage)) return
     const id = ids.get(target)
     if (id)
@@ -153,6 +174,7 @@ export function mountWorkspace(host: HTMLDivElement) {
   observer.observe(host)
   window.addEventListener('resize', resize)
   return () => {
+    window.removeEventListener('keydown', interrupt, true)
     unsubscribe()
     detach()
     window.removeEventListener('resize', resize)
