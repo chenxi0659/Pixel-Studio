@@ -14,10 +14,12 @@ export function attachInnerMove(canvas: Canvas, selected: () => Picture | undefi
     'pointerdown',
     (e) => {
       if (!e.isPrimary || e.button !== 0 || !e.altKey || !(e.ctrlKey || e.metaKey)) return
-      e.preventDefault()
-      e.stopImmediatePropagation()
       const obj = selected()
       if (!obj || !obj.layer.mask || canvas.findTarget(e).target !== obj) return
+      // Only consume the gesture once it qualifies as mask-content dragging; otherwise let
+      // the regular Ctrl/Shift selection handler in engine.ts see the same pointerdown.
+      e.preventDefault()
+      e.stopImmediatePropagation()
       const original = obj.layer
       let draft = original
       const inverse = util.invertTransform(obj.calcTransformMatrix())

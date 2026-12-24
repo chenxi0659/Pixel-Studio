@@ -108,6 +108,7 @@ function StatusBar() {
 
 export function EditorShell({ children, ...actions }: Actions & { children: ReactNode }) {
   const [hidden, setCollapsed] = useState(false)
+  const busy = !!actions.busy
   const cropping = useEditor((s) => !!s.cropDraft)
   const collapsed = hidden && !cropping
   const [width, setWidth] = useState(288)
@@ -137,7 +138,9 @@ export function EditorShell({ children, ...actions }: Actions & { children: Reac
   const resize = (w: number) => setWidth(Math.max(260, Math.min(460, w)))
   return (
     <Tooltip.Provider delayDuration={350}>
-      <div className="ps-shell">
+      {/* While a file operation is running, block every pointer, focus and edit path into
+          the editor. Keyboard shortcuts are separately gated by actions.busy in keys.ts. */}
+      <div className="ps-shell" inert={busy} aria-busy={busy}>
         <TopBar
           {...actions}
           collapsed={collapsed}
