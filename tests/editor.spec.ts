@@ -156,3 +156,57 @@ test('Esc rolls back a live drag in the rendered preview as well as the model', 
   await expect(page.getByLabel('位置 X')).toHaveValue('960')
   await expect(page.getByLabel('位置 Y')).toHaveValue('540')
 })
+test('imports JPEG, WebP and BMP and rejects invalid input without losing layers', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const files = await page.evaluate(async () => {
+    const source = document.createElement('canvas')
+    source.width = 37
+    source.height = 29
+    const ctx = source.getContext('2d')!
+    ctx.fillStyle = 'cyan'
+    ctx.fillRect(0, 0, 37, 29)
+    return Promise.all(
+      ['jpeg', 'webp'].map(async (ext) => {
+        const type = 'image/' + ext
+        const blob = await new Promise<Blob>((resolve) =>
+          source.toBlob((blob) => resolve(blob!), type),
+        )
+        return {
+          name: 'sample.' + ext,
+          mimeType: type,
+          bytes: Array.from(new Uint8Array(await blob.arrayBuffer())),
+        }
+      }),
+    )
+  })
+  const bmp = Buffer.alloc(58)
+  bmp.write('BM')
+  for (const [offset, value] of [
+    [2, 58],
+    [10, 54],
+    [14, 40],
+    [18, 1],
+    [22, 1],
+    [34, 4],
+  ])
+    bmp.writeUInt32LE(value, offset)
+  bmp.writeUInt16LE(1, 26)
+  bmp.writeUInt16LE(24, 28)
+  bmp[56] = 255
+  await choose(
+    page,
+    ...files.map(({ name, mimeType, bytes }) => ({ name, mimeType, buffer: Buffer.from(bytes) })),
+    { name: 'pixel.bmp', mimeType: 'image/bmp', buffer: bmp },
+  )
+  for (const file of files)
+    await expect(page.getByRole('button', { name: file.name })).toBeVisible()
+  const chooser = page.waitForEvent('filechooser')
+  await page.keyboard.press('Control+i')
+  await (
+    await chooser
+  ).setFiles({ name: 'invalid.png', mimeType: 'image/png', buffer: Buffer.from('invalid') })
+  await expect(page.getByRole('status')).toContainText('invalid.png')
+  await expect(page.locator('footer')).toContainText('3 个图层')
+})
