@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Dialog } from 'radix-ui'
 import {
   Check,
+  Crop,
+  Magnet,
   FilePlus2,
   Download,
   Hand,
@@ -35,6 +37,10 @@ export function TopBar({
   toggle,
   help,
 }: Actions & Panels) {
+  const cropping = useEditor((s) => !!s.cropDraft)
+  const blocked = useEditor((s) =>
+    s.project.layers.some((l) => s.selectedIds.includes(l.id) && l.locked),
+  )
   const dirty = useEditor((s) => s.dirty)
   const canUndo = useEditor((s) => s.canUndo)
   const canRedo = useEditor((s) => s.canRedo)
@@ -51,36 +57,40 @@ export function TopBar({
       </div>
       <nav>
         <Menu trigger={<Button size="small">文件</Button>}>
-          <Item shortcut="Ctrl+N" action={newProject} disabled={!!busy}>
+          <Item shortcut="Ctrl+N" action={newProject} disabled={!!busy || cropping}>
             <FilePlus2 />
             新建项目
           </Item>
-          <Item shortcut="Ctrl+I" action={importImages} disabled={!!busy}>
+          <Item shortcut="Ctrl+I" action={importImages} disabled={!!busy || cropping}>
             <ImagePlus />
             导入图片
           </Item>
           <Divider />
-          <Item shortcut="Ctrl+E" action={exportPng} disabled={!!busy}>
+          <Item shortcut="Ctrl+E" action={exportPng} disabled={!!busy || cropping}>
             <Download />
             导出 PNG
           </Item>
         </Menu>
         <Menu trigger={<Button size="small">编辑</Button>}>
-          <Item shortcut="Ctrl+Z" action={undo} disabled={!canUndo}>
+          <Item shortcut="Ctrl+Z" action={undo} disabled={!canUndo || cropping}>
             撤销
           </Item>
-          <Item shortcut="Ctrl+Y" action={redo} disabled={!canRedo}>
+          <Item shortcut="Ctrl+Y" action={redo} disabled={!canRedo || cropping}>
             重做
           </Item>
           <Divider />
           <Item
             shortcut="Ctrl+D"
             action={() => selected && duplicate(selected)}
-            disabled={!selected}
+            disabled={!selected || blocked || cropping}
           >
             复制图层
           </Item>
-          <Item shortcut="Delete" action={() => selected && remove(selected)} disabled={!selected}>
+          <Item
+            shortcut="Delete"
+            action={() => selected && remove(selected)}
+            disabled={!selected || blocked || cropping}
+          >
             删除图层
           </Item>
         </Menu>
@@ -91,7 +101,9 @@ export function TopBar({
           <Item shortcut="1" action={() => zoomTo(1)}>
             实际像素
           </Item>
-          <Item action={toggle}>{collapsed ? '展开' : '收起'}右侧面板</Item>
+          <Item disabled={cropping} action={toggle}>
+            {collapsed ? '展开' : '收起'}右侧面板
+          </Item>
           <Divider />
           <Item shortcut="?" action={help}>
             快捷键
@@ -102,10 +114,10 @@ export function TopBar({
         未命名项目{dirty && <span title="项目暂未保存，关闭后修改将丢失">未保存</span>}
       </div>
       <div className="ps-actions">
-        <Button hint="撤销 (Ctrl+Z)" onClick={undo} disabled={!canUndo}>
+        <Button hint="撤销 (Ctrl+Z)" onClick={undo} disabled={!canUndo || cropping}>
           <Undo2 />
         </Button>
-        <Button hint="重做 (Ctrl+Y)" onClick={redo} disabled={!canRedo}>
+        <Button hint="重做 (Ctrl+Y)" onClick={redo} disabled={!canRedo || cropping}>
           <Redo2 />
         </Button>
         <i />
@@ -113,7 +125,7 @@ export function TopBar({
           variant="outline"
           size="default"
           onClick={importImages}
-          disabled={!!busy}
+          disabled={!!busy || cropping}
           title="Ctrl+I"
         >
           <ImagePlus />
@@ -123,13 +135,17 @@ export function TopBar({
           variant="default"
           size="default"
           onClick={exportPng}
-          disabled={!!busy}
+          disabled={!!busy || cropping}
           title="导出 PNG (Ctrl+E)"
         >
           <Download />
           导出 PNG
         </Button>
-        <Button hint={collapsed ? '展开右侧面板' : '收起右侧面板'} onClick={toggle}>
+        <Button
+          disabled={cropping}
+          hint={collapsed ? '展开右侧面板' : '收起右侧面板'}
+          onClick={toggle}
+        >
           {collapsed ? <PanelRightOpen /> : <PanelRightClose />}
         </Button>
       </div>
@@ -184,17 +200,51 @@ export function Rail({
   busy,
 }: Pick<Panels, 'help'> & Pick<Actions, 'importImages' | 'busy'>) {
   const tool = useEditor((s) => s.tool)
-  const { setTool } = useEditor.getState()
+  const cropping = useEditor((s) => !!s.cropDraft)
+  const canCrop = useEditor(
+    (s) =>
+      s.selectedIds.length === 1 &&
+      s.project.layers.some((l) => l.id === s.selectedId && !l.locked && l.visible),
+  )
+  const snap = useEditor((s) => s.snap)
+  const { setTool, setSnap, beginCrop } = useEditor.getState()
   return (
     <aside aria-label="工具栏" className="ps-rail">
-      <Button hint="选择 (V)" aria-pressed={tool === 'select'} onClick={() => setTool('select')}>
+      <Button
+        disabled={cropping}
+        hint="选择 (V)"
+        aria-pressed={tool === 'select'}
+        onClick={() => setTool('select')}
+      >
         <MousePointer2 fill="currentColor" />
       </Button>
-      <Button hint="平移 (H)" aria-pressed={tool === 'hand'} onClick={() => setTool('hand')}>
+      <Button
+        disabled={cropping}
+        hint="平移 (H)"
+        aria-pressed={tool === 'hand'}
+        onClick={() => setTool('hand')}
+      >
         <Hand />
       </Button>
       <i />
-      <Button hint="导入图片 (Ctrl+I)" onClick={importImages} disabled={!!busy}>
+      <Button
+        hint="裁剪 (C)"
+        aria-pressed={cropping}
+        disabled={!canCrop || cropping}
+        onClick={beginCrop}
+      >
+        <Crop />
+      </Button>
+      <Button
+        hint="智能吸附 (Alt 暂停)"
+        aria-pressed={snap}
+        disabled={cropping}
+        onClick={() => setSnap(!snap)}
+      >
+        <Magnet />
+      </Button>
+      <i />
+      <Button hint="导入图片 (Ctrl+I)" onClick={importImages} disabled={!!busy || cropping}>
         <ImagePlus />
       </Button>
       <div className="ps-spacer" />
@@ -220,6 +270,16 @@ const keys = [
   ['缩放工作区', '鼠标滚轮'],
   ['适应窗口 / 实际像素', '0 / 1'],
   ['取消选择', 'Esc'],
+  ['全选', 'Ctrl + A'],
+  ['复制 / 剪切 / 粘贴', 'Ctrl + C / X / V'],
+  ['组合 / 解组', 'Ctrl + G / Ctrl + Shift + G'],
+  ['图层多选 / 连选', 'Ctrl / Shift + 单击'],
+  ['重命名图层', '双击图层名'],
+  ['图层排序', '拖动行首手柄'],
+  ['裁剪 / 应用 / 取消', 'C / Enter / Esc'],
+  ['重画裁剪框', 'Shift + 拖动'],
+  ['移动蒙版内部图片', 'Ctrl + Alt + 拖动'],
+  ['暂停吸附', 'Alt + 拖动'],
 ]
 export function Help({ open, onChange }: { open: boolean; onChange: (open: boolean) => void }) {
   return (
