@@ -1,0 +1,50 @@
+name: Windows verification
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '*.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_TARGET_DIR: ${{ github.workspace }}\src-tauri\target
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Install project pnpm
+        run: |
+          $prefix = Join-Path $env:RUNNER_TEMP 'pixel-pnpm'
+          npm install --prefix $prefix --global pnpm@12.16.1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $prefix >> $env:GITHUB_PATH
+      - run: pnpm install --frozen-lockfile
+      - name: Select stable Rust for Windows MSVC
+        run: |
+          rustup default stable-x86_64-pc-windows-msvc
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustc -vV
+          cargo --version
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - name: Rust tests
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - name: Build Windows executable and frontend
+        run: pnpm tauri build --no-bundle
+      - name: Verify lockfiles
+        run: git diff --exit-code -- pnpm-lock.yaml src-tauri/Cargo.lock
+      - name: Launch editor in WebView2
+        run: node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe
+      - name: Editor interactions and pixel checks in Edge
+        run: pnpm e2e --timeout=60000
