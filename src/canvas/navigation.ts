@@ -1,0 +1,116 @@
+import type { Canvas } from 'fabric'
+import { useEditor } from '../core/store'
+import { zoomAt } from './coordinates'
+
+export function attachNavigation(canvas: Canvas) {
+  const target = canvas.upperCanvasEl
+  const abort = new AbortController()
+  const { signal } = abort
+  const capture = { capture: true, signal }
+  let space = false
+  let pan: { id: number; x: number; y: number } | null = null
+  const hand = () => space || useEditor.getState().tool === 'hand'
+  const cursor = () => canvas.setCursor(pan ? 'grabbing' : hand() ? 'grab' : canvas.defaultCursor)
+  const stop = () => {
+    if (pan && target.hasPointerCapture(pan.id)) target.releasePointerCapture(pan.id)
+    pan = null
+    cursor()
+  }
+
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.code !== 'Space' || e.altKey || e.metaKey || e.ctrlKey || e.defaultPrevented) return
+      if (
+        e.target instanceof Element &&
+        e.target.closest('input,textarea,select,[contenteditable=true],[role=menu],[role=dialog]')
+      )
+        return
+      e.preventDefault()
+      space = true
+      cursor()
+    },
+    { signal },
+  )
+  window.addEventListener(
+    'keyup',
+    (e) => {
+      if (e.code === 'Space') {
+        space = false
+        cursor()
+      }
+    },
+    { signal },
+  )
+  window.addEventListener(
+    'blur',
+    () => {
+      space = false
+      stop()
+    },
+    { signal },
+  )
+
+  // Take the whole gesture before Fabric starts a selection or a transform.
+  target.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (!e.isPrimary || (!hand() && e.button !== 1)) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      target.setPointerCapture(e.pointerId)
+      const { view } = useEditor.getState()
+      pan = { id: e.pointerId, x: e.clientX - view.x, y: e.clientY - view.y }
+      cursor()
+    },
+    capture,
+  )
+  target.addEventListener(
+    'pointermove',
+    (e) => {
+      if (!pan && !hand()) return
+      e.stopImmediatePropagation()
+      cursor()
+      if (pan?.id === e.pointerId) {
+        const { view, setView } = useEditor.getState()
+        setView({ ...view, x: e.clientX - pan.x, y: e.clientY - pan.y })
+      }
+    },
+    capture,
+  )
+  target.addEventListener(
+    'lostpointercapture',
+    (e) => {
+      if (pan?.id === e.pointerId) stop()
+    },
+    capture,
+  )
+  target.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      if (pan || e.buttons) return
+      const { view, setView } = useEditor.getState()
+      const bounds = target.getBoundingClientRect()
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? bounds.height : 1
+      setView(
+        zoomAt(
+          { x: e.clientX - bounds.left, y: e.clientY - bounds.top },
+          view,
+          view.zoom * Math.exp(-e.deltaY * unit * 0.0018),
+        ),
+      )
+    },
+    { ...capture, passive: false },
+  )
+  cursor()
+  const unsubscribe = useEditor.subscribe((state, old) => {
+    if (state.tool !== old.tool) cursor()
+  })
+  return () => {
+    unsubscribe()
+    abort.abort()
+    stop()
+  }
+}
