@@ -5,6 +5,8 @@
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
+    "core:window:allow-destroy",
+    "dialog:allow-message",
     "dialog:allow-open",
     "fs:allow-stat",
     "fs:allow-read-file"

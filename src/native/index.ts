@@ -1,6 +1,7 @@
 import { isTauri, invoke } from '@tauri-apps/api/core'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
-import { open } from '@tauri-apps/plugin-dialog'
+import { getCurrentWindow } from '@tauri-apps/api/window'
+import { confirm, open } from '@tauri-apps/plugin-dialog'
 import { readFile, stat } from '@tauri-apps/plugin-fs'
 
 const formats = new Map([
@@ -113,4 +114,29 @@ export async function listenDrop(
     window.removeEventListener('dragover', prevent)
     window.removeEventListener('drop', drop)
   }
+}
+
+export async function guardClose(isDirty: () => boolean): Promise<() => void> {
+  if (!isTauri()) return () => {}
+  let pending = false
+  return getCurrentWindow().onCloseRequested(async (event) => {
+    if (pending) {
+      event.preventDefault()
+      return
+    }
+    if (!isDirty()) return
+    pending = true
+    try {
+      const question = '关闭后将丢失当前图层和编辑记录，已导出的 PNG 不受影响。确定退出吗？'
+      const discard = await confirm(question, {
+        title: '退出 Pixel Studio',
+        kind: 'warning',
+        okLabel: '放弃编辑并退出',
+        cancelLabel: '继续编辑',
+      }).catch(() => window.confirm(question))
+      if (!discard) event.preventDefault()
+    } finally {
+      pending = false
+    }
+  })
 }
