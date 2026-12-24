@@ -43,11 +43,9 @@ export function TopBar({
   return (
     <header className="ps-header">
       <div className="ps-brand">
-        <svg viewBox="0 0 28 28" width="26" height="26" aria-hidden>
-          <rect x="1" y="2" width="12" height="12" rx="3" fill="#887cff" />
-          <rect x="15" y="2" width="12" height="12" rx="6" fill="#b3abff" />
-          <path d="M1 16h12a11 11 0 0 1-11 11H1z" fill="#7165f5" />
-          <rect x="15" y="16" width="6" height="6" rx="1.5" fill="#9388ff" />
+        <svg viewBox="2 1 12 14" width="23" height="26" aria-hidden>
+          <path fill="var(--on)" fillRule="evenodd" d="M4 3h7v1h1v5h-1v1H6v3H4zm2 2v3h4V5z" />
+          <path fill="#7755ec" d="M9 11h2v2H9z" />
         </svg>
         <strong>Pixel Studio</strong>
       </div>
@@ -145,10 +143,20 @@ const themes = [
   ['system', '跟随系统', Monitor],
 ] as const
 function ThemeMenu() {
-  const [theme, setTheme] = useState(() => localStorage.getItem('pixel-theme') ?? 'dark')
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('pixel-theme') ?? 'dark'
+    } catch {
+      return 'dark'
+    }
+  })
   useEffect(() => {
     document.documentElement.dataset.theme = theme
-    localStorage.setItem('pixel-theme', theme)
+    try {
+      localStorage.setItem('pixel-theme', theme)
+    } catch {
+      /* Storage is optional in restricted WebViews. */
+    }
   }, [theme])
   const Icon = themes.find((t) => t[0] === theme)?.[2] ?? Moon
   return (
