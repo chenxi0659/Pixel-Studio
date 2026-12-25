@@ -11,7 +11,8 @@ export function attachNavigation(canvas: Canvas) {
   let pan: { id: number; x: number; y: number } | null = null
   const hand = () => space || useEditor.getState().tool === 'hand'
   const cursor = () => {
-    const idle = useEditor.getState().tool === 'annotate' ? 'crosshair' : canvas.defaultCursor
+    const { tool } = useEditor.getState()
+    const idle = tool === 'annotate' || tool === 'marker' ? 'crosshair' : canvas.defaultCursor
     canvas.setCursor(pan ? 'grabbing' : hand() ? 'grab' : idle)
   }
   const stop = () => {

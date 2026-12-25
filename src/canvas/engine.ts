@@ -107,10 +107,10 @@ export function mountWorkspace(host: HTMLDivElement) {
           : { x: true, y: kind !== 'line' && kind !== 'arrow' }
       const corners = axes.x && axes.y
       obj.setControlsVisibility({
-        ml: axes.x,
-        mr: axes.x,
-        mt: axes.y,
-        mb: axes.y,
+        ml: axes.x && !layer.marker,
+        mr: axes.x && !layer.marker,
+        mt: axes.y && !layer.marker,
+        mb: axes.y && !layer.marker,
         tl: corners,
         tr: corners,
         bl: corners,
@@ -150,11 +150,17 @@ export function mountWorkspace(host: HTMLDivElement) {
   // The centreline cannot have negative extent. Clamp while Fabric still knows
   // the opposite handle, otherwise the fixed end drifts when the drag ends.
   canvas.on('object:scaling', ({ target, transform }) => {
-    if (!(target instanceof Picture) || !target.layer.ink || !target.layer.annotation) return
-    const diameter = target.layer.annotation.strokeWidth
-    const minimum = (size: number) => Math.min(1, (diameter + 0.01) / size)
-    const scaleX = Math.max(target.scaleX, minimum(target.width))
-    const scaleY = Math.max(target.scaleY, minimum(target.height))
+    if (!(target instanceof Picture)) return
+    let { scaleX, scaleY } = target
+    if (target.layer.marker) {
+      // Clamp at the transform origin before Fabric commits the new centre.
+      scaleX = scaleY = Math.max(16 / target.width, Math.min(512 / target.width, scaleX))
+    } else if (target.layer.ink && target.layer.annotation) {
+      const diameter = target.layer.annotation.strokeWidth
+      const minimum = (size: number) => Math.min(1, (diameter + 0.01) / size)
+      scaleX = Math.max(scaleX, minimum(target.width))
+      scaleY = Math.max(scaleY, minimum(target.height))
+    } else return
     if (scaleX === target.scaleX && scaleY === target.scaleY) return
     const { originX, originY } = transform
     const anchor = target.getPositionByOrigin(originX, originY)
@@ -213,7 +219,10 @@ export function mountWorkspace(host: HTMLDivElement) {
           group.setCoords()
         }
         // Arbitrary group scaling would shear individually rotated layers.
-        canvas.uniScaleKey = group instanceof ActiveSelection ? null : 'shiftKey'
+        canvas.uniScaleKey =
+          group instanceof ActiveSelection || (group instanceof Picture && group.layer.marker)
+            ? null
+            : 'shiftKey'
       }
       canvas.requestRenderAll()
     } finally {
@@ -277,7 +286,8 @@ export function mountWorkspace(host: HTMLDivElement) {
     queueMicrotask(() => useEditor.getState().patchMany(changes))
   })
   canvas.on('mouse:dblclick', ({ target, e }) => {
-    if (useEditor.getState().tool === 'annotate') return
+    const { tool } = useEditor.getState()
+    if (tool === 'annotate' || tool === 'marker') return
     let picture = target instanceof Picture ? target : undefined
     if (target instanceof ActiveSelection) {
       const hit = canvas.searchPossibleTargets(target.getObjects(), canvas.getScenePoint(e)).target

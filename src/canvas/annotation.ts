@@ -1,4 +1,5 @@
 import type { Canvas } from 'fabric'
+import { makeMarker, nextMarkerNumber } from '../marker'
 import { makeAnnotation } from '../annotation'
 import { drawInk, inkOpacity, isInk, makeInk } from '../ink'
 import { appendSamples } from './inkGesture'
@@ -24,30 +25,45 @@ export function attachAnnotation(canvas: Canvas) {
   }
   function update(shift: boolean) {
     if (!drag || drag.points) return
+    if (drag.draft?.marker) {
+      drag.draft = { ...drag.draft, x: drag.end.x, y: drag.end.y }
+      canvas.requestRenderAll()
+      return
+    }
     drag.draft = makeAnnotation(useEditor.getState().annotationStyle, drag.start, drag.end, shift)
     canvas.requestRenderAll()
   }
   el.addEventListener(
     'pointerdown',
     (e) => {
-      if (useEditor.getState().tool !== 'annotate') return
+      const { tool } = useEditor.getState()
+      if (tool !== 'annotate' && tool !== 'marker') return
       e.stopImmediatePropagation()
       e.preventDefault()
       if (!e.isPrimary || e.button !== 0 || drag || el.closest('[inert]')) return
       // preventDefault suppresses the usual blur. Flush pending style edits first.
       if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
       const start = scene(e)
-      const points = isInk(useEditor.getState().annotationStyle.kind) ? [start] : undefined
+      const state = useEditor.getState()
+      if (state.tool !== tool) return
+      let draft: Layer | null = null
+      if (tool === 'marker') {
+        const number = nextMarkerNumber(state.project.layers)
+        if (!number) return
+        draft = makeMarker(state.markerStyle, number, start)
+      }
+      const points = !draft && isInk(state.annotationStyle.kind) ? [start] : undefined
       el.setPointerCapture(e.pointerId)
-      drag = { id: e.pointerId, start, end: start, draft: null, points }
-      if (points) canvas.requestRenderAll()
+      drag = { id: e.pointerId, start, end: start, draft, points }
+      if (points || draft) canvas.requestRenderAll()
     },
     capture,
   )
   el.addEventListener(
     'pointermove',
     (e) => {
-      if (useEditor.getState().tool !== 'annotate') return
+      const { tool } = useEditor.getState()
+      if (tool !== 'annotate' && tool !== 'marker') return
       e.stopImmediatePropagation()
       if (drag?.id !== e.pointerId) return
       if (drag.points) {
@@ -66,9 +82,13 @@ export function attachAnnotation(canvas: Canvas) {
     (e) => {
       if (drag?.id !== e.pointerId) return
       e.stopImmediatePropagation()
-      const { start, points } = drag
+      const { start, points, draft } = drag
       cancel()
       if (e.button !== 0 || el.closest('[inert]')) return
+      if (draft?.marker) {
+        useEditor.getState().placeMarker(scene(e))
+        return
+      }
       const { annotationStyle, addAnnotation } = useEditor.getState()
       if (points) appendSamples(points, e, scene)
       const layer = points
@@ -107,6 +127,7 @@ export function attachAnnotation(canvas: Canvas) {
       s.tool !== prev.tool ||
       s.view !== prev.view ||
       s.project !== prev.project ||
+      s.markerStyle !== prev.markerStyle ||
       s.annotationStyle !== prev.annotationStyle
     )
       cancel()
