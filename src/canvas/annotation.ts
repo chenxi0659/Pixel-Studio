@@ -1,5 +1,7 @@
 import type { Canvas } from 'fabric'
 import { makeAnnotation } from '../annotation'
+import { drawInk, inkOpacity, isInk, makeInk } from '../ink'
+import { appendSamples } from './inkGesture'
 import { useEditor } from '../core/store'
 import type { Layer, UV } from '../model'
 import { drawLayer } from '../render'
@@ -10,7 +12,8 @@ export function attachAnnotation(canvas: Canvas) {
   const el = canvas.upperCanvasEl
   const abort = new AbortController()
   const capture = { capture: true, signal: abort.signal }
-  let drag: { id: number; start: UV; end: UV; draft: Layer | null } | undefined
+  const scene = (event: PointerEvent) => canvas.getScenePoint(event)
+  let drag: { id: number; start: UV; end: UV; draft: Layer | null; points?: UV[] } | undefined
 
   function cancel() {
     if (!drag) return
@@ -20,7 +23,7 @@ export function attachAnnotation(canvas: Canvas) {
     canvas.requestRenderAll()
   }
   function update(shift: boolean) {
-    if (!drag) return
+    if (!drag || drag.points) return
     drag.draft = makeAnnotation(useEditor.getState().annotationStyle, drag.start, drag.end, shift)
     canvas.requestRenderAll()
   }
@@ -33,9 +36,11 @@ export function attachAnnotation(canvas: Canvas) {
       if (!e.isPrimary || e.button !== 0 || drag || el.closest('[inert]')) return
       // preventDefault suppresses the usual blur. Flush pending style edits first.
       if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
-      const start = canvas.getScenePoint(e)
+      const start = scene(e)
+      const points = isInk(useEditor.getState().annotationStyle.kind) ? [start] : undefined
       el.setPointerCapture(e.pointerId)
-      drag = { id: e.pointerId, start, end: start, draft: null }
+      drag = { id: e.pointerId, start, end: start, draft: null, points }
+      if (points) canvas.requestRenderAll()
     },
     capture,
   )
@@ -45,7 +50,13 @@ export function attachAnnotation(canvas: Canvas) {
       if (useEditor.getState().tool !== 'annotate') return
       e.stopImmediatePropagation()
       if (drag?.id !== e.pointerId) return
-      drag.end = canvas.getScenePoint(e)
+      if (drag.points) {
+        appendSamples(drag.points, e, scene)
+        // Fabric coalesces requests into a single render per animation frame.
+        canvas.requestRenderAll()
+        return
+      }
+      drag.end = scene(e)
       update(e.shiftKey)
     },
     capture,
@@ -55,11 +66,14 @@ export function attachAnnotation(canvas: Canvas) {
     (e) => {
       if (drag?.id !== e.pointerId) return
       e.stopImmediatePropagation()
-      const { start } = drag
+      const { start, points } = drag
       cancel()
       if (e.button !== 0 || el.closest('[inert]')) return
       const { annotationStyle, addAnnotation } = useEditor.getState()
-      const layer = makeAnnotation(annotationStyle, start, canvas.getScenePoint(e), e.shiftKey)
+      if (points) appendSamples(points, e, scene)
+      const layer = points
+        ? makeInk(annotationStyle, points)
+        : makeAnnotation(annotationStyle, start, scene(e), e.shiftKey)
       if (layer) addAnnotation(layer)
     },
     capture,
@@ -98,14 +112,20 @@ export function attachAnnotation(canvas: Canvas) {
       cancel()
   })
   const off = canvas.on('after:render', ({ ctx }) => {
-    const layer = drag?.draft
-    if (!layer || ctx !== canvas.getContext()) return
+    if (!drag || ctx !== canvas.getContext()) return
+    const { points, draft: layer } = drag
     ctx.save()
     ctx.transform(...canvas.viewportTransform)
-    ctx.translate(layer.x, layer.y)
-    ctx.rotate((layer.rotation * Math.PI) / 180)
-    ctx.globalAlpha = layer.opacity
-    drawLayer(ctx, layer)
+    if (points) {
+      const style = useEditor.getState().annotationStyle
+      ctx.globalAlpha = inkOpacity(style.kind)
+      drawInk(ctx, points, style)
+    } else if (layer) {
+      ctx.translate(layer.x, layer.y)
+      ctx.rotate((layer.rotation * Math.PI) / 180)
+      ctx.globalAlpha = layer.opacity
+      drawLayer(ctx, layer)
+    }
     ctx.restore()
   })
   return () => {
