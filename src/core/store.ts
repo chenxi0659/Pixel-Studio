@@ -2,7 +2,9 @@ import { privacyCommands, reconcilePrivacy } from './privacy'
 import { create } from 'zustand'
 import { cropFrame, fitRatio, fullFrame, validCrop, whole } from './crop'
 import { keyOf, layout } from './layout'
-import type { Editor, Project, View, Layer, Change } from '../model'
+import { createTextLayer, normalizeText, textLayout } from '../text'
+import { expandGroupSelection } from './selection'
+import type { Editor, Project, View, Layer, Change, TextData } from '../model'
 
 const blank = (): Project => ({ version: 1, width: 1920, height: 1080, layers: [] })
 type Snapshot = Pick<Editor, 'project' | 'selectedIds'>
@@ -10,6 +12,9 @@ const before: Snapshot[] = [],
   after: Snapshot[] = []
 let initial = blank()
 let size = { width: 0, height: 0 }
+/** Live typing is coalesced into one history entry until blur, undo or a style change. */
+let textSession: { id: string; before: Snapshot } | null = null
+let textFocusSeq = 0
 const snapshot = ({ project, selectedIds }: Editor) => ({ project, selectedIds })
 const clamp = (n: number) => Math.min(16, Math.max(0.02, n))
 function viewport(project: Project, view: View, value: number | 'fit'): View {
@@ -48,8 +53,15 @@ export function checkSize(w: number, h: number) {
 export function retainedIds() {
   const ids = new Set<string>()
   for (const { project } of [...before, ...after, useEditor.getState()])
-    for (const layer of project.layers) ids.add(layer.assetId)
+    for (const layer of project.layers) if (layer.assetId) ids.add(layer.assetId)
   return ids
+}
+function withText(layer: Layer, text: TextData): Layer | null {
+  if (!layer.text) return null
+  const normalized = normalizeText(text)
+  if (JSON.stringify(layer.text) === JSON.stringify(normalized)) return null
+  const { width, height } = textLayout(normalized)
+  return { ...layer, text: normalized, width, height }
 }
 export const useEditor = create<Editor>((set, get) => {
   const selection = (selectedIds: string[]) => ({
@@ -74,8 +86,20 @@ export const useEditor = create<Editor>((set, get) => {
       canRedo: after.length > 0,
     })
   }
+  function settleText() {
+    const session = textSession
+    if (!session) return
+    textSession = null
+    const now = snapshot(get())
+    if (now.project === session.before.project) return
+    before.push(session.before)
+    if (before.length > 80) before.shift()
+    after.length = 0
+    restore(now)
+  }
   function commit(project: Project, selectedIds = get().selectedIds) {
     if (get().cropDraft) return
+    settleText()
     before.push(snapshot(get()))
     if (before.length > 80) before.shift()
     after.length = 0
@@ -86,6 +110,7 @@ export const useEditor = create<Editor>((set, get) => {
       set(idle)
       return
     }
+    settleText()
     const next = source.pop()
     if (!next) return
     const { width, height } = get().project
@@ -94,22 +119,13 @@ export const useEditor = create<Editor>((set, get) => {
     if (next.project.width !== width || next.project.height !== height) get().zoomTo('fit')
   }
   function expand(ids: string[]) {
-    const { layers } = get().project
-    const byId = new Map(layers.map((l) => [l.id, l]))
-    const result = new Set<string>()
-    for (const id of ids) {
-      const l = byId.get(id)
-      if (!l) continue
-      if (l.groupId && !result.has(id))
-        for (const other of layers) if (other.groupId === l.groupId) result.add(other.id)
-      result.delete(id)
-      result.add(id)
-    }
-    return [...result]
+    return expandGroupSelection(get().project.layers, ids)
   }
   function selected(id?: string) {
     const { project, selectedIds } = get()
-    const ids = new Set(id && !selectedIds.includes(id) ? expand([id]) : selectedIds)
+    // Expand even when the id is already selected: inline-editing a member of a
+    // group temporarily narrows selectedIds to that member without dissolving it.
+    const ids = new Set(expand(id && !selectedIds.includes(id) ? [id] : selectedIds))
     return project.layers.filter((l) => ids.has(l.id))
   }
   function change(updates: Record<string, Change>) {
@@ -161,15 +177,18 @@ export const useEditor = create<Editor>((set, get) => {
   }
   function regroup(groupId?: string) {
     const items = selected()
-    if (items.some((l) => l.locked) || items.length < 2) return
-    if (groupId && new Set(items.map(keyOf)).size < 2) return
-    if (groupId && items.some((l) => l.visible !== items[0].visible)) return
+    if (items.some((l) => l.locked)) return
+    if (groupId) {
+      if (items.length < 2 || new Set(items.map(keyOf)).size < 2) return
+      if (items.some((l) => l.visible !== items[0].visible)) return
+    } else if (!items.some((l) => l.groupId)) return
     change(Object.fromEntries(items.map((l) => [l.id, { groupId }])))
+    if (get().textFocus) set({ textFocus: null })
   }
   function current(): Layer | undefined {
     const s = get()
     return s.selectedIds.length === 1
-      ? s.project.layers.find((l) => l.id === s.selectedId && !l.locked && l.visible)
+      ? s.project.layers.find((l) => l.id === s.selectedId && !l.locked && l.visible && !l.text)
       : undefined
   }
   function move(items: Layer[], targetId: string, above: boolean) {
@@ -193,13 +212,15 @@ export const useEditor = create<Editor>((set, get) => {
     dirty: false,
     canUndo: false,
     canRedo: false,
+    textFocus: null,
     select: (id) => get().selectMany(id ? [id] : []),
     selectMany: (ids) => {
       if (get().cropDraft) return
+      settleText()
       const next = expand(ids)
       const prev = get().selectedIds
       if (next.length !== prev.length || next.some((id, i) => id !== prev[i]))
-        set({ ...selection(next), privacy: null })
+        set({ ...selection(next), privacy: null, textFocus: null })
     },
     toggle: (id) => {
       const { selectedIds, selectMany } = get()
@@ -209,6 +230,79 @@ export const useEditor = create<Editor>((set, get) => {
           ? selectedIds.filter((other) => !targets.includes(other))
           : [...selectedIds, id],
       )
+    },
+    addText: () => {
+      const state = get()
+      if (state.cropDraft || state.privacy) return null
+      const index = state.project.layers.filter((l) => l.text).length + 1
+      const x = size.width
+        ? (size.width / 2 - state.view.x) / state.view.zoom
+        : state.project.width / 2
+      const y = size.height
+        ? (size.height / 2 - state.view.y) / state.view.zoom
+        : state.project.height / 2
+      const layer = createTextLayer(index, x, y)
+      commit({ ...state.project, layers: [...state.project.layers, layer] }, [layer.id])
+      set({ textFocus: { id: layer.id, seq: ++textFocusSeq } })
+      return layer.id
+    },
+    setText: (id, text) => {
+      const initial = get()
+      const target = initial.project.layers.find((l) => l.id === id)
+      if (!target?.text || target.locked) return
+      settleText()
+      const state = get()
+      const layer = state.project.layers.find((l) => l.id === id)
+      if (!layer?.text || layer.locked) return
+      const next = withText(layer, text)
+      if (!next) return
+      commit(
+        { ...state.project, layers: state.project.layers.map((l) => (l.id === id ? next : l)) },
+        state.selectedIds,
+      )
+    },
+    beginTextEdit: (id) => {
+      const target = get().project.layers.find((l) => l.id === id)
+      if (!target?.text || target.locked || textSession?.id === id) return
+      settleText()
+      textSession = { id, before: snapshot(get()) }
+    },
+    updateTextDraft: (id, text) => {
+      const target = get().project.layers.find((l) => l.id === id)
+      if (!target?.text || target.locked) return
+      if (textSession?.id !== id) {
+        settleText()
+        textSession = { id, before: snapshot(get()) }
+      }
+      const state = get()
+      const layer = state.project.layers.find((l) => l.id === id)
+      if (!layer?.text || layer.locked) return
+      const next = withText(layer, text)
+      if (!next) return
+      set({
+        project: {
+          ...state.project,
+          layers: state.project.layers.map((l) => (l.id === id ? next : l)),
+        },
+        dirty: true,
+      })
+    },
+    endTextEdit: () => settleText(),
+    requestTextEdit: (id) => {
+      const state = get()
+      if (state.cropDraft || state.privacy) return
+      const layer = state.project.layers.find((l) => l.id === id)
+      if (!layer?.text || layer.locked || !layer.visible) return
+      // A grouped text is edited on its own without dissolving its membership.
+      // selectMany would expand the whole group and hide the text panel.
+      if (state.selectedIds.length !== 1 || state.selectedId !== id) {
+        settleText()
+        set({ ...selection([id]), privacy: null })
+      }
+      set({ textFocus: { id, seq: ++textFocusSeq } })
+    },
+    consumeTextFocus: (seq) => {
+      if (get().textFocus?.seq === seq) set({ textFocus: null })
     },
     setTool: (tool) => set({ tool, privacy: null }),
     setView: (view) => set({ view }),
@@ -288,6 +382,7 @@ export const useEditor = create<Editor>((set, get) => {
         if (l.groupId && !groups.has(l.groupId)) groups.set(l.groupId, crypto.randomUUID())
         return {
           ...l,
+          text: l.text ? { ...l.text } : undefined,
           id: crypto.randomUUID(),
           locked: false,
           groupId: l.groupId ? groups.get(l.groupId) : undefined,
@@ -322,9 +417,11 @@ export const useEditor = create<Editor>((set, get) => {
     redo: () => step(after, before),
     reset: () => {
       before.length = after.length = 0
+      textSession = null
       initial = blank()
       set({
         project: initial,
+        textFocus: null,
         privacy: null,
         ...selection([]),
         ...idle,

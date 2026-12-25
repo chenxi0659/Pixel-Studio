@@ -15,7 +15,8 @@ function options({ effect, color, strength, brushSize }: RedactionOptions) {
 }
 
 export function reconcilePrivacy(settings: Privacy | null, layer?: Layer): Privacy | null {
-  if (!settings || !layer || !layer.visible || layer.locked || layer.groupId) return null
+  if (!settings || !layer || layer.text || !layer.visible || layer.locked || layer.groupId)
+    return null
   const current = layer.redactions?.find((r) => r.id === settings.activeId)
   return current
     ? { ...options(current), kind: current.kind, activeId: current.id }

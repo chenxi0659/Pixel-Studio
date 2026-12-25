@@ -8,6 +8,7 @@ import { attachInnerMove } from './innerMove'
 import { attachSnap } from './snap'
 import { attachCrop } from './crop'
 import { attachNavigation } from './navigation'
+import { normalizeText, textLayout } from '../text'
 
 const accent = '#7165f5'
 const style = {
@@ -29,7 +30,7 @@ class Picture extends FabricObject {
     super(style)
   }
   override _render(ctx: CanvasRenderingContext2D) {
-    drawLayer(ctx, this.layer, getAsset(this.layer.assetId).image)
+    drawLayer(ctx, this.layer, this.layer.text ? null : getAsset(this.layer.assetId ?? '').image)
   }
 }
 function checkerboard() {
@@ -209,6 +210,28 @@ export function mountWorkspace(host: HTMLDivElement) {
         scaleY,
       } = util.qrDecompose(obj.calcTransformMatrix())
       const sameAngle = Math.abs(Math.sin(((angle - obj.layer.rotation) * Math.PI) / 360)) < 1e-10
+      if (obj.layer.text) {
+        const sx = Math.abs(scaleX),
+          sy = Math.abs(scaleY)
+        if (Math.abs(sx - 1) > 1e-10 || Math.abs(sy - 1) > 1e-10) {
+          // Scale the type with the box; text padding follows fontSize.
+          const factor = Math.abs(sx - 1) >= Math.abs(sy - 1) ? sx : sy
+          const nextText = normalizeText({
+            ...obj.layer.text,
+            fontSize: obj.layer.text.fontSize * factor,
+          })
+          const size = textLayout(nextText)
+          changes[obj.layer.id] = {
+            x,
+            y,
+            width: size.width,
+            height: size.height,
+            rotation: sameAngle ? obj.layer.rotation : angle,
+            text: nextText,
+          }
+          continue
+        }
+      }
       changes[obj.layer.id] = {
         x,
         y,
@@ -219,6 +242,14 @@ export function mountWorkspace(host: HTMLDivElement) {
     }
     // Wait until Fabric has left its finalize handler before dissolving the selection.
     queueMicrotask(() => useEditor.getState().patchMany(changes))
+  })
+  canvas.on('mouse:dblclick', ({ target, e }) => {
+    let picture = target instanceof Picture ? target : undefined
+    if (target instanceof ActiveSelection) {
+      const hit = canvas.searchPossibleTargets(target.getObjects(), canvas.getScenePoint(e)).target
+      if (hit instanceof Picture) picture = hit
+    }
+    if (picture?.layer.text) useEditor.getState().requestTextEdit(picture.layer.id)
   })
   const detach = attachNavigation(canvas)
   const detachCrop = attachCrop(canvas)
@@ -239,12 +270,16 @@ export function mountWorkspace(host: HTMLDivElement) {
       e.preventDefault()
       e.stopImmediatePropagation()
       state.toggle(target.layer.id)
-    } else if (
-      target.layer.groupId &&
-      !state.selectedIds.includes(target.layer.id) &&
-      !(canvas.findTarget(e).target instanceof ActiveSelection)
-    ) {
-      state.select(target.layer.id)
+    } else if (target.layer.groupId) {
+      // Inline text editing deliberately narrows selection to one group member.
+      // Any ordinary canvas press must restore the whole group before Fabric
+      // starts a transform, otherwise dragging would split the group silently.
+      const wholeGroupSelected = state.project.layers
+        .filter((layer) => layer.groupId === target.layer.groupId)
+        .every((layer) => state.selectedIds.includes(layer.id))
+      if (!wholeGroupSelected && !(canvas.findTarget(e).target instanceof ActiveSelection)) {
+        state.select(target.layer.id)
+      }
     }
   }
   canvas.upperCanvasEl.addEventListener('pointerdown', choose, true)

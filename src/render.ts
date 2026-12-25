@@ -1,6 +1,7 @@
 import { protectedSource } from './privacy'
 import type { Layer, Mask } from './model'
 import { whole } from './core/crop'
+import { drawTextBody } from './text'
 
 export function shape(ctx: CanvasRenderingContext2D, mask: Mask, w: number, h: number) {
   const a = w / 2,
@@ -47,7 +48,14 @@ export function shape(ctx: CanvasRenderingContext2D, mask: Mask, w: number, h: n
   ctx.closePath()
 }
 // Both export and Fabric apply position, rotation and opacity outside this routine.
-export function drawLayer(ctx: CanvasRenderingContext2D, l: Layer, image: HTMLImageElement) {
+export function drawLayer(ctx: CanvasRenderingContext2D, l: Layer, image?: HTMLImageElement | null) {
+  if (l.text) {
+    ctx.save()
+    drawTextBody(ctx, l.text, l.width, l.height)
+    ctx.restore()
+    return
+  }
+  if (!image) return
   const { width: w, height: h } = l,
     c = l.crop ?? whole
   ctx.save()

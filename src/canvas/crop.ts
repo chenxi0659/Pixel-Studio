@@ -57,6 +57,10 @@ function paint(ctx: CanvasRenderingContext2D, f: Frame) {
   ctx.fillStyle = 'rgba(12,12,20,.62)'
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
   ctx.transform(...matrix)
+  if (!full.assetId) {
+    ctx.restore()
+    return
+  }
   ctx.drawImage(protectedSource(full, getAsset(full.assetId).image), -w / 2, -h / 2, w, h)
   const b = bounds(f)
   ctx.beginPath()

@@ -1,3 +1,4 @@
+import { expandGroupSelection } from '../core/selection'
 import { useEditor } from '../core/store'
 import type { Layer } from '../model'
 
@@ -5,7 +6,13 @@ const format = 'application/x-pixel-studio-layers'
 let snapshot: { token: string; layers: Layer[] } | undefined
 
 export function clipboardAssetIds(): string[] {
-  return [...new Set(snapshot?.layers.map((layer) => layer.assetId))]
+  return [
+    ...new Set(
+      snapshot?.layers
+        .map((layer) => layer.assetId)
+        .filter((id): id is string => typeof id === 'string') ?? [],
+    ),
+  ]
 }
 
 function pastedLayers(layers: Layer[]): Layer[] {
@@ -66,7 +73,7 @@ export function attachClipboard(
       return
     }
 
-    const selection = new Set(editor.selectedIds)
+    const selection = new Set(expandGroupSelection(editor.project.layers, editor.selectedIds))
     const layers = editor.project.layers.filter((layer) => selection.has(layer.id))
     if (!editor.selectedId || !layers.length) return
     const cut = event.type === 'cut'

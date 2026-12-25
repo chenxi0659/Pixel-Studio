@@ -21,6 +21,7 @@ import { Button, Item, Menu } from './primitives'
 import { PrivacyPanel } from './PrivacyPanel'
 import { Field } from './Field'
 import { LayerPanel } from './LayerPanel'
+import { TextProperties } from './TextPanel'
 import { Alignment, CropProperties, MaskProperties, MultiProperties } from './tools'
 const presets = [
   ['1080P', 1920, 1080],
@@ -95,7 +96,7 @@ function LayerProperties({ layer }: { layer: Layer }) {
   const { patch, select } = useEditor.getState()
   const [tab, setTab] = useState<'transform' | 'mask'>('transform')
   const [linked, setLinked] = useState(true)
-  const { image, file } = getAsset(layer.assetId)
+  const { image, file } = getAsset(layer.assetId ?? '')
   return (
     <section className="ps-properties">
       <h2>
@@ -247,7 +248,11 @@ export function Inspector({ importImages, busy }: Pick<Actions, 'importImages' |
           ) : selected.length === 0 ? (
             <BoardProperties />
           ) : selected.length === 1 ? (
-            <LayerProperties key={selected[0].id} layer={selected[0]} />
+            selected[0].text ? (
+              <TextProperties key={selected[0].id} layer={selected[0]} busy={!!busy} />
+            ) : (
+              <LayerProperties key={selected[0].id} layer={selected[0]} />
+            )
           ) : (
             <MultiProperties selected={selected} />
           )}

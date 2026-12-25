@@ -49,6 +49,7 @@ function draw(
   p: Privacy,
   preview: boolean,
 ) {
+  if (!l.assetId) return
   const { image } = getAsset(l.assetId)
   const w = image.naturalWidth,
     h = image.naturalHeight

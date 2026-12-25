@@ -22,6 +22,26 @@ export interface RedactionOptions {
   strength: number
   brushSize: number
 }
+export type TextAlign = 'left' | 'center' | 'right'
+/** Style and contents of a native, re-editable text layer. */
+export interface TextData {
+  content: string
+  fontFamily: string
+  fontSize: number
+  color: string
+  bold: boolean
+  italic: boolean
+  underline: boolean
+  align: TextAlign
+  lineHeight: number
+  background: string | null
+  stroke: string | null
+  strokeWidth: number
+  shadow: string | null
+  shadowBlur: number
+  shadowX: number
+  shadowY: number
+}
 export interface UV {
   x: number
   y: number
@@ -33,6 +53,8 @@ export interface Privacy extends RedactionOptions {
   activeId: string | null
 }
 export interface Layer {
+  /** Present on text layers instead of an image asset. */
+  text?: TextData
   redactions?: Redaction[]
   locked?: boolean
   groupId?: string
@@ -45,7 +67,7 @@ export interface Layer {
   innerX?: number
   innerY?: number
   id: string
-  assetId: string
+  assetId?: string
   name: string
   /** Project pixels, centre origin. Clockwise degrees. */
   x: number
@@ -103,6 +125,14 @@ export interface Editor {
   canRedo: boolean
   dirty: boolean
   select: (id: string | null) => void
+  textFocus: { id: string; seq: number } | null
+  addText: () => string | null
+  setText: (id: string, text: TextData) => void
+  beginTextEdit: (id: string) => void
+  updateTextDraft: (id: string, text: TextData) => void
+  endTextEdit: () => void
+  requestTextEdit: (id: string) => void
+  consumeTextFocus: (seq: number) => void
   setTool: (tool: Tool) => void
   setView: (view: View) => void
   zoomTo: (value: number | 'fit') => void

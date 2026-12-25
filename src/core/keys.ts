@@ -1,4 +1,5 @@
 import type { Actions } from '../model'
+import { expandGroupSelection } from './selection'
 import { useEditor } from './store'
 export function shortcut(event: KeyboardEvent, actions: Actions) {
   if (
@@ -57,6 +58,9 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
         v: () => e.setTool('select'),
         c: e.beginCrop,
         r: e.beginPrivacy,
+        t: () => {
+          e.addText()
+        },
         h: () => e.setTool('hand'),
         0: () => e.zoomTo('fit'),
         1: () => e.zoomTo(1),
@@ -77,7 +81,8 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
   if (!mod && layer && Object.hasOwn(shift, key)) {
     event.preventDefault()
     const [dx, dy] = shift[key]
-    const items = e.project.layers.filter((l) => e.selectedIds.includes(l.id))
+    const selected = new Set(expandGroupSelection(e.project.layers, e.selectedIds))
+    const items = e.project.layers.filter((l) => selected.has(l.id))
     if (!actions.busy && !items.some((l) => l.locked))
       e.patchMany(Object.fromEntries(items.map((l) => [l.id, { x: l.x + dx, y: l.y + dy }])))
   } else if (Object.hasOwn(commands, key)) {

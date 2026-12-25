@@ -878,3 +878,166 @@ body {
   height: 20px;
   color: var(--on);
 }
+
+/* 可编辑文字图层的属性面板 */
+.ps-text-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.ps-text-fieldset:disabled {
+  opacity: 0.55;
+}
+.ps-text-content {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+.ps-text-content > span {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.ps-text-content textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 62px;
+  max-height: 180px;
+  padding: 7px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  outline: none;
+  resize: vertical;
+  color: var(--fg);
+  background: var(--surface);
+  font: inherit;
+  line-height: 1.5;
+}
+.ps-text-content textarea:hover {
+  border-color: var(--press);
+}
+.ps-text-content textarea:focus {
+  border-color: var(--accent);
+}
+.ps-text-content textarea::placeholder {
+  color: var(--muted);
+}
+.ps-text-content textarea:disabled {
+  cursor: default;
+}
+.ps-text-select {
+  padding-right: 6px;
+}
+.ps-text-select select {
+  width: 0;
+  flex: 1;
+  min-width: 0;
+  appearance: none;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+.ps-text-select svg.lucide {
+  pointer-events: none;
+  color: var(--sub);
+}
+.ps-text-style {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.ps-text-format {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.ps-text-format .ps-button {
+  width: 30px;
+  height: 26px;
+}
+.ps-text-align {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 10px;
+  margin-bottom: 0;
+}
+.ps-text-align .ps-button {
+  width: 100%;
+}
+.ps-text-effect {
+  margin-top: 13px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.ps-text-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 24px;
+  font-size: 12px;
+  color: var(--fg);
+  cursor: pointer;
+  user-select: none;
+}
+.ps-text-toggle input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.ps-text-effect .ps-fields {
+  margin-top: 8px;
+}
+.ps-text-color {
+  padding-inline: 6px 8px;
+  gap: 7px;
+}
+.ps-text-color input[type='color'] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+.ps-text-color > span {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--fg);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+.ps-text-fieldset:disabled .ps-text-toggle,
+.ps-text-fieldset:disabled .ps-text-toggle input,
+.ps-text-fieldset:disabled .ps-text-select select,
+.ps-text-fieldset:disabled .ps-text-color input[type='color'] {
+  cursor: default;
+}
+.ps-properties p.ps-text-position {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.ps-properties p.ps-text-group-note {
+  margin: 6px 0 10px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  line-height: 1.5;
+}

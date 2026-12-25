@@ -17,6 +17,7 @@ import {
   PanelRightOpen,
   Redo2,
   Sun,
+  Type,
   Undo2,
   X,
 } from 'lucide-react'
@@ -207,7 +208,9 @@ export function Rail({
   const canCrop = useEditor(
     (s) =>
       s.selectedIds.length === 1 &&
-      s.project.layers.some((l) => l.id === s.selectedId && !l.locked && l.visible),
+      s.project.layers.some(
+        (l) => l.id === s.selectedId && !l.locked && l.visible && !l.text,
+      ),
   )
   const snap = useEditor((s) => s.snap)
   const { setTool, setSnap, beginCrop } = useEditor.getState()
@@ -262,6 +265,13 @@ export function Rail({
       >
         <ImagePlus />
       </Button>
+      <Button
+        hint="添加文字 (T)"
+        onClick={() => useEditor.getState().addText()}
+        disabled={!!busy || cropping || privacy}
+      >
+        <Type />
+      </Button>
       <div className="ps-spacer" />
       <ThemeMenu />
       <Button hint="快捷键 (?)" onClick={help}>
@@ -297,6 +307,8 @@ const keys = [
   ['重画裁剪框', 'Shift + 拖动'],
   ['移动蒙版内部图片', 'Ctrl + Alt + 拖动'],
   ['暂停吸附', 'Alt + 拖动'],
+  ['添加文字', 'T'],
+  ['编辑文字', '双击文字'],
 ]
 export function Help({ open, onChange }: { open: boolean; onChange: (open: boolean) => void }) {
   return (

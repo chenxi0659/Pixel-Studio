@@ -7,8 +7,9 @@ type FieldProps = {
   unit?: string
   min?: number
   max?: number
+  disabled?: boolean
 }
-export function Field({ label, prefix, value, commit, unit = 'px', min, max }: FieldProps) {
+export function Field({ label, prefix, value, commit, unit = 'px', min, max, disabled = false }: FieldProps) {
   const [draft, setDraft] = useState<string | null>(null)
   const display = Number(value.toFixed(3)).toString()
   return (
@@ -20,6 +21,7 @@ export function Field({ label, prefix, value, commit, unit = 'px', min, max }: F
         min={min}
         max={max}
         aria-label={label}
+        disabled={disabled}
         value={draft ?? display}
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(e) => {

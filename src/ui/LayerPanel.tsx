@@ -13,10 +13,12 @@ import {
   LockOpen,
   Plus,
   Trash2,
+  Type,
 } from 'lucide-react'
 import type { Actions, Layer } from '../model'
 import { getAsset } from '../assets'
 import { useEditor } from '../core/store'
+import { expandGroupSelection } from '../core/selection'
 import { Button } from './primitives'
 
 interface PanelProps extends Pick<Actions, 'importImages' | 'busy'> {
@@ -39,12 +41,16 @@ export function LayerPanel({ layers, ids, cropping, busy, importImages }: PanelP
   const list = useRef<HTMLDivElement>(null)
   const active = ids.at(-1)
   const picked = new Set(ids)
+  // Inline text editing narrows selectedIds to one member without dissolving
+  // its group, but reorder still moves the whole group. Use the expanded set
+  // for boundary checks and drop-target exclusion.
+  const moving = new Set(expandGroupSelection(layers, ids))
   const blocked = layers.some((l) => picked.has(l.id) && l.locked)
   const selected = layers.filter((l) => picked.has(l.id))
   const anchor = layers.findIndex((l) => l.id === active)
   function canMove(direction: number) {
     return (
-      active && !blocked && !picked.has(direction > 0 ? layers[layers.length - 1].id : layers[0].id)
+      active && !blocked && !moving.has(direction > 0 ? layers[layers.length - 1].id : layers[0].id)
     )
   }
   return (
@@ -55,12 +61,19 @@ export function LayerPanel({ layers, ids, cropping, busy, importImages }: PanelP
         <Button hint="添加图片图层" disabled={!!busy || cropping} onClick={importImages}>
           <Plus />
         </Button>
+        <Button
+          hint="添加文字图层"
+          disabled={!!busy || cropping}
+          onClick={() => useEditor.getState().addText()}
+        >
+          <Type />
+        </Button>
       </h2>
       {layers.length ? (
         <div className="ps-list" ref={list}>
           {[...layers]
             .reverse()
-            .map(({ id, name, assetId, visible, locked, groupId, redactions }, index) => {
+            .map(({ id, name, assetId, visible, locked, groupId, redactions, text }, index) => {
               const over = target?.id === id
               return (
                 <div
@@ -91,12 +104,12 @@ export function LayerPanel({ layers, ids, cropping, busy, importImages }: PanelP
                         if (e.clientY > b.bottom - 15) pane.scrollTop += 12
                       }
                       const dest = dragTarget(e)
-                      setTarget(dest && !picked.has(dest.id) ? dest : undefined)
+                      setTarget(dest && !moving.has(dest.id) ? dest : undefined)
                     }}
                     onPointerUp={(e) => {
                       if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
                       const dest = dragTarget(e)
-                      if (dest && !picked.has(dest.id)) moveTo(id, dest.id, dest.above)
+                      if (dest && !moving.has(dest.id)) moveTo(id, dest.id, dest.above)
                       setTarget(undefined)
                     }}
                     onLostPointerCapture={() => setTarget(undefined)}
@@ -148,8 +161,10 @@ export function LayerPanel({ layers, ids, cropping, busy, importImages }: PanelP
                     >
                       {redactions?.length ? (
                         <Shield className="ps-protected-icon" aria-label="已打码" />
+                      ) : text ? (
+                        <Type className="ps-protected-icon" aria-label="文字图层" />
                       ) : (
-                        <img alt="" draggable={false} src={getAsset(assetId).image.src} />
+                        <img alt="" draggable={false} src={getAsset(assetId ?? '').image.src} />
                       )}
                       {groupId && <Group aria-label="组合成员" />}
                       <span>{name}</span>
