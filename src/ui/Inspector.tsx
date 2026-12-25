@@ -22,6 +22,7 @@ import { PrivacyPanel } from './PrivacyPanel'
 import { Field } from './Field'
 import { LayerPanel } from './LayerPanel'
 import { MarkerPanel } from './MarkerPanel'
+import { PickerPanel } from './PickerPanel'
 import { AnnotationPanel } from './AnnotationPanel'
 import { TextProperties } from './TextPanel'
 import { Alignment, CropProperties, MaskProperties, MultiProperties } from './tools'
@@ -248,6 +249,8 @@ export function Inspector({ importImages, busy }: Pick<Actions, 'importImages' |
         <>
           {cropping ? (
             <CropProperties />
+          ) : tool === 'picker' ? (
+            <PickerPanel layer={selected.length === 1 ? selected[0] : undefined} />
           ) : tool === 'marker' ? (
             <MarkerPanel />
           ) : tool === 'annotate' ? (
