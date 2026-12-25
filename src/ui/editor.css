@@ -208,6 +208,8 @@ body {
 }
 .ps-rail {
   width: 56px;
+  overflow-y: auto;
+  scrollbar-width: thin;
   flex: none;
   display: flex;
   align-items: center;
@@ -1042,6 +1044,13 @@ body {
   line-height: 1.5;
 }
 
+.ps-annotations p small {
+  margin-left: 8px;
+}
+.ps-annotations .ps-tabs .ps-button {
+  gap: 5px;
+  padding-inline: 4px;
+}
 .ps-annotations .ps-text-toggle {
   flex: 1;
 }
@@ -1051,11 +1060,9 @@ body {
 .ps-annotations .ps-text-color input:disabled {
   cursor: default;
 }
-@media (max-height: 610px) {
+@media (max-height: 680px) {
   .ps-rail {
     gap: 3px;
     padding-block: 6px;
-    overflow-y: auto;
-    scrollbar-width: thin;
   }
 }

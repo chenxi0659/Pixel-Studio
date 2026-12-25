@@ -5,6 +5,8 @@ import {
   Crop,
   Magnet,
   MoveUpRight,
+  Pencil,
+  Highlighter,
   Shield,
   FilePlus2,
   Download,
@@ -22,6 +24,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react'
+import { isInk } from '../ink'
 import { useEditor } from '../core/store'
 import type { Actions } from '../model'
 import { Button, Menu, Divider, Item } from './primitives'
@@ -215,7 +218,12 @@ export function Rail({
       ),
   )
   const snap = useEditor((s) => s.snap)
-  const { setTool, setSnap, beginCrop } = useEditor.getState()
+  const kind = useEditor((s) => s.annotationStyle.kind)
+  const { setTool, setSnap, beginCrop, configureAnnotation } = useEditor.getState()
+  const startDrawing = (next: typeof kind) => {
+    if (next !== kind) configureAnnotation({ kind: next })
+    setTool('annotate')
+  }
   return (
     <aside aria-label="工具栏" className="ps-rail">
       <Button
@@ -276,11 +284,27 @@ export function Rail({
       </Button>
       <Button
         hint="标注 (A)"
-        aria-pressed={tool === 'annotate'}
+        aria-pressed={tool === 'annotate' && !isInk(kind)}
         disabled={!!busy || cropping || privacy}
-        onClick={() => setTool('annotate')}
+        onClick={() => startDrawing(isInk(kind) ? 'arrow' : kind)}
       >
         <MoveUpRight />
+      </Button>
+      <Button
+        hint="自由画笔 (B)"
+        aria-pressed={tool === 'annotate' && kind === 'pen'}
+        disabled={!!busy || cropping || privacy}
+        onClick={() => startDrawing('pen')}
+      >
+        <Pencil />
+      </Button>
+      <Button
+        hint="荧光笔 (J)"
+        aria-pressed={tool === 'annotate' && kind === 'highlighter'}
+        disabled={!!busy || cropping || privacy}
+        onClick={() => startDrawing('highlighter')}
+      >
+        <Highlighter />
       </Button>
       <div className="ps-spacer" />
       <ThemeMenu />
@@ -320,6 +344,8 @@ const keys = [
   ['添加文字', 'T'],
   ['编辑文字', '双击文字'],
   ['绘制标注 / 取消', 'A / Esc'],
+  ['自由画笔 / 荧光笔', 'B / J'],
+  ['取消当前笔迹 / 退出绘制', 'Esc / V'],
   ['正方形、正圆或 45° 对齐', 'Shift + 拖动'],
 ]
 export function Help({ open, onChange }: { open: boolean; onChange: (open: boolean) => void }) {
