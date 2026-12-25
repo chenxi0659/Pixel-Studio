@@ -17,6 +17,11 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
     mod = event.ctrlKey || event.metaKey
   const e = useEditor.getState(),
     id = e.selectedId
+  // The picker keeps a color target but temporarily hides its transform handles.
+  if (e.tool === 'picker' && !mod && (key === 'delete' || key.startsWith('arrow'))) {
+    event.preventDefault()
+    return
+  }
   if (e.privacy && mod && ['n', 'i', 'a', 'd', 'g'].includes(key)) {
     event.preventDefault()
     return
