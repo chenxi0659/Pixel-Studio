@@ -5,7 +5,7 @@
 ## 恢复现场
 
 - Windows 本机 D:\PixelStudio，main。开工时工作区干净，基线 5a914a1。代码和测试最终提交 702cc76，随后为本次文档提交。仅本地提交，尚未推送。远端跟踪基线 6d61588，注意保留未推送的所有小阶段。旧检查点见 git show 5a914a1:docs/CHECKPOINT.md。
-- 运行 git status -sb 和 git log -12 --oneline 核对。阅读 [AGENTS](../AGENTS.md)、[README](../README.md)、[进度](PROGRESS.md)、[架构](ARCHITECTURE.md)、[路线](ROADMAP.md) 和 [产品 §5.8](PRODUCT.md)。不要覆盖本地修改。
+- 运行 git status -sb 和 git log -12 --oneline 核对。阅读 [AGENTS](../AGENTS.md)、[README](../README.md)、[进度](PROGRESS.md)、[架构](ARCHITECTURE.md)、[路线](ROADMAP.md) 和 [产品 §5.7 轻量图片美化](PRODUCT.md)。不要覆盖本地修改。
 - Node 24、pnpm.cmd 12.16.1、系统 Rust GNU 1.100.1。PowerShell 可将 $HOME/.cargo/bin 加入 PATH，pnpm.cmd tauri dev 启动。Playwright 共用 localhost:1420，避免并行开多套 runner。共用 node_modules junction 的 worktree 用 node_modules/.bin 下的工具，避免重复安装。
 - 新版 .tools/PixelStudio-Picker-702cc76/pixel-studio.exe 与 release 哈希一致，同目录附 WebView2Loader.dll。未覆盖早先版本。
 
