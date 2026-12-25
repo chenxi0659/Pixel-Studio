@@ -2,7 +2,7 @@ import type { Canvas } from 'fabric'
 import { useEditor } from '../core/store'
 import { zoomAt } from './coordinates'
 
-export function attachNavigation(canvas: Canvas) {
+export function attachNavigation(canvas: Canvas, onPan: () => void) {
   const target = canvas.upperCanvasEl
   const abort = new AbortController()
   const { signal } = abort
@@ -12,7 +12,10 @@ export function attachNavigation(canvas: Canvas) {
   const hand = () => space || useEditor.getState().tool === 'hand'
   const cursor = () => {
     const { tool } = useEditor.getState()
-    const idle = tool === 'annotate' || tool === 'marker' ? 'crosshair' : canvas.defaultCursor
+    const idle =
+      tool === 'annotate' || tool === 'marker' || tool === 'picker'
+        ? 'crosshair'
+        : canvas.defaultCursor
     canvas.setCursor(pan ? 'grabbing' : hand() ? 'grab' : idle)
   }
   const stop = () => {
@@ -31,6 +34,7 @@ export function attachNavigation(canvas: Canvas) {
       )
         return
       e.preventDefault()
+      onPan()
       space = true
       cursor()
     },
@@ -62,6 +66,7 @@ export function attachNavigation(canvas: Canvas) {
       if (!e.isPrimary || (!hand() && e.button !== 1)) return
       e.preventDefault()
       e.stopImmediatePropagation()
+      onPan()
       target.setPointerCapture(e.pointerId)
       const { view } = useEditor.getState()
       pan = { id: e.pointerId, x: e.clientX - view.x, y: e.clientY - view.y }
