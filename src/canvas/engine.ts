@@ -1,3 +1,4 @@
+import { attachAnnotation } from './annotation'
 import { ActiveSelection, Canvas, FabricObject, config, util } from 'fabric'
 import { getAsset } from '../assets'
 import { useEditor, setViewportSize } from '../core/store'
@@ -30,7 +31,7 @@ class Picture extends FabricObject {
     super(style)
   }
   override _render(ctx: CanvasRenderingContext2D) {
-    drawLayer(ctx, this.layer, this.layer.text ? null : getAsset(this.layer.assetId ?? '').image)
+    drawLayer(ctx, this.layer, this.layer.assetId ? getAsset(this.layer.assetId).image : null)
   }
 }
 function checkerboard() {
@@ -97,6 +98,10 @@ export function mountWorkspace(host: HTMLDivElement) {
         order.push(obj)
       }
       obj.layer = layer
+      // Lines have a stroke-dependent hit box, not an editable height.
+      const kind = layer.annotation?.kind
+      const resizableHeight = kind !== 'line' && kind !== 'arrow'
+      obj.setControlsVisibility({ mt: resizableHeight, mb: resizableHeight })
       obj.set({
         width: layer.width,
         height: layer.height,
@@ -244,6 +249,7 @@ export function mountWorkspace(host: HTMLDivElement) {
     queueMicrotask(() => useEditor.getState().patchMany(changes))
   })
   canvas.on('mouse:dblclick', ({ target, e }) => {
+    if (useEditor.getState().tool === 'annotate') return
     let picture = target instanceof Picture ? target : undefined
     if (target instanceof ActiveSelection) {
       const hit = canvas.searchPossibleTargets(target.getObjects(), canvas.getScenePoint(e)).target
@@ -252,6 +258,7 @@ export function mountWorkspace(host: HTMLDivElement) {
     if (picture?.layer.text) useEditor.getState().requestTextEdit(picture.layer.id)
   })
   const detach = attachNavigation(canvas)
+  const detachAnnotation = attachAnnotation(canvas)
   const detachCrop = attachCrop(canvas)
   const detachPrivacy = attachPrivacy(canvas)
   const detachInner = attachInnerMove(canvas, () => {
@@ -301,6 +308,7 @@ export function mountWorkspace(host: HTMLDivElement) {
     window.removeEventListener('keydown', interrupt, true)
     unsubscribe()
     canvas.upperCanvasEl.removeEventListener('pointerdown', choose, true)
+    detachAnnotation()
     detachPrivacy()
     detachInner()
     detachCrop()
