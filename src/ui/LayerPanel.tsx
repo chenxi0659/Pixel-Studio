@@ -6,6 +6,7 @@ import {
   Eye,
   EyeOff,
   GripVertical,
+  Shield,
   Group,
   Layers,
   Lock,
@@ -57,122 +58,134 @@ export function LayerPanel({ layers, ids, cropping, busy, importImages }: PanelP
       </h2>
       {layers.length ? (
         <div className="ps-list" ref={list}>
-          {[...layers].reverse().map(({ id, name, assetId, visible, locked, groupId }, index) => {
-            const over = target?.id === id
-            return (
-              <div
-                key={id}
-                className="ps-row"
-                data-layer={id}
-                data-active={picked.has(id)}
-                data-hidden={!visible}
-                data-drop={over ? (target.above ? 'above' : 'below') : undefined}
-              >
-                <button
-                  type="button"
-                  aria-label="拖动排序"
-                  title="拖动排序"
-                  className="ps-grip"
-                  disabled={locked || (picked.has(id) && blocked)}
-                  onPointerDown={(e) => {
-                    if (e.button !== 0) return
-                    e.currentTarget.setPointerCapture(e.pointerId)
-                    if (!picked.has(id)) select(id)
-                  }}
-                  onPointerMove={(e) => {
-                    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
-                    const pane = list.current
-                    if (pane) {
-                      const b = pane.getBoundingClientRect()
-                      if (e.clientY < b.top + 15) pane.scrollTop -= 12
-                      if (e.clientY > b.bottom - 15) pane.scrollTop += 12
-                    }
-                    const dest = dragTarget(e)
-                    setTarget(dest && !picked.has(dest.id) ? dest : undefined)
-                  }}
-                  onPointerUp={(e) => {
-                    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
-                    const dest = dragTarget(e)
-                    if (dest && !picked.has(dest.id)) moveTo(id, dest.id, dest.above)
-                    setTarget(undefined)
-                  }}
-                  onLostPointerCapture={() => setTarget(undefined)}
+          {[...layers]
+            .reverse()
+            .map(({ id, name, assetId, visible, locked, groupId, redactions }, index) => {
+              const over = target?.id === id
+              return (
+                <div
+                  key={id}
+                  className="ps-row"
+                  data-layer={id}
+                  data-active={picked.has(id)}
+                  data-hidden={!visible}
+                  data-drop={over ? (target.above ? 'above' : 'below') : undefined}
                 >
-                  <GripVertical />
-                </button>
-                {editing === id ? (
-                  <input
-                    autoFocus
-                    className="ps-rename"
-                    aria-label="图层名称"
-                    defaultValue={name}
-                    onFocus={(e) => e.target.select()}
-                    onKeyDown={(e) => {
-                      if (e.nativeEvent.isComposing) return
-                      if (e.key === 'Escape') {
-                        e.currentTarget.value = name
-                        e.currentTarget.blur()
-                      }
-                      if (e.key === 'Enter') e.currentTarget.blur()
-                    }}
-                    onBlur={(e) => {
-                      const value = e.currentTarget.value.trim()
-                      if (value && value !== name) patch(id, { name: value })
-                      setEditing(null)
-                    }}
-                  />
-                ) : (
                   <button
                     type="button"
-                    className="ps-name"
-                    aria-pressed={picked.has(id)}
-                    title={name + ' · 双击重命名'}
-                    onClick={(e) => {
-                      if (e.ctrlKey || e.metaKey) toggle(id)
-                      else if (e.shiftKey && anchor >= 0) {
-                        const position = layers.length - 1 - index
-                        const range = layers.slice(
-                          Math.min(anchor, position),
-                          Math.max(anchor, position) + 1,
-                        )
-                        selectMany((position < anchor ? range.reverse() : range).map((l) => l.id))
-                      } else select(id)
+                    aria-label="拖动排序"
+                    title="拖动排序"
+                    className="ps-grip"
+                    disabled={locked || (picked.has(id) && blocked)}
+                    onPointerDown={(e) => {
+                      if (e.button !== 0) return
+                      e.currentTarget.setPointerCapture(e.pointerId)
+                      if (!picked.has(id)) select(id)
                     }}
-                    onDoubleClick={() => setEditing(id)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'F2') setEditing(id)
+                    onPointerMove={(e) => {
+                      if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
+                      const pane = list.current
+                      if (pane) {
+                        const b = pane.getBoundingClientRect()
+                        if (e.clientY < b.top + 15) pane.scrollTop -= 12
+                        if (e.clientY > b.bottom - 15) pane.scrollTop += 12
+                      }
+                      const dest = dragTarget(e)
+                      setTarget(dest && !picked.has(dest.id) ? dest : undefined)
                     }}
+                    onPointerUp={(e) => {
+                      if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
+                      const dest = dragTarget(e)
+                      if (dest && !picked.has(dest.id)) moveTo(id, dest.id, dest.above)
+                      setTarget(undefined)
+                    }}
+                    onLostPointerCapture={() => setTarget(undefined)}
                   >
-                    <img alt="" draggable={false} src={getAsset(assetId).image.src} />
-                    {groupId && <Group aria-label="组合成员" />}
-                    <span>{name}</span>
+                    <GripVertical />
                   </button>
-                )}
-                <Button
-                  hint={
-                    groupId ? (locked ? '解锁组合' : '锁定组合') : locked ? '解锁图层' : '锁定图层'
-                  }
-                  onClick={() => patch(id, { locked: !locked })}
-                >
-                  {locked ? <Lock /> : <LockOpen />}
-                </Button>
-                <Button
-                  hint={
-                    groupId
-                      ? visible
-                        ? '隐藏组合'
-                        : '显示组合'
-                      : visible
-                        ? '隐藏图层'
-                        : '显示图层'
-                  }
-                  onClick={() => patch(id, { visible: !visible })}
-                >
-                  {visible ? <Eye /> : <EyeOff />}
-                </Button>
-              </div>
-            )
-          })}
+                  {editing === id ? (
+                    <input
+                      autoFocus
+                      className="ps-rename"
+                      aria-label="图层名称"
+                      defaultValue={name}
+                      onFocus={(e) => e.target.select()}
+                      onKeyDown={(e) => {
+                        if (e.nativeEvent.isComposing) return
+                        if (e.key === 'Escape') {
+                          e.currentTarget.value = name
+                          e.currentTarget.blur()
+                        }
+                        if (e.key === 'Enter') e.currentTarget.blur()
+                      }}
+                      onBlur={(e) => {
+                        const value = e.currentTarget.value.trim()
+                        if (value && value !== name) patch(id, { name: value })
+                        setEditing(null)
+                      }}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      className="ps-name"
+                      aria-pressed={picked.has(id)}
+                      title={name + ' · 双击重命名'}
+                      onClick={(e) => {
+                        if (e.ctrlKey || e.metaKey) toggle(id)
+                        else if (e.shiftKey && anchor >= 0) {
+                          const position = layers.length - 1 - index
+                          const range = layers.slice(
+                            Math.min(anchor, position),
+                            Math.max(anchor, position) + 1,
+                          )
+                          selectMany((position < anchor ? range.reverse() : range).map((l) => l.id))
+                        } else select(id)
+                      }}
+                      onDoubleClick={() => setEditing(id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'F2') setEditing(id)
+                      }}
+                    >
+                      {redactions?.length ? (
+                        <Shield className="ps-protected-icon" aria-label="已打码" />
+                      ) : (
+                        <img alt="" draggable={false} src={getAsset(assetId).image.src} />
+                      )}
+                      {groupId && <Group aria-label="组合成员" />}
+                      <span>{name}</span>
+                    </button>
+                  )}
+                  <Button
+                    hint={
+                      groupId
+                        ? locked
+                          ? '解锁组合'
+                          : '锁定组合'
+                        : locked
+                          ? '解锁图层'
+                          : '锁定图层'
+                    }
+                    onClick={() => patch(id, { locked: !locked })}
+                  >
+                    {locked ? <Lock /> : <LockOpen />}
+                  </Button>
+                  <Button
+                    hint={
+                      groupId
+                        ? visible
+                          ? '隐藏组合'
+                          : '显示组合'
+                        : visible
+                          ? '隐藏图层'
+                          : '显示图层'
+                    }
+                    onClick={() => patch(id, { visible: !visible })}
+                  >
+                    {visible ? <Eye /> : <EyeOff />}
+                  </Button>
+                </div>
+              )
+            })}
         </div>
       ) : (
         <div className="ps-empty">
