@@ -60,7 +60,14 @@ async function exportShot(page: Page): Promise<Shot> {
 
 async function editorState(page: Page): Promise<EditorSnap> {
   return page.evaluate(async () => {
-    const storePath = '/src/core/store.ts'
+    // After Vite HMR the app imports store.ts?t=... . Importing the bare path
+    // would instantiate a second Zustand store with an empty project.
+    const storePath = performance
+      .getEntriesByType('resource')
+      .map((entry) => new URL(entry.name))
+      .filter((url) => url.origin === location.origin && url.pathname === '/src/core/store.ts')
+      .at(-1)?.href
+    if (!storePath) throw new Error('未找到编辑器实际加载的状态模块')
     const { useEditor } = (await import(storePath)) as typeof import('../src/core/store')
     const state = useEditor.getState()
     return {
