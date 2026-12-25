@@ -24,3 +24,15 @@
 ## Phase 3 单图打码（2026-12-25）
 
 区域使用未翻转的原图归一化坐标，避免缩放、裁剪和蒙版改变打码位置。先覆盖纯色区域，再依次运行视觉滤镜，最后补绘纯色，防止相邻滤镜采样已遮住的内容。滤镜在选区内用 copy 替换含透明度的像素，模糊前延展三倍半径的边缘，避免透明图轮廓残留和不透明图边缘变淡。派生画布按区域列表引用复用，按 12 项或 4800 万像素预算逐出旧项。单张大图仍需完整原图分辨率缓冲。
+
+## Phase 3 文字图层（2026-12-25）
+
+- 在现有 Layer 上增加可选 text: TextData（assetId 改为可选），不引入第二套图层模型；文字沿用 project 历史、选择、组合与导出。current() 不返回文字层，所以裁剪、打码与素材回收自然不处理文字。
+- 文本是统一段落样式，不做富文本区间；content 按 \n 分行。字体只列离线系统字体：Microsoft YaHei、SimSun、KaiTi、DengXian、Arial、Georgia。normalizeText 自愈旧/部分数据和越界值；任何文本变化都 textLayout 重算图层框。
+- 图层框由 TextMetrics 的实际 ink 包围盒、textPadding=max(8,fontSize/6) 与描边外扩得到，避免紧行距、斜体、粗描边被矩形 clip 裁切；textPadding 随字号使自由缩放可保持比例。阴影允许超出图层框，不硬裁，也不扩充命中框（已知限制）；预览与导出共用 drawTextBody。
+- Canvas2D shadow 不随 CTM 缩放，故 drawTextBody 从 getTransform() 取两轴缩放：shadow offset 按轴缩放，blur 取 sqrt(x*y) 几何平均。这样 fit/75%/100% 预览与 1× 导出一致，并通过三档 e2e；非均匀 CTM 的 blur 仅为近似。
+- 一个 textarea 聚焦编辑会话（begin→update×N→end/blur）合并为一步撤销，快照只存在 tab 私有 textSession，不发到 project；会话中样式 setText 会先 settle 再独立 commit。textFocus 是一次性聚焦信号（带 seq、consume 后清空），非文档/历史状态；undo/redo、选择变化等会 settle 会话。
+- 组内双击编辑不完全解组：requestTextEdit 只把 selection 缩为单成员，保留 groupId；TextPanel 据此显示。结构命令用 src/core/selection.ts::expandGroupSelection 扩成整组（方向键、复制/剪切、selected() 的删除/复制/排序/对齐/解组、LayerPanel 上下移的边界判断与拖拽落点排除）。canvas 左键按下若组未整组选中，先 state.select 恢复整组再让 Fabric 开始变换。ungroup 允许清单成员残留组，防止孤儿组。组内 inline 单成员状态下，TextPanel 的位置、旋转、不透明度按对象级属性只改该成员；其余结构命令与画布拖动按整组生效。TextPanel 顶部显示组内编辑提示，避免把对象级字段误解为整组修改。
+- 文字角点缩放按 scale 偏离 1 更大的轴换算 fontSize，再 normalizeText/textLayout 重建框，不拉伸字形；与 x/y/rotation 一同在 object:modified 一次 patch。Shift 等比与普通缩放共用路径。
+- 背景/描边/阴影颜色控件在对应开关关闭时 disabled（默认 #000000 只在勾选后生效），避免改色静默开启功能并多一步撤销。锁定文字只显示锁定提示；文字缩略图暂用 Type 图标而非内容预览，留待后续。T 与工具栏入口 addText；textarea 聚焦时全局快捷键让位原生输入。
+- 已接受限制（review task-9）：拖拽缩放过程中阴影随临时 CTM 放大，松手锁定 fontSize 后回到固定 shadow 数值并略回缩；导出始终使用最终参数。textPadding 随字号增大，阴影不扩充命中框。

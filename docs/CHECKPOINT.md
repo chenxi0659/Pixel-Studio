@@ -1,27 +1,56 @@
 # Pixel Studio 接手检查点 · 2026-12-25
 
-**Phase 3 首批单图打码已完成本地验收。下一小阶段建议先做可编辑文字图层，尚未开始。** Phase 2 已验收，旧检查点中的失败项已解决。
+**Phase 3 进行中：单图打码与可编辑文字图层两个小阶段已完成本地验收。下一小阶段建议做箭头与基础标注；不要重复实现文字，也不要进入 Phase 4。**
 
 ## 恢复现场
 
-在 Windows 本机 `D:\PixelStudio` 的 `main` 继续。记录前最新提交为 `66c6957`，工作区干净，Phase 3 尚未推送，远端跟踪基线为 `9960989`。本检查点为后续文档提交。仅克隆远端可能缺少本地代码。
+- 日期：2026-12-25；Windows 本机 `D:\PixelStudio`，分支 `main`。
+- 代码基线：`b9972b8`（本轮最终代码和测试）。本轮提交为 `789fc83` feat(text): 可编辑文字实现、`889a5f0` test(text): 9 条单测、`b9972b8` test(text): 12+7 条独立 e2e。上一交接为 `b9ac997`（打码阶段）。
+- 已推送 `origin/main` 至 `b9972b8`；随后只有 docs-only 提交，不改代码。开工先用 `git status -sb`、`git log -8 --oneline` 核对；不要用远端旧版本覆盖本地。工作区应干净。
+- 工具：Node 24、pnpm 12.16.1、系统 Rust GNU 1.100.1。PowerShell 中请用 `pnpm.cmd`。`pnpm e2e` 会自动在 localhost:1420 起停 Vite。
+- `.tools/PixelStudio-Windows` 已同步本轮最终 EXE 与 WebView2Loader.dll；`.tools` 不入 Git。
+- 本文件是固定入口；上一版打码检查点可在 `b9ac997` 的 Git 历史查看，Phase 2 旧检查点为 [CHECKPOINT-phase2.md](CHECKPOINT-phase2.md)。
 
-1. 运行 `git status -sb`、`git log -5 --oneline` 和 `git branch --contains 66c6957`，核对本地进度，保留已有改动。
-2. 阅读 [协作规则](../AGENTS.md)、[README](../README.md)、[进度](PROGRESS.md)、[架构](ARCHITECTURE.md)、[路线](ROADMAP.md) 和 [产品需求](PRODUCT.md) 的文字与标注部分。继续采用真实子智能体分工与独立审查。
-3. 使用 Node 24、pnpm 12.16.1 和系统 Rust GNU 1.100.1。运行 `pnpm tauri dev`，或启动 `src-tauri/target/release/pixel-studio.exe`。本地 `.tools/PixelStudio-Windows` 仍是 Phase 2。
+## 当前已完成
 
-## 当前实现
+- 单图打码（2026-12-25 上一小阶段）：矩形/自由笔区域，纯色/马赛克/模糊，区域参数修改与删除，原图归一化坐标跟随变换，裁剪预览与导出共用处理，缩略图改盾牌。由前一轮已提交的 `66c6957` 等提交带入，本检查点不重复实现。
+- 可编辑文字图层（本轮）：T / Rail / 图层面板添加默认文字，自动选中并聚焦属性；textarea 输入、字体/字号/颜色、粗斜体下划线、左中右对齐、行距、背景、描边、阴影；移动、角点缩放同步字号、内部复制、排序、锁定、显隐、组合、撤销重做；不参与裁剪/打码。预览与 1× PNG 共用 `drawTextBody`。
+- 文字合同在 `src/model.ts`：`TextData`、`Layer.text?`、`Layer.assetId?`、`Editor.textFocus` 与 addText/setText/beginTextEdit/updateTextDraft/endTextEdit/requestTextEdit/consumeTextFocus。`src/text.ts` 负责 normalize、TextMetrics ink 布局、CTM-aware shadow 与绘制。
+- 组内编辑：成组文字双击会临时单成员选中（groupId 保留），TextPanel 顶部有组内编辑提示：位置/旋转/不透明度仅该成员，方向键、复制、删除、排序、对齐、层级移动与画布拖动仍整组。整组选择辅助在 `src/core/selection.ts::expandGroupSelection`。
+- UI：`src/ui/TextPanel.tsx` 提供文字属性（25 个唯一 aria-label、禁用未启用颜色、锁定提示），Inspector / LayerPanel / navigation / editor.css 已接线；文字层显示 Type 图标而非内容缩略图。
 
-- 单选可见未锁图片，按 R 启动矩形或自由笔打码，支持纯色、马赛克、模糊、区域修改与删除。一次手势一步历史。
-- `src/model.ts` 定义合同，`src/core/privacy.ts` 管理区域，`src/canvas/privacy.ts` 负责逆变换，`src/ui/PrivacyPanel.tsx` 提供控件。原图归一化坐标跟随翻转、裁剪和蒙版。
-- `src/privacy.ts` 供预览、裁剪和 PNG 共用。滤镜处理前后各绘制一次纯色遮挡，避免邻近采样泄露。审查发现的透明图片轮廓残留已通过替换合成和模糊边缘扩展修复，见 `1a0bf21`。原图仍在内存中，遮挡只作用于当前图层。敏感内容使用纯色矩形并检查最终 PNG。
+## 实际测试与结果
 
-## 验证与风险
+- `pnpm.cmd typecheck`、`pnpm.cmd lint` 通过；Vitest 50/50（9 文件），新增 tests/text.test.ts 9 条。
+- `pnpm.cmd e2e` 49/49（1 worker，1.3 m），其中 phase3-text.spec.ts 12/12、phase3-regressions.spec.ts 7/7，既有 editor 5、opaque 2、phase2-independent 9、phase2 9、png 1、privacy 4 全过。日志：`.tools/final-e2e-3.log`。
+- `pnpm.cmd build` 通过：index-CEtQmqTt.js 744.87 kB（gzip 236.99）、index-B53Ctrs7.css 24.66 kB（gzip 6.31）；仍有 >500 kB 提示。
+- `cargo test --locked --manifest-path src-tauri/Cargo.toml` 1/1；`pnpm.cmd tauri build --no-bundle` 成功，EXE 22,895,266 字节（2026-12-25 11:00:31），SHA-256 `1404A3ECF07C0A75783E4AC7DD0342656E4A8058522CDCC8C49D4EB700C02313`；WebView2Loader.dll 160,880 字节，SHA-256 `86545B66CDB0603BC26B626FB9AD610CB6E71F28D468F5EA66DF23B03DDA96D5`。
+- `node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe` 退出 0：WebView2 载入编辑器并切换 3840×2160。`.tools/PixelStudio-Windows` 的 EXE 哈希与 release 一致。
+- GitHub Actions：CI_LINK_PENDING
+- 测试注意：`pnpm e2e` 共用 1420，不要同时跑两套 Playwright/Vite。PowerShell 的 `Tee-Object`/管道曾让外层命令提前返回 4294967295，但 runner 仍在跑；用 cmd 重定向到 `.tools/*.log` 并等 runner 结束后看结尾 summary，不要重复启动。
 
-本地 pnpm typecheck、lint、test（41/41）、e2e（Edge 30/30）、build 通过。Rust 测试 1/1，Tauri 无安装包构建与 WebView2 启动、4K 切换通过。像素回归见 `tests/privacy.spec.ts` 和 `tests/opaque.spec.ts`。完整命令见 [测试记录](TESTING.md)。
+## 独立测试与审查（本轮）
 
-尚未验证本批远程 MSVC、安装包和多张大图的内存压力。Vite 有分块超过 500 kB 的警告。当前只导出 1× PNG，关闭应用会丢失可编辑状态。
+- `textui`（task-4）：仅写 TextPanel.tsx 与 editor.css，完成文字属性控件后再由主智能体集成。
+- `qa`（task-5、8、10、11）：独立写 phase3-text 12 条与 phase3-regressions 7 条，未改 src，只用合成剪贴板；逐条验证坐标、像素、undo/redo、组命令边界。
+- `review`（task-6、7、9）：只读审查并跑探针。已修复：文字描边/阴影/斜体硬 clip（改 ink 布局、无硬 clip）、组内双击、未启用颜色控件、fontSize 缩放偏移、zoom≠1 阴影与导出不一致（textShadowScale）、组内 inline 后结构命令不整组/孤儿组、LayerPanel canMove 用 raw selectedIds、组内编辑后画布拖动只动一个成员。最后报告无 blocker、无未关闭 major。
+- 已接受的 2 个 minor：组内 inline 的 TextPanel 位置/旋转/不透明度是对象级（已加可见提示并写入文档）；拖拽缩放时阴影随临时 CTM 放大、松手按固定 shadow 值重绘而回缩（导出始终用最终参数）。详见 [TESTING](TESTING.md) 与 [DECISIONS](DECISIONS.md)。
 
-## 下一步
+## 关键文件与决策
 
-先检查 `src/model.ts` 中 Layer 的图片依赖及 `src/render.ts`、素材回收、历史和导出对图层的假设。先定文字图层合同和文件归属，再并行开发。建议首批验收覆盖中文输入法、再次编辑、移动、撤销重做、预览与 PNG 一致，以及既有图片裁剪和打码回归。文字之后再做箭头与标注、图片调整、装饰和自动拼图。每个小阶段结束更新本文件并提交。
+- 模型与合同：`src/model.ts`；文字引擎：`src/text.ts`；共享绘制：`src/render.ts`、`src/export/png.ts`；canvas：`src/canvas/engine.ts`（双击/缩放/组 pointerdown）、`src/canvas/crop.ts`/`privacy.ts` 的 assetId 守卫；state：`src/core/store.ts`、`src/core/selection.ts`、`src/core/keys.ts`、`src/native/clipboard.ts`。
+- UI：`src/ui/TextPanel.tsx`、`src/ui/Inspector.tsx`、`src/ui/LayerPanel.tsx`、`src/ui/navigation.tsx`、`src/ui/Field.tsx`、`src/ui/editor.css`。
+- 测试：`tests/text.test.ts`、`tests/phase3-text.spec.ts`、`tests/phase3-regressions.spec.ts`。文档：`docs/ARCHITECTURE.md`、`docs/DECISIONS.md`、`docs/TESTING.md`。
+- 关键决策：文本单一整段样式而不是富文本区间；图层框由 ink + textPadding=max(8,fontSize/6) + 描边外扩得出，阴影可溢出且不扩充命中；背景铺满框；阴影 CTM 用 offset 按轴、blur 几何平均补偿；输入会话合并一步；textFocus 是一次性信号；结构命令整组而 TextPanel 几何字段对象级；未启用颜色控件 disabled。
+
+## 已知限制与未验证项
+
+- 未验证：真实中文 IME、其它机器的字体度量、多 DPI 窗口、超长文本性能、旋转+缩放组合、非均匀缩放下样式一致性、真实 Tauri 文本输入/剪贴板；自动化主要是 Windows Edge DPR1（shadow 场景另含 DPR2 探针）。
+- 文字层框比字形大（含 padding），背景铺满图层框；文字缩略图暂用 Type 图标；阴影不扩充命中范围。已接受缩放结束时阴影瞬时回缩（导出不受影响）。
+- Phase 2 的旧 nits 仍在 TESTING：最小图层尺寸、内部剪贴板跨 reset、Field 非法输入、方向键 auto-repeat 历史、inert 后焦点不恢复。当前仍只导出 1× PNG，没有项目保存；不要进入 Phase 4。
+
+## 下一步与验收标准
+
+1. 开工先 `git status -sb`、`git log -5 --oneline`，读 README、docs/PROGRESS.md、ARCHITECTURE.md、ROADMAP.md、PRODUCT §5.8（第 300–323 行）与 TESTING.md。
+2. 下一小阶段建议：箭头与基础标注（矩形、圆形、箭头、直线，可评估数字序号）；自由画笔、荧光笔、取色器随后再拆分。按照独立图层对象、可继续修改、公共历史/选择/导出与真实 QA + review 的方式开发，不要改动已验收文字合同去重复造轮子。
+3. 验收标准：新功能至少独立 e2e 覆盖真实交互/像素与 undo/redo、类型/lint/Vitest/全量 e2e/build 通过、Tauri 无安装包构建 + Windows 冒烟、更新 TESTING/PROGRESS/本 CHECKPOINT 并按模块提交；随后普通 push main 并跟 GitHub Actions 成功。不要强推、不发布 Release、不要 --all-features。

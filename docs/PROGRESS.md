@@ -1,10 +1,35 @@
 ## Phase 3 进行中（2026-12-25）
 
-在 Phase 2 验收提交 9960989 上复核类型与 35 项单元测试通过。首批实现产品 §5.6 单图打码，支持矩形、自由笔、三种效果、区域参数修改与删除。原图坐标随图层变换，裁剪预览与导出复用处理结果，缩略图改用盾牌。操作见 [README](../README.md)，验证见 [TESTING](TESTING.md)。
+Phase 3 已验收单图打码与可编辑文字图层两个小阶段；箭头与标注、图片调整、装饰和自动拼图尚未开始。当前仍只导出 1× PNG，项目保存属 Phase 4。接手先读 [最新检查点](CHECKPOINT.md)。
 
-本轮上限含主智能体共 4 个并发，分批使用 4 个子智能体。主智能体维护合同、状态、渲染、集成与复测。regions 与 privacyui 在独立 worktree 开发画布和界面。privacyqa 独立提交测试内容到共享目录 tests/privacy.spec.ts，由主智能体审查后提交。phase3review 只读审查复现透明图残留轮廓，主智能体修复合成和边缘衰减并添加回归。多张大图超过缓存预算时的性能尚未压测。
+### 可编辑文字图层（本轮已验收）
 
-下一批为文字、箭头和标注。接手请读 [最新检查点](CHECKPOINT.md)。另保留 [Phase 2 旧检查点](CHECKPOINT-phase2.md)。
+按 PRODUCT §5.8 文字项完成：文字内容、字体/字号/颜色、粗斜下划线、左中右对齐、行间距、背景、描边与阴影。入口为 Rail / 图层面板的「添加文字」或 T；双击画布文字可再次编辑。文字层沿用普通图层的移动、缩放、复制、排序、锁定、显隐、组合与历史，不参与裁剪和打码。尚未实现箭头、标注、形状与 Phase 4。
+
+- 合同与共享绘制：`src/text.ts` 的 `normalizeText` 自愈并限制字号 6..600、lineHeight 0.6..4、strokeWidth 0..40、shadowBlur 0..100、offset ±100、颜色 #rrggbb；`textLayout` 用 Canvas TextMetrics 的实际 ink 边界 + `textPadding=max(8,fontSize/6)` + 描边外扩得出图层框；`drawTextBody` 同时供 Fabric 预览与 1× PNG 导出。旧矩形硬 clip 已移除，阴影可超出图层框。
+- 状态与历史：`textFocus` 为带 seq 的一次性聚焦信号；textarea 聚焦→input×N→blur 合并为一步撤销，快照只在 tab 私有 `textSession`；样式改动经 `setText` 先行 settle 并独立一步。默认文字 48 px 微软雅黑居中，添加即选中；空文字保留最小 32×16 图层框，锁定/隐藏/空 textFocus 不加入空历史。
+- 阴影缩放：Canvas2D shadow 不随 CTM 缩放，`textShadowScale(ctx)` 取变换两轴对 offset 按轴、blur 按 sqrt(x*y) 几何平均补偿，fit≈47.1%/75%/100% 下预览与导出映射误差 ≤3 px。非均匀 CTM 的 blur 只是近似。
+- 组内编辑与整组命令：组内双击用 `searchPossibleTargets` 找实际文本层，`requestTextEdit` 临时把 selection 缩为单成员但保留 groupId；`src/core/selection.ts::expandGroupSelection` 供方向键、复制/剪切、删除、复制、排序、对齐、解组与 LayerPanel 上下移/拖拽排除使用。canvas pointerdown 若组未整组选中会先恢复整组再开始变换；ungroup 允许清掉单成员残留组。TextPanel 顶部提示：位置/旋转/不透明度是对象级，其他结构命令整组。
+- 缩放与颜色：object:modified 按偏离 1 更大的 scale 轴换算 fontSize，经 normalizeText + textLayout 重建宽高，与 x/y/rotation 一次 patch；未启用的背景/描边/阴影颜色控件 disabled；锁定只显示提示。
+- 入口：Rail 的「添加文字 (T)」、LayerPanel 的「添加文字图层」和 T 走 store.addText；文字层显示 Type 图标（aria-label 文字图层），不生成内容缩略图。文字属性 25 个 aria-label 唯一，canvas 文字无图片素材依赖，素材回收不处理它们。
+- 验收（2026-12-25）：`pnpm typecheck`、`pnpm lint`、`pnpm build` 通过；Vitest 50/50（9 文件，新增 text 9 条）；Playwright 49/49（1 worker，1.3 m；新增 `phase3-text.spec.ts` 12 条与 `phase3-regressions.spec.ts` 7 条）；`cargo test --locked` 1/1；`pnpm tauri build --no-bundle` 成功，EXE 22,895,266 字节 / 11:00:31 / SHA-256 `1404A3EC…C02313`，WebView2Loader.dll SHA-256 `86545B66…96D5`；已同步 `.tools/PixelStudio-Windows`；`node scripts/smoke-windows.mjs` 输出 WebView2 载入并切换 3840×2160；GitHub Actions：CI_LINK_PENDING。完整数字见 [TESTING](TESTING.md)。
+
+### 本轮真实子智能体分工
+
+- `textui`（task-4）：仅写 `src/ui/TextPanel.tsx` 和 `src/ui/editor.css`，交付文字面板全部控件、textarea 历史接线、disabled 状态与可达标签，并自测。
+- `qa`（task-5、8、10、11）：只写 `tests/phase3-text.spec.ts` 12 条与 `tests/phase3-regressions.spec.ts` 7 条（独立像素/坐标/undo 断言），先后为阴影缩放/组内结构命令/组内拖拽恢复/上下移边界补回归；使用合成剪贴板，未改 src。
+- `review`（task-6、7、9）：只读审查与 .tools 探针。首轮发现 major 硬 clip 与 3 minor（组内双击、颜色静默启用、fontSize 缩放偏移）；复验后又发现 major 阴影不随 zoom、minor 组内结构命令半组/孤儿组与 LayerPanel canMove。主智能体逐项修复，task-9 独立复验通过；最后保留两项已接受 minor（对象级 TextPanel 字段已提示；缩放瞬时阴影回缩已在文档说明）。
+- 主智能体：合同、store/canvas/render 集成、全部缺陷修复、49 条 e2e/构建/冒烟/文档/提交与 CI。有限制：可选模型只有 deepseek-flash；worktree 未使用，本轮按文件归属与顺序实现、QA 专属测试文件、review 只读。
+
+### 已知限制（文字小阶段）
+
+- 已接受：拖拽缩放时阴影随临时 CTM 放大，松手 font size 锁定后按固定 shadow 值重绘而略回缩；导出使用最终参数。缩放不联动 shadow/stroke；非均匀 CTM blur 为几何平均近似。
+- 图层框含 textPadding 与描边外扩；大字号文字层框大于字形，背景铺满框，阴影可溢出且不扩充命中范围；文字缩略图暂用 Type 图标。
+- 未验证：真实中文 IME、其它系统字体度量/多 DPI、超长文本性能、旋转+缩放组合、非均匀缩放下的样式一致性、真实 Tauri 文本输入/剪贴板；自动化以 Windows Edge 为主。
+
+### 单图打码（2026-12-25，上一小阶段）
+
+在 Phase 2 验收提交 9960989 上完成 PRODUCT §5.6 单图打码，支持矩形/自由笔、纯色/马赛克/模糊、区域参数修改与删除；原图归一化坐标随图层变换，裁剪预览与导出复用处理结果，缩略图改用盾牌。操作见 [README](../README.md)，验证见 [TESTING](TESTING.md)。打码子阶段上限含主智能体共 4 个并发，使用 regions、privacyui、privacyqa、phase3review 等真实子智能体；review 发现透明图轮廓残留，主智能体修复合成与边缘衰减并补回归。多张大图缓存预算性能尚未压测。
 
 ## Phase 2 验收记录（2026-12-24）
 
