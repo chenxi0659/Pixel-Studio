@@ -4,7 +4,7 @@
 
 本轮上限含主智能体共 4 个并发，分批使用 4 个子智能体。主智能体维护合同、状态、渲染、集成与复测。regions 与 privacyui 在独立 worktree 开发画布和界面。privacyqa 独立提交测试内容到共享目录 tests/privacy.spec.ts，由主智能体审查后提交。phase3review 只读审查复现透明图残留轮廓，主智能体修复合成和边缘衰减并添加回归。多张大图超过缓存预算时的性能尚未压测。
 
-下一批为文字、箭头和标注。Phase 2 旧检查点保留在 [CHECKPOINT.md](CHECKPOINT.md)。
+下一批为文字、箭头和标注。接手请读 [最新检查点](CHECKPOINT.md)。另保留 [Phase 2 旧检查点](CHECKPOINT-phase2.md)。
 
 ## Phase 2 验收记录（2026-12-24）
 

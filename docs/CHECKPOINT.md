@@ -1,23 +1,27 @@
-# Phase 2 接手检查点（已归档）
+# Pixel Studio 接手检查点 · 2026-12-25
 
-> **2026-12-24 归档：** Phase 2 已完成本地验收并进入 main 验证流程，验收记录见 [PROGRESS.md](PROGRESS.md) 与 [TESTING.md](TESTING.md)。以下为交接时的原始正文，留作历史快照；其中“2/5 通过”“尚未推送”等描述不再代表当前状态。
+**Phase 3 首批单图打码已完成本地验收。下一小阶段建议先做可编辑文字图层，尚未开始。** Phase 2 已验收，旧检查点中的失败项已解决。
 
-用户要求优先保存进度以便切换模型。直接在 D:\PixelStudio 的 main 继续，代码提交 68acc6f，Phase 1 基线 origin/main 26c99dd。Phase 2 尚未推送，勿从远端覆盖本地。先读 AGENTS.md、README、PROGRESS、ARCHITECTURE 末节、ROADMAP。下次会话请使用真实子智能体分工，最多三名并行。无需从头开发。
+## 恢复现场
 
-## 第一件事
+在 Windows 本机 `D:\PixelStudio` 的 `main` 继续。记录前最新提交为 `66c6957`，工作区干净，Phase 3 尚未推送，远端跟踪基线为 `9960989`。本检查点为后续文档提交。仅克隆远端可能缺少本地代码。
 
-运行 `pnpm e2e tests/phase2.spec.ts`。本轮最新 2/5 通过，失败 3 项在 tests/phase2.spec.ts 第 129、158、180 行。原日志 p2qa.log、test-results 在本地，未进 Git。三项都在 openImages 后立即按 1 假设进入 100%。内部偏移期望 25 实际 53.097，Alt 位移期望 3 实际 6.372，均对应仍为约 47.1% 适应缩放，翻转裁剪同样依赖该前提。优先检查导入后焦点、busy 及菜单状态。建议在测试中等待 .operation 消失，再点击底栏“实际像素 (1)”按钮并断言 aria-label=缩放比例 显示 100%，随后执行手势。独立测试快捷键 1，必要时修复焦点问题。不要简单放宽像素断言。排查后续拖拽排序断言是否通过。未验证上述推测。
+1. 运行 `git status -sb`、`git log -5 --oneline` 和 `git branch --contains 66c6957`，核对本地进度，保留已有改动。
+2. 阅读 [协作规则](../AGENTS.md)、[README](../README.md)、[进度](PROGRESS.md)、[架构](ARCHITECTURE.md)、[路线](ROADMAP.md) 和 [产品需求](PRODUCT.md) 的文字与标注部分。继续采用真实子智能体分工与独立审查。
+3. 使用 Node 24、pnpm 12.16.1 和系统 Rust GNU 1.100.1。运行 `pnpm tauri dev`，或启动 `src-tauri/target/release/pixel-studio.exe`。本地 `.tools/PixelStudio-Windows` 仍是 Phase 2。
 
-## 已合入 main
+## 当前实现
 
-- 主智能体维护 src/model.ts、core/store.ts、core/layout.ts、core/crop.ts、core/keys.ts、render.ts、export/png.ts 和入口。归一化未翻转原图裁剪框，中心坐标，旋转后逆推完整图框，预览与 PNG 共用 drawLayer，形状剪切、翻转、内部缩放与偏移。多选历史、组合、分布、锁定、排序、快捷键。
-- canvas 分支 p2canvas 8e893f6、c96618e，Fabric 框选、多选等比变换、吸附、裁剪、Ctrl+Alt 内部移动。ui 分支 p2ui 73de8b4，属性、工具、图层管理。native 分支 p2native bfda525，剪贴板事件、内部快照与拖放测试。分支均已合并，不需再合并。
-- qa 独立完成 tests/phase2.spec.ts 前两项且均通过。主智能体追加三项手势测试。review 发现混合可见性组合会显示隐藏图、无蒙版仍生效，已禁止混合显隐组合、整组显隐锁定、区分矩形与无蒙版。补充回归后需完整复验。
-- 已跑 35 项单元测试通过，原有 6 项 e2e 通过，类型检查、Lint 先前通过。最后变更后尚未完整重跑。剪贴板使用合成事件，未修改用户实际剪贴板。原生拖放仅模拟与浏览器覆盖。组为扁平 groupId，变换等比。导出仍仅 1× PNG，项目保存属于 Phase 4。
+- 单选可见未锁图片，按 R 启动矩形或自由笔打码，支持纯色、马赛克、模糊、区域修改与删除。一次手势一步历史。
+- `src/model.ts` 定义合同，`src/core/privacy.ts` 管理区域，`src/canvas/privacy.ts` 负责逆变换，`src/ui/PrivacyPanel.tsx` 提供控件。原图归一化坐标跟随翻转、裁剪和蒙版。
+- `src/privacy.ts` 供预览、裁剪和 PNG 共用。滤镜处理前后各绘制一次纯色遮挡，避免邻近采样泄露。审查发现的透明图片轮廓残留已通过替换合成和模糊边缘扩展修复，见 `1a0bf21`。原图仍在内存中，遮挡只作用于当前图层。敏感内容使用纯色矩形并检查最终 PNG。
 
-## 收尾顺序
+## 验证与风险
 
-1. 主目录 Vite 可能仍在 localhost:1420（本轮 PID 13080，先核实进程）。Playwright 可复用；tauri dev 前确认端口空闲。
-2. 验证裁剪、旋转、翻转、蒙版像素、内部拖动、混合显隐、吸附、组锁定及撤销。请独立复核。建议避免在本机实际覆盖用户剪贴板。
-3. 运行 pnpm typecheck、pnpm lint、pnpm test、pnpm e2e、pnpm build。当前进程若找不到 cargo，PowerShell 执行 `$env:Path="$HOME/.cargo/bin;$env:Path"`。系统 GNU Rust 1.100.1 已装。运行 `cargo test --locked --manifest-path src-tauri/Cargo.toml`、`pnpm tauri build --no-bundle`、`node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe`。勿用 --all-features，ci-smoke 会自动退出。现有 EXE 和 .tools/PixelStudio-Windows 均仍是旧版，成功后再同步 EXE 与 WebView2Loader.dll。
-4. 更新 README、PROGRESS、ROADMAP、ARCHITECTURE、TESTING、DECISIONS，归档本检查点。确认 git 状态，按模块提交。之前用户授权连接仓库和远程验证，推送 main 后 GitHub Actions 会在 Windows MSVC 运行约 8–12 分钟，跟到结果，勿发布 Release。
+本地 pnpm typecheck、lint、test（41/41）、e2e（Edge 30/30）、build 通过。Rust 测试 1/1，Tauri 无安装包构建与 WebView2 启动、4K 切换通过。像素回归见 `tests/privacy.spec.ts` 和 `tests/opaque.spec.ts`。完整命令见 [测试记录](TESTING.md)。
+
+尚未验证本批远程 MSVC、安装包和多张大图的内存压力。Vite 有分块超过 500 kB 的警告。当前只导出 1× PNG，关闭应用会丢失可编辑状态。
+
+## 下一步
+
+先检查 `src/model.ts` 中 Layer 的图片依赖及 `src/render.ts`、素材回收、历史和导出对图层的假设。先定文字图层合同和文件归属，再并行开发。建议首批验收覆盖中文输入法、再次编辑、移动、撤销重做、预览与 PNG 一致，以及既有图片裁剪和打码回归。文字之后再做箭头与标注、图片调整、装饰和自动拼图。每个小阶段结束更新本文件并提交。
