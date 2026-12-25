@@ -181,3 +181,26 @@ test('live pen preview disappears on cancellation without ever entering the docu
   await stroke(page, [[0, 0]])
   await expect(layers(page)).toHaveCount(1)
 })
+
+test('shrinking a broad stroke below its diameter keeps the opposite edge fixed', async ({
+  page,
+}) => {
+  await page.keyboard.press('j')
+  await stroke(page, [
+    [-80, 0],
+    [80, 0],
+  ])
+  await page.keyboard.press('v')
+  await page.getByText('荧光笔 1', { exact: true }).click()
+  await stroke(page, [
+    [92, 0],
+    [-88, 0],
+  ])
+  const at = await pixels(page)
+  expect(at(-98, 0)).toEqual(clear)
+  expect(at(-90, 0)[3]).toBe(102)
+  expect(at(-70, 0)[3]).toBe(102)
+  expect(at(-65, 0)).toEqual(clear)
+  await page.keyboard.press('Control+z')
+  expect((await pixels(page))(70, 0)[3]).toBe(102)
+})

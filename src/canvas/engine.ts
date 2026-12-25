@@ -147,6 +147,20 @@ export function mountWorkspace(host: HTMLDivElement) {
   canvas.on('before:transform', () => {
     transforming = true
   })
+  // The centreline cannot have negative extent. Clamp while Fabric still knows
+  // the opposite handle, otherwise the fixed end drifts when the drag ends.
+  canvas.on('object:scaling', ({ target, transform }) => {
+    if (!(target instanceof Picture) || !target.layer.ink || !target.layer.annotation) return
+    const diameter = target.layer.annotation.strokeWidth
+    const minimum = (size: number) => Math.min(1, (diameter + 0.01) / size)
+    const scaleX = Math.max(target.scaleX, minimum(target.width))
+    const scaleY = Math.max(target.scaleY, minimum(target.height))
+    if (scaleX === target.scaleX && scaleY === target.scaleY) return
+    const { originX, originY } = transform
+    const anchor = target.getPositionByOrigin(originX, originY)
+    target.set({ scaleX, scaleY })
+    target.setPositionByOrigin(anchor, originX, originY)
+  })
   canvas.on('mouse:up', () => {
     transforming = false
   })
