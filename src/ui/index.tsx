@@ -32,7 +32,7 @@ function BoardOverlay({ busy, importImages }: Pick<Actions, 'busy' | 'importImag
           {width} × {height}
         </div>
       )}
-      {!layers.length && tool !== 'annotate' && tool !== 'marker' && w >= 236 && h >= 158 && (
+      {!layers.length && (tool === 'select' || tool === 'hand') && w >= 236 && h >= 158 && (
         <div className="ps-drop">
           <ImagePlus />
           <strong>拖放图片到这里</strong>
@@ -111,7 +111,7 @@ export function EditorShell({ children, ...actions }: Actions & { children: Reac
   const busy = !!actions.busy
   const cropping = useEditor((s) => !!s.cropDraft)
   const privacy = useEditor((s) => !!s.privacy)
-  const drawing = useEditor((s) => s.tool === 'annotate' || s.tool === 'marker')
+  const drawing = useEditor((s) => ['annotate', 'marker', 'picker'].includes(s.tool))
   const collapsed = hidden && !cropping && !privacy && !drawing
   const [width, setWidth] = useState(288)
   const [helpOpen, setHelpOpen] = useState(false)

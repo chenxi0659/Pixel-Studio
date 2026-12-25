@@ -8,6 +8,7 @@ import {
   Pencil,
   Highlighter,
   ListOrdered,
+  Pipette,
   Shield,
   FilePlus2,
   Download,
@@ -46,7 +47,7 @@ export function TopBar({
 }: Actions & Panels) {
   const cropping = useEditor((s) => !!s.cropDraft)
   const privacy = useEditor((s) => !!s.privacy)
-  const drawing = useEditor((s) => s.tool === 'annotate' || s.tool === 'marker')
+  const drawing = useEditor((s) => ['annotate', 'marker', 'picker'].includes(s.tool))
   const blocked = useEditor((s) =>
     s.project.layers.some((l) => s.selectedIds.includes(l.id) && l.locked),
   )
@@ -315,6 +316,14 @@ export function Rail({
       >
         <ListOrdered />
       </Button>
+      <Button
+        hint="取色器 (I)"
+        aria-pressed={tool === 'picker'}
+        disabled={!!busy || cropping || privacy}
+        onClick={() => setTool('picker')}
+      >
+        <Pipette />
+      </Button>
       <div className="ps-spacer" />
       <ThemeMenu />
       <Button hint="快捷键 (?)" onClick={help}>
@@ -354,6 +363,7 @@ const keys = [
   ['编辑文字', '双击文字'],
   ['绘制标注 / 取消', 'A / Esc'],
   ['序号标记', 'N'],
+  ['取色器 / 退出取色', 'I / Esc'],
   ['自由画笔 / 荧光笔', 'B / J'],
   ['取消当前笔迹 / 退出绘制', 'Esc / V'],
   ['正方形、正圆或 45° 对齐', 'Shift + 拖动'],
