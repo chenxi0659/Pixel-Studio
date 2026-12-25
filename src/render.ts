@@ -2,7 +2,7 @@ import { protectedSource } from './privacy'
 import type { Layer, Mask } from './model'
 import { whole } from './core/crop'
 
-function shape(ctx: CanvasRenderingContext2D, mask: Mask, w: number, h: number) {
+export function shape(ctx: CanvasRenderingContext2D, mask: Mask, w: number, h: number) {
   const a = w / 2,
     b = h / 2
   ctx.beginPath()
