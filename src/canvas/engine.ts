@@ -1,4 +1,5 @@
 import { attachAnnotation } from './annotation'
+import { markerDiameter } from '../marker'
 import { inkAxes } from './inkGesture'
 import { ActiveSelection, Canvas, FabricObject, config, util } from 'fabric'
 import { getAsset } from '../assets'
@@ -150,11 +151,18 @@ export function mountWorkspace(host: HTMLDivElement) {
   // The centreline cannot have negative extent. Clamp while Fabric still knows
   // the opposite handle, otherwise the fixed end drifts when the drag ends.
   canvas.on('object:scaling', ({ target, transform }) => {
-    if (!(target instanceof Picture)) return
     let { scaleX, scaleY } = target
-    if (target.layer.marker) {
-      // Clamp at the transform origin before Fabric commits the new centre.
-      scaleX = scaleY = Math.max(16 / target.width, Math.min(512 / target.width, scaleX))
+    if (target instanceof ActiveSelection) {
+      // Every legal interval contains 1. Clamp the group as a whole so the
+      // opposite corner and relative placement survive diameter limits.
+      for (const item of target.getObjects()) {
+        if (!(item instanceof Picture) || !item.layer.marker) continue
+        const diameter = item.layer.width
+        scaleX = scaleY = markerDiameter(diameter * scaleX) / diameter
+      }
+    } else if (!(target instanceof Picture)) return
+    else if (target.layer.marker) {
+      scaleX = scaleY = markerDiameter(target.width * scaleX) / target.width
     } else if (target.layer.ink && target.layer.annotation) {
       const diameter = target.layer.annotation.strokeWidth
       const minimum = (size: number) => Math.min(1, (diameter + 0.01) / size)

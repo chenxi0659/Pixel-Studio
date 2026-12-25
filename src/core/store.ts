@@ -169,8 +169,12 @@ export const useEditor = create<Editor>((set, get) => {
         const marker = next.marker
         if (!marker || !validMarkerNumber(marker.number) || !validMarkerColor(marker.color))
           return old
-        if (marker.number !== old.marker.number && old.name === '序号 ' + old.marker.number)
-          next.name = '序号 ' + marker.number
+        if (marker.number !== old.marker.number && patch.name === undefined) {
+          const autoName = '序号 ' + old.marker.number
+          const suffix = old.name.slice(autoName.length)
+          if (old.name.startsWith(autoName) && /^( 副本)*$/.test(suffix))
+            next.name = '序号 ' + marker.number + suffix
+        }
         next.width = next.height = markerDiameter(patch.width ?? patch.height ?? old.width)
         if (
           keys.every((k) =>
