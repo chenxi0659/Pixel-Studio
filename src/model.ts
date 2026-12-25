@@ -53,12 +53,14 @@ export interface Privacy extends RedactionOptions {
   activeId: string | null
 }
 export interface Annotation {
-  kind: 'arrow' | 'line' | 'rect' | 'ellipse'
+  kind: 'arrow' | 'line' | 'rect' | 'ellipse' | 'pen' | 'highlighter'
   color: string
   strokeWidth: number
   fill: string | null
 }
 export interface Layer {
+  /** Immutable centreline samples normalized within the stroke's unpadded local bounds. */
+  ink?: readonly UV[]
   annotation?: Annotation
   /** Present on text layers instead of an image asset. */
   text?: TextData
