@@ -2,11 +2,21 @@ import { privacyCommands, reconcilePrivacy } from './privacy'
 import { create } from 'zustand'
 import { defaultAnnotation, lineHeight, normalizeAnnotation } from '../annotation'
 import { isInk } from '../ink'
+import {
+  defaultMarker,
+  makeMarker,
+  markerDiameter,
+  nextMarkerNumber,
+  validMarkerColor,
+  validMarkerNumber,
+} from '../marker'
 import { cropFrame, fitRatio, fullFrame, validCrop, whole } from './crop'
 import { keyOf, layout } from './layout'
 import { createTextLayer, normalizeText, textLayout } from '../text'
 import { expandGroupSelection } from './selection'
-import type { Editor, Project, View, Layer, Change, TextData } from '../model'
+import type { Editor, Project, View, Layer, Change, TextData, Tool } from '../model'
+
+const drawing = (tool: Tool) => tool === 'annotate' || tool === 'marker'
 
 const blank = (): Project => ({ version: 1, width: 1920, height: 1080, layers: [] })
 type Snapshot = Pick<Editor, 'project' | 'selectedIds'>
@@ -73,7 +83,7 @@ export const useEditor = create<Editor>((set, get) => {
   const idle = { cropDraft: null, cropRatio: null }
   function restore({ project, selectedIds }: Snapshot, keepDrawing = false) {
     set({
-      ...(get().tool === 'annotate' && !keepDrawing ? { tool: 'select' as const } : {}),
+      ...(drawing(get().tool) && !keepDrawing ? { tool: 'select' as const } : {}),
       project,
       ...selection(keepDrawing ? [] : selectedIds),
       privacy:
@@ -118,7 +128,10 @@ export const useEditor = create<Editor>((set, get) => {
     if (!next) return
     const { width, height } = get().project
     dest.push(snapshot(get()))
-    restore(next, get().tool === 'annotate' && isInk(get().annotationStyle.kind))
+    restore(
+      next,
+      get().tool === 'marker' || (get().tool === 'annotate' && isInk(get().annotationStyle.kind)),
+    )
     if (next.project.width !== width || next.project.height !== height) get().zoomTo('fit')
   }
   function expand(ids: string[]) {
@@ -152,6 +165,22 @@ export const useEditor = create<Editor>((set, get) => {
       if (old.locked && keys.some((k) => !['name', 'visible', 'locked'].includes(k))) return old
       if (!keys.some((k) => old[k] !== patch[k])) return old
       const next = { ...old, ...patch }
+      if (old.marker) {
+        const marker = next.marker
+        if (!marker || !validMarkerNumber(marker.number) || !validMarkerColor(marker.color))
+          return old
+        if (marker.number !== old.marker.number && old.name === '序号 ' + old.marker.number)
+          next.name = '序号 ' + marker.number
+        next.width = next.height = markerDiameter(patch.width ?? patch.height ?? old.width)
+        if (
+          keys.every((k) =>
+            k === 'marker'
+              ? old.marker?.number === marker.number && old.marker.color === marker.color
+              : next[k] === old[k],
+          )
+        )
+          return old
+      }
       if (next.annotation) {
         if (patch.annotation) next.annotation = normalizeAnnotation(next.annotation)
         if (old.ink && old.annotation) {
@@ -230,6 +259,20 @@ export const useEditor = create<Editor>((set, get) => {
     setSnap: (snap) => set({ snap }),
     view: { x: 0, y: 0, zoom: 1 },
     tool: 'select',
+    markerStyle: defaultMarker,
+    configureMarker: (changes) => {
+      const style = { ...get().markerStyle, ...changes }
+      if (!Number.isFinite(style.diameter) || !validMarkerColor(style.color)) return
+      set({ markerStyle: { ...style, diameter: markerDiameter(style.diameter) } })
+    },
+    placeMarker: (point) => {
+      const { tool, project, markerStyle } = get()
+      if (tool !== 'marker' || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return
+      const number = nextMarkerNumber(project.layers)
+      if (!number) return
+      const marker = makeMarker(markerStyle, number, point)
+      commit({ ...project, layers: [...project.layers, marker] }, [], true)
+    },
     annotationStyle: defaultAnnotation,
     configureAnnotation: (changes) => {
       const current = get().annotationStyle
@@ -268,7 +311,7 @@ export const useEditor = create<Editor>((set, get) => {
           ...selection(next),
           privacy: null,
           textFocus: null,
-          ...(next.length && get().tool === 'annotate' ? { tool: 'select' as const } : {}),
+          ...(next.length && drawing(get().tool) ? { tool: 'select' as const } : {}),
         })
     },
     toggle: (id) => {
@@ -354,7 +397,7 @@ export const useEditor = create<Editor>((set, get) => {
       if (get().textFocus?.seq === seq) set({ textFocus: null })
     },
     setTool: (tool) => {
-      if (tool === 'annotate') {
+      if (drawing(tool)) {
         if (get().cropDraft || get().privacy) return
         settleText()
         set({ tool, ...selection([]), textFocus: null })
@@ -439,6 +482,7 @@ export const useEditor = create<Editor>((set, get) => {
           ...l,
           text: l.text ? { ...l.text } : undefined,
           annotation: l.annotation ? { ...l.annotation } : undefined,
+          marker: l.marker ? { ...l.marker } : undefined,
           id: crypto.randomUUID(),
           locked: false,
           groupId: l.groupId ? groups.get(l.groupId) : undefined,
@@ -478,6 +522,7 @@ export const useEditor = create<Editor>((set, get) => {
       set({
         project: initial,
         annotationStyle: defaultAnnotation,
+        markerStyle: defaultMarker,
         textFocus: null,
         privacy: null,
         ...selection([]),

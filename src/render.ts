@@ -4,6 +4,7 @@ import { whole } from './core/crop'
 import { drawTextBody } from './text'
 import { drawAnnotation } from './annotation'
 import { drawInkLayer } from './ink'
+import { drawMarker } from './marker'
 
 export function shape(ctx: CanvasRenderingContext2D, mask: Mask, w: number, h: number) {
   const a = w / 2,
@@ -51,6 +52,7 @@ export function shape(ctx: CanvasRenderingContext2D, mask: Mask, w: number, h: n
 }
 // Both export and Fabric apply position, rotation and opacity outside this routine.
 export function drawLayer(ctx: CanvasRenderingContext2D, l: Layer, image?: HTMLImageElement | null) {
+  if (l.marker) return drawMarker(ctx, l.marker, l.width)
   if (l.annotation) {
     ctx.save()
     if (l.ink) drawInkLayer(ctx, l.ink, l.annotation, l.width, l.height)

@@ -57,6 +57,7 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
       }
     : {
         v: () => e.setTool('select'),
+        n: () => e.setTool('marker'),
         a: () => {
           if (isInk(e.annotationStyle.kind)) e.configureAnnotation({ kind: 'arrow' })
           e.setTool('annotate')
