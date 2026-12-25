@@ -4,6 +4,7 @@ import {
   Check,
   Crop,
   Magnet,
+  Shield,
   FilePlus2,
   Download,
   Hand,
@@ -38,6 +39,7 @@ export function TopBar({
   help,
 }: Actions & Panels) {
   const cropping = useEditor((s) => !!s.cropDraft)
+  const privacy = useEditor((s) => !!s.privacy)
   const blocked = useEditor((s) =>
     s.project.layers.some((l) => s.selectedIds.includes(l.id) && l.locked),
   )
@@ -57,11 +59,11 @@ export function TopBar({
       </div>
       <nav>
         <Menu trigger={<Button size="small">文件</Button>}>
-          <Item shortcut="Ctrl+N" action={newProject} disabled={!!busy || cropping}>
+          <Item shortcut="Ctrl+N" action={newProject} disabled={!!busy || cropping || privacy}>
             <FilePlus2 />
             新建项目
           </Item>
-          <Item shortcut="Ctrl+I" action={importImages} disabled={!!busy || cropping}>
+          <Item shortcut="Ctrl+I" action={importImages} disabled={!!busy || cropping || privacy}>
             <ImagePlus />
             导入图片
           </Item>
@@ -82,14 +84,14 @@ export function TopBar({
           <Item
             shortcut="Ctrl+D"
             action={() => selected && duplicate(selected)}
-            disabled={!!busy || !selected || blocked || cropping}
+            disabled={!!busy || !selected || blocked || cropping || privacy}
           >
             复制图层
           </Item>
           <Item
             shortcut="Delete"
             action={() => selected && remove(selected)}
-            disabled={!!busy || !selected || blocked || cropping}
+            disabled={!!busy || !selected || blocked || cropping || privacy}
           >
             删除图层
           </Item>
@@ -101,7 +103,7 @@ export function TopBar({
           <Item shortcut="1" action={() => zoomTo(1)}>
             实际像素
           </Item>
-          <Item disabled={cropping} action={toggle}>
+          <Item disabled={cropping || privacy} action={toggle}>
             {collapsed ? '展开' : '收起'}右侧面板
           </Item>
           <Divider />
@@ -125,7 +127,7 @@ export function TopBar({
           variant="outline"
           size="default"
           onClick={importImages}
-          disabled={!!busy || cropping}
+          disabled={!!busy || cropping || privacy}
           title="Ctrl+I"
         >
           <ImagePlus />
@@ -142,7 +144,7 @@ export function TopBar({
           导出 PNG
         </Button>
         <Button
-          disabled={cropping}
+          disabled={cropping || privacy}
           hint={collapsed ? '展开右侧面板' : '收起右侧面板'}
           onClick={toggle}
         >
@@ -201,6 +203,7 @@ export function Rail({
 }: Pick<Panels, 'help'> & Pick<Actions, 'importImages' | 'busy'>) {
   const tool = useEditor((s) => s.tool)
   const cropping = useEditor((s) => !!s.cropDraft)
+  const privacy = useEditor((s) => !!s.privacy)
   const canCrop = useEditor(
     (s) =>
       s.selectedIds.length === 1 &&
@@ -213,7 +216,7 @@ export function Rail({
       <Button
         disabled={cropping}
         hint="选择 (V)"
-        aria-pressed={tool === 'select'}
+        aria-pressed={!privacy && tool === 'select'}
         onClick={() => setTool('select')}
       >
         <MousePointer2 fill="currentColor" />
@@ -221,7 +224,7 @@ export function Rail({
       <Button
         disabled={cropping}
         hint="平移 (H)"
-        aria-pressed={tool === 'hand'}
+        aria-pressed={!privacy && tool === 'hand'}
         onClick={() => setTool('hand')}
       >
         <Hand />
@@ -230,21 +233,33 @@ export function Rail({
       <Button
         hint="裁剪 (C)"
         aria-pressed={cropping}
-        disabled={!canCrop || cropping}
+        disabled={!canCrop || cropping || privacy}
         onClick={beginCrop}
       >
         <Crop />
       </Button>
       <Button
+        hint="打码 (R)"
+        aria-pressed={privacy}
+        disabled={!canCrop || cropping}
+        onClick={privacy ? useEditor.getState().endPrivacy : useEditor.getState().beginPrivacy}
+      >
+        <Shield />
+      </Button>
+      <Button
         hint="智能吸附 (Alt 暂停)"
         aria-pressed={snap}
-        disabled={cropping}
+        disabled={cropping || privacy}
         onClick={() => setSnap(!snap)}
       >
         <Magnet />
       </Button>
       <i />
-      <Button hint="导入图片 (Ctrl+I)" onClick={importImages} disabled={!!busy || cropping}>
+      <Button
+        hint="导入图片 (Ctrl+I)"
+        onClick={importImages}
+        disabled={!!busy || cropping || privacy}
+      >
         <ImagePlus />
       </Button>
       <div className="ps-spacer" />
@@ -270,6 +285,8 @@ const keys = [
   ['缩放工作区', '鼠标滚轮'],
   ['适应窗口 / 实际像素', '0 / 1'],
   ['取消选择', 'Esc'],
+  ['打码 / 完成打码', 'R / Esc'],
+  ['删除选中打码区域', 'Delete'],
   ['全选', 'Ctrl + A'],
   ['复制 / 剪切 / 粘贴', 'Ctrl + C / X / V'],
   ['组合 / 解组', 'Ctrl + G / Ctrl + Shift + G'],

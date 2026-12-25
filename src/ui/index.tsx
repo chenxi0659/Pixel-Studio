@@ -110,7 +110,8 @@ export function EditorShell({ children, ...actions }: Actions & { children: Reac
   const [hidden, setCollapsed] = useState(false)
   const busy = !!actions.busy
   const cropping = useEditor((s) => !!s.cropDraft)
-  const collapsed = hidden && !cropping
+  const privacy = useEditor((s) => !!s.privacy)
+  const collapsed = hidden && !cropping && !privacy
   const [width, setWidth] = useState(288)
   const [helpOpen, setHelpOpen] = useState(false)
   const help = () => setHelpOpen(true)

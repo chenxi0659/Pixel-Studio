@@ -807,3 +807,74 @@ body {
   height: auto;
   max-height: 64%;
 }
+
+.ps-image-tabs,
+.ps-effects {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.ps-effects .ps-button {
+  flex-direction: column;
+  height: 56px;
+  gap: 5px;
+  padding: 0;
+  font-size: 12px;
+}
+.ps-privacy h2 {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  z-index: 1;
+}
+.ps-privacy .ps-tabs {
+  margin-top: 0;
+}
+.ps-privacy p {
+  font-size: 12px;
+  color: var(--sub);
+  margin: 8px 0;
+}
+.ps-privacy p.ps-privacy-note {
+  margin-top: 14px;
+  padding-bottom: 14px;
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--line);
+}
+.ps-redact-amount input[type='range'] {
+  accent-color: var(--accent);
+  width: 0;
+  flex: 1;
+}
+.ps-redact-amount .ps-field {
+  flex: 0 0 143px;
+}
+.ps-colors input[type='color'] {
+  cursor: pointer;
+  flex: none;
+  width: 22px;
+  height: 24px;
+}
+.ps-colors button {
+  cursor: pointer;
+  width: 21px;
+  height: 21px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.ps-colors button[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.ps-privacy small {
+  color: var(--sub);
+  font-weight: 400;
+}
+.ps-privacy .ps-row .ps-name {
+  gap: 10px;
+}
+.ps-row .ps-name svg.ps-protected-icon {
+  width: 28px;
+  height: 20px;
+  color: var(--on);
+}

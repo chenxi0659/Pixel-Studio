@@ -18,6 +18,7 @@ import { useEditor } from '../core/store'
 import { getAsset } from '../assets'
 import { Button, Item, Menu } from './primitives'
 
+import { PrivacyPanel } from './PrivacyPanel'
 import { Field } from './Field'
 import { LayerPanel } from './LayerPanel'
 import { Alignment, CropProperties, MaskProperties, MultiProperties } from './tools'
@@ -140,7 +141,7 @@ function LayerProperties({ layer }: { layer: Layer }) {
               <FlipVertical />
             </Button>
           </div>
-          <div className="ps-tabs">
+          <div className="ps-tabs ps-image-tabs">
             <Button
               size="small"
               aria-pressed={tab === 'transform'}
@@ -150,6 +151,13 @@ function LayerProperties({ layer }: { layer: Layer }) {
             </Button>
             <Button size="small" aria-pressed={tab === 'mask'} onClick={() => setTab('mask')}>
               形状蒙版
+            </Button>
+            <Button
+              size="small"
+              disabled={!layer.visible}
+              onClick={useEditor.getState().beginPrivacy}
+            >
+              打码
             </Button>
           </div>
           {tab === 'mask' ? (
@@ -226,25 +234,32 @@ export function Inspector({ importImages, busy }: Pick<Actions, 'importImages' |
   const layers = useEditor((s) => s.project.layers)
   const ids = useEditor((s) => s.selectedIds)
   const cropping = useEditor((s) => !!s.cropDraft)
+  const privacy = useEditor((s) => s.privacy)
   const selected = layers.filter((l) => ids.includes(l.id))
   return (
     <aside className="ps-inspector" aria-label="属性与图层">
-      {cropping ? (
-        <CropProperties />
-      ) : selected.length === 0 ? (
-        <BoardProperties />
-      ) : selected.length === 1 ? (
-        <LayerProperties key={selected[0].id} layer={selected[0]} />
+      {privacy && selected.length === 1 ? (
+        <PrivacyPanel layer={selected[0]} privacy={privacy} />
       ) : (
-        <MultiProperties selected={selected} />
+        <>
+          {cropping ? (
+            <CropProperties />
+          ) : selected.length === 0 ? (
+            <BoardProperties />
+          ) : selected.length === 1 ? (
+            <LayerProperties key={selected[0].id} layer={selected[0]} />
+          ) : (
+            <MultiProperties selected={selected} />
+          )}
+          <LayerPanel
+            importImages={importImages}
+            busy={busy}
+            layers={layers}
+            ids={ids}
+            cropping={cropping}
+          />
+        </>
       )}
-      <LayerPanel
-        importImages={importImages}
-        busy={busy}
-        layers={layers}
-        ids={ids}
-        cropping={cropping}
-      />
     </aside>
   )
 }
