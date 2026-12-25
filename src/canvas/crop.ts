@@ -1,4 +1,5 @@
 import { Point, util, type Canvas } from 'fabric'
+import { protectedSource } from '../privacy'
 import { getAsset } from '../assets'
 import { fullFrame } from '../core/crop'
 import { useEditor } from '../core/store'
@@ -56,7 +57,7 @@ function paint(ctx: CanvasRenderingContext2D, f: Frame) {
   ctx.fillStyle = 'rgba(12,12,20,.62)'
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
   ctx.transform(...matrix)
-  ctx.drawImage(getAsset(full.assetId).image, -w / 2, -h / 2, w, h)
+  ctx.drawImage(protectedSource(full, getAsset(full.assetId).image), -w / 2, -h / 2, w, h)
   const b = bounds(f)
   ctx.beginPath()
   ctx.rect(-w / 2, -h / 2, w, h)
