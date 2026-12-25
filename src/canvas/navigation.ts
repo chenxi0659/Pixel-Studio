@@ -10,7 +10,10 @@ export function attachNavigation(canvas: Canvas) {
   let space = false
   let pan: { id: number; x: number; y: number } | null = null
   const hand = () => space || useEditor.getState().tool === 'hand'
-  const cursor = () => canvas.setCursor(pan ? 'grabbing' : hand() ? 'grab' : canvas.defaultCursor)
+  const cursor = () => {
+    const idle = useEditor.getState().tool === 'annotate' ? 'crosshair' : canvas.defaultCursor
+    canvas.setCursor(pan ? 'grabbing' : hand() ? 'grab' : idle)
+  }
   const stop = () => {
     if (pan && target.hasPointerCapture(pan.id)) target.releasePointerCapture(pan.id)
     pan = null
