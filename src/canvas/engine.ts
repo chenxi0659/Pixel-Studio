@@ -10,6 +10,7 @@ import { attachPrivacy } from './privacy'
 import { attachInnerMove } from './innerMove'
 import { attachSnap } from './snap'
 import { attachCrop } from './crop'
+import { attachPicker } from './picker'
 import { attachNavigation } from './navigation'
 import { normalizeText, textLayout } from '../text'
 
@@ -184,6 +185,16 @@ export function mountWorkspace(host: HTMLDivElement) {
   }
   window.addEventListener('keydown', interrupt, true)
   function sync(state: Editor, old?: Editor) {
+    // Sampling updates the inspector only. Do not redraw every layer for
+    // each hover sample when the project, camera and selection are unchanged.
+    if (
+      state.tool === 'picker' &&
+      old?.tool === 'picker' &&
+      state.project === old.project &&
+      state.view === old.view &&
+      state.selectedIds === old.selectedIds
+    )
+      return
     syncing = true
     try {
       const { project, view, selectedIds, cropDraft, privacy } = state
@@ -206,9 +217,10 @@ export function mountWorkspace(host: HTMLDivElement) {
         reconcile(project.layers)
         if (cropDraft && state.selectedId) objects.get(state.selectedId)?.set('visible', false)
       }
-      if (rebuild || selectedIds !== old?.selectedIds) {
+      const picking = state.tool === 'picker'
+      if (rebuild || selectedIds !== old?.selectedIds || picking !== (old?.tool === 'picker')) {
         const desired =
-          cropDraft || privacy
+          cropDraft || privacy || picking
             ? []
             : selectedIds
                 .map((id) => objects.get(id))
@@ -295,7 +307,7 @@ export function mountWorkspace(host: HTMLDivElement) {
   })
   canvas.on('mouse:dblclick', ({ target, e }) => {
     const { tool } = useEditor.getState()
-    if (tool === 'annotate' || tool === 'marker') return
+    if (tool === 'annotate' || tool === 'marker' || tool === 'picker') return
     let picture = target instanceof Picture ? target : undefined
     if (target instanceof ActiveSelection) {
       const hit = canvas.searchPossibleTargets(target.getObjects(), canvas.getScenePoint(e)).target
@@ -303,7 +315,8 @@ export function mountWorkspace(host: HTMLDivElement) {
     }
     if (picture?.layer.text) useEditor.getState().requestTextEdit(picture.layer.id)
   })
-  const detach = attachNavigation(canvas)
+  const detach = attachNavigation(canvas, () => picker.cancel())
+  const picker = attachPicker(canvas)
   const detachAnnotation = attachAnnotation(canvas)
   const detachCrop = attachCrop(canvas)
   const detachPrivacy = attachPrivacy(canvas)
@@ -354,6 +367,7 @@ export function mountWorkspace(host: HTMLDivElement) {
     window.removeEventListener('keydown', interrupt, true)
     unsubscribe()
     canvas.upperCanvasEl.removeEventListener('pointerdown', choose, true)
+    picker.dispose()
     detachAnnotation()
     detachPrivacy()
     detachInner()
