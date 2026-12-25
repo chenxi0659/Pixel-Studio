@@ -90,6 +90,29 @@ function exactCount(shot: Shot, color: RGB, minAlpha = 250): number {
   return count
 }
 
+function nearColor(shot: Shot, color: RGB, tolerance = 8, minAlpha = 250) {
+  let count = 0
+  let sumX = 0
+  let sumY = 0
+  for (let y = 0; y < shot.height; y++) {
+    for (let x = 0; x < shot.width; x++) {
+      const i = (y * shot.width + x) * 4
+      if (shot.data[i + 3] < minAlpha) continue
+      const diff = Math.max(
+        Math.abs(shot.data[i] - color[0]),
+        Math.abs(shot.data[i + 1] - color[1]),
+        Math.abs(shot.data[i + 2] - color[2]),
+      )
+      if (diff <= tolerance) {
+        count += 1
+        sumX += x
+        sumY += y
+      }
+    }
+  }
+  return { count, centerX: count ? sumX / count : Number.NaN, centerY: count ? sumY / count : Number.NaN }
+}
+
 async function exportShot(page: Page): Promise<Shot> {
   const next = page.waitForEvent('download')
   await page.locator('header').getByText('导出 PNG').click()
@@ -641,6 +664,7 @@ test('100% 预览与导出 PNG 像素一致，适应窗口不改变导出', asyn
   await page.getByLabel('文字描边').check()
   await setColor(page, '描边颜色', '#00e676')
   await setNumber(page, '描边宽度', '8')
+  const noShadow = await exportShot(page)
   await page.getByLabel('文字阴影').check()
   await setColor(page, '阴影颜色', '#8b5cf6')
   await setNumber(page, '阴影模糊', '4')
@@ -649,7 +673,14 @@ test('100% 预览与导出 PNG 像素一致，适应窗口不改变导出', asyn
   const styled = await exportShot(page)
   expect(exactCount(styled, [15, 118, 110])).toBeGreaterThan(10000)
   expect(exactCount(styled, [0, 230, 118])).toBeGreaterThan(500)
-  expect(exactCount(styled, [139, 92, 246])).toBeGreaterThan(500)
+  // Canvas 阴影柔边在 GPU 与软件栅格后端上的通道量化不同；按容差 8 统计阴影色，
+  // 并以无阴影基线核对阴影确实存在且沿右下方向偏移，不用单一后端的纯色像素数作阈值。
+  const shadowLike = nearColor(styled, [139, 92, 246], 8)
+  expect(shadowLike.count).toBeGreaterThan(1000)
+  expect(nearColor(noShadow, [139, 92, 246], 8).count).toBe(0)
+  expect(shadowLike.centerX).toBeGreaterThan(styled.width / 2 + 10)
+  expect(shadowLike.centerY).toBeGreaterThan(styled.height / 2 + 10)
+  expect(alphaBox(styled).right).toBeGreaterThan(alphaBox(noShadow).right)
 
   await page.keyboard.press('Escape')
   await expect(page.locator('[data-layer][data-active=true]')).toHaveCount(0)
@@ -917,4 +948,3 @@ async function layerDims(page: Page): Promise<{ width: number; height: number }>
   if (!match) throw new Error('未找到选中文字层的尺寸: ' + text)
   return { width: Number(match[1]), height: Number(match[2]) }
 }
-
