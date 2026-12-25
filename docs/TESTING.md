@@ -132,3 +132,10 @@ node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe
 - CI 无 GPU 的软件栅格已用 --disable-gpu 本地复现并验证；未在该 CI 运行中单独打印字体/DPR。
 
 - `.tools/PixelStudio-Windows` 为最终 22,895,266 字节 EXE + DLL 同步副本；此前 Phase 2 / 首次文字构建哈希已过时。
+
+## Phase 3 基础标注 · 2026-12-25 下午
+
+- 主线 pnpm.cmd typecheck、lint、test（58/58）、e2e（Edge 55/55，1.5 分钟）、build 全部通过。新增 tests/annotation.test.ts 8 项、tests/annotations.spec.ts 6 项。Vite 主 JS 为 753.17 kB，仍有分块提示。
+- 首次全量 48/55。Vite 热更新后页面实际模块含时间戳，测试通过裸路径动态导入了另一个空 store。实测同一页新增文字后分别读取到 1 层与 0 层。phase3-regressions.spec.ts 改用同源资源中真实加载的模块地址，未放宽断言。原热更新环境 7/7，随后重启 Vite 全量 55/55。日志在 .tools/marks-hmr.log 和 .tools/marks-final.log。
+- Edge 920×620 检查侧栏及绘制布局。另用 DPR 1.5 验证松手前实时预览像素、组合复制和撤销。独立审查发现删层后同名、角点缩放线条导致端点偏移，修复后覆盖编号空缺、轴向手柄长度、端点像素及撤销。
+- cargo test --locked --manifest-path src-tauri/Cargo.toml 1/1，pnpm.cmd tauri build --no-bundle 通过。node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe 启动和切换 4K 通过。本机额外 WebView2 探针 .tools/marks-native.mjs 验证画箭头、撤销与重做。触控、跨屏 DPI、安装包和远程 MSVC 未验证。
