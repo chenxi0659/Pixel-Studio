@@ -38,6 +38,7 @@ export function makeAnnotation(
   if (![start.x, start.y, end.x, end.y].every(Number.isFinite)) return null
   const annotation = normalizeAnnotation(style)
   const { kind } = annotation
+  if (kind === 'pen' || kind === 'highlighter') return null
   let dx = end.x - start.x,
     dy = end.y - start.y
   let width: number,

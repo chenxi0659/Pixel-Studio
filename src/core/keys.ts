@@ -57,6 +57,14 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
     : {
         v: () => e.setTool('select'),
         a: () => e.setTool('annotate'),
+        b: () => {
+          e.configureAnnotation({ kind: 'pen' })
+          e.setTool('annotate')
+        },
+        j: () => {
+          e.configureAnnotation({ kind: 'highlighter' })
+          e.setTool('annotate')
+        },
         c: e.beginCrop,
         r: e.beginPrivacy,
         t: () => {

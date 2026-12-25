@@ -1,6 +1,7 @@
 import { privacyCommands, reconcilePrivacy } from './privacy'
 import { create } from 'zustand'
 import { defaultAnnotation, lineHeight, normalizeAnnotation } from '../annotation'
+import { isInk } from '../ink'
 import { cropFrame, fitRatio, fullFrame, validCrop, whole } from './crop'
 import { keyOf, layout } from './layout'
 import { createTextLayer, normalizeText, textLayout } from '../text'
@@ -70,11 +71,11 @@ export const useEditor = create<Editor>((set, get) => {
     selectedId: selectedIds.at(-1) ?? null,
   })
   const idle = { cropDraft: null, cropRatio: null }
-  function restore({ project, selectedIds }: Snapshot) {
+  function restore({ project, selectedIds }: Snapshot, keepDrawing = false) {
     set({
-      ...(get().tool === 'annotate' ? { tool: 'select' as const } : {}),
+      ...(get().tool === 'annotate' && !keepDrawing ? { tool: 'select' as const } : {}),
       project,
-      ...selection(selectedIds),
+      ...selection(keepDrawing ? [] : selectedIds),
       privacy:
         selectedIds.length === 1 && get().selectedId === selectedIds[0]
           ? reconcilePrivacy(
@@ -99,13 +100,13 @@ export const useEditor = create<Editor>((set, get) => {
     after.length = 0
     restore(now)
   }
-  function commit(project: Project, selectedIds = get().selectedIds) {
+  function commit(project: Project, selectedIds = get().selectedIds, keepDrawing = false) {
     if (get().cropDraft) return
     settleText()
     before.push(snapshot(get()))
     if (before.length > 80) before.shift()
     after.length = 0
-    restore({ project, selectedIds })
+    restore({ project, selectedIds }, keepDrawing)
   }
   function step(source: Snapshot[], dest: Snapshot[]) {
     if (get().cropDraft) {
@@ -117,7 +118,7 @@ export const useEditor = create<Editor>((set, get) => {
     if (!next) return
     const { width, height } = get().project
     dest.push(snapshot(get()))
-    restore(next)
+    restore(next, get().tool === 'annotate' && isInk(get().annotationStyle.kind))
     if (next.project.width !== width || next.project.height !== height) get().zoomTo('fit')
   }
   function expand(ids: string[]) {
@@ -153,6 +154,19 @@ export const useEditor = create<Editor>((set, get) => {
       const next = { ...old, ...patch }
       if (next.annotation) {
         if (patch.annotation) next.annotation = normalizeAnnotation(next.annotation)
+        if (old.ink && old.annotation) {
+          // Changing nib diameter must not move the centreline or its end points.
+          const previous = old.annotation.strokeWidth
+          const diameter = next.annotation.strokeWidth
+          const axis = (size: number, requested?: number) =>
+            size === previous
+              ? diameter
+              : requested === undefined
+                ? size - previous + diameter
+                : Math.max(diameter + 0.01, requested)
+          next.width = axis(old.width, patch.width)
+          next.height = axis(old.height, patch.height)
+        }
         if (next.annotation.kind === 'line' || next.annotation.kind === 'arrow')
           next.height = lineHeight(next.annotation, next.width)
       }
@@ -217,15 +231,27 @@ export const useEditor = create<Editor>((set, get) => {
     view: { x: 0, y: 0, zoom: 1 },
     tool: 'select',
     annotationStyle: defaultAnnotation,
-    configureAnnotation: (changes) =>
-      set({ annotationStyle: normalizeAnnotation({ ...get().annotationStyle, ...changes }) }),
+    configureAnnotation: (changes) => {
+      const current = get().annotationStyle
+      const kind = changes.kind ?? current.kind
+      const switchBrush = kind !== current.kind && (isInk(kind) || isInk(current.kind))
+      const base = !switchBrush
+        ? current
+        : kind === 'highlighter'
+          ? { ...defaultAnnotation, color: '#ffda32', strokeWidth: 24 }
+          : defaultAnnotation
+      set({ annotationStyle: normalizeAnnotation({ ...base, ...changes }) })
+    },
     addAnnotation: (layer) => {
       const state = get()
       if (state.tool !== 'annotate' || !layer.annotation || state.cropDraft || state.privacy) return
       const names = new Set(state.project.layers.map((item) => item.name))
       let index = 1
       while (names.has(layer.name + ' ' + index)) index++
-      state.add([{ ...layer, name: layer.name + ' ' + index }])
+      const named = { ...layer, name: layer.name + ' ' + index }
+      if (layer.ink) {
+        commit({ ...state.project, layers: [...state.project.layers, named] }, [], true)
+      } else state.add([named])
     },
     dirty: false,
     canUndo: false,
