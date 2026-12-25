@@ -1,5 +1,15 @@
-import { ArrowUpRight, Circle, MoveUpRight, RotateCw, Slash, Square } from 'lucide-react'
+import {
+  ArrowUpRight,
+  Circle,
+  Highlighter,
+  Pencil,
+  MoveUpRight,
+  RotateCw,
+  Slash,
+  Square,
+} from 'lucide-react'
 import type { Annotation, Layer } from '../model'
+import { isInk, inkOpacity } from '../ink'
 import { useEditor } from '../core/store'
 import { ColorControl } from './ColorControl'
 import { Field } from './Field'
@@ -11,6 +21,8 @@ const marks = {
   line: { label: '直线', Icon: Slash },
   rect: { label: '矩形', Icon: Square },
   ellipse: { label: '椭圆', Icon: Circle },
+  pen: { label: '自由画笔', Icon: Pencil },
+  highlighter: { label: '荧光笔', Icon: Highlighter },
 }
 
 export function AnnotationIcon({ kind }: { kind: Annotation['kind'] }) {
@@ -23,6 +35,7 @@ export function AnnotationPanel({ layer }: { layer?: Layer }) {
   const { configureAnnotation, patch, setTool } = useEditor.getState()
   const style = layer?.annotation ?? defaults
   const { kind, strokeWidth, color, fill } = style
+  const freehand = isInk(kind)
   const closed = kind === 'rect' || kind === 'ellipse'
   const { Icon, label } = marks[kind]
   function change(values: Partial<Annotation>) {
@@ -72,17 +85,25 @@ export function AnnotationPanel({ layer }: { layer?: Layer }) {
               )
             })}
           </div>
-          <p>
-            在画布上拖动绘制。按住 Shift{' '}
-            {closed ? (kind === 'rect' ? '绘制正方形' : '绘制正圆') : '按 45° 对齐'}，按 Esc 取消。
-          </p>
+          {freehand ? (
+            <p>单击画点，拖动画线。每笔独立成层，按 Esc 取消当前笔迹，按 V 退出绘制。</p>
+          ) : (
+            <p>
+              在画布上拖动绘制。按住 Shift{' '}
+              {closed ? (kind === 'rect' ? '绘制正方形' : '绘制正圆') : '按 45° 对齐'}，按 Esc
+              取消。
+            </p>
+          )}
         </>
       )}
       {layer?.locked ? (
         <p>图层已锁定，在下方图层列表解锁后可编辑。</p>
       ) : (
         <>
-          <p>描边</p>
+          <p>
+            {freehand ? '笔迹' : '描边'}
+            {freehand && !layer && <small>默认不透明度 {inkOpacity(kind) * 100}%</small>}
+          </p>
           <div className="ps-fields">
             <ColorControl label="标注颜色" value={color} commit={(color) => change({ color })} />
             <Field
@@ -116,7 +137,7 @@ export function AnnotationPanel({ layer }: { layer?: Layer }) {
           {layer && (
             <>
               <p className="ps-text-position">
-                位置与尺寸 <small>中心点</small>
+                {freehand ? '位置与旋转' : '位置与尺寸'} <small>中心点</small>
               </p>
               <div className="ps-fields">
                 <Field
@@ -132,24 +153,26 @@ export function AnnotationPanel({ layer }: { layer?: Layer }) {
                   commit={(y) => patch(layer.id, { y })}
                 />
               </div>
-              <div className="ps-fields">
-                <Field
-                  label={closed ? '标注宽度' : '标注长度'}
-                  prefix={closed ? 'W' : '长度'}
-                  min={1}
-                  value={layer.width}
-                  commit={(width) => patch(layer.id, { width })}
-                />
-                {closed && (
+              {!freehand && (
+                <div className="ps-fields">
                   <Field
-                    label="标注高度"
-                    prefix="H"
+                    label={closed ? '标注宽度' : '标注长度'}
+                    prefix={closed ? 'W' : '长度'}
                     min={1}
-                    value={layer.height}
-                    commit={(height) => patch(layer.id, { height })}
+                    value={layer.width}
+                    commit={(width) => patch(layer.id, { width })}
                   />
-                )}
-              </div>
+                  {closed && (
+                    <Field
+                      label="标注高度"
+                      prefix="H"
+                      min={1}
+                      value={layer.height}
+                      commit={(height) => patch(layer.id, { height })}
+                    />
+                  )}
+                </div>
+              )}
               <div className="ps-fields">
                 <Field
                   label="旋转角度"
