@@ -58,7 +58,16 @@ export interface Annotation {
   strokeWidth: number
   fill: string | null
 }
+export interface Marker {
+  number: number
+  color: string
+}
+export interface MarkerStyle {
+  diameter: number
+  color: string
+}
 export interface Layer {
+  marker?: Marker
   /** Immutable centreline samples normalized within the stroke's unpadded local bounds. */
   ink?: readonly UV[]
   annotation?: Annotation
@@ -98,9 +107,12 @@ export interface View {
   x: number
   y: number
 }
-export type Tool = 'select' | 'hand' | 'annotate'
+export type Tool = 'select' | 'hand' | 'annotate' | 'marker'
 export type Change = Partial<Omit<Layer, 'id' | 'assetId'>>
 export interface Editor {
+  markerStyle: MarkerStyle
+  configureMarker: (changes: Partial<MarkerStyle>) => void
+  placeMarker: (point: UV) => void
   annotationStyle: Annotation
   configureAnnotation: (style: Partial<Annotation>) => void
   addAnnotation: (layer: Layer) => void

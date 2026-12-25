@@ -61,3 +61,7 @@ src/native 另提供 guardClose(isDirty)，在 Tauri 关闭请求中判断未保
 ## Phase 3 自由画笔和荧光笔
 
 在基础标注上扩展 Annotation.kind 为 pen / highlighter，使用 Layer.ink（局部中心线包围盒内的 0..1 点列，退化轴为 0.5）。主智能体实现 src/ink.ts 导出 isInk(kind: Annotation['kind']): boolean、makeInk(style: Annotation, points: readonly UV[]): Layer | null（输入为项目像素点，空则 null），drawInk(ctx: CanvasRenderingContext2D, points: readonly UV[], style: Annotation): void（绝对项目坐标，不含透明度，预览需设 ctx.globalAlpha），inkOpacity(kind: Annotation['kind']): number。主智能体负责状态、绘制、快捷键 B 自由画笔 / J 荧光笔，A 开启标注面板。configureAnnotation({kind}) 自动切换默认色和线宽，画笔 #ff453a 6px 100%，荧光笔 #ffda32 24px 40%。addAnnotation 连续绘制笔迹时保持 annotate，清空选择，Esc / V 退出后可单选编辑。每次按下至抬起一个独立图层和历史。图层名 自由画笔 1、荧光笔 1。已有笔迹复用属性颜色、线宽、位置、旋转、不透明度，宽高由包围盒控制，隐藏尺寸输入。B 仅 src/canvas，C 仅 src/ui，F 仅 tests/ink.spec.ts，G 只读审查。验收含圆点、连续、取消、逐笔撤销、自交透明度、变换导出、既有标注回归。
+
+## Phase 3 数字序号标记
+
+主智能体负责 model、store、快捷键 N、src/marker.ts 和共享绘制。Tool 'marker' 单击或拖动松手连续放置，Esc 取消当前手势，V 退出。src/marker.ts 导出 nextMarkerNumber(layers: readonly Layer[]): number（最大值加一，含隐藏锁定，到 9999 后用最小空缺，满时 0），markerTextColor(color: string): string 自动黑白对比，makeMarker(style: MarkerStyle, number: number, point: UV): Layer（项目像素），drawLayer 同现有。默认 diameter 64，范围 16..512，color #ff453a。placeMarker(point) 自动添加，保持工具并清空选择。手动修改编号 1..9999 及复制允许同号，不改其它层。图层名 序号 1 等。已有对象通过 patch(id,{marker:{number,color}})、patch(id,{width:diameter,height:diameter}) 编辑。B 仅 src/canvas 负责取消、预览、放置、保持圆形缩放，C 仅 src/ui，F 仅 tests/marker.spec.ts，G 只读。验收含连续、编辑、多位数、复制、历史、缩放和平移后 PNG 像素。
