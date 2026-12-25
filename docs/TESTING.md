@@ -145,3 +145,9 @@ node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe
 - pnpm.cmd typecheck、lint、test（67/67）、e2e（Edge 61/61，1.8 分钟）、build 全部通过。新增 tests/ink.test.ts 6 项、src/canvas/inkGesture.test.ts 3 项、tests/ink.spec.ts 6 项。日志见本地 .tools/ink-final.log。
 - 单笔交叉 alpha 102，两笔叠加 163。覆盖实时预览、取消、成点、逐笔历史、80% 缩放、编辑、旋转、极限缩小固定端和撤销。Edge 920×620、DPR 1.5 下验证连续画、分组复制和撤销。4K 额外探针含 10003 个点，默认画布与解码导出比较，32 个像素的 alpha 差值超过 4，最大差值 26。开启 willReadFrequently 的读取优化画布与默认导出对比有 14088 个像素超过该阈值，未达到探针设定的少于 100 个像素目标。两种探针导出最大 alpha 均为 102。不同栅格路径的抗锯齿结果不保证完全一致。
 - cargo test --locked --manifest-path src-tauri/Cargo.toml 通过 1/1。pnpm.cmd tauri build --no-bundle 和 node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe 成功。额外 WebView2 实测 4K 画点、连续荧光笔、撤销重做和选中读取属性。未测实际触控笔、跨显示器 DPI、安装包和远程 MSVC。Vite 主 JS 仍超过 500 kB。
+
+## Phase 3 序号标记 · 2026-12-25 晚
+
+- pnpm.cmd typecheck、lint、test（74/74）、e2e（Edge 68/68，1.7 分钟）、build 全部通过。新增 tests/marker.test.ts 7 项和 tests/marker.spec.ts 7 项。日志见本机 .tools/badge-full.log。Vite 主 JS 763.78 kB，仍有分块提示。
+- 验证了撤销分支、复制改号、整数限制、9999 回绕、满号检测、多位数居中、黑白字切换、80% 缩放与平移后 PNG 坐标。补测 50% 透明度下数字与底色 alpha 一致，16 像素标记组合缩小后固定端不漂移，放大与撤销正常。另用 Edge 920×620、DPR 1.5 验证小窗口、四位数预览、放置和编辑。
+- cargo test --locked --manifest-path src-tauri/Cargo.toml 1/1，pnpm.cmd tauri build --no-bundle、node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe 通过。本机 .tools/badge-native.mjs 另测便携版 4K 画板连续放置、撤销重做、编号改为 2026 后自动放置 2027。未验证真实触控、跨显示器切换、安装包和远程 MSVC。

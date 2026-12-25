@@ -1,8 +1,14 @@
 # Pixel Studio
 
-Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 已完成 Phase 2 核心编辑，并在 Phase 3 开发版加入单图打码、可编辑文字、基础标注、自由画笔和荧光笔：在无限工作区摆放多张图片，裁剪、形状蒙版、多选与组合、对齐分布、吸附、图层排序/锁定/显隐、剪贴板和快捷键，并以透明画板的真实像素尺寸导出 1× PNG。Phase 3 仍在进行；**当前不保存可编辑项目，关闭窗口会丢失图层与历史。**
+Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 已完成 Phase 2 核心编辑，并在 Phase 3 开发版加入单图打码、可编辑文字、基础标注、自由画笔、荧光笔和数字序号标记：在无限工作区摆放多张图片，裁剪、形状蒙版、多选与组合、对齐分布、吸附、图层排序/锁定/显隐、剪贴板和快捷键，并以透明画板的真实像素尺寸导出 1× PNG。Phase 3 仍在进行；**当前不保存可编辑项目，关闭窗口会丢失图层与历史。**
 
 ## Phase 3 开发版
+
+### 数字序号标记
+
+按 **N** 单击连续放置序号，拖动可预览位置，松手确认。拖动中按 Esc 放弃本次，按 V 返回选择工具。选中后可改编号、直径、底色、位置、旋转和不透明度，数字会按底色自动切换黑白。每次放置或修改均可撤销。
+
+新标记从现有最大编号加一，隐藏与锁定的标记也计入。中间删号不重排。手动改号和复制允许重复。已有 9999 时自动使用最小空缺编号。直径范围 16–512 像素，四位数建议适当放大。
 
 ### 自由画笔与荧光笔
 
@@ -26,7 +32,7 @@ Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 已完成 Phas
 
 ## 快速开始
 
-本机保留的画笔开发版可双击 `.tools/PixelStudio-Ink-86236a3/pixel-studio.exe`。原 `.tools/PixelStudio-Windows` 保留基础标注版。移动时请连同同目录的 WebView2Loader.dll 一起复制。该本机构建不进入 Git。
+最新版可双击 `.tools/PixelStudio-Marker-748159e/pixel-studio.exe`。上一版画笔功能保留在 `.tools/PixelStudio-Ink-86236a3/pixel-studio.exe`。原 `.tools/PixelStudio-Windows` 保留基础标注版。移动时请连同同目录的 WebView2Loader.dll 一起复制。该本机构建不进入 Git。
 
 从源码开发需要 Node.js 24、pnpm 12.16.1、Rust 稳定版、Windows WebView2 和匹配的 C++ 链接工具链。常规 Windows 开发建议使用 MSVC、Windows SDK 和 Rust MSVC 目标。本机已使用系统 Rust GNU 1.100.1 和 MinGW 验证，另有 [Windows MSVC 自动验证](https://github.com/chenxi0659/Pixel-Studio/actions/workflows/windows.yml)。开发 PowerShell 可直接运行下列命令。
 
