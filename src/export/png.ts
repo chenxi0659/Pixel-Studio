@@ -16,7 +16,7 @@ export async function renderPng(project: Project): Promise<Blob> {
     ctx.imageSmoothingQuality = 'high'
     for (const layer of layers) {
       if (!layer.visible || !layer.opacity) continue
-      const image = layer.text ? null : getAsset(layer.assetId ?? '').image
+      const image = layer.assetId ? getAsset(layer.assetId).image : null
       ctx.save()
       ctx.translate(layer.x, layer.y)
       ctx.rotate((layer.rotation * Math.PI) / 180)

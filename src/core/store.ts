@@ -1,5 +1,6 @@
 import { privacyCommands, reconcilePrivacy } from './privacy'
 import { create } from 'zustand'
+import { defaultAnnotation, lineHeight, normalizeAnnotation } from '../annotation'
 import { cropFrame, fitRatio, fullFrame, validCrop, whole } from './crop'
 import { keyOf, layout } from './layout'
 import { createTextLayer, normalizeText, textLayout } from '../text'
@@ -71,6 +72,7 @@ export const useEditor = create<Editor>((set, get) => {
   const idle = { cropDraft: null, cropRatio: null }
   function restore({ project, selectedIds }: Snapshot) {
     set({
+      ...(get().tool === 'annotate' ? { tool: 'select' as const } : {}),
       project,
       ...selection(selectedIds),
       privacy:
@@ -149,6 +151,11 @@ export const useEditor = create<Editor>((set, get) => {
       if (old.locked && keys.some((k) => !['name', 'visible', 'locked'].includes(k))) return old
       if (!keys.some((k) => old[k] !== patch[k])) return old
       const next = { ...old, ...patch }
+      if (next.annotation) {
+        if (patch.annotation) next.annotation = normalizeAnnotation(next.annotation)
+        if (next.annotation.kind === 'line' || next.annotation.kind === 'arrow')
+          next.height = lineHeight(next.annotation, next.width)
+      }
       if (
         ![
           next.x,
@@ -188,7 +195,7 @@ export const useEditor = create<Editor>((set, get) => {
   function current(): Layer | undefined {
     const s = get()
     return s.selectedIds.length === 1
-      ? s.project.layers.find((l) => l.id === s.selectedId && !l.locked && l.visible && !l.text)
+      ? s.project.layers.find((l) => l.id === s.selectedId && !l.locked && l.visible && l.assetId)
       : undefined
   }
   function move(items: Layer[], targetId: string, above: boolean) {
@@ -209,6 +216,16 @@ export const useEditor = create<Editor>((set, get) => {
     setSnap: (snap) => set({ snap }),
     view: { x: 0, y: 0, zoom: 1 },
     tool: 'select',
+    annotationStyle: defaultAnnotation,
+    configureAnnotation: (changes) =>
+      set({ annotationStyle: normalizeAnnotation({ ...get().annotationStyle, ...changes }) }),
+    addAnnotation: (layer) => {
+      const state = get()
+      if (state.tool !== 'annotate' || !layer.annotation || state.cropDraft || state.privacy) return
+      const index =
+        state.project.layers.filter((l) => l.annotation?.kind === layer.annotation?.kind).length + 1
+      state.add([{ ...layer, name: layer.name + ' ' + index }])
+    },
     dirty: false,
     canUndo: false,
     canRedo: false,
@@ -220,7 +237,12 @@ export const useEditor = create<Editor>((set, get) => {
       const next = expand(ids)
       const prev = get().selectedIds
       if (next.length !== prev.length || next.some((id, i) => id !== prev[i]))
-        set({ ...selection(next), privacy: null, textFocus: null })
+        set({
+          ...selection(next),
+          privacy: null,
+          textFocus: null,
+          ...(next.length && get().tool === 'annotate' ? { tool: 'select' as const } : {}),
+        })
     },
     toggle: (id) => {
       const { selectedIds, selectMany } = get()
@@ -304,7 +326,13 @@ export const useEditor = create<Editor>((set, get) => {
     consumeTextFocus: (seq) => {
       if (get().textFocus?.seq === seq) set({ textFocus: null })
     },
-    setTool: (tool) => set({ tool, privacy: null }),
+    setTool: (tool) => {
+      if (tool === 'annotate') {
+        if (get().cropDraft || get().privacy) return
+        settleText()
+        set({ tool, ...selection([]), textFocus: null })
+      } else set({ tool, privacy: null })
+    },
     setView: (view) => set({ view }),
     zoomTo: (value) => set({ view: viewport(get().project, get().view, value) }),
     patch: (id, changes) => change({ [id]: changes }),
@@ -383,6 +411,7 @@ export const useEditor = create<Editor>((set, get) => {
         return {
           ...l,
           text: l.text ? { ...l.text } : undefined,
+          annotation: l.annotation ? { ...l.annotation } : undefined,
           id: crypto.randomUUID(),
           locked: false,
           groupId: l.groupId ? groups.get(l.groupId) : undefined,
@@ -421,6 +450,7 @@ export const useEditor = create<Editor>((set, get) => {
       initial = blank()
       set({
         project: initial,
+        annotationStyle: defaultAnnotation,
         textFocus: null,
         privacy: null,
         ...selection([]),
