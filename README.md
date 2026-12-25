@@ -2,9 +2,15 @@
 
 Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 已完成 Phase 2 核心编辑：在无限工作区摆放多张图片，裁剪、形状蒙版、多选与组合、对齐分布、吸附、图层排序/锁定/显隐、剪贴板和快捷键，并以透明画板的真实像素尺寸导出 1× PNG。**当前不保存可编辑项目，关闭窗口会丢失图层与历史。**
 
+## Phase 3 开发版
+
+选中一张可见且未锁定的图片，按 R 进入打码，用矩形或画笔添加纯色遮挡、马赛克或模糊。可在右侧列表选中区域调整参数或删除，每笔均可撤销。点「完成」返回编辑。开发版构建输出位于 `src-tauri/target/release/pixel-studio.exe`。
+
+敏感信息请使用纯色矩形并留出余量。模糊和马赛克仅供视觉处理。编辑器保留原图，打码仅作用于当前图层，仍受图层透明度和蒙版影响。分享前检查导出的 PNG 及其他图层。
+
 ## 快速开始
 
-本机可双击 `.tools/PixelStudio-Windows/pixel-studio.exe`。移动时请连同同目录的 WebView2Loader.dll 一起复制。该本机构建不进入 Git。
+本机保留的 Phase 2 版本可双击 `.tools/PixelStudio-Windows/pixel-studio.exe`。移动时请连同同目录的 WebView2Loader.dll 一起复制。该本机构建不进入 Git。
 
 从源码开发需要 Node.js 24、pnpm 12.16.1、Rust 稳定版、Windows WebView2 和匹配的 C++ 链接工具链。常规 Windows 开发建议使用 MSVC、Windows SDK 和 Rust MSVC 目标。本机已使用系统 Rust GNU 1.100.1 和 MinGW 验证，另有 [Windows MSVC 自动验证](https://github.com/chenxi0659/Pixel-Studio/actions/workflows/windows.yml)。开发 PowerShell 可直接运行下列命令。
 

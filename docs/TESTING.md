@@ -81,3 +81,9 @@ pnpm tauri build --no-bundle
 ```powershell
 node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe
 ```
+
+## Phase 3 首批本地验证（2026-12-25）
+
+- pnpm typecheck、pnpm lint、pnpm test（41/41）、pnpm e2e（Edge 30/30）、pnpm build 均通过。Vite 提示有压缩后超过 500 kB 的分块。
+- tests/privacy.spec.ts 核对导出像素、变换后笔迹、撤销、区域删除与重叠效果。tests/opaque.spec.ts 比较仅被遮挡内容不同的两份 PNG 解码像素，并验证透明点滤镜、区外像素和不透明图边缘。
+- 系统 Rust GNU 下 cargo test --locked --manifest-path src-tauri/Cargo.toml 通过 1/1，pnpm tauri build --no-bundle 成功。node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe 验证 WebView2 启动与切换 3840×2160。打码交互与像素断言在 Edge 执行。本轮未跑远程 MSVC、安装包和多图内存压力测试。
