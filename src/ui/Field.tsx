@@ -7,9 +7,20 @@ type FieldProps = {
   unit?: string
   min?: number
   max?: number
+  step?: number
   disabled?: boolean
 }
-export function Field({ label, prefix, value, commit, unit = 'px', min, max, disabled = false }: FieldProps) {
+export function Field({
+  label,
+  prefix,
+  value,
+  commit,
+  unit = 'px',
+  min,
+  max,
+  step,
+  disabled = false,
+}: FieldProps) {
   const [draft, setDraft] = useState<string | null>(null)
   const display = Number(value.toFixed(3)).toString()
   return (
@@ -17,7 +28,7 @@ export function Field({ label, prefix, value, commit, unit = 'px', min, max, dis
       <span>{prefix}</span>
       <input
         type="number"
-        step="any"
+        step={step ?? 'any'}
         min={min}
         max={max}
         aria-label={label}
