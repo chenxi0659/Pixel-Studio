@@ -36,3 +36,9 @@ src/native 另提供 guardClose(isDirty)，在 Tauri 关闭请求中判断未保
 - 忙碌状态与快捷键：src/main.tsx 的 actions.busy 用 getter 读取 busyRef，避免导入结束到 React 重新绑定 effect 之间的旧闭包吞掉 1/0 等快捷键；running ref 仍防止并发长任务。回归测试在 .operation 移除的同一次 MutationObserver 回调里同步派发 keydown。
 - 忙时互斥：src/ui/index.tsx 的 EditorShell 在 actions.busy 为真时给根节点加 inert 和 aria-busy，文件任务（导入、导出）期间由浏览器阻断 shell 的指针、焦点与修改；键盘仍由 src/core/keys.ts 的 actions.busy 门控。Radix 菜单 portal 挂到 body，不在 inert 子树内，所以 TopBar 的四个编辑菜单项和帮助项还显式按 busy 禁用，并有 portal+drop e2e。
 - 蒙版内移的指针归属：src/canvas/innerMove.ts 只在单选、带 mask 且 findTarget 命中该对象的 Ctrl+Alt pointerdown 上 preventDefault/stopImmediatePropagation；其余点击交给 src/canvas/engine.ts 的 Ctrl/Shift 选择切换。
+
+## Phase 3 首批 · 单图打码
+
+公共模型见 src/model.ts。仅对单选、可见、未锁图片开启 privacy 状态，独立于 tool（进入时 select）。区域附着原图，坐标归一化 0..1，未翻转。矩形用 Crop，笔迹用 points，brushSize 为原图像素直径 2..300，strength 为模糊半径或马赛克格宽 2..80 原图像素，color 为 #rrggbb。默认 solid、rect、#111111、16、40。activeId 非空时 configurePrivacy 调整已有区域，每次确认一步历史；选 null 或切换 kind 开始新区域。画完自动选中新区域，继续画则追加。删除、撤销、重做可用。Esc 退出，R 开启，Delete 删除选中区域。
+
+主智能体维护模型、store、渲染、快捷键、集成。B 只写 src/canvas，手势拦截、反馈、选区指示及坐标测试。C 只写 src/ui，打码入口、模式面板、参数、区域管理与说明。F 单独编写 tests/privacy.spec.ts。G 只读。主入口渲染用 src/privacy.ts 的 protectedSource(layer:Layer,image:HTMLImageElement):HTMLImageElement|HTMLCanvasElement。裁剪预览也必须调用该接口。缩略图不得泄露原图（有打码时用图标代替）。保护只作用于当前图层，模糊/像素化不可当成安全遮挡，项目保留原图。验收需验证图层锁定、逆变换、一次手势一步历史、真实 PNG 像素和原回归。

@@ -16,7 +16,24 @@ export interface Crop {
   width: number
   height: number
 }
+export interface RedactionOptions {
+  effect: 'solid' | 'pixelate' | 'blur'
+  color: string
+  strength: number
+  brushSize: number
+}
+export interface UV {
+  x: number
+  y: number
+}
+export type Region = { kind: 'rect'; rect: Crop } | { kind: 'brush'; points: UV[] }
+export type Redaction = Region & RedactionOptions & { id: string }
+export interface Privacy extends RedactionOptions {
+  kind: Region['kind']
+  activeId: string | null
+}
 export interface Layer {
+  redactions?: Redaction[]
   locked?: boolean
   groupId?: string
   flipX?: boolean
@@ -53,6 +70,13 @@ export interface View {
 export type Tool = 'select' | 'hand'
 export type Change = Partial<Omit<Layer, 'id' | 'assetId'>>
 export interface Editor {
+  privacy: Privacy | null
+  beginPrivacy: () => void
+  endPrivacy: () => void
+  configurePrivacy: (changes: Partial<RedactionOptions & { kind: Region['kind'] }>) => void
+  selectRedaction: (id: string | null) => void
+  addRedaction: (region: Region) => void
+  removeRedaction: (id: string) => void
   selectedIds: string[]
   selectMany: (ids: string[]) => void
   toggle: (id: string) => void
