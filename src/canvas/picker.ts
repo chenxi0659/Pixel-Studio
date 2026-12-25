@@ -1,6 +1,7 @@
 import type { Canvas } from 'fabric'
 import { useEditor } from '../core/store'
 import { createSampler } from '../sampler'
+import { toProject } from './coordinates'
 
 // Navigation has priority over this capture listener. The sampled surface is
 // separate from Fabric, so controls and the workspace never contribute pixels.
@@ -45,7 +46,10 @@ export function attachPicker(canvas: Canvas) {
       return
     }
     try {
-      const pixel = sampler.read(state.project, canvas.getScenePoint(event))
+      // A fractional DPR rounds the backing size. Invert the CSS viewport
+      // directly so that rounding cannot shift a pick across a pixel edge.
+      const point = toProject({ x: x - bounds.left, y: y - bounds.top }, state.view)
+      const pixel = sampler.read(state.project, point)
       state.previewPixel(pixel)
       if (commit && pixel) state.pickPixel(pixel)
     } catch (error) {

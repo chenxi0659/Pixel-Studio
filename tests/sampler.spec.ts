@@ -50,3 +50,23 @@ test('all 256 alpha levels match decoded PNG across sampler tile boundaries', as
     })
   }
 })
+
+test.describe('fractional device scale', () => {
+  test.use({ viewport: { width: 921, height: 621 }, deviceScaleFactor: 1.5 })
+  test('an odd CSS viewport does not shift the centre to the preceding pixel', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('.upper-canvas').waitFor()
+    await page.keyboard.press('1')
+    await page.keyboard.press('i')
+    const box = await page.locator('.upper-canvas').boundingBox()
+    if (!box) throw Error('Missing canvas')
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    await expect(page.locator('.ps-pixel').last()).toContainText('X 960 · Y 540')
+    await expect(page.getByLabel('已取 Alpha', { exact: true })).toHaveText('0')
+    await page.getByLabel('已取颜色', { exact: true }).press('Escape')
+    await expect(page.getByRole('button', { name: '选择 (V)', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+})
