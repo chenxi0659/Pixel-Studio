@@ -1,3 +1,4 @@
+import { privacyCommands, reconcilePrivacy } from './privacy'
 import { create } from 'zustand'
 import { cropFrame, fitRatio, fullFrame, validCrop, whole } from './crop'
 import { keyOf, layout } from './layout'
@@ -60,6 +61,13 @@ export const useEditor = create<Editor>((set, get) => {
     set({
       project,
       ...selection(selectedIds),
+      privacy:
+        selectedIds.length === 1 && get().selectedId === selectedIds[0]
+          ? reconcilePrivacy(
+              get().privacy,
+              project.layers.find((l) => l.id === selectedIds[0]),
+            )
+          : null,
       ...idle,
       dirty: project !== initial,
       canUndo: before.length > 0,
@@ -177,6 +185,7 @@ export const useEditor = create<Editor>((set, get) => {
     project: initial,
     ...selection([]),
     ...idle,
+    ...privacyCommands(get, set, current),
     snap: true,
     setSnap: (snap) => set({ snap }),
     view: { x: 0, y: 0, zoom: 1 },
@@ -189,7 +198,8 @@ export const useEditor = create<Editor>((set, get) => {
       if (get().cropDraft) return
       const next = expand(ids)
       const prev = get().selectedIds
-      if (next.length !== prev.length || next.some((id, i) => id !== prev[i])) set(selection(next))
+      if (next.length !== prev.length || next.some((id, i) => id !== prev[i]))
+        set({ ...selection(next), privacy: null })
     },
     toggle: (id) => {
       const { selectedIds, selectMany } = get()
@@ -200,7 +210,7 @@ export const useEditor = create<Editor>((set, get) => {
           : [...selectedIds, id],
       )
     },
-    setTool: (tool) => set({ tool }),
+    setTool: (tool) => set({ tool, privacy: null }),
     setView: (view) => set({ view }),
     zoomTo: (value) => set({ view: viewport(get().project, get().view, value) }),
     patch: (id, changes) => change({ [id]: changes }),
@@ -213,7 +223,7 @@ export const useEditor = create<Editor>((set, get) => {
     },
     beginCrop: () => {
       const l = current()
-      if (l) set({ cropDraft: l.crop ?? whole, cropRatio: null, tool: 'select' })
+      if (l) set({ privacy: null, cropDraft: l.crop ?? whole, cropRatio: null, tool: 'select' })
     },
     setCropRatio: (ratio) => {
       const l = current(),
@@ -315,6 +325,7 @@ export const useEditor = create<Editor>((set, get) => {
       initial = blank()
       set({
         project: initial,
+        privacy: null,
         ...selection([]),
         ...idle,
         canUndo: false,

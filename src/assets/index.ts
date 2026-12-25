@@ -1,3 +1,4 @@
+import { releaseProtected } from '../privacy'
 import type { Asset, Layer, Project } from '../model'
 import { imageSize } from 'image-size'
 
@@ -10,6 +11,7 @@ export function getAsset(id: string): Asset {
 export function collect(keep: Set<string>) {
   for (const [id, { image }] of assets) {
     if (keep.has(id)) continue
+    releaseProtected(image)
     URL.revokeObjectURL(image.src)
     assets.delete(id)
   }

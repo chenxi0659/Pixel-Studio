@@ -15,6 +15,17 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
     mod = event.ctrlKey || event.metaKey
   const e = useEditor.getState(),
     id = e.selectedId
+  if (e.privacy && !mod && !['1', '0', 'h', 'v'].includes(key)) {
+    if (key === 'escape' || key === 'enter' || key === 'delete') {
+      event.preventDefault()
+      if (!event.repeat && !actions.busy) {
+        if (key === 'delete') {
+          if (e.privacy.activeId) e.removeRedaction(e.privacy.activeId)
+        } else e.endPrivacy()
+      }
+    }
+    return
+  }
   if (e.cropDraft) {
     if (key === 'enter' || key === 'escape') {
       event.preventDefault()
@@ -39,6 +50,7 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
     : {
         v: () => e.setTool('select'),
         c: e.beginCrop,
+        r: e.beginPrivacy,
         h: () => e.setTool('hand'),
         0: () => e.zoomTo('fit'),
         1: () => e.zoomTo(1),

@@ -1,3 +1,4 @@
+import { protectedSource } from './privacy'
 import type { Layer, Mask } from './model'
 import { whole } from './core/crop'
 
@@ -66,7 +67,7 @@ export function drawLayer(ctx: CanvasRenderingContext2D, l: Layer, image: HTMLIm
   ctx.scale((l.flipX ? -1 : 1) * zoom, (l.flipY ? -1 : 1) * zoom)
   // Map the entire source into the frame. Panning can reveal pixels outside a previous crop.
   ctx.drawImage(
-    image,
+    protectedSource(l, image),
     -w / 2 - (w * c.x) / c.width,
     -h / 2 - (h * c.y) / c.height,
     w / c.width,
