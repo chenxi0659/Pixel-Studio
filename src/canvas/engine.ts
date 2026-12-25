@@ -1,4 +1,5 @@
 import { attachAnnotation } from './annotation'
+import { inkAxes } from './inkGesture'
 import { ActiveSelection, Canvas, FabricObject, config, util } from 'fabric'
 import { getAsset } from '../assets'
 import { useEditor, setViewportSize } from '../core/store'
@@ -100,14 +101,20 @@ export function mountWorkspace(host: HTMLDivElement) {
       obj.layer = layer
       // Lines have a stroke-dependent hit box, not an editable height.
       const kind = layer.annotation?.kind
-      const resizableHeight = kind !== 'line' && kind !== 'arrow'
+      const axes =
+        layer.ink && layer.annotation
+          ? inkAxes(layer.width, layer.height, layer.annotation.strokeWidth)
+          : { x: true, y: kind !== 'line' && kind !== 'arrow' }
+      const corners = axes.x && axes.y
       obj.setControlsVisibility({
-        mt: resizableHeight,
-        mb: resizableHeight,
-        tl: resizableHeight,
-        tr: resizableHeight,
-        bl: resizableHeight,
-        br: resizableHeight,
+        ml: axes.x,
+        mr: axes.x,
+        mt: axes.y,
+        mb: axes.y,
+        tl: corners,
+        tr: corners,
+        bl: corners,
+        br: corners,
       })
       obj.set({
         width: layer.width,
