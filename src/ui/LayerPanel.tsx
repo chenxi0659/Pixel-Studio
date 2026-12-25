@@ -19,6 +19,7 @@ import type { Actions, Layer } from '../model'
 import { getAsset } from '../assets'
 import { useEditor } from '../core/store'
 import { expandGroupSelection } from '../core/selection'
+import { AnnotationIcon } from './AnnotationPanel'
 import { Button } from './primitives'
 
 interface PanelProps extends Pick<Actions, 'importImages' | 'busy'> {
@@ -73,7 +74,7 @@ export function LayerPanel({ layers, ids, cropping, busy, importImages }: PanelP
         <div className="ps-list" ref={list}>
           {[...layers]
             .reverse()
-            .map(({ id, name, assetId, visible, locked, groupId, redactions, text }, index) => {
+            .map(({ id, name, assetId, visible, locked, groupId, redactions, text, annotation }, index) => {
               const over = target?.id === id
               return (
                 <div
@@ -161,6 +162,8 @@ export function LayerPanel({ layers, ids, cropping, busy, importImages }: PanelP
                     >
                       {redactions?.length ? (
                         <Shield className="ps-protected-icon" aria-label="已打码" />
+                      ) : annotation ? (
+                        <AnnotationIcon kind={annotation.kind} />
                       ) : text ? (
                         <Type className="ps-protected-icon" aria-label="文字图层" />
                       ) : (

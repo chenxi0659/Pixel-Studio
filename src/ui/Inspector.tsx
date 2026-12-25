@@ -21,6 +21,7 @@ import { Button, Item, Menu } from './primitives'
 import { PrivacyPanel } from './PrivacyPanel'
 import { Field } from './Field'
 import { LayerPanel } from './LayerPanel'
+import { AnnotationPanel } from './AnnotationPanel'
 import { TextProperties } from './TextPanel'
 import { Alignment, CropProperties, MaskProperties, MultiProperties } from './tools'
 const presets = [
@@ -235,6 +236,7 @@ export function Inspector({ importImages, busy }: Pick<Actions, 'importImages' |
   const layers = useEditor((s) => s.project.layers)
   const ids = useEditor((s) => s.selectedIds)
   const cropping = useEditor((s) => !!s.cropDraft)
+  const drawing = useEditor((s) => s.tool === 'annotate')
   const privacy = useEditor((s) => s.privacy)
   const selected = layers.filter((l) => ids.includes(l.id))
   return (
@@ -245,10 +247,14 @@ export function Inspector({ importImages, busy }: Pick<Actions, 'importImages' |
         <>
           {cropping ? (
             <CropProperties />
+          ) : drawing ? (
+            <AnnotationPanel />
           ) : selected.length === 0 ? (
             <BoardProperties />
           ) : selected.length === 1 ? (
-            selected[0].text ? (
+            selected[0].annotation ? (
+              <AnnotationPanel key={selected[0].id} layer={selected[0]} />
+            ) : selected[0].text ? (
               <TextProperties key={selected[0].id} layer={selected[0]} busy={!!busy} />
             ) : (
               <LayerProperties key={selected[0].id} layer={selected[0]} />

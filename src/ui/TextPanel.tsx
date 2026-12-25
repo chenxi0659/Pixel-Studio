@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import {
   Bold,
   ChevronDown,
@@ -13,6 +13,7 @@ import {
 import type { Layer, TextData } from '../model'
 import { useEditor } from '../core/store'
 import { FONT_OPTIONS } from '../text'
+import { ColorControl } from './ColorControl'
 import { Field } from './Field'
 import { Button } from './primitives'
 import { Alignment } from './tools'
@@ -22,42 +23,6 @@ const textAligns = [
   ['center', '文本居中', TextAlignCenter],
   ['right', '文本右对齐', TextAlignEnd],
 ] as const
-
-function ColorControl({
-  label,
-  value,
-  commit,
-  disabled = false,
-}: {
-  label: string
-  value: string
-  commit: (color: string) => void
-  disabled?: boolean
-}) {
-  // Native color pickers emit many input events. Commit the final change only.
-  const [draft, setDraft] = useState<string | null>(null)
-  return (
-    <label className="ps-field ps-text-color">
-      <input
-        type="color"
-        aria-label={label}
-        disabled={disabled}
-        value={draft ?? value}
-        onInput={(event) => setDraft(event.currentTarget.value)}
-        ref={(node) => {
-          if (!node) return
-          const accept = () => {
-            setDraft(null)
-            commit(node.value)
-          }
-          node.addEventListener('change', accept)
-          return () => node.removeEventListener('change', accept)
-        }}
-      />
-      <span>{(draft ?? value).toUpperCase()}</span>
-    </label>
-  )
-}
 
 export function TextProperties({ layer, busy }: { layer: Layer; busy: boolean }) {
   const textFocus = useEditor((state) => state.textFocus)

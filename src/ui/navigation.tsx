@@ -4,6 +4,7 @@ import {
   Check,
   Crop,
   Magnet,
+  MoveUpRight,
   Shield,
   FilePlus2,
   Download,
@@ -41,6 +42,7 @@ export function TopBar({
 }: Actions & Panels) {
   const cropping = useEditor((s) => !!s.cropDraft)
   const privacy = useEditor((s) => !!s.privacy)
+  const drawing = useEditor((s) => s.tool === 'annotate')
   const blocked = useEditor((s) =>
     s.project.layers.some((l) => s.selectedIds.includes(l.id) && l.locked),
   )
@@ -104,7 +106,7 @@ export function TopBar({
           <Item shortcut="1" action={() => zoomTo(1)}>
             实际像素
           </Item>
-          <Item disabled={cropping || privacy} action={toggle}>
+          <Item disabled={cropping || privacy || drawing} action={toggle}>
             {collapsed ? '展开' : '收起'}右侧面板
           </Item>
           <Divider />
@@ -145,7 +147,7 @@ export function TopBar({
           导出 PNG
         </Button>
         <Button
-          disabled={cropping || privacy}
+          disabled={cropping || privacy || drawing}
           hint={collapsed ? '展开右侧面板' : '收起右侧面板'}
           onClick={toggle}
         >
@@ -209,7 +211,7 @@ export function Rail({
     (s) =>
       s.selectedIds.length === 1 &&
       s.project.layers.some(
-        (l) => l.id === s.selectedId && !l.locked && l.visible && !l.text,
+        (l) => l.id === s.selectedId && !l.locked && l.visible && !!l.assetId,
       ),
   )
   const snap = useEditor((s) => s.snap)
@@ -272,6 +274,14 @@ export function Rail({
       >
         <Type />
       </Button>
+      <Button
+        hint="标注 (A)"
+        aria-pressed={tool === 'annotate'}
+        disabled={!!busy || cropping || privacy}
+        onClick={() => setTool('annotate')}
+      >
+        <MoveUpRight />
+      </Button>
       <div className="ps-spacer" />
       <ThemeMenu />
       <Button hint="快捷键 (?)" onClick={help}>
@@ -309,6 +319,8 @@ const keys = [
   ['暂停吸附', 'Alt + 拖动'],
   ['添加文字', 'T'],
   ['编辑文字', '双击文字'],
+  ['绘制标注 / 取消', 'A / Esc'],
+  ['正方形、正圆或 45° 对齐', 'Shift + 拖动'],
 ]
 export function Help({ open, onChange }: { open: boolean; onChange: (open: boolean) => void }) {
   return (
