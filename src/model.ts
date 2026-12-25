@@ -107,9 +107,22 @@ export interface View {
   x: number
   y: number
 }
-export type Tool = 'select' | 'hand' | 'annotate' | 'marker'
+export type Tool = 'select' | 'hand' | 'annotate' | 'marker' | 'picker'
+export interface PixelSample {
+  x: number
+  y: number
+  hex: string
+  alpha: number
+}
+export type ColorTarget = 'selected' | 'fill' | 'annotation' | 'marker'
 export type Change = Partial<Omit<Layer, 'id' | 'assetId'>>
 export interface Editor {
+  picked: PixelSample | null
+  hoverPixel: PixelSample | null
+  pickerError: string | null
+  previewPixel: (pixel: PixelSample | null, error?: string) => void
+  pickPixel: (pixel: PixelSample) => void
+  applyPicked: (target: ColorTarget) => void
   markerStyle: MarkerStyle
   configureMarker: (changes: Partial<MarkerStyle>) => void
   placeMarker: (point: UV) => void

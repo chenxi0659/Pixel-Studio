@@ -65,3 +65,7 @@ src/native 另提供 guardClose(isDirty)，在 Tauri 关闭请求中判断未保
 ## Phase 3 数字序号标记
 
 主智能体负责 model、store、快捷键 N、src/marker.ts 和共享绘制。Tool 'marker' 单击或拖动松手连续放置，Esc 取消当前手势，V 退出。src/marker.ts 导出 nextMarkerNumber(layers: readonly Layer[]): number（最大值加一，含隐藏锁定，到 9999 后用最小空缺，满时 0），markerTextColor(color: string): string 自动黑白对比，makeMarker(style: MarkerStyle, number: number, point: UV): Layer（项目像素），drawLayer 同现有。默认 diameter 64，范围 16..512，color #ff453a。placeMarker(point) 自动添加，保持工具并清空选择。手动修改编号 1..9999 及复制允许同号，不改其它层。图层名 序号 1 等。已有对象通过 patch(id,{marker:{number,color}})、patch(id,{width:diameter,height:diameter}) 编辑。B 仅 src/canvas 负责取消、预览、放置、保持圆形缩放，C 仅 src/ui，F 仅 tests/marker.spec.ts，G 只读。验收含连续、编辑、多位数、复制、历史、缩放和平移后 PNG 像素。
+
+## Phase 3 取色器
+
+主智能体负责 model、store、keys、src/sampler.ts 与导出。I 或 setTool('picker') 进入并保留选择，Esc/V 退出，同一图层可反复拾色。B 仅 src/canvas，C 仅 src/ui，F 仅 tests/picker.spec.ts，G 只读。B 调用 src/sampler.ts 的 createSampler() 返回 { read(project: Project, point: UV): PixelSample | null, dispose(): void }，point 为 Fabric 场景坐标，主线负责向下取整、越界返回 null、按项目引用缓存原尺寸合成。移动按帧合并 previewPixel(pixel)，移出、平移或取消清空悬停；松手时重新读取并 pickPixel(pixel)，不触发选择和变换。失败用 previewPixel(null,错误信息)。退出、销毁和项目变更释放缓存。C 显示实时 hoverPixel 和已取 picked，hex 为大写 #RRGGBB，alpha 为 0..255，展示真实透明度，点击透明像素可查看但不应用。applyPicked('selected') 应用 RGB 到单选可见未锁文字/标注线条/标记底色，'fill' 到矩形椭圆填充，保留原图层透明度，一步历史并退出。'annotation' 或 'marker' 改下一次绘制的默认颜色并进入对应工具，不写历史。工具按钮 取色器 (I)，已取颜色为只读 input aria-label 已取颜色，alpha 数值以 aria-label 已取 Alpha 的节点展示，按钮 应用到选中图层 / 应用到填充 / 用于标注 / 用于序号。验收含缩放平移、多层透明合成、PNG 像素、无辅助线、Esc、应用和历史。
