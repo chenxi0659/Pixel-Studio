@@ -3,6 +3,7 @@ import { getAsset } from '../assets'
 import { useEditor, setViewportSize } from '../core/store'
 import type { Editor, Layer } from '../model'
 import { drawLayer } from '../render'
+import { attachPrivacy } from './privacy'
 import { attachInnerMove } from './innerMove'
 import { attachSnap } from './snap'
 import { attachCrop } from './crop'
@@ -137,7 +138,7 @@ export function mountWorkspace(host: HTMLDivElement) {
   function sync(state: Editor, old?: Editor) {
     syncing = true
     try {
-      const { project, view, selectedIds, cropDraft } = state
+      const { project, view, selectedIds, cropDraft, privacy } = state
       const interrupted =
         transforming && (project !== old?.project || selectedIds !== old?.selectedIds)
       if (interrupted) {
@@ -147,18 +148,23 @@ export function mountWorkspace(host: HTMLDivElement) {
       }
       if (old?.view !== view)
         canvas.setViewportTransform([view.zoom, 0, 0, view.zoom, view.x, view.y])
-      const rebuild = interrupted || old?.project !== project || !!old?.cropDraft !== !!cropDraft
+      const rebuild =
+        !!old?.privacy !== !!privacy ||
+        interrupted ||
+        old?.project !== project ||
+        !!old?.cropDraft !== !!cropDraft
       if (rebuild) {
         canvas.discardActiveObject()
         reconcile(project.layers)
         if (cropDraft && state.selectedId) objects.get(state.selectedId)?.set('visible', false)
       }
       if (rebuild || selectedIds !== old?.selectedIds) {
-        const desired = cropDraft
-          ? []
-          : selectedIds
-              .map((id) => objects.get(id))
-              .filter((o): o is Picture => !!o?.visible && o.selectable)
+        const desired =
+          cropDraft || privacy
+            ? []
+            : selectedIds
+                .map((id) => objects.get(id))
+                .filter((o): o is Picture => !!o?.visible && o.selectable)
         const active = canvas.getActiveObjects()
         if (desired.length !== active.length || !desired.every((o) => active.includes(o))) {
           canvas.discardActiveObject()
@@ -216,6 +222,7 @@ export function mountWorkspace(host: HTMLDivElement) {
   })
   const detach = attachNavigation(canvas)
   const detachCrop = attachCrop(canvas)
+  const detachPrivacy = attachPrivacy(canvas)
   const detachInner = attachInnerMove(canvas, () => {
     const active = canvas.getActiveObject()
     return active instanceof Picture && useEditor.getState().selectedIds.length === 1
@@ -259,6 +266,7 @@ export function mountWorkspace(host: HTMLDivElement) {
     window.removeEventListener('keydown', interrupt, true)
     unsubscribe()
     canvas.upperCanvasEl.removeEventListener('pointerdown', choose, true)
+    detachPrivacy()
     detachInner()
     detachCrop()
     detach()
