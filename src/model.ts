@@ -52,7 +52,14 @@ export interface Privacy extends RedactionOptions {
   kind: Region['kind']
   activeId: string | null
 }
+export interface Annotation {
+  kind: 'arrow' | 'line' | 'rect' | 'ellipse'
+  color: string
+  strokeWidth: number
+  fill: string | null
+}
 export interface Layer {
+  annotation?: Annotation
   /** Present on text layers instead of an image asset. */
   text?: TextData
   redactions?: Redaction[]
@@ -89,9 +96,12 @@ export interface View {
   x: number
   y: number
 }
-export type Tool = 'select' | 'hand'
+export type Tool = 'select' | 'hand' | 'annotate'
 export type Change = Partial<Omit<Layer, 'id' | 'assetId'>>
 export interface Editor {
+  annotationStyle: Annotation
+  configureAnnotation: (style: Partial<Annotation>) => void
+  addAnnotation: (layer: Layer) => void
   privacy: Privacy | null
   beginPrivacy: () => void
   endPrivacy: () => void

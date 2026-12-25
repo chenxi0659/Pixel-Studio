@@ -53,3 +53,7 @@ src/native 另提供 guardClose(isDirty)，在 Tauri 关闭请求中判断未保
 - 缩放与样式：文字角点缩放不拉伸字形缓存。object:modified 取 scale 偏离 1 更大的轴计算 fontSize factor，normalizeText→textLayout 重算 width/height，与 x/y/rotation 一并提交一步；Shift 等比缩放同样处理。TextPanel 的背景/描边/阴影颜色控件在对应开关关闭时 disabled，避免改色静默启用特效并多一步撤销；锁定文字只显示锁定提示。
 - 互斥与入口：store.current() 不返回文字层，selected 为文字时 beginCrop/beginPrivacy 无效果，裁剪与打码入口禁用；文字层无 assetId，不参与素材回收。T 与 LayerPanel/Rail 的「添加文字」按钮调用 addText（crop/privacy 模式拒绝）；LayerPanel 用 Type 图标和 aria-label 标示文字图层，未生成内容缩略图。textarea 聚焦时全局快捷键让位原生输入，blur 后恢复。
 - 验收：tests/text.test.ts 的 9 条单测覆盖文字状态、布局、规范化、缩放、历史与组级命令；tests/phase3-text.spec.ts 12 条与 tests/phase3-regressions.spec.ts 7 条端到端覆盖真实输入、样式、对齐行距、三特效、移动/缩放、复制/排序/锁隐删、裁剪打码互斥、预览导出、多档阴影缩放与组内编辑整组命令。完整实测见 TESTING.md。
+
+## Phase 3 基础标注合同
+
+主智能体维护 model、store、keys、绘制与导出。B 在 src/canvas 处理手势，C 在 src/ui 实现面板，F 独立验证 tests/annotations.spec.ts，G 只读。src/annotation.ts 导出 makeAnnotation(style: Annotation, start: UV, end: UV, shift: boolean): Layer | null，UV 在此为项目像素。无效短拖返回 null。直线/箭头为中心原点、本地从左到右、rotation 表示方向，width 为长度，height 为命中高度；矩形/椭圆按包围盒。Shift 约束正方形、圆、45°。drawLayer(ctx,layer) 在图层局部中心绘制，预览须自行平移旋转。annotationStyle 为新绘制默认值，configureAnnotation 更新默认值，已有对象用 patch(id,{annotation:{...}}) 更新。描边 1..64，颜色 #rrggbb，fill 为 null 或颜色，仅矩形/椭圆使用。A 进入 setTool('annotate')，拖动一次 addAnnotation(layer) 自动选中并回 select。验收包含四种形状的实际拖动、编辑、取消、历史、缩放与 PNG 像素。禁止提交构建产物。
