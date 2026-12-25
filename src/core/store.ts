@@ -222,8 +222,9 @@ export const useEditor = create<Editor>((set, get) => {
     addAnnotation: (layer) => {
       const state = get()
       if (state.tool !== 'annotate' || !layer.annotation || state.cropDraft || state.privacy) return
-      const index =
-        state.project.layers.filter((l) => l.annotation?.kind === layer.annotation?.kind).length + 1
+      const names = new Set(state.project.layers.map((item) => item.name))
+      let index = 1
+      while (names.has(layer.name + ' ' + index)) index++
       state.add([{ ...layer, name: layer.name + ' ' + index }])
     },
     dirty: false,

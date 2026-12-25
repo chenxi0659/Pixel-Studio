@@ -101,7 +101,14 @@ export function mountWorkspace(host: HTMLDivElement) {
       // Lines have a stroke-dependent hit box, not an editable height.
       const kind = layer.annotation?.kind
       const resizableHeight = kind !== 'line' && kind !== 'arrow'
-      obj.setControlsVisibility({ mt: resizableHeight, mb: resizableHeight })
+      obj.setControlsVisibility({
+        mt: resizableHeight,
+        mb: resizableHeight,
+        tl: resizableHeight,
+        tr: resizableHeight,
+        bl: resizableHeight,
+        br: resizableHeight,
+      })
       obj.set({
         width: layer.width,
         height: layer.height,

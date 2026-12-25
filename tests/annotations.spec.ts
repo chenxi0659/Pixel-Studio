@@ -183,3 +183,16 @@ test('drawing at 80% zoom maps to project pixels and the duplicate keeps indepen
   await expect(layers(page)).toHaveCount(1)
   expect((await pixels(page))(0, -27)).toEqual(clear)
 })
+
+test('arrow end handle changes length without moving its tail', async ({ page }) => {
+  await choose(page, '箭头')
+  await drag(page, -130, 0, 130, 0)
+  await drag(page, 130, 0, 210, 0)
+  await expect(field(page, '标注长度')).toHaveValue('340')
+  const at = await pixels(page)
+  expect(at(-129, 0)).toEqual(red)
+  expect(at(-135, 0)).toEqual(clear)
+  expect(at(188, 6)).toEqual(red)
+  await page.keyboard.press('Control+z')
+  await expect(field(page, '标注长度')).toHaveValue('260')
+})

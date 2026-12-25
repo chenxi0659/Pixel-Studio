@@ -8,6 +8,19 @@ const to = { x: -60, y: -20 }
 const arrow = () => makeAnnotation(defaultAnnotation, from, to, false)!
 beforeEach(() => state().reset())
 
+it('reuses a gap in annotation names without duplicating a surviving label', () => {
+  const e = state()
+  const first = arrow()
+  for (const layer of [first, arrow()]) {
+    e.setTool('annotate')
+    e.addAnnotation(layer)
+  }
+  e.remove(first.id)
+  e.setTool('annotate')
+  e.addAnnotation(arrow())
+  expect(state().project.layers.map((layer) => layer.name)).toEqual(['箭头 2', '箭头 1'])
+})
+
 it('preserves both endpoints when drawing an arrow towards the upper left', () => {
   const layer = arrow()
   const theta = (layer.rotation * Math.PI) / 180
