@@ -1,4 +1,5 @@
 import { privacyCommands, reconcilePrivacy } from './privacy'
+import { emptyPicker, pickerCommands } from './picker'
 import { create } from 'zustand'
 import { defaultAnnotation, lineHeight, normalizeAnnotation } from '../annotation'
 import { isInk } from '../ink'
@@ -83,6 +84,7 @@ export const useEditor = create<Editor>((set, get) => {
   const idle = { cropDraft: null, cropRatio: null }
   function restore({ project, selectedIds }: Snapshot, keepDrawing = false) {
     set({
+      ...(get().tool === 'picker' ? { ...emptyPicker, tool: 'select' as const } : {}),
       ...(drawing(get().tool) && !keepDrawing ? { tool: 'select' as const } : {}),
       project,
       ...selection(keepDrawing ? [] : selectedIds),
@@ -259,6 +261,7 @@ export const useEditor = create<Editor>((set, get) => {
     ...selection([]),
     ...idle,
     ...privacyCommands(get, set, current),
+    ...pickerCommands(get, set),
     snap: true,
     setSnap: (snap) => set({ snap }),
     view: { x: 0, y: 0, zoom: 1 },
@@ -401,11 +404,15 @@ export const useEditor = create<Editor>((set, get) => {
       if (get().textFocus?.seq === seq) set({ textFocus: null })
     },
     setTool: (tool) => {
-      if (drawing(tool)) {
+      if (tool === 'picker') {
+        if (get().cropDraft || get().privacy || get().tool === 'picker') return
+        settleText()
+        set({ tool, ...emptyPicker, textFocus: null })
+      } else if (drawing(tool)) {
         if (get().cropDraft || get().privacy) return
         settleText()
-        set({ tool, ...selection([]), textFocus: null })
-      } else set({ tool, privacy: null })
+        set({ tool, ...selection([]), ...emptyPicker, textFocus: null })
+      } else set({ tool, ...emptyPicker, privacy: null })
     },
     setView: (view) => set({ view }),
     zoomTo: (value) => set({ view: viewport(get().project, get().view, value) }),
@@ -419,7 +426,14 @@ export const useEditor = create<Editor>((set, get) => {
     },
     beginCrop: () => {
       const l = current()
-      if (l) set({ privacy: null, cropDraft: l.crop ?? whole, cropRatio: null, tool: 'select' })
+      if (l)
+        set({
+          ...emptyPicker,
+          privacy: null,
+          cropDraft: l.crop ?? whole,
+          cropRatio: null,
+          tool: 'select',
+        })
     },
     setCropRatio: (ratio) => {
       const l = current(),
@@ -525,6 +539,7 @@ export const useEditor = create<Editor>((set, get) => {
       initial = blank()
       set({
         project: initial,
+        ...emptyPicker,
         annotationStyle: defaultAnnotation,
         markerStyle: defaultMarker,
         textFocus: null,

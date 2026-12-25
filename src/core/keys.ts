@@ -57,6 +57,7 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
       }
     : {
         v: () => e.setTool('select'),
+        i: () => e.setTool('picker'),
         n: () => e.setTool('marker'),
         a: () => {
           if (isInk(e.annotationStyle.kind)) e.configureAnnotation({ kind: 'arrow' })
@@ -79,7 +80,7 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
         0: () => e.zoomTo('fit'),
         1: () => e.zoomTo(1),
         escape: () => {
-          e.select(null)
+          if (e.tool !== 'picker') e.select(null)
           e.setTool('select')
         },
         delete: () => id && e.remove(id),

@@ -1,5 +1,6 @@
 import type { Editor, Layer, Privacy, Redaction, RedactionOptions } from '../model'
 import { validCrop } from './crop'
+import { emptyPicker } from './picker'
 
 export const defaults: Privacy = {
   kind: 'rect',
@@ -15,8 +16,7 @@ function options({ effect, color, strength, brushSize }: RedactionOptions) {
 }
 
 export function reconcilePrivacy(settings: Privacy | null, layer?: Layer): Privacy | null {
-  if (!settings || !layer?.assetId || !layer.visible || layer.locked || layer.groupId)
-    return null
+  if (!settings || !layer?.assetId || !layer.visible || layer.locked || layer.groupId) return null
   const current = layer.redactions?.find((r) => r.id === settings.activeId)
   return current
     ? { ...options(current), kind: current.kind, activeId: current.id }
@@ -40,7 +40,8 @@ export function privacyCommands(
   return {
     privacy: null,
     beginPrivacy: () => {
-      if (current() && !get().cropDraft) set({ privacy: { ...defaults }, tool: 'select' })
+      if (current() && !get().cropDraft)
+        set({ ...emptyPicker, privacy: { ...defaults }, tool: 'select' })
     },
     endPrivacy: () => set({ privacy: null }),
     selectRedaction: (id) => {
