@@ -1,26 +1,25 @@
-# Pixel Studio 接手检查点 · 2026-12-25 下午
+# Pixel Studio 接手检查点 · 2026-12-25 傍晚
 
-**Phase 3 基础标注已完成本地验收。建议接下来实现自由画笔与荧光笔。** 单图打码、可编辑文字已在此前完成。仍仅导出 1× PNG，项目存储留给 Phase 4。
+**Phase 3 画笔与荧光笔已完成本地验收。建议下一小阶段开发数字序号标记。** 已完成单图打码、可编辑文字、箭头、直线、矩形与椭圆。仍仅导出 1× PNG，关闭前注意项目尚不能保存。
 
 ## 恢复现场
 
-- Windows 本机 D:\PixelStudio，main。开始时工作区干净，基线 6d61588。功能最终提交 59febcd，测试修复 ef6e4d3，随后为本次文档提交。本轮仅本地提交，未推送或触发远程 CI。提交后无待合入源码。上一版文字交接见 git show 6d61588:docs/CHECKPOINT.md。
-- 运行 git status -sb 和 git log -10 --oneline 核对实际现场。阅读 [AGENTS](../AGENTS.md)、[README](../README.md)、[进度](PROGRESS.md)、[架构](ARCHITECTURE.md)、[路线](ROADMAP.md) 和 [产品 §5.8](PRODUCT.md)。保护本地未推送进度。
-- Node 24、pnpm.cmd 12.16.1、系统 Rust GNU 1.100.1。PowerShell 可在 PATH 前加 $HOME/.cargo/bin。pnpm.cmd tauri dev 启动。Playwright 共用 localhost:1420，避免同时启动多套 runner。独立 worktree 如共享 node_modules junction，直接调用 node_modules/.bin 下工具，避免 pnpm 在不同目录反复安装。
-- .tools/PixelStudio-Windows/pixel-studio.exe 已更新，哈希与 release 一致。此前的文字版已备份至 .tools/PixelStudio-text-1289c31。便携版须带同目录 WebView2Loader.dll。
+- Windows 本机 D:\PixelStudio，main。开工时工作区干净，基线 c72c2f9。代码及测试最终提交 86236a3，随后为本次文档提交。尚未推送，远端跟踪基线 6d61588，含上一阶段在内均需保留。旧交接可用 git show c72c2f9:docs/CHECKPOINT.md。
+- 运行 git status -sb 和 git log -12 --oneline 核对。阅读 [AGENTS](../AGENTS.md)、[README](../README.md)、[进度](PROGRESS.md)、[架构](ARCHITECTURE.md)、[路线](ROADMAP.md) 和 [产品 §5.8](PRODUCT.md)。不要覆盖本地修改。
+- Node 24、pnpm.cmd 12.16.1、系统 Rust GNU 1.100.1。PowerShell 可将 $HOME/.cargo/bin 加入 PATH，pnpm.cmd tauri dev 启动。Playwright 共用 localhost:1420，避免并行开多套 runner。共用 node_modules junction 的 worktree 用 node_modules/.bin 下的工具，避免重复安装。
+- 新版 .tools/PixelStudio-Ink-86236a3/pixel-studio.exe 与 release 哈希一致，附 WebView2Loader.dll。原 .tools/PixelStudio-Windows 的 EXE 正在使用，保留旧版，未关闭进程。备份在 .tools/PixelStudio-annotations-c72c2f9。
 
-## 已交付与关键决策
+## 已交付与决策
 
-- A 开启，在属性区选箭头、直线、矩形或椭圆。Shift 限制角度或长宽比。Esc 取消当前笔，再按退出。完成后自动选中，支持再次编辑、图层管理、成组、复制和历史。
-- src/model.ts 的 Layer.annotation 与素材、文字互斥使用。src/annotation.ts 将两点变为图层几何并实现局部绘制。src/render.ts 由预览与 PNG 共用。src/core/store.ts 管理工具默认样式和历史，图片专属命令检查 assetId。
-- src/canvas/annotation.ts 管理指针捕获、预览、取消与清理。只在松手时提交。直线与箭头用本地横轴、长度及旋转角描述，线宽固定，命中高度自动计算。src/ui/AnnotationPanel.tsx 区分绘制和选中编辑。细节见 [DECISIONS](DECISIONS.md)。
-- markcanvas 和 markui 在独立 worktree 编码，markqa 独立写 5 项 e2e，markreview 只读复现重名与角点位移。主智能体集成、修复并新增端点交互测试。已合入 main，勿重复合并。
+- B 自由画笔、J 荧光笔、A 基础标注，单击成点，松手独立成层并继续绘制，Esc 取消本笔，V 返回选择。每笔可改颜色、线宽、位置、旋转和透明度。
+- src/model.ts 中 Layer.ink 为中心线归一化点列，src/ink.ts 负责局部布局与单次描边，src/render.ts 供预览和导出。src/core/store.ts 保持连续绘制和逐笔历史。src/canvas/annotation.ts 及 inkGesture.ts 接入指针与合并事件。src/ui/AnnotationPanel.tsx 和 navigation.tsx 提供面板与入口。详见 [DECISIONS](DECISIONS.md)。
+- inkcanvas、inkui 分别用独立 worktree，inkqa 负责 5 条独立端到端测试，inkreview 只读发现极限缩放固定端偏移。主智能体完成核心、集成、锚点修复和第 6 条交互回归。均已合入 main。
 
 ## 验证与限制
 
-- 类型、lint、Vitest 58/58、Edge 55/55、前端构建、Rust 1/1、Tauri 无安装包构建和 WebView2 4K 验证通过。热更新后测试误读空 store 已修复，详见 [TESTING](TESTING.md)。
-- 空心图形按包围盒命中，选取下层可用图层面板。单选线条仅允许两端改长和旋转，组缩放后仍保持项目线宽。尚未验证触控、跨屏 DPI、远程 MSVC 和安装包。主 JS 超过 500 kB，未做大批图层压力测试。
+- 类型、lint、Vitest 67/67、Edge 61/61、前端构建、Rust 1/1、Tauri 无安装包构建及 WebView2 4K 实测通过。完整证据见 [TESTING](TESTING.md)。
+- 4K 万点笔迹默认画布探针通过，强制读取优化画布与导出比较时抗锯齿差异超过探针阈值。尚未验证触控笔、跨屏 DPI、长时间内存压力、安装包及远程 CI。工具切换会恢复该类型默认样式。命中按包围盒，重叠时可从图层面板选择。
 
 ## 下一步
 
-先确定独立笔迹图层的局部点列、粗细、颜色和透明度合同，区分画板笔迹与附着原图的打码笔迹。复用选择、历史与共享绘制。按 AGENTS 分工并独立审查。建议验证单击点、连续笔划、取消、每笔一次撤销、荧光笔自交透明度、缩放后导出像素和既有标注回归。完成后更新本文件与 PROGRESS 并提交。其后还有数字序号、取色器、图片调整、装饰和拼图。
+先定义数字序号图层的可编辑编号、连续编号、删除及撤销后的编号规则和圆形底色、文字对比度。建议单击放置，验证多位数居中、缩放平移后坐标、复制与撤销重做、导出像素及既有画笔回归。按 AGENTS 分工并独立审查，结束更新本文件和 PROGRESS 后提交。后续为取色器、图片调整、装饰和拼图。

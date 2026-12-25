@@ -1,8 +1,14 @@
 # Pixel Studio
 
-Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 已完成 Phase 2 核心编辑，并在 Phase 3 开发版加入单图打码、可编辑文字和基础标注图层：在无限工作区摆放多张图片，裁剪、形状蒙版、多选与组合、对齐分布、吸附、图层排序/锁定/显隐、剪贴板和快捷键，并以透明画板的真实像素尺寸导出 1× PNG。Phase 3 仍在进行；**当前不保存可编辑项目，关闭窗口会丢失图层与历史。**
+Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 已完成 Phase 2 核心编辑，并在 Phase 3 开发版加入单图打码、可编辑文字、基础标注、自由画笔和荧光笔：在无限工作区摆放多张图片，裁剪、形状蒙版、多选与组合、对齐分布、吸附、图层排序/锁定/显隐、剪贴板和快捷键，并以透明画板的真实像素尺寸导出 1× PNG。Phase 3 仍在进行；**当前不保存可编辑项目，关闭窗口会丢失图层与历史。**
 
 ## Phase 3 开发版
+
+### 自由画笔与荧光笔
+
+按 **B** 使用自由画笔，按 **J** 使用荧光笔。单击画点，拖动画线。松开鼠标即可继续下一笔。拖动时按 Esc 放弃当前笔迹，按 V 返回选择工具。每笔独立成层，Ctrl+Z 逐笔撤销。选中图层后可调整颜色、线宽、位置、旋转角度和不透明度。荧光笔默认不透明度 40%，一笔内重复经过同一区域保持原来的颜色深度，多笔叠加则加深。
+
+这些笔迹位于画板上。需要遮挡图片中的敏感信息时，请使用 R 的纯色遮挡并检查导出结果。
 
 ### 箭头与基础标注
 
@@ -20,7 +26,7 @@ Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 已完成 Phas
 
 ## 快速开始
 
-本机保留的最新 Phase 3 开发版可双击 `.tools/PixelStudio-Windows/pixel-studio.exe`。移动时请连同同目录的 WebView2Loader.dll 一起复制。该本机构建不进入 Git。
+本机保留的画笔开发版可双击 `.tools/PixelStudio-Ink-86236a3/pixel-studio.exe`。原 `.tools/PixelStudio-Windows` 保留基础标注版。移动时请连同同目录的 WebView2Loader.dll 一起复制。该本机构建不进入 Git。
 
 从源码开发需要 Node.js 24、pnpm 12.16.1、Rust 稳定版、Windows WebView2 和匹配的 C++ 链接工具链。常规 Windows 开发建议使用 MSVC、Windows SDK 和 Rust MSVC 目标。本机已使用系统 Rust GNU 1.100.1 和 MinGW 验证，另有 [Windows MSVC 自动验证](https://github.com/chenxi0659/Pixel-Studio/actions/workflows/windows.yml)。开发 PowerShell 可直接运行下列命令。
 

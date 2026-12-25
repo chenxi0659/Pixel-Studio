@@ -139,3 +139,9 @@ node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe
 - 首次全量 48/55。Vite 热更新后页面实际模块含时间戳，测试通过裸路径动态导入了另一个空 store。实测同一页新增文字后分别读取到 1 层与 0 层。phase3-regressions.spec.ts 改用同源资源中真实加载的模块地址，未放宽断言。原热更新环境 7/7，随后重启 Vite 全量 55/55。日志在 .tools/marks-hmr.log 和 .tools/marks-final.log。
 - Edge 920×620 检查侧栏及绘制布局。另用 DPR 1.5 验证松手前实时预览像素、组合复制和撤销。独立审查发现删层后同名、角点缩放线条导致端点偏移，修复后覆盖编号空缺、轴向手柄长度、端点像素及撤销。
 - cargo test --locked --manifest-path src-tauri/Cargo.toml 1/1，pnpm.cmd tauri build --no-bundle 通过。node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe 启动和切换 4K 通过。本机额外 WebView2 探针 .tools/marks-native.mjs 验证画箭头、撤销与重做。触控、跨屏 DPI、安装包和远程 MSVC 未验证。
+
+## Phase 3 画笔与荧光笔 · 2026-12-25 傍晚
+
+- pnpm.cmd typecheck、lint、test（67/67）、e2e（Edge 61/61，1.8 分钟）、build 全部通过。新增 tests/ink.test.ts 6 项、src/canvas/inkGesture.test.ts 3 项、tests/ink.spec.ts 6 项。日志见本地 .tools/ink-final.log。
+- 单笔交叉 alpha 102，两笔叠加 163。覆盖实时预览、取消、成点、逐笔历史、80% 缩放、编辑、旋转、极限缩小固定端和撤销。Edge 920×620、DPR 1.5 下验证连续画、分组复制和撤销。4K 额外探针含 10003 个点，默认画布与解码导出比较，32 个像素的 alpha 差值超过 4，最大差值 26。开启 willReadFrequently 的读取优化画布与默认导出对比有 14088 个像素超过该阈值，未达到探针设定的少于 100 个像素目标。两种探针导出最大 alpha 均为 102。不同栅格路径的抗锯齿结果不保证完全一致。
+- cargo test --locked --manifest-path src-tauri/Cargo.toml 通过 1/1。pnpm.cmd tauri build --no-bundle 和 node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe 成功。额外 WebView2 实测 4K 画点、连续荧光笔、撤销重做和选中读取属性。未测实际触控笔、跨显示器 DPI、安装包和远程 MSVC。Vite 主 JS 仍超过 500 kB。
