@@ -12,14 +12,15 @@ Phase 3 已验收单图打码与可编辑文字图层两个小阶段；箭头与
 - 组内编辑与整组命令：组内双击用 `searchPossibleTargets` 找实际文本层，`requestTextEdit` 临时把 selection 缩为单成员但保留 groupId；`src/core/selection.ts::expandGroupSelection` 供方向键、复制/剪切、删除、复制、排序、对齐、解组与 LayerPanel 上下移/拖拽排除使用。canvas pointerdown 若组未整组选中会先恢复整组再开始变换；ungroup 允许清掉单成员残留组。TextPanel 顶部提示：位置/旋转/不透明度是对象级，其他结构命令整组。
 - 缩放与颜色：object:modified 按偏离 1 更大的 scale 轴换算 fontSize，经 normalizeText + textLayout 重建宽高，与 x/y/rotation 一次 patch；未启用的背景/描边/阴影颜色控件 disabled；锁定只显示提示。
 - 入口：Rail 的「添加文字 (T)」、LayerPanel 的「添加文字图层」和 T 走 store.addText；文字层显示 Type 图标（aria-label 文字图层），不生成内容缩略图。文字属性 25 个 aria-label 唯一，canvas 文字无图片素材依赖，素材回收不处理它们。
-- 验收（2026-12-25）：`pnpm typecheck`、`pnpm lint`、`pnpm build` 通过；Vitest 50/50（9 文件，新增 text 9 条）；Playwright 49/49（1 worker，1.3 m；新增 `phase3-text.spec.ts` 12 条与 `phase3-regressions.spec.ts` 7 条）；`cargo test --locked` 1/1；`pnpm tauri build --no-bundle` 成功，EXE 22,895,266 字节 / 11:00:31 / SHA-256 `1404A3EC…C02313`，WebView2Loader.dll SHA-256 `86545B66…96D5`；已同步 `.tools/PixelStudio-Windows`；`node scripts/smoke-windows.mjs` 输出 WebView2 载入并切换 3840×2160；GitHub Actions：CI_LINK_PENDING。完整数字见 [TESTING](TESTING.md)。
+- 验收（2026-12-25）：`pnpm typecheck`、`pnpm lint`、`pnpm build` 通过；Vitest 50/50（9 文件，新增 text 9 条）；Playwright 49/49（1 worker，1.3 m；新增 `phase3-text.spec.ts` 12 条与 `phase3-regressions.spec.ts` 7 条）；`cargo test --locked` 1/1；`pnpm tauri build --no-bundle` 成功，EXE 22,895,266 字节 / 11:00:31 / SHA-256 `1404A3EC…C02313`，WebView2Loader.dll SHA-256 `86545B66…96D5`；已同步 `.tools/PixelStudio-Windows`；`node scripts/smoke-windows.mjs` 输出 WebView2 载入并切换 3840×2160；GitHub Actions：[run 51716560083](https://github.com/chenxi0659/Pixel-Studio/actions/runs/51716560083)（head 1289c31）全部步骤 success（含 49 条 e2e、Windows 构建与 WebView2 启动；job 完成于 03:31:03Z）。完整数字见 [TESTING](TESTING.md)。
+- CI 首次失败与修复（2026-12-25）：[run 51713793436](https://github.com/chenxi0659/Pixel-Studio/actions/runs/51713793436)（b9972b8）49 条 e2e 48 passed / 1 failed，唯一失败为 100% parity 用例的阴影纯紫像素阈值（实测 368 < 500）。QA 用 `--disable-gpu` 精确复现，确认是 Edge 软件栅格通道量化，不是阴影丢失；测试（提交 1289c31）改为 near8 阴影计数 + 无阴影基线 + 质心右下/右边界扩展，不放宽 parity。`--disable-gpu` phase3-text 12/12、GPU 12/12、全量 49/49 后 CI 重跑通过。
 
 ### 本轮真实子智能体分工
 
 - `textui`（task-4）：仅写 `src/ui/TextPanel.tsx` 和 `src/ui/editor.css`，交付文字面板全部控件、textarea 历史接线、disabled 状态与可达标签，并自测。
-- `qa`（task-5、8、10、11）：只写 `tests/phase3-text.spec.ts` 12 条与 `tests/phase3-regressions.spec.ts` 7 条（独立像素/坐标/undo 断言），先后为阴影缩放/组内结构命令/组内拖拽恢复/上下移边界补回归；使用合成剪贴板，未改 src。
+- `qa`（task-5、8、10、11、12）：只写 `tests/phase3-text.spec.ts` 12 条与 `tests/phase3-regressions.spec.ts` 7 条（独立像素/坐标/undo 断言），先后为阴影缩放/组内结构命令/组内拖拽恢复/上下移边界补回归；使用合成剪贴板，未改 src。task-12 只读调查 CI 首跑失败：`--disable-gpu` 精确复现 368 并双后端验证 near8 修法，未改 src/tests。
 - `review`（task-6、7、9）：只读审查与 .tools 探针。首轮发现 major 硬 clip 与 3 minor（组内双击、颜色静默启用、fontSize 缩放偏移）；复验后又发现 major 阴影不随 zoom、minor 组内结构命令半组/孤儿组与 LayerPanel canMove。主智能体逐项修复，task-9 独立复验通过；最后保留两项已接受 minor（对象级 TextPanel 字段已提示；缩放瞬时阴影回缩已在文档说明）。
-- 主智能体：合同、store/canvas/render 集成、全部缺陷修复、49 条 e2e/构建/冒烟/文档/提交与 CI。有限制：可选模型只有 deepseek-flash；worktree 未使用，本轮按文件归属与顺序实现、QA 专属测试文件、review 只读。
+- 主智能体：合同、store/canvas/render 集成、全部缺陷修复、CI 阈值测试修复、49 条 e2e/构建/冒烟/文档/提交与 CI。有限制：可选模型只有 deepseek-flash；worktree 未使用，本轮按文件归属与顺序实现、QA 专属测试文件、review 只读。
 
 ### 已知限制（文字小阶段）
 

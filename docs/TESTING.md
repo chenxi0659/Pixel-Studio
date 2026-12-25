@@ -99,14 +99,14 @@ node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe
 |类型、Lint|通过。`pnpm typecheck`、`pnpm lint` 无报错。|
 |前端构建|通过。`pnpm build` 生成 `index-CEtQmqTt.js` 744.87 kB（gzip 236.99 kB）、`index-B53Ctrs7.css` 24.66 kB（gzip 6.31 kB）；主 JS 仍超过 Vite 的 500 kB 提示阈值。|
 |Vitest|50/50（9 文件）。新增 `tests/text.test.ts` 9 条：addText 居中/选中/textFocus/撤销、输入会话合并一步与样式独立一步、锁定/隐藏/空文字保护、文字不可裁剪打码、normalize 边界、duplicate 深拷贝与命名、字体 CSS、shadow CTM 缩放、组内删除/复制/对齐/解组。|
-|tests/phase3-text.spec.ts|12/12（独立 QA 编写，30.3 s）。T 新增/多行一次撤销/字号独立撤销；字体颜色粗斜下划线；行距与三态对齐；背景描边阴影；字段与画布移动；内部复制粘贴；排序/锁隐删；裁剪打码互斥与图片裁剪回归；100% 预览与导出；禁用颜色控件；组内双击；右下角等比缩放。|
+|tests/phase3-text.spec.ts|12/12（独立 QA 编写；本机 GPU 30.2 s，--disable-gpu 软件栅格 32.8 s）。T 新增/多行一次撤销/字号独立撤销；字体颜色粗斜下划线；行距与三态对齐；背景描边阴影；字段与画布移动；内部复制粘贴；排序/锁隐删；裁剪打码互斥与图片裁剪回归；100% 预览与导出（阴影用 near8 容差计数 + 无阴影基线）；禁用颜色控件；组内双击；右下角等比缩放。|
 |tests/phase3-regressions.spec.ts|7/7（独立 QA 编写，13.6 s）。适应窗口/75%/100% 的阴影预览-导出映射；组内编辑后 ArrowRight、Ctrl+D、Ctrl+Shift+G、Delete、合成 Ctrl+C/V/X 的整组命令与撤销；blur 后画布拖动扩为整组；三层组的整组上下移边界禁用、移层与撤销重做；两层组占满栈两端时上下移均禁用及解组后恢复。|
 |其余回归|`tests/editor.spec.ts` 5、`tests/opaque.spec.ts` 2、`tests/phase2-independent.spec.ts` 9、`tests/phase2.spec.ts` 9、`tests/png.spec.ts` 1、`tests/privacy.spec.ts` 4 全部通过。|
-|Playwright 合计|49/49（`pnpm e2e`，1 worker，1.3 m）。|
+|Playwright 合计|修复后 49/49（`pnpm e2e`，1 worker，1.3 m；日志 `.tools/final-e2e-4.log`）。|
 |Rust|1/1。`cargo test --locked --manifest-path src-tauri/Cargo.toml` 通过。|
 |Windows 构建与交付|`pnpm tauri build --no-bundle` 成功（最终源码含组内编辑提示）。EXE 22,895,266 字节（2026-12-25 11:00:31），SHA-256 `1404A3ECF07C0A75783E4AC7DD0342656E4A8058522CDCC8C49D4EB700C02313`；`WebView2Loader.dll` 160,880 字节，SHA-256 `86545B66CDB0603BC26B626FB9AD610CB6E71F28D468F5EA66DF23B03DDA96D5`。两者哈希与 `src-tauri/target/release` 一致，并已同步 `.tools/PixelStudio-Windows`。|
 |Windows 原生冒烟|`node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe` 退出 0，输出 “WebView2 loaded the editor and switched to 3840x2160”。未对便携副本另跑。|
-|GitHub Actions|待本轮推送完成后回填。|
+|GitHub Actions|修复后 [run 51716560083](https://github.com/chenxi0659/Pixel-Studio/actions/runs/51716560083)（head 1289c31）全部步骤 success（含 49 条 e2e、Windows 构建与 WebView2 启动；job 完成于 03:31:03Z）；首次 run [51713793436](https://github.com/chenxi0659/Pixel-Studio/actions/runs/51713793436) 的唯一失败与修复见下。|
 
 文字布局以 Canvas TextMetrics 的实际 ink 包围盒、`textPadding=max(8,fontSize/6)` 与描边外扩计算图层框，因此大字号、紧行距、斜体和粗描边不再被旧矩形 clip 裁切；背景仍铺满图层框，阴影可超出框而不进入命中范围。`drawTextBody` 同时用于 Fabric 预览与 1× PNG。Canvas2D 的 shadow 是设备像素量，不随视图 CTM 缩放；`textShadowScale` 从当前变换读两轴缩放，offset 按轴、blur 按 sqrt(x*y) 几何平均补偿。fit≈47.1%、75%、100% 的独立阴影回归在按 view 映射后四边/中心误差 ≤3 CSS px，100% 预览对导出仍逐像素分类一致。
 
@@ -118,10 +118,17 @@ node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe
 - `review` task-9 最后保留 2 个已接受的 minor：组内 inline 单成员时 TextPanel 的位置/旋转/不透明度是对象级，只改当前成员（已加可见「组内编辑」提示并写入 ARCHITECTURE/DECISIONS）；拖拽缩放过程中阴影随临时 CTM 放大、松手按固定 shadow 值重绘而回缩（导出用最终参数，不影响正确性）。
 - review 的独立实测：typecheck/lint 0、Vitest 50、phase3-text 12/12、phase3-regressions 7/7；shadow 的 DPR1/DPR2、fit/100% 与 rot30 fit/100% 六场景 alpha/质心/边框比值 0.91–0.99、偏差 ≤3 px。主智能体最终复跑全量 49/49、typecheck/lint、Vitest 50、build、Rust 1/1、Tauri 构建和 WebView2 冒烟。
 
+### CI 首次失败与阴影阈值修复（2026-12-25）
+
+首次推送的 GitHub Actions Windows verification（[run 51713793436](https://github.com/chenxi0659/Pixel-Studio/actions/runs/51713793436)，b9972b8）在 49 条 e2e 中 48 passed / 1 failed，其余步骤成功。唯一失败是 tests/phase3-text.spec.ts 的 100% 预览/导出用例：在启用背景、描边与阴影后断言 [139, 92, 246] 的 alpha≥250 纯色像素 >500，CI 实测 368。CI 的 Windows runner 没有 GPU，Edge 使用软件栅格；本地加 --disable-gpu 可精确复现 368。同一画面在两种后端下 alphaBox 与 alphaCount 完全相同（58735），只是柔和阴影的通道量化不同：GPU 纯紫 1766 / near8 4473，软件纯紫 368 / near8 4379（near8 为 alpha≥250 且 RGB 每通道差 ≤8）；两者 near8 质心约 (986,563)、无阴影基线均为 0，说明阴影存在、位置正确，不是产品回归。
+
+测试修复（提交 1289c31）只改 tests/phase3-text.spec.ts：用 nearColor(...,8) 统计阴影色（>1000），增加启用阴影前的 noShadow 基线（near8 为 0），并断言阴影质心在文字中心右下（x/y 各 > center+10）且 alphaBox(styled).right > alphaBox(noShadow).right（+9 px）。预览/导出的 opaque、empty、partial 逐像素 parity 与逐通道 ≤2 容差没有放宽。修复后 pnpm e2e 49/49（1.3 m）；--disable-gpu 下 phase3-text 12/12（32.8 s），本机 GPU 12/12（30.2 s）；typecheck/lint 通过，Vitest 50/50。QA task-12 只读调查，未改 src/tests。重跑 [run 51716560083](https://github.com/chenxi0659/Pixel-Studio/actions/runs/51716560083)（head 1289c31）全部步骤 success（49 条 e2e、Windows 构建、WebView2 启动；job 完成于 03:31:03Z）。
+
 ### 未验证项与已接受限制（Phase 3 文字）
 
 - 真实中文输入法组合（IME composition）、系统字体在其它机器/DPI 的度量差异、超长文本或大字号性能、旋转+缩放同时进行、非均匀缩放下的 blur 近似与 stroke/shadow 是否应随字号等比例（当前为固定值）；真实 Tauri 文本输入/剪贴板仍以浏览器 Edge 自动化为准。
 - 图层框包含 ink padding（max(8,fontSize/6)）与描边外扩；大字号文字层框会明显大于字形。背景铺满图层框，阴影可溢出且不影响命中/拖动范围。文字缩略图暂用 Type 图标而非内容预览。
 - 组内 inline 编辑会临时把一个成员作为活动选中项（groupId 保留）；对象级位置/旋转/不透明度只改它，结构命令保持整组，TextPanel 有提示。已接受缩放结束瞬间阴影固定像素回缩（导出准确）。
+- CI 无 GPU 的软件栅格已用 --disable-gpu 本地复现并验证；未在该 CI 运行中单独打印字体/DPR。
 
 - `.tools/PixelStudio-Windows` 为最终 22,895,266 字节 EXE + DLL 同步副本；此前 Phase 2 / 首次文字构建哈希已过时。

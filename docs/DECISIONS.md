@@ -36,3 +36,4 @@
 - 文字角点缩放按 scale 偏离 1 更大的轴换算 fontSize，再 normalizeText/textLayout 重建框，不拉伸字形；与 x/y/rotation 一同在 object:modified 一次 patch。Shift 等比与普通缩放共用路径。
 - 背景/描边/阴影颜色控件在对应开关关闭时 disabled（默认 #000000 只在勾选后生效），避免改色静默开启功能并多一步撤销。锁定文字只显示锁定提示；文字缩略图暂用 Type 图标而非内容预览，留待后续。T 与工具栏入口 addText；textarea 聚焦时全局快捷键让位原生输入。
 - 已接受限制（review task-9）：拖拽缩放过程中阴影随临时 CTM 放大，松手锁定 fontSize 后回到固定 shadow 数值并略回缩；导出始终使用最终参数。textPadding 随字号增大，阴影不扩充命中框。
+- CI 验收不把单一 GPU 后端的阴影纯色像素数当不变量：Windows Actions runner 无 GPU，Edge 软件栅格把柔和阴影的 RGB 分散到相邻通道。文字测试改用 near8 容差阴影计数、启用阴影前无阴影基线与阴影质心右下/右边界扩展断言，保留 opaque/empty/partial 的 strict parity 与逐通道 ≤2 容差。

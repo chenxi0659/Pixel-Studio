@@ -1,12 +1,12 @@
 # Pixel Studio 接手检查点 · 2026-12-25
 
-**Phase 3 进行中：单图打码与可编辑文字图层两个小阶段已完成本地验收。下一小阶段建议做箭头与基础标注；不要重复实现文字，也不要进入 Phase 4。**
+**Phase 3 进行中：单图打码与可编辑文字图层两个小阶段已完成本地验收与 GitHub Actions 验证。下一小阶段建议做箭头与基础标注；不要重复实现文字，也不要进入 Phase 4。**
 
 ## 恢复现场
 
 - 日期：2026-12-25；Windows 本机 `D:\PixelStudio`，分支 `main`。
-- 代码基线：`b9972b8`（本轮最终代码和测试）。本轮提交为 `789fc83` feat(text): 可编辑文字实现、`889a5f0` test(text): 9 条单测、`b9972b8` test(text): 12+7 条独立 e2e。上一交接为 `b9ac997`（打码阶段）。
-- 已推送 `origin/main` 至 `b9972b8`；随后只有 docs-only 提交，不改代码。开工先用 `git status -sb`、`git log -8 --oneline` 核对；不要用远端旧版本覆盖本地。工作区应干净。
+- 代码基线：`1289c31`（本轮最终代码和测试；在 `b9972b8` 基础上只改 tests/phase3-text.spec.ts 的阴影阈值断言）。本轮提交为 `789fc83` feat(text): 可编辑文字实现、`889a5f0` test(text): 9 条单测、`b9972b8` test(text): 12+7 条独立 e2e、`1289c31` test(text): 阴影阈值修复、`65ee5d6` docs(text): 验收文档。上一交接为 `b9ac997`（打码阶段）。
+- 已推送 `origin/main` 至 `1289c31`；随后只有 docs-only 提交，不改代码。开工先用 `git status -sb`、`git log -8 --oneline` 核对；不要用远端旧版本覆盖本地。工作区应干净。
 - 工具：Node 24、pnpm 12.16.1、系统 Rust GNU 1.100.1。PowerShell 中请用 `pnpm.cmd`。`pnpm e2e` 会自动在 localhost:1420 起停 Vite。
 - `.tools/PixelStudio-Windows` 已同步本轮最终 EXE 与 WebView2Loader.dll；`.tools` 不入 Git。
 - 本文件是固定入口；上一版打码检查点可在 `b9ac997` 的 Git 历史查看，Phase 2 旧检查点为 [CHECKPOINT-phase2.md](CHECKPOINT-phase2.md)。
@@ -22,17 +22,17 @@
 ## 实际测试与结果
 
 - `pnpm.cmd typecheck`、`pnpm.cmd lint` 通过；Vitest 50/50（9 文件），新增 tests/text.test.ts 9 条。
-- `pnpm.cmd e2e` 49/49（1 worker，1.3 m），其中 phase3-text.spec.ts 12/12、phase3-regressions.spec.ts 7/7，既有 editor 5、opaque 2、phase2-independent 9、phase2 9、png 1、privacy 4 全过。日志：`.tools/final-e2e-3.log`。
+- `pnpm.cmd e2e` 49/49（1 worker，1.3 m），其中 phase3-text.spec.ts 12/12（GPU 30.2 s，`--disable-gpu` 32.8 s）、phase3-regressions.spec.ts 7/7，既有 editor 5、opaque 2、phase2-independent 9、phase2 9、png 1、privacy 4 全过。日志：`.tools/final-e2e-4.log`。
 - `pnpm.cmd build` 通过：index-CEtQmqTt.js 744.87 kB（gzip 236.99）、index-B53Ctrs7.css 24.66 kB（gzip 6.31）；仍有 >500 kB 提示。
 - `cargo test --locked --manifest-path src-tauri/Cargo.toml` 1/1；`pnpm.cmd tauri build --no-bundle` 成功，EXE 22,895,266 字节（2026-12-25 11:00:31），SHA-256 `1404A3ECF07C0A75783E4AC7DD0342656E4A8058522CDCC8C49D4EB700C02313`；WebView2Loader.dll 160,880 字节，SHA-256 `86545B66CDB0603BC26B626FB9AD610CB6E71F28D468F5EA66DF23B03DDA96D5`。
 - `node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe` 退出 0：WebView2 载入编辑器并切换 3840×2160。`.tools/PixelStudio-Windows` 的 EXE 哈希与 release 一致。
-- GitHub Actions：CI_LINK_PENDING
-- 测试注意：`pnpm e2e` 共用 1420，不要同时跑两套 Playwright/Vite。PowerShell 的 `Tee-Object`/管道曾让外层命令提前返回 4294967295，但 runner 仍在跑；用 cmd 重定向到 `.tools/*.log` 并等 runner 结束后看结尾 summary，不要重复启动。
+- GitHub Actions：[run 51716560083](https://github.com/chenxi0659/Pixel-Studio/actions/runs/51716560083)（head `1289c31`）全部步骤 success（含 49 条 e2e、Windows 构建与 WebView2 启动；job 完成于 03:31:03Z）；首次 run [51713793436](https://github.com/chenxi0659/Pixel-Studio/actions/runs/51713793436)（b9972b8）49 条 e2e 48 passed / 1 failed，唯一失败为软件栅格阴影纯紫阈值 368<500（非产品缺陷；QA task-12 用 `--disable-gpu` 精确复现），改 near8 阴影计数 + 无阴影基线 + 质心/右边界断言后 CI 重跑通过，详见 TESTING。
+- 测试注意：`pnpm e2e` 共用 1420，不要同时跑两套 Playwright/Vite。PowerShell 的 `Tee-Object`/管道曾让外层命令提前返回 4294967295，但 runner 仍在跑；用 cmd 重定向到 `.tools/*.log` 并等 runner 结束后看结尾 summary，不要重复启动。`--disable-gpu` 可本地复现 CI 的 Edge 软件栅格（`.tools/t12-playwright-ci.config.mjs`，临时）；阴影测试不要依赖单一 GPU 纯色阈值。
 
 ## 独立测试与审查（本轮）
 
 - `textui`（task-4）：仅写 TextPanel.tsx 与 editor.css，完成文字属性控件后再由主智能体集成。
-- `qa`（task-5、8、10、11）：独立写 phase3-text 12 条与 phase3-regressions 7 条，未改 src，只用合成剪贴板；逐条验证坐标、像素、undo/redo、组命令边界。
+- `qa`（task-5、8、10、11、12）：独立写 phase3-text 12 条与 phase3-regressions 7 条，未改 src，只用合成剪贴板；逐条验证坐标、像素、undo/redo、组命令边界。task-12 只读调查 CI 首跑失败：`--disable-gpu` 精确复现 368 并验证 near8 修法，未改 src/tests。
 - `review`（task-6、7、9）：只读审查并跑探针。已修复：文字描边/阴影/斜体硬 clip（改 ink 布局、无硬 clip）、组内双击、未启用颜色控件、fontSize 缩放偏移、zoom≠1 阴影与导出不一致（textShadowScale）、组内 inline 后结构命令不整组/孤儿组、LayerPanel canMove 用 raw selectedIds、组内编辑后画布拖动只动一个成员。最后报告无 blocker、无未关闭 major。
 - 已接受的 2 个 minor：组内 inline 的 TextPanel 位置/旋转/不透明度是对象级（已加可见提示并写入文档）；拖拽缩放时阴影随临时 CTM 放大、松手按固定 shadow 值重绘而回缩（导出始终用最终参数）。详见 [TESTING](TESTING.md) 与 [DECISIONS](DECISIONS.md)。
 
@@ -45,7 +45,7 @@
 
 ## 已知限制与未验证项
 
-- 未验证：真实中文 IME、其它机器的字体度量、多 DPI 窗口、超长文本性能、旋转+缩放组合、非均匀缩放下样式一致性、真实 Tauri 文本输入/剪贴板；自动化主要是 Windows Edge DPR1（shadow 场景另含 DPR2 探针）。
+- 未验证：真实中文 IME、其它机器的字体度量、多 DPI 窗口、超长文本性能、旋转+缩放组合、非均匀缩放下样式一致性、真实 Tauri 文本输入/剪贴板；自动化主要是 Windows Edge DPR1（shadow 场景另含 DPR2 探针）。CI 软件栅格归因已用 `--disable-gpu` 本地复现，但未在该 CI 运行中单独打印字体/DPR。
 - 文字层框比字形大（含 padding），背景铺满图层框；文字缩略图暂用 Type 图标；阴影不扩充命中范围。已接受缩放结束时阴影瞬时回缩（导出不受影响）。
 - Phase 2 的旧 nits 仍在 TESTING：最小图层尺寸、内部剪贴板跨 reset、Field 非法输入、方向键 auto-repeat 历史、inert 后焦点不恢复。当前仍只导出 1× PNG，没有项目保存；不要进入 Phase 4。
 
