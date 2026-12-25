@@ -1,0 +1,806 @@
+import { readFile } from 'node:fs/promises'
+import { expect, test, type JSHandle, type Page } from '@playwright/test'
+import { PNG } from 'pngjs'
+
+// Independent Edge regression coverage for task-7 review findings:
+// (a) text shadow CTM scaling at fit / intermediate / 100% zoom,
+// (b) group-wide commands after double-click inline editing.
+// (c) whole-group canvas drag after inline editing a single member,
+// (d) group-aware layer-panel up/down boundary checks after inline editing.
+test.describe.configure({ timeout: 60_000 })
+
+type Box = { left: number; top: number; right: number; bottom: number; count: number }
+type Shot = { width: number; height: number; data: Buffer }
+type View = { zoom: number; x: number; y: number }
+type LayerSnap = {
+  id: string
+  name: string
+  x: number
+  y: number
+  width: number
+  height: number
+  visible: boolean
+  groupId: string | null
+  text: string | null
+}
+type EditorSnap = {
+  selectedIds: string[]
+  textFocus: { id: string; seq: number } | null
+  view: View
+  canUndo: boolean
+  focusedLabel: string | null
+  layers: LayerSnap[]
+}
+type ClipboardResult = { prevented: boolean; text: string; format: string }
+
+function makeShot(png: { width: number; height: number; data: Buffer }): Shot {
+  return { width: png.width, height: png.height, data: png.data }
+}
+
+async function previewShot(page: Page): Promise<Shot> {
+  const dataUrl = await page
+    .locator('.lower-canvas')
+    .evaluate((node) => (node as HTMLCanvasElement).toDataURL('image/png'))
+  const marker = 'base64,'
+  const at = dataUrl.indexOf(marker)
+  if (at < 0) throw new Error('预览画布没有 PNG 数据')
+  return makeShot(PNG.sync.read(Buffer.from(dataUrl.slice(at + marker.length), 'base64')))
+}
+
+async function exportShot(page: Page): Promise<Shot> {
+  const next = page.waitForEvent('download')
+  await page.locator('header').getByText('导出 PNG').click()
+  const download = await next
+  const path = await download.path()
+  if (!path) throw new Error('导出文件路径不可用')
+  const shot = makeShot(PNG.sync.read(await readFile(path)))
+  await expect(page.locator('.operation')).toHaveCount(0)
+  return shot
+}
+
+async function editorState(page: Page): Promise<EditorSnap> {
+  return page.evaluate(async () => {
+    const storePath = '/src/core/store.ts'
+    const { useEditor } = (await import(storePath)) as typeof import('../src/core/store')
+    const state = useEditor.getState()
+    return {
+      selectedIds: [...state.selectedIds],
+      textFocus: state.textFocus ? { id: state.textFocus.id, seq: state.textFocus.seq } : null,
+      view: { zoom: state.view.zoom, x: state.view.x, y: state.view.y },
+      canUndo: state.canUndo,
+      focusedLabel: document.activeElement?.getAttribute('aria-label') ?? null,
+      layers: state.project.layers.map((layer) => ({
+        id: layer.id,
+        name: layer.name,
+        x: layer.x,
+        y: layer.y,
+        width: layer.width,
+        height: layer.height,
+        visible: layer.visible,
+        groupId: layer.groupId ?? null,
+        text: layer.text?.content ?? null,
+      })),
+    }
+  })
+}
+
+function layerOf(state: EditorSnap, id: string): LayerSnap {
+  const layer = state.layers.find((entry) => entry.id === id)
+  if (!layer) throw new Error(`未找到图层 ${id}`)
+  return layer
+}
+
+async function gotoReady(page: Page): Promise<void> {
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: '添加文字 (T)' })).toBeVisible()
+  await expect(page.locator('[data-layer]')).toHaveCount(0)
+}
+
+async function addTextByButton(page: Page): Promise<void> {
+  await page.getByRole('button', { name: '添加文字 (T)' }).click()
+  await expect(page.getByLabel('文字内容')).toBeFocused()
+}
+
+async function blurTextPanel(page: Page): Promise<void> {
+  await page.getByRole('heading', { name: '文字属性' }).click()
+  await page.waitForTimeout(60)
+}
+
+async function setNumber(page: Page, label: string, value: string): Promise<void> {
+  const field = page.getByLabel(label)
+  await field.fill(value)
+  await field.press('Enter')
+  await expect(field).toHaveValue(value)
+}
+
+async function setColor(page: Page, label: string, value: string): Promise<void> {
+  const field = page.getByLabel(label)
+  await field.fill(value)
+  await expect(field).toHaveValue(value)
+}
+
+async function actualPixels(page: Page): Promise<void> {
+  await expect(page.locator('.operation')).toHaveCount(0)
+  await page.getByRole('button', { name: '实际像素 (1)' }).click()
+  await expect(page.getByLabel('缩放比例')).toHaveText('100%')
+}
+
+async function canvasCentre(page: Page): Promise<{ x: number; y: number }> {
+  const box = await page.locator('.upper-canvas').boundingBox()
+  if (!box) throw new Error('画布不可见')
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+
+async function groupMemberMarks(page: Page): Promise<number> {
+  return page.locator('[data-layer] [aria-label="组合成员"]').count()
+}
+
+async function addPositionedText(page: Page, content: string, x: string, y: string): Promise<string> {
+  await addTextByButton(page)
+  await page.getByLabel('文字内容').fill(content)
+  await blurTextPanel(page)
+  await setNumber(page, '位置 X', x)
+  await setNumber(page, '位置 Y', y)
+  await blurTextPanel(page)
+  const state = await editorState(page)
+  const layer = state.layers.find((entry) => entry.text === content)
+  if (!layer) throw new Error(`未找到文字层 ${content}`)
+  return layer.id
+}
+
+async function dblclickLayer(page: Page, layer: Pick<LayerSnap, 'x' | 'y'>): Promise<void> {
+  const centre = await canvasCentre(page)
+  // At 100% zoom the canvas centre maps to project point (960, 540).
+  await page.mouse.dblclick(centre.x + layer.x - 960, centre.y + layer.y - 540)
+  await expect(page.getByLabel('文字内容')).toBeFocused()
+}
+
+function redBox(shot: Shot): Box {
+  let left = shot.width
+  let top = shot.height
+  let right = -1
+  let bottom = -1
+  let count = 0
+  for (let y = 0; y < shot.height; y++) {
+    for (let x = 0; x < shot.width; x++) {
+      const i = (y * shot.width + x) * 4
+      const r = shot.data[i]
+      const g = shot.data[i + 1]
+      const b = shot.data[i + 2]
+      if (r > 150 && r > g * 1.8 && r > b * 1.8) {
+        count += 1
+        if (x < left) left = x
+        if (x > right) right = x
+        if (y < top) top = y
+        if (y > bottom) bottom = y
+      }
+    }
+  }
+  return { left, top, right, bottom, count }
+}
+
+async function expectShadowMatchesExport(page: Page): Promise<void> {
+  const view = (await editorState(page)).view
+  const preview = redBox(await previewShot(page))
+  const exported = redBox(await exportShot(page))
+  expect(preview.count).toBeGreaterThan(100)
+  expect(exported.count).toBeGreaterThan(1000)
+
+  const expected = {
+    left: exported.left * view.zoom + view.x,
+    top: exported.top * view.zoom + view.y,
+    right: exported.right * view.zoom + view.x,
+    bottom: exported.bottom * view.zoom + view.y,
+  }
+  expect(Math.abs(preview.left - expected.left), '阴影左缘').toBeLessThanOrEqual(3)
+  expect(Math.abs(preview.top - expected.top), '阴影上缘').toBeLessThanOrEqual(3)
+  expect(Math.abs(preview.right - expected.right), '阴影右缘').toBeLessThanOrEqual(3)
+  expect(Math.abs(preview.bottom - expected.bottom), '阴影下缘').toBeLessThanOrEqual(3)
+
+  const previewWidth = preview.right - preview.left + 1
+  const previewHeight = preview.bottom - preview.top + 1
+  const expectedWidth = (exported.right - exported.left + 1) * view.zoom
+  const expectedHeight = (exported.bottom - exported.top + 1) * view.zoom
+  expect(Math.abs(previewWidth - expectedWidth), '阴影宽度').toBeLessThanOrEqual(3)
+  expect(Math.abs(previewHeight - expectedHeight), '阴影高度').toBeLessThanOrEqual(3)
+
+  const previewCenterX = (preview.left + preview.right) / 2
+  const previewCenterY = (preview.top + preview.bottom) / 2
+  const expectedCenterX = ((exported.left + exported.right) / 2) * view.zoom + view.x
+  const expectedCenterY = ((exported.top + exported.bottom) / 2) * view.zoom + view.y
+  expect(Math.abs(previewCenterX - expectedCenterX), '阴影中心 X').toBeLessThanOrEqual(3)
+  expect(Math.abs(previewCenterY - expectedCenterY), '阴影中心 Y').toBeLessThanOrEqual(3)
+}
+
+async function dispatchClipboard(
+  data: JSHandle<DataTransfer>,
+  type: 'copy' | 'cut' | 'paste',
+): Promise<ClipboardResult> {
+  return data.evaluate((transfer, eventType) => {
+    // Synthetic only: an in-memory DataTransfer + ClipboardEvent. Never
+    // navigator.clipboard and never the system clipboard.
+    const event = new ClipboardEvent(eventType, {
+      clipboardData: transfer,
+      bubbles: true,
+      cancelable: true,
+    })
+    document.body.dispatchEvent(event)
+    return {
+      prevented: event.defaultPrevented,
+      text: transfer.getData('text/plain'),
+      format: transfer.getData('application/x-pixel-studio-layers'),
+    }
+  }, type)
+}
+
+test('阴影在适应窗口、75% 和 100% 缩放的预览位置大小与导出映射一致', async ({ page }) => {
+  await gotoReady(page)
+  await addTextByButton(page)
+  await page.getByLabel('文字内容').fill('M')
+  await setNumber(page, '字号', '96')
+  await page.getByLabel('文字阴影').check()
+  await setColor(page, '阴影颜色', '#ff0000')
+  await setNumber(page, '阴影模糊', '0')
+  await setNumber(page, '阴影水平偏移', '40')
+  await setNumber(page, '阴影垂直偏移', '40')
+
+  await page.getByRole('button', { name: '适应窗口 (0)' }).click()
+  await expect(page.getByLabel('缩放比例')).toHaveText('47.1%')
+  await page.waitForTimeout(120)
+  expect((await editorState(page)).view.zoom).toBeCloseTo(0.4708333333333333, 6)
+  // Pre-fix baseline (same session): preview red box was left 530/top 394 vs
+  // mapped 508.94/372.23 (+21.1/+21.8 CSS px), so this <=3px assertion failed.
+  await expectShadowMatchesExport(page)
+
+  await page.getByRole('button', { name: '缩放比例' }).click()
+  const zoom75 = page.getByRole('menuitem', { name: '75%', exact: true })
+  await expect(zoom75).toBeVisible()
+  await zoom75.click()
+  await expect(page.getByLabel('缩放比例')).toHaveText('75%')
+  await page.waitForTimeout(120)
+  expect((await editorState(page)).view.zoom).toBeCloseTo(0.75, 6)
+  await expectShadowMatchesExport(page)
+
+  await page.getByRole('button', { name: '实际像素 (1)' }).click()
+  await expect(page.getByLabel('缩放比例')).toHaveText('100%')
+  await page.waitForTimeout(120)
+  expect((await editorState(page)).view.zoom).toBe(1)
+  await expectShadowMatchesExport(page)
+})
+
+test('组内双击编辑后 ArrowRight 移动整组，Ctrl+D 复制整组且撤销恢复', async ({ page }) => {
+  await gotoReady(page)
+  const firstId = await addPositionedText(page, '组内文字一', '700', '420')
+  const secondId = await addPositionedText(page, '组内文字二', '1220', '650')
+  await page.keyboard.press('Control+a')
+  await expect.poll(async () => (await editorState(page)).selectedIds.length).toBe(2)
+  await page.keyboard.press('Control+g')
+  await expect.poll(async () => (await editorState(page)).layers.filter((l) => l.groupId).length).toBe(2)
+
+  let state = await editorState(page)
+  const groupId = state.layers[0].groupId
+  expect(groupId).not.toBeNull()
+  expect(state.layers.every((layer) => layer.groupId === groupId)).toBe(true)
+  expect(new Set(state.selectedIds)).toEqual(new Set([firstId, secondId]))
+  expect(layerOf(state, firstId).x).toBe(700)
+  expect(layerOf(state, firstId).y).toBe(420)
+  expect(layerOf(state, secondId).x).toBe(1220)
+  expect(layerOf(state, secondId).y).toBe(650)
+  await expect(page.locator('[data-layer][data-active="true"]')).toHaveCount(2)
+  expect(await groupMemberMarks(page)).toBe(2)
+
+  await actualPixels(page)
+  await dblclickLayer(page, layerOf(state, firstId))
+  await expect(page.getByLabel('文字内容')).toHaveValue('组内文字一')
+ state = await editorState(page)
+ expect(state.selectedIds).toEqual([firstId])
+ await expect(page.locator('[data-layer][data-active="true"]')).toHaveCount(1)
+ expect(await groupMemberMarks(page)).toBe(2)
+
+  await page.getByLabel('文字内容').fill('组内文字一改')
+  await blurTextPanel(page)
+  state = await editorState(page)
+  expect(state.textFocus).toBeNull()
+  expect(layerOf(state, firstId).text).toBe('组内文字一改')
+  expect(layerOf(state, secondId).text).toBe('组内文字二')
+  expect(state.selectedIds).toEqual([firstId])
+  await expect(page.getByLabel('文字内容')).toBeVisible()
+  await expect(page.locator('[data-layer][data-active="true"]')).toHaveCount(1)
+  expect(state.layers.every((layer) => layer.groupId === groupId)).toBe(true)
+
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(async () => layerOf(await editorState(page), firstId).x).toBe(701)
+  state = await editorState(page)
+  expect(layerOf(state, firstId).x).toBe(701)
+  expect(layerOf(state, secondId).x).toBe(1221)
+  expect(layerOf(state, firstId).y).toBe(420)
+  expect(layerOf(state, secondId).y).toBe(650)
+  expect(state.selectedIds).toEqual([firstId])
+
+  await page.keyboard.press('Control+d')
+  await expect.poll(async () => (await editorState(page)).layers.length).toBe(4)
+  state = await editorState(page)
+  const originals = state.layers.filter((layer) => layer.id === firstId || layer.id === secondId)
+  const copies = state.layers.filter((layer) => layer.id !== firstId && layer.id !== secondId)
+  expect(originals).toHaveLength(2)
+  expect(copies).toHaveLength(2)
+  expect(new Set(originals.map((layer) => layer.groupId))).toEqual(new Set([groupId]))
+  expect(new Set(copies.map((layer) => layer.groupId)).size).toBe(1)
+  const copyGroupId = copies[0].groupId
+  expect(copyGroupId).not.toBeNull()
+  expect(copyGroupId).not.toBe(groupId)
+  const copyOfFirst = copies.find((layer) => layer.text === '组内文字一改')
+  const copyOfSecond = copies.find((layer) => layer.text === '组内文字二')
+  if (!copyOfFirst || !copyOfSecond) throw new Error('Ctrl+D 副本内容不完整')
+  expect(copyOfFirst.x).toBe(725)
+  expect(copyOfFirst.y).toBe(444)
+  expect(copyOfSecond.x).toBe(1245)
+  expect(copyOfSecond.y).toBe(674)
+  expect(new Set(state.selectedIds)).toEqual(new Set([copyOfFirst.id, copyOfSecond.id]))
+  await expect(page.locator('[data-layer][data-active="true"]')).toHaveCount(2)
+  expect(await groupMemberMarks(page)).toBe(4)
+  await expect(page.getByLabel('文字内容')).toHaveCount(0)
+  expect(state.canUndo).toBe(true)
+
+  await page.keyboard.press('Control+z')
+  await expect.poll(async () => (await editorState(page)).layers.length).toBe(2)
+  state = await editorState(page)
+  expect(new Set(state.layers.map((layer) => layer.id))).toEqual(new Set([firstId, secondId]))
+  expect(state.layers.every((layer) => layer.groupId === groupId)).toBe(true)
+  expect(layerOf(state, firstId).x).toBe(701)
+  expect(layerOf(state, secondId).x).toBe(1221)
+  expect(layerOf(state, firstId).text).toBe('组内文字一改')
+  expect(state.selectedIds).toEqual([firstId])
+  await expect(page.locator('[data-layer][data-active="true"]')).toHaveCount(1)
+  expect(await groupMemberMarks(page)).toBe(2)
+})
+
+test('组内编辑 blur 后 Ctrl+Shift+G 解组成功，重组编辑后 Delete 删整组并可撤销', async ({ page }) => {
+  await gotoReady(page)
+  const firstId = await addPositionedText(page, '组内文字一', '700', '420')
+  const secondId = await addPositionedText(page, '组内文字二', '1220', '650')
+  await page.keyboard.press('Control+a')
+  await expect.poll(async () => (await editorState(page)).selectedIds.length).toBe(2)
+  await page.keyboard.press('Control+g')
+  await expect.poll(async () => (await editorState(page)).layers.filter((l) => l.groupId).length).toBe(2)
+  const originalGroupId = (await editorState(page)).layers[0].groupId
+  expect(originalGroupId).not.toBeNull()
+
+  await actualPixels(page)
+  await dblclickLayer(page, { x: 700, y: 420 })
+  await page.getByLabel('文字内容').fill('组内文字一改')
+  await blurTextPanel(page)
+  let state = await editorState(page)
+  expect(state.selectedIds).toEqual([firstId])
+  expect(layerOf(state, firstId).text).toBe('组内文字一改')
+  expect(await groupMemberMarks(page)).toBe(2)
+
+  await page.keyboard.press('Control+Shift+g')
+  await expect.poll(async () => (await editorState(page)).layers.every((layer) => layer.groupId === null)).toBe(true)
+  state = await editorState(page)
+  expect(state.layers).toHaveLength(2)
+  expect(state.layers.every((layer) => layer.groupId === null)).toBe(true)
+  expect(state.selectedIds).toEqual([firstId])
+  expect(await groupMemberMarks(page)).toBe(0)
+  await expect(page.locator('[data-layer][data-active="true"]')).toHaveCount(1)
+  await expect(page.getByLabel('文字内容')).toBeVisible()
+
+  await page.locator(`[data-layer="${secondId}"] button.ps-name`).click()
+  await expect.poll(async () => (await editorState(page)).selectedIds).toEqual([secondId])
+  await expect(page.locator('[data-layer][data-active="true"]')).toHaveCount(1)
+  await page.locator(`[data-layer="${firstId}"] button.ps-name`).click()
+  await expect.poll(async () => (await editorState(page)).selectedIds).toEqual([firstId])
+  await expect(page.locator('[data-layer][data-active="true"]')).toHaveCount(1)
+
+  await page.keyboard.press('Control+a')
+  await expect.poll(async () => (await editorState(page)).selectedIds.length).toBe(2)
+  await page.keyboard.press('Control+g')
+  await expect.poll(async () => (await editorState(page)).layers.every((layer) => layer.groupId !== null)).toBe(true)
+  state = await editorState(page)
+  const regroupId = state.layers[0].groupId
+  expect(regroupId).not.toBeNull()
+  expect(state.layers.every((layer) => layer.groupId === regroupId)).toBe(true)
+  expect(await groupMemberMarks(page)).toBe(2)
+  await expect(page.locator('[data-layer][data-active="true"]')).toHaveCount(2)
+
+  await actualPixels(page)
+  await dblclickLayer(page, { x: 700, y: 420 })
+  await expect(page.getByLabel('文字内容')).toHaveValue('组内文字一改')
+  await page.getByLabel('文字内容').fill('组内文字一改2')
+  await blurTextPanel(page)
+  state = await editorState(page)
+  expect(state.selectedIds).toEqual([firstId])
+  expect(layerOf(state, firstId).text).toBe('组内文字一改2')
+  expect(await groupMemberMarks(page)).toBe(2)
+
+  await page.keyboard.press('Delete')
+  await expect.poll(async () => (await editorState(page)).layers.length).toBe(0)
+  state = await editorState(page)
+  expect(state.layers).toEqual([])
+  expect(state.selectedIds).toEqual([])
+  expect(await groupMemberMarks(page)).toBe(0)
+  await expect(page.locator('[data-layer]')).toHaveCount(0)
+  await expect(page.locator('[data-layer][data-active="true"]')).toHaveCount(0)
+  expect(state.canUndo).toBe(true)
+
+  await page.keyboard.press('Control+z')
+  await expect.poll(async () => (await editorState(page)).layers.length).toBe(2)
+  state = await editorState(page)
+  expect(state.layers).toHaveLength(2)
+  expect(new Set(state.layers.map((layer) => layer.id))).toEqual(new Set([firstId, secondId]))
+  expect(new Set(state.layers.map((layer) => layer.groupId))).toEqual(new Set([regroupId]))
+  expect(layerOf(state, firstId).text).toBe('组内文字一改2')
+  expect(layerOf(state, secondId).text).toBe('组内文字二')
+  expect(await groupMemberMarks(page)).toBe(2)
+  await expect(page.locator('[data-layer][data-active="true"]')).toHaveCount(1)
+})
+
+test('组内编辑后合成 Ctrl+C/V 复制整组，Ctrl+X 剪切整组，均可撤销', async ({ page }) => {
+  await gotoReady(page)
+  await addTextByButton(page)
+  await page.getByLabel('文字内容').fill('组内文字一')
+  await blurTextPanel(page)
+  await addTextByButton(page)
+  await page.getByLabel('文字内容').fill('组内文字二')
+  await blurTextPanel(page)
+
+  await page.keyboard.press('Control+a')
+  await expect.poll(async () => (await editorState(page)).selectedIds.length).toBe(2)
+  await page.keyboard.press('Control+g')
+  await expect.poll(async () => (await editorState(page)).layers.filter((l) => l.groupId).length).toBe(2)
+  let state = await editorState(page)
+  const firstId = state.layers.find((layer) => layer.text === '组内文字一')?.id
+  const secondId = state.layers.find((layer) => layer.text === '组内文字二')?.id
+  if (!firstId || !secondId) throw new Error('未找到居中叠放的两个文字层')
+  const groupId = state.layers[0].groupId
+  expect(groupId).not.toBeNull()
+  expect(layerOf(state, firstId).x).toBe(960)
+  expect(layerOf(state, firstId).y).toBe(540)
+  expect(layerOf(state, secondId).x).toBe(960)
+  expect(layerOf(state, secondId).y).toBe(540)
+
+  await actualPixels(page)
+  await dblclickLayer(page, { x: 960, y: 540 })
+  await expect(page.getByLabel('文字内容')).toHaveValue('组内文字二')
+  state = await editorState(page)
+  expect(state.selectedIds).toEqual([secondId])
+  await page.getByLabel('文字内容').fill('已改一')
+  await blurTextPanel(page)
+  state = await editorState(page)
+  expect(state.selectedIds).toEqual([secondId])
+  expect(layerOf(state, secondId).text).toBe('已改一')
+  expect(state.layers.every((layer) => layer.groupId === groupId)).toBe(true)
+
+  const copyData = await page.evaluateHandle(() => new DataTransfer())
+  const copied = await dispatchClipboard(copyData, 'copy')
+  expect(copied.prevented).toBe(true)
+  expect(copied.text).toMatch(/^Pixel Studio · /)
+  expect(copied.format).toBe(copied.text)
+  state = await editorState(page)
+  expect(state.layers).toHaveLength(2)
+  expect(state.selectedIds).toEqual([secondId])
+
+  const pasted = await dispatchClipboard(copyData, 'paste')
+  expect(pasted.prevented).toBe(true)
+  await expect.poll(async () => (await editorState(page)).layers.length).toBe(4)
+  state = await editorState(page)
+  const pastedLayers = state.layers.filter((layer) => layer.id !== firstId && layer.id !== secondId)
+  expect(pastedLayers).toHaveLength(2)
+  const pastedFirst = pastedLayers.find((layer) => layer.text === '组内文字一')
+  const pastedSecond = pastedLayers.find((layer) => layer.text === '已改一')
+  if (!pastedFirst || !pastedSecond) throw new Error('整组粘贴缺成员或内容丢失')
+  expect(pastedFirst.x).toBe(984)
+  expect(pastedFirst.y).toBe(564)
+  expect(pastedSecond.x).toBe(984)
+  expect(pastedSecond.y).toBe(564)
+  expect(new Set(pastedLayers.map((layer) => layer.groupId)).size).toBe(1)
+  const pastedGroupId = pastedLayers[0].groupId
+  expect(pastedGroupId).not.toBeNull()
+  expect(pastedGroupId).not.toBe(groupId)
+  expect(state.layers.filter((layer) => layer.groupId === groupId)).toHaveLength(2)
+  expect(new Set(state.selectedIds)).toEqual(new Set([pastedFirst.id, pastedSecond.id]))
+  await expect(page.locator('[data-layer][data-active="true"]')).toHaveCount(2)
+  expect(await groupMemberMarks(page)).toBe(4)
+  await expect(page.getByLabel('文字内容')).toHaveCount(0)
+  expect(state.textFocus).toBeNull()
+
+  await page.keyboard.press('Control+z')
+  await expect.poll(async () => (await editorState(page)).layers.length).toBe(2)
+  state = await editorState(page)
+  expect(new Set(state.layers.map((layer) => layer.id))).toEqual(new Set([firstId, secondId]))
+  expect(state.layers.every((layer) => layer.groupId === groupId)).toBe(true)
+  expect(state.selectedIds).toEqual([secondId])
+  expect(layerOf(state, secondId).text).toBe('已改一')
+  expect(await groupMemberMarks(page)).toBe(2)
+
+  const cutData = await page.evaluateHandle(() => new DataTransfer())
+  const cut = await dispatchClipboard(cutData, 'cut')
+  expect(cut.prevented).toBe(true)
+  await expect.poll(async () => (await editorState(page)).layers.length).toBe(0)
+  state = await editorState(page)
+  expect(state.layers).toEqual([])
+  expect(state.selectedIds).toEqual([])
+  expect(state.textFocus).toBeNull()
+  await expect(page.locator('[data-layer]')).toHaveCount(0)
+  expect(await groupMemberMarks(page)).toBe(0)
+  expect(state.canUndo).toBe(true)
+
+  await page.keyboard.press('Control+z')
+  await expect.poll(async () => (await editorState(page)).layers.length).toBe(2)
+  state = await editorState(page)
+  expect(new Set(state.layers.map((layer) => layer.id))).toEqual(new Set([firstId, secondId]))
+  expect(new Set(state.layers.map((layer) => layer.groupId))).toEqual(new Set([groupId]))
+  expect(layerOf(state, firstId).text).toBe('组内文字一')
+  expect(layerOf(state, secondId).text).toBe('已改一')
+  expect(state.selectedIds).toEqual([secondId])
+  expect(await groupMemberMarks(page)).toBe(2)
+})
+
+test('组内编辑 blur 后画布拖动扩为整组：两成员同步位移，文本保留并可撤销重做、解组', async ({ page }) => {
+  await gotoReady(page)
+  const firstId = await addPositionedText(page, '组内文字一', '700', '420')
+  const secondId = await addPositionedText(page, '组内文字二', '1220', '650')
+  await page.keyboard.press('Control+a')
+  await expect.poll(async () => (await editorState(page)).selectedIds.length).toBe(2)
+  await page.keyboard.press('Control+g')
+  await expect.poll(async () => (await editorState(page)).layers.filter((layer) => layer.groupId).length).toBe(2)
+
+  let state = await editorState(page)
+  const groupId = state.layers[0].groupId
+  expect(groupId).not.toBeNull()
+  expect(state.layers.every((layer) => layer.groupId === groupId)).toBe(true)
+  expect(new Set(state.selectedIds)).toEqual(new Set([firstId, secondId]))
+
+  await actualPixels(page)
+  await dblclickLayer(page, { x: 700, y: 420 })
+  await expect(page.getByLabel('文字内容')).toHaveValue('组内文字一')
+  await page.getByLabel('文字内容').fill('组内文字一改')
+  await blurTextPanel(page)
+  state = await editorState(page)
+  expect(state.selectedIds).toEqual([firstId])
+  expect(state.textFocus).toBeNull()
+  expect(layerOf(state, firstId).text).toBe('组内文字一改')
+  expect(layerOf(state, secondId).text).toBe('组内文字二')
+  expect(layerOf(state, firstId).x).toBe(700)
+  expect(layerOf(state, firstId).y).toBe(420)
+  expect(layerOf(state, secondId).x).toBe(1220)
+  expect(layerOf(state, secondId).y).toBe(650)
+  expect(state.layers.every((layer) => layer.groupId === groupId)).toBe(true)
+  await expect(page.locator('[data-layer][data-active="true"]')).toHaveCount(1)
+  expect(await groupMemberMarks(page)).toBe(2)
+
+  // With inline editing finished, selectedIds is still only the edited member.
+  // An ordinary canvas press must restore the whole group before Fabric drag.
+  const centre = await canvasCentre(page)
+  const startX = centre.x + 700 - 960
+  const startY = centre.y + 420 - 540
+  await page.mouse.move(startX, startY)
+  await page.mouse.down()
+  await page.mouse.move(startX + 60, startY + 30, { steps: 12 })
+  await page.mouse.up()
+
+  await expect.poll(async () => layerOf(await editorState(page), firstId).x).toBe(760)
+  state = await editorState(page)
+  expect(new Set(state.selectedIds)).toEqual(new Set([firstId, secondId]))
+  await expect(page.locator('[data-layer][data-active="true"]')).toHaveCount(2)
+  expect(await groupMemberMarks(page)).toBe(2)
+  expect(state.layers.every((layer) => layer.groupId === groupId)).toBe(true)
+  expect(layerOf(state, firstId).x).toBe(760)
+  expect(layerOf(state, firstId).y).toBe(450)
+  expect(layerOf(state, secondId).x).toBe(1280)
+  expect(layerOf(state, secondId).y).toBe(680)
+  expect(layerOf(state, firstId).text).toBe('组内文字一改')
+  expect(layerOf(state, secondId).text).toBe('组内文字二')
+
+  await page.keyboard.press('Escape')
+  await expect.poll(async () => (await editorState(page)).selectedIds).toEqual([])
+  await expect(page.locator('[data-layer][data-active="true"]')).toHaveCount(0)
+  state = await editorState(page)
+  expect(layerOf(state, firstId).x).toBe(760)
+  expect(layerOf(state, firstId).y).toBe(450)
+  expect(layerOf(state, secondId).x).toBe(1280)
+  expect(layerOf(state, secondId).y).toBe(680)
+  expect(layerOf(state, firstId).text).toBe('组内文字一改')
+  expect(layerOf(state, secondId).text).toBe('组内文字二')
+
+  await page.keyboard.press('Control+z')
+  await expect.poll(async () => layerOf(await editorState(page), firstId).x).toBe(700)
+  state = await editorState(page)
+  expect(layerOf(state, firstId).x).toBe(700)
+  expect(layerOf(state, firstId).y).toBe(420)
+  expect(layerOf(state, secondId).x).toBe(1220)
+  expect(layerOf(state, secondId).y).toBe(650)
+  expect(state.layers.every((layer) => layer.groupId === groupId)).toBe(true)
+  expect(layerOf(state, firstId).text).toBe('组内文字一改')
+  expect(layerOf(state, secondId).text).toBe('组内文字二')
+
+  await page.keyboard.press('Control+y')
+  await expect.poll(async () => layerOf(await editorState(page), firstId).x).toBe(760)
+  state = await editorState(page)
+  expect(layerOf(state, firstId).x).toBe(760)
+  expect(layerOf(state, firstId).y).toBe(450)
+  expect(layerOf(state, secondId).x).toBe(1280)
+  expect(layerOf(state, secondId).y).toBe(680)
+  expect(layerOf(state, firstId).text).toBe('组内文字一改')
+  expect(layerOf(state, secondId).text).toBe('组内文字二')
+
+  await page.keyboard.press('Control+a')
+  await expect.poll(async () => (await editorState(page)).selectedIds.length).toBe(2)
+  await page.keyboard.press('Control+Shift+g')
+  await expect.poll(async () => (await editorState(page)).layers.every((layer) => layer.groupId === null)).toBe(true)
+  state = await editorState(page)
+  expect(state.layers.every((layer) => layer.groupId === null)).toBe(true)
+  expect(await groupMemberMarks(page)).toBe(0)
+  expect(layerOf(state, firstId).x).toBe(760)
+  expect(layerOf(state, firstId).y).toBe(450)
+  expect(layerOf(state, secondId).x).toBe(1280)
+  expect(layerOf(state, secondId).y).toBe(680)
+  expect(layerOf(state, firstId).text).toBe('组内文字一改')
+  expect(layerOf(state, secondId).text).toBe('组内文字二')
+
+  await page.keyboard.press('Escape')
+  await expect.poll(async () => (await editorState(page)).selectedIds).toEqual([])
+  await page.locator(`[data-layer="${firstId}"] button.ps-name`).click()
+  await expect(page.getByLabel('文字内容')).toHaveValue('组内文字一改')
+  await page.locator(`[data-layer="${secondId}"] button.ps-name`).click()
+  await expect(page.getByLabel('文字内容')).toHaveValue('组内文字二')
+})
+test('组内 inline 编辑后上下移按钮按整组边界禁用，整组移层并可撤销重做', async ({ page }) => {
+  await gotoReady(page)
+  const firstId = await addPositionedText(page, '组内文字一', '700', '420')
+  const secondId = await addPositionedText(page, '组内文字二', '1220', '650')
+  await page.keyboard.press('Control+a')
+  await expect.poll(async () => (await editorState(page)).selectedIds.length).toBe(2)
+  await page.keyboard.press('Control+g')
+  await expect.poll(async () => (await editorState(page)).layers.filter((layer) => layer.groupId).length).toBe(2)
+
+  const thirdId = await addPositionedText(page, '顶层文字三', '960', '300')
+  let state = await editorState(page)
+  const groupId = layerOf(state, firstId).groupId
+  expect(groupId).not.toBeNull()
+  expect(layerOf(state, secondId).groupId).toBe(groupId)
+  expect(layerOf(state, thirdId).groupId).toBeNull()
+  expect(state.layers.map((layer) => layer.id)).toEqual([firstId, secondId, thirdId])
+  expect(state.layers.map((layer) => layer.text)).toEqual(['组内文字一', '组内文字二', '顶层文字三'])
+
+  await actualPixels(page)
+  await dblclickLayer(page, { x: 1220, y: 650 })
+  await expect(page.getByLabel('文字内容')).toHaveValue('组内文字二')
+  await page.getByLabel('文字内容').fill('组内文字二改')
+  await blurTextPanel(page)
+
+  state = await editorState(page)
+  expect(state.selectedIds).toEqual([secondId])
+  expect(state.textFocus).toBeNull()
+  expect(state.layers.map((layer) => layer.id)).toEqual([firstId, secondId, thirdId])
+  expect(layerOf(state, firstId).groupId).toBe(groupId)
+  expect(layerOf(state, secondId).groupId).toBe(groupId)
+  expect(layerOf(state, thirdId).groupId).toBeNull()
+  expect(layerOf(state, firstId).text).toBe('组内文字一')
+  expect(layerOf(state, secondId).text).toBe('组内文字二改')
+  expect(layerOf(state, thirdId).text).toBe('顶层文字三')
+  expect(layerOf(state, firstId).x).toBe(700)
+  expect(layerOf(state, firstId).y).toBe(420)
+  expect(layerOf(state, secondId).x).toBe(1220)
+  expect(layerOf(state, secondId).y).toBe(650)
+  await expect(page.locator('[data-layer][data-active="true"]')).toHaveCount(1)
+  await expect(page.locator('[data-layer][data-active="true"]')).toHaveAttribute('data-layer', secondId)
+  expect(await groupMemberMarks(page)).toBe(2)
+
+  const up = page.getByRole('button', { name: '上移一层', exact: true })
+  const down = page.getByRole('button', { name: '下移一层', exact: true })
+  const layerIds = async () => (await editorState(page)).layers.map((layer) => layer.id).join(',')
+  const rowIds = () =>
+    page
+      .locator('[data-layer]')
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-layer') ?? ''))
+  await expect(up).toBeEnabled()
+  await expect(down).toBeDisabled()
+  await expect.poll(rowIds).toEqual([thirdId, secondId, firstId])
+
+  await up.click()
+  await expect.poll(layerIds).toBe([thirdId, firstId, secondId].join(','))
+  state = await editorState(page)
+  expect(state.layers.map((layer) => layer.id)).toEqual([thirdId, firstId, secondId])
+  expect(state.layers.findIndex((layer) => layer.id === firstId)).toBe(1)
+  expect(state.layers.findIndex((layer) => layer.id === secondId)).toBe(2)
+  expect(state.layers.findIndex((layer) => layer.id === thirdId)).toBe(0)
+  expect(state.selectedIds).toEqual([secondId])
+  expect(layerOf(state, firstId).x).toBe(700)
+  expect(layerOf(state, firstId).y).toBe(420)
+  expect(layerOf(state, secondId).x).toBe(1220)
+  expect(layerOf(state, secondId).y).toBe(650)
+  expect(layerOf(state, secondId).text).toBe('组内文字二改')
+  expect(layerOf(state, firstId).groupId).toBe(groupId)
+  expect(layerOf(state, secondId).groupId).toBe(groupId)
+  await expect(up).toBeDisabled()
+  await expect(down).toBeEnabled()
+  await expect.poll(rowIds).toEqual([secondId, firstId, thirdId])
+
+  await down.click()
+  await expect.poll(layerIds).toBe([firstId, secondId, thirdId].join(','))
+  state = await editorState(page)
+  expect(state.layers.map((layer) => layer.id)).toEqual([firstId, secondId, thirdId])
+  expect(state.selectedIds).toEqual([secondId])
+  expect(layerOf(state, secondId).text).toBe('组内文字二改')
+  await expect(up).toBeEnabled()
+  await expect(down).toBeDisabled()
+  await expect.poll(rowIds).toEqual([thirdId, secondId, firstId])
+
+  await page.keyboard.press('Control+z')
+  await expect.poll(layerIds).toBe([thirdId, firstId, secondId].join(','))
+  state = await editorState(page)
+  expect(state.layers.map((layer) => layer.id)).toEqual([thirdId, firstId, secondId])
+  expect(layerOf(state, secondId).text).toBe('组内文字二改')
+  expect(state.selectedIds).toEqual([secondId])
+  await expect(up).toBeDisabled()
+  await expect(down).toBeEnabled()
+
+  await page.keyboard.press('Control+z')
+  await expect.poll(layerIds).toBe([firstId, secondId, thirdId].join(','))
+  state = await editorState(page)
+  expect(state.layers.map((layer) => layer.id)).toEqual([firstId, secondId, thirdId])
+  expect(layerOf(state, secondId).text).toBe('组内文字二改')
+  expect(state.selectedIds).toEqual([secondId])
+  await expect(up).toBeEnabled()
+  await expect(down).toBeDisabled()
+
+  await page.keyboard.press('Control+y')
+  await expect.poll(layerIds).toBe([thirdId, firstId, secondId].join(','))
+  await page.keyboard.press('Control+y')
+  await expect.poll(layerIds).toBe([firstId, secondId, thirdId].join(','))
+  state = await editorState(page)
+  expect(state.layers.map((layer) => layer.id)).toEqual([firstId, secondId, thirdId])
+  expect(layerOf(state, secondId).text).toBe('组内文字二改')
+  expect(state.selectedIds).toEqual([secondId])
+  expect(layerOf(state, firstId).groupId).toBe(groupId)
+  expect(layerOf(state, secondId).groupId).toBe(groupId)
+  expect(layerOf(state, thirdId).groupId).toBeNull()
+  await expect(up).toBeEnabled()
+  await expect(down).toBeDisabled()
+})
+
+test('仅两层文字成组且在图层栈两端时，上移与下移按钮均禁用；解组后只按该层边界判断', async ({ page }) => {
+  await gotoReady(page)
+  const firstId = await addPositionedText(page, '双层文字一', '700', '420')
+  const secondId = await addPositionedText(page, '双层文字二', '1220', '650')
+  await page.keyboard.press('Control+a')
+  await expect.poll(async () => (await editorState(page)).selectedIds.length).toBe(2)
+  await page.keyboard.press('Control+g')
+  await expect.poll(async () => (await editorState(page)).layers.filter((layer) => layer.groupId).length).toBe(2)
+
+  await actualPixels(page)
+  await dblclickLayer(page, { x: 700, y: 420 })
+  await expect(page.getByLabel('文字内容')).toHaveValue('双层文字一')
+  await page.getByLabel('文字内容').fill('双层文字一改')
+  await blurTextPanel(page)
+
+  let state = await editorState(page)
+  expect(state.selectedIds).toEqual([firstId])
+  expect(state.layers.map((layer) => layer.id)).toEqual([firstId, secondId])
+  expect(layerOf(state, firstId).groupId).not.toBeNull()
+  expect(layerOf(state, firstId).groupId).toBe(layerOf(state, secondId).groupId)
+  expect(await groupMemberMarks(page)).toBe(2)
+
+  const up = page.getByRole('button', { name: '上移一层', exact: true })
+  const down = page.getByRole('button', { name: '下移一层', exact: true })
+  await expect(up).toBeDisabled()
+  await expect(down).toBeDisabled()
+
+  // Removing the group makes the same single selection the bottom edge only.
+  await page.keyboard.press('Control+Shift+g')
+  await expect.poll(async () => (await editorState(page)).layers.every((layer) => layer.groupId === null)).toBe(true)
+  state = await editorState(page)
+  expect(state.selectedIds).toEqual([firstId])
+  await expect(up).toBeEnabled()
+  await expect(down).toBeDisabled()
+
+  await up.click()
+  await expect.poll(async () => (await editorState(page)).layers.map((layer) => layer.id).join(',')).toBe([secondId, firstId].join(','))
+  state = await editorState(page)
+  expect(state.layers.map((layer) => layer.id)).toEqual([secondId, firstId])
+  expect(state.selectedIds).toEqual([firstId])
+  await expect(up).toBeDisabled()
+  await expect(down).toBeEnabled()
+})
+
