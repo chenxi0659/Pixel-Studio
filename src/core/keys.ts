@@ -15,7 +15,13 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
     mod = event.ctrlKey || event.metaKey
   const e = useEditor.getState(),
     id = e.selectedId
+  if (e.privacy && mod && ['n', 'i', 'a', 'd', 'g'].includes(key)) {
+    event.preventDefault()
+    return
+  }
   if (e.privacy && !mod && !['1', '0', 'h', 'v'].includes(key)) {
+    if (key === 'enter' && event.target instanceof HTMLElement && event.target.closest('button'))
+      return
     if (key === 'escape' || key === 'enter' || key === 'delete') {
       event.preventDefault()
       if (!event.repeat && !actions.busy) {

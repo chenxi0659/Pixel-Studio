@@ -42,6 +42,10 @@ function App() {
       })
   }
   function load(files?: File[]) {
+    if (useEditor.getState().privacy) {
+      notify('请先完成打码再导入图片')
+      return
+    }
     run('正在导入图片', async () => {
       const inputs = files ?? (await pickImages())
       const { project, add } = useEditor.getState()

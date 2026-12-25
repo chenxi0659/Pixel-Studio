@@ -37,6 +37,7 @@ export function attachClipboard(
       event.defaultPrevented ||
       busy() ||
       editor.cropDraft ||
+      editor.privacy ||
       document.querySelector('[role="dialog"],[role="menu"],[role="alertdialog"]') ||
       (event.target instanceof HTMLElement &&
         (event.target.isContentEditable ||
