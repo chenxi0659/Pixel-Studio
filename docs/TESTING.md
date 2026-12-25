@@ -151,3 +151,10 @@ node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe
 - pnpm.cmd typecheck、lint、test（74/74）、e2e（Edge 68/68，1.7 分钟）、build 全部通过。新增 tests/marker.test.ts 7 项和 tests/marker.spec.ts 7 项。日志见本机 .tools/badge-full.log。Vite 主 JS 763.78 kB，仍有分块提示。
 - 验证了撤销分支、复制改号、整数限制、9999 回绕、满号检测、多位数居中、黑白字切换、80% 缩放与平移后 PNG 坐标。补测 50% 透明度下数字与底色 alpha 一致，16 像素标记组合缩小后固定端不漂移，放大与撤销正常。另用 Edge 920×620、DPR 1.5 验证小窗口、四位数预览、放置和编辑。
 - cargo test --locked --manifest-path src-tauri/Cargo.toml 1/1，pnpm.cmd tauri build --no-bundle、node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe 通过。本机 .tools/badge-native.mjs 另测便携版 4K 画板连续放置、撤销重做、编号改为 2026 后自动放置 2027。未验证真实触控、跨显示器切换、安装包和远程 MSVC。
+
+## Phase 3 画板取色器 · 2026-12-25 深夜
+
+- pnpm.cmd typecheck、lint、test（81/81）、e2e（Edge 76/76，3.0 分钟）、build 通过。新增 tests/picker.test.ts 7 项、tests/picker.spec.ts 6 项、tests/sampler.spec.ts 2 项。日志见本机 .tools/pick-full.log。Vite 主 JS 771.20 kB，仍有分块提示。
+- 单元测试检查边界、缓存复用与释放、透明度、锁定、文本和笔迹改色及历史。Edge 验证半透明叠加、棋盘及手柄排除、平移缩放、悬停与固定颜色隔离、拖动松手、取消、已有图层改色和新标注默认值。单色 256 级 Alpha 与 PNG 解码逐像素一致。921×621、DPR 1.5 下修复前中心为 (959,539)，修复后 (960,540)。取色期间 Delete 和方向键不再修改目标图层。
+- 本机额外探针 .tools/pick-redaction.cjs 验证旋转、翻转和圆形蒙版下的纯色遮挡取色、隐藏层排除与越界返回空。未触碰系统剪贴板，未实测 Ctrl+C 复制至其他应用。
+- cargo test --locked --manifest-path src-tauri/Cargo.toml 1/1、pnpm.cmd tauri build --no-bundle、node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe 通过。.tools/pick-native.mjs 对便携版验证 3840×2160 透明取色、序号采样、应用及撤销。未做远程 CI、安装包、真实触控与跨屏或极限内存测试。

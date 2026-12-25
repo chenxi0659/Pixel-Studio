@@ -1,8 +1,14 @@
 # Pixel Studio
 
-Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 已完成 Phase 2 核心编辑，并在 Phase 3 开发版加入单图打码、可编辑文字、基础标注、自由画笔、荧光笔和数字序号标记：在无限工作区摆放多张图片，裁剪、形状蒙版、多选与组合、对齐分布、吸附、图层排序/锁定/显隐、剪贴板和快捷键，并以透明画板的真实像素尺寸导出 1× PNG。Phase 3 仍在进行；**当前不保存可编辑项目，关闭窗口会丢失图层与历史。**
+Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 已完成 Phase 2 核心编辑，并在 Phase 3 开发版加入单图打码、可编辑文字、基础标注、自由画笔、荧光笔、数字序号标记和取色器：在无限工作区摆放多张图片，裁剪、形状蒙版、多选与组合、对齐分布、吸附、图层排序/锁定/显隐、剪贴板和快捷键，并以透明画板的真实像素尺寸导出 1× PNG。Phase 3 仍在进行；**当前不保存可编辑项目，关闭窗口会丢失图层与历史。**
 
 ## Phase 3 开发版
+
+### 画板取色器
+
+按 **I** 进入取色模式。移动鼠标查看实时颜色，单击或拖动松手固定颜色。右侧显示十六进制色值、Alpha（0–255）及从左上角 0 开始的画板像素坐标。点击已取色值后按 Ctrl+C 可复制。按 Esc 或 V 退出并保留原选择。
+
+取色来自画板中可见图层的合成结果，排除透明棋盘、选框、控制柄和辅助线。完全透明的像素不能应用。选择一个可见且未锁定的文字、标注或序号图层，可应用 RGB 并保留该层不透明度。矩形与椭圆也可单独设置填充。应用可撤销。选择「用于标注」或「用于序号」会设置下一笔的颜色并切换工具。
 
 ### 数字序号标记
 
@@ -32,7 +38,7 @@ Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 已完成 Phas
 
 ## 快速开始
 
-最新版可双击 `.tools/PixelStudio-Marker-748159e/pixel-studio.exe`。上一版画笔功能保留在 `.tools/PixelStudio-Ink-86236a3/pixel-studio.exe`。原 `.tools/PixelStudio-Windows` 保留基础标注版。移动时请连同同目录的 WebView2Loader.dll 一起复制。该本机构建不进入 Git。
+取色器开发版可双击 `.tools/PixelStudio-Picker-702cc76/pixel-studio.exe`。序号版保留在 `.tools/PixelStudio-Marker-748159e`，画笔版保留在 `.tools/PixelStudio-Ink-86236a3/pixel-studio.exe`。原 `.tools/PixelStudio-Windows` 保留基础标注版。移动时请连同同目录的 WebView2Loader.dll 一起复制。该本机构建不进入 Git。
 
 从源码开发需要 Node.js 24、pnpm 12.16.1、Rust 稳定版、Windows WebView2 和匹配的 C++ 链接工具链。常规 Windows 开发建议使用 MSVC、Windows SDK 和 Rust MSVC 目标。本机已使用系统 Rust GNU 1.100.1 和 MinGW 验证，另有 [Windows MSVC 自动验证](https://github.com/chenxi0659/Pixel-Studio/actions/workflows/windows.yml)。开发 PowerShell 可直接运行下列命令。
 
