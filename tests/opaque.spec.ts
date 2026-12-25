@@ -70,3 +70,58 @@ test('covered source pixels cannot influence nearby filters or the composited PN
   expect(checks[0]).toEqual(checks[1])
   expect(checks[0].corner).toEqual([32, 48, 64, 255])
 })
+
+test('filters replace transparent silhouettes and preserve opaque image edges', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const samples = await page.evaluate(async () => {
+    const path = '/src/privacy.ts'
+    const { protectedSource } = (await import(path)) as typeof import('../src/privacy')
+    const renderer = '/tests/renderer.ts'
+    const { importLayer, useEditor } = (await import(renderer)) as typeof import('./renderer')
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 32
+    const ctx = canvas.getContext('2d')!
+    ctx.fillRect(12, 12, 1, 1)
+    ctx.fillRect(31, 12, 1, 1)
+    const file = new File(
+      [await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!)))],
+      'dot.png',
+      { type: 'image/png' },
+    )
+    const layer = await importLayer(file, useEditor.getState().project, 0)
+    const result = []
+    for (const opaque of [false, true]) {
+      if (opaque) ctx.fillRect(0, 0, 32, 32)
+      const img = new Image()
+      img.src = canvas.toDataURL()
+      await img.decode()
+      for (const effect of ['blur', 'pixelate'] as const) {
+        layer.redactions = [
+          {
+            effect,
+            id: 'dot',
+            kind: 'rect',
+            rect: { x: 0, y: 0, width: 0.7, height: 1 },
+            color: '#111111',
+            brushSize: 20,
+            strength: 8,
+          },
+        ]
+        const out = protectedSource(layer, img) as HTMLCanvasElement
+        result.push(
+          [12, 13, 31, 0].map((x) => out.getContext('2d')!.getImageData(x, 12, 1, 1).data[3]),
+        )
+      }
+    }
+    return result
+  })
+  for (const [dot, near, outside] of samples.slice(0, 2)) {
+    expect(dot).toBeGreaterThan(0)
+    expect(dot).toBeLessThan(255)
+    expect(Math.abs(dot - near)).toBeLessThanOrEqual(1)
+    expect(outside).toBe(255)
+  }
+  for (const row of samples.slice(2)) expect(row).toEqual([255, 255, 255, 255])
+})

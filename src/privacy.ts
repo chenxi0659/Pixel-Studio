@@ -58,6 +58,28 @@ function cover(ctx: CanvasRenderingContext2D, r: Redaction) {
   ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(r.color) ? r.color : '#111111'
   ctx.fill(path(r, ctx.canvas.width, ctx.canvas.height))
 }
+// Extend edge pixels so the blur kernel never samples transparent black outside the image.
+function blur(ctx: CanvasRenderingContext2D, radius: number) {
+  const { width: w, height: h } = ctx.canvas
+  const pad = Math.ceil(3 * radius)
+  const padded = surface(w + 2 * pad, h + 2 * pad)
+  function spans(size: number) {
+    return [
+      [0, 1, 0, pad],
+      [0, size, pad, size],
+      [size - 1, 1, pad + size, pad],
+    ]
+  }
+  padded.imageSmoothingEnabled = false
+  for (const [x, sw, dx, dw] of spans(w)) {
+    for (const [y, sh, dy, dh] of spans(h)) {
+      padded.drawImage(ctx.canvas, x, y, sw, sh, dx, dy, dw, dh)
+    }
+  }
+  ctx.filter = 'blur(' + radius + 'px)'
+  ctx.drawImage(padded.canvas, -pad, -pad)
+  padded.canvas.width = padded.canvas.height = 0
+}
 export function protectedSource(
   layer: Layer,
   image: HTMLImageElement,
@@ -82,6 +104,8 @@ export function protectedSource(
     if (r.effect === 'solid') continue
     ctx.save()
     ctx.clip(path(r, w, h))
+    // Replace the selected pixels, including their alpha, to remove sharp silhouettes.
+    ctx.globalCompositeOperation = 'copy'
     if (r.effect === 'pixelate') {
       const small = surface(Math.ceil(w / r.strength), Math.ceil(h / r.strength))
       small.imageSmoothingQuality = 'high'
@@ -90,8 +114,7 @@ export function protectedSource(
       ctx.drawImage(small.canvas, 0, 0, w, h)
       small.canvas.width = small.canvas.height = 0
     } else {
-      ctx.filter = 'blur(' + r.strength + 'px)'
-      ctx.drawImage(ctx.canvas, 0, 0)
+      blur(ctx, r.strength)
     }
     ctx.restore()
   }
