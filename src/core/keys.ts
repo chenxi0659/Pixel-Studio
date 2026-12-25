@@ -1,4 +1,5 @@
 import type { Actions } from '../model'
+import { isInk } from '../ink'
 import { expandGroupSelection } from './selection'
 import { useEditor } from './store'
 export function shortcut(event: KeyboardEvent, actions: Actions) {
@@ -56,7 +57,10 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
       }
     : {
         v: () => e.setTool('select'),
-        a: () => e.setTool('annotate'),
+        a: () => {
+          if (isInk(e.annotationStyle.kind)) e.configureAnnotation({ kind: 'arrow' })
+          e.setTool('annotate')
+        },
         b: () => {
           e.configureAnnotation({ kind: 'pen' })
           e.setTool('annotate')
