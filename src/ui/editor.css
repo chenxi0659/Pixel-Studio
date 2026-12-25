@@ -1041,3 +1041,21 @@ body {
   background: var(--surface);
   line-height: 1.5;
 }
+
+.ps-annotations .ps-text-toggle {
+  flex: 1;
+}
+.ps-annotations .ps-text-color:has(:disabled) {
+  opacity: 0.45;
+}
+.ps-annotations .ps-text-color input:disabled {
+  cursor: default;
+}
+@media (max-height: 610px) {
+  .ps-rail {
+    gap: 3px;
+    padding-block: 6px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}

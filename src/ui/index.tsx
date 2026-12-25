@@ -22,7 +22,7 @@ import './editor.css'
 function BoardOverlay({ busy, importImages }: Pick<Actions, 'busy' | 'importImages'>) {
   const { width, height, layers } = useEditor((s) => s.project)
   const { x, y, zoom } = useEditor((s) => s.view)
-  const hand = useEditor((s) => s.tool === 'hand')
+  const tool = useEditor((s) => s.tool)
   const w = width * zoom,
     h = height * zoom
   return (
@@ -32,12 +32,12 @@ function BoardOverlay({ busy, importImages }: Pick<Actions, 'busy' | 'importImag
           {width} × {height}
         </div>
       )}
-      {!layers.length && w >= 236 && h >= 158 && (
+      {!layers.length && tool !== 'annotate' && w >= 236 && h >= 158 && (
         <div className="ps-drop">
           <ImagePlus />
           <strong>拖放图片到这里</strong>
           <span>支持 PNG、JPEG、WebP 和 BMP</span>
-          <Button variant="default" size="default" onClick={importImages} disabled={!!busy || hand}>
+          <Button variant="default" size="default" onClick={importImages} disabled={!!busy || tool === 'hand'}>
             <Upload />
             导入图片<kbd>Ctrl I</kbd>
           </Button>
@@ -111,7 +111,8 @@ export function EditorShell({ children, ...actions }: Actions & { children: Reac
   const busy = !!actions.busy
   const cropping = useEditor((s) => !!s.cropDraft)
   const privacy = useEditor((s) => !!s.privacy)
-  const collapsed = hidden && !cropping && !privacy
+  const drawing = useEditor((s) => s.tool === 'annotate')
+  const collapsed = hidden && !cropping && !privacy && !drawing
   const [width, setWidth] = useState(288)
   const [helpOpen, setHelpOpen] = useState(false)
   const help = () => setHelpOpen(true)
