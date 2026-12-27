@@ -93,6 +93,19 @@ try {
   await monochrome.click()
   await expect.poll(measure).toEqual(warm)
   console.log('4K exposure, temperature and reversible monochrome passed')
+  for (const [name, value] of [
+    ['锐化', '100'],
+    ['模糊', '8'],
+  ]) {
+    const field = page.getByLabel(name, { exact: true })
+    await field.fill(value)
+    await field.press('Enter')
+    await expect(field).toHaveValue(value)
+    await expect.poll(measure).toEqual(warm)
+  }
+  await page.getByRole('button', { name: '重置调整', exact: true }).click()
+  await expect.poll(measure).toEqual([128, 64, 32, 255])
+  console.log('4K sharpness, whole-image blur and reset passed')
 } finally {
   app.kill()
   await browser?.close()

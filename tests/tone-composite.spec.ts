@@ -49,7 +49,7 @@ test('adjustments on cropped copies share the image but preserve independent pix
         ...layer,
         id: 'adjust',
         x: 96,
-        adjustments: { brightness, contrast: 0, saturation: 0 },
+        adjustments: { brightness, sharpness: 60, blur: 1 },
       }
       const p = {
         ...project,
