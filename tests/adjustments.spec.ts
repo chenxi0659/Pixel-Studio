@@ -193,3 +193,55 @@ test('keyboard slider and bounded numeric edits keep focus and avoid phantom und
   await expect(page.locator('[data-layer]')).toHaveCount(1)
   await expect(button(page, '重置调整')).toBeDisabled()
 })
+
+async function interruptBrightness(page: Page, reason: 'tab' | 'window') {
+  const slider = field(page, '亮度滑块')
+  await slider.scrollIntoViewIfNeeded()
+  const box = await slider.boundingBox()
+  if (!box) throw Error('Missing slider')
+  const y = box.y + box.height / 2
+  const move = (ratio: number) => page.mouse.move(box.x + box.width * ratio, y, { steps: 6 })
+  await move(0.5)
+  await page.mouse.down()
+  await move(0.68)
+  await expect(slider).toBeFocused()
+  expect(Number(await slider.inputValue())).toBeGreaterThan(15)
+  if (reason === 'tab') {
+    await page.keyboard.press('Tab')
+  } else
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('blur'))
+    })
+  await move(0.87)
+  await move(0.74)
+  await page.mouse.up()
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  })
+  return move
+}
+
+test('Tab during brightness drag does not split one gesture into multiple edits', async ({
+  page,
+}) => {
+  await interruptBrightness(page, 'tab')
+  expect(Number(await field(page, '亮度').inputValue())).toBeGreaterThan(0)
+  await page.keyboard.press('Control+z')
+  await expect(field(page, '亮度')).toHaveValue('0', { timeout: 1500 })
+  await expect(page.locator('[data-layer]')).toHaveCount(1)
+})
+
+test('window blur cancels the entire brightness drag and permits a fresh drag', async ({
+  page,
+}) => {
+  const move = await interruptBrightness(page, 'window')
+  await expect(field(page, '亮度')).toHaveValue('0', { timeout: 1500 })
+  await expect.poll(() => preview(page)).toEqual(original)
+  await move(0.5)
+  await page.mouse.down()
+  await move(0.22)
+  await page.mouse.up()
+  expect(Number(await field(page, '亮度').inputValue())).toBeLessThan(-30)
+  await page.keyboard.press('Control+z')
+  await expect(field(page, '亮度')).toHaveValue('0')
+})
