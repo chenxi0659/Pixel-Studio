@@ -1,4 +1,5 @@
 import { neutral, normalizeAdjustments, sameAdjustments } from '../adjustments'
+import { defaultDecoration, normalizeDecoration, sameDecoration } from '../decoration'
 import { privacyCommands, reconcilePrivacy } from './privacy'
 import { emptyPicker, pickerCommands } from './picker'
 import { create } from 'zustand'
@@ -27,7 +28,8 @@ const before: Snapshot[] = [],
 let initial = blank()
 let size = { width: 0, height: 0 }
 /** Live typing or slider input is coalesced into one history entry until blur, undo or a style change. */
-let editSession: { kind: 'text' | 'adjustments'; id: string; before: Snapshot } | null = null
+type ImageEdit = 'adjustments' | 'decoration'
+let editSession: { kind: 'text' | ImageEdit; id: string; before: Snapshot } | null = null
 let textFocusSeq = 0
 const snapshot = ({ project, selectedIds }: Editor) => ({ project, selectedIds })
 const clamp = (n: number) => Math.min(16, Math.max(0.02, n))
@@ -108,10 +110,14 @@ export const useEditor = create<Editor>((set, get) => {
     editSession = null
     const now = snapshot(get())
     if (now.project === session.before.project) return
-    if (session.kind === 'adjustments') {
+    if (session.kind !== 'text') {
       const original = session.before.project.layers.find((l) => l.id === session.id)
       const current = now.project.layers.find((l) => l.id === session.id)
-      if (cancel || sameAdjustments(original?.adjustments, current?.adjustments)) {
+      const unchanged =
+        session.kind === 'adjustments'
+          ? sameAdjustments(original?.adjustments, current?.adjustments)
+          : sameDecoration(original?.decoration, current?.decoration)
+      if (cancel || unchanged) {
         restore(session.before)
         return
       }
@@ -128,6 +134,20 @@ export const useEditor = create<Editor>((set, get) => {
     if (before.length > 80) before.shift()
     after.length = 0
     restore({ project, selectedIds }, keepDrawing)
+  }
+  function previewImageEdit(kind: ImageEdit, layer: Layer, updates: Partial<Layer>) {
+    if (editSession?.kind !== kind || editSession.id !== layer.id) {
+      settleEdit()
+      editSession = { kind, id: layer.id, before: snapshot(get()) }
+    }
+    const { project } = get()
+    set({
+      project: {
+        ...project,
+        layers: project.layers.map((l) => (l.id === layer.id ? { ...l, ...updates } : l)),
+      },
+      dirty: true,
+    })
   }
   function step(source: Snapshot[], dest: Snapshot[]) {
     if (get().cropDraft) {
@@ -284,17 +304,8 @@ export const useEditor = create<Editor>((set, get) => {
         return
       const values = normalizeAdjustments({ ...layer.adjustments, ...changes })
       if (sameAdjustments(layer.adjustments, values)) return
-      if (editSession?.kind !== 'adjustments' || editSession.id !== id) {
-        settleEdit()
-        editSession = { kind: 'adjustments', id, before: snapshot(get()) }
-      }
-      const next = { ...layer, adjustments: sameAdjustments(values) ? undefined : values }
-      set({
-        project: {
-          ...state.project,
-          layers: state.project.layers.map((l) => (l === layer ? next : l)),
-        },
-        dirty: true,
+      previewImageEdit('adjustments', layer, {
+        adjustments: sameAdjustments(values) ? undefined : values,
       })
     },
     finishAdjustments: (cancel = false) => {
@@ -305,6 +316,25 @@ export const useEditor = create<Editor>((set, get) => {
       get().finishAdjustments()
     },
     resetAdjustments: (id) => get().setAdjustments(id, neutral),
+    previewDecoration: (id, changes) => {
+      const state = get()
+      if (state.cropDraft || state.privacy || state.tool === 'picker') return
+      const layer = current()
+      if (!layer || layer.id !== id) return
+      const values = normalizeDecoration({ ...layer.decoration, ...changes })
+      if (sameDecoration(layer.decoration, values)) return
+      previewImageEdit('decoration', layer, {
+        decoration: sameDecoration(values) ? undefined : values,
+      })
+    },
+    finishDecoration: (cancel = false) => {
+      if (editSession?.kind === 'decoration') settleEdit(cancel)
+    },
+    setDecoration: (id, changes) => {
+      get().previewDecoration(id, changes)
+      get().finishDecoration()
+    },
+    resetDecoration: (id) => get().setDecoration(id, defaultDecoration),
     ...pickerCommands(get, set),
     snap: true,
     setSnap: (snap) => set({ snap }),
@@ -450,7 +480,7 @@ export const useEditor = create<Editor>((set, get) => {
       if (get().textFocus?.seq === seq) set({ textFocus: null })
     },
     setTool: (tool) => {
-      if (editSession?.kind === 'adjustments') settleEdit()
+      if (editSession && editSession.kind !== 'text') settleEdit()
       if (tool === 'picker') {
         if (get().cropDraft || get().privacy || get().tool === 'picker') return
         settleEdit()

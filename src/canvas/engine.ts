@@ -33,6 +33,12 @@ class Picture extends FabricObject {
   constructor(public layer: Layer) {
     super(style)
   }
+  override isOnScreen() {
+    // Padding or a shadow can remain visible beyond the transform handles.
+    return (
+      Boolean(this.layer.decoration?.padding || this.layer.decoration?.shadow) || super.isOnScreen()
+    )
+  }
   override _render(ctx: CanvasRenderingContext2D) {
     drawLayer(ctx, this.layer, this.layer.assetId ? getAsset(this.layer.assetId).image : null)
   }
