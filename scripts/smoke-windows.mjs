@@ -44,6 +44,40 @@ try {
   await expect(page.getByLabel('画布宽度')).toHaveValue('3840')
   await expect(page.getByLabel('画布高度')).toHaveValue('2160')
   console.log('WebView2 loaded the editor and switched to 3840x2160')
+  await page.evaluate(async () => {
+    const c = document.createElement('canvas')
+    c.width = 300
+    c.height = 200
+    const ctx = c.getContext('2d')
+    ctx.fillStyle = '#804020'
+    ctx.fillRect(0, 0, 300, 200)
+    const data = new DataTransfer()
+    data.items.add(
+      new File([await new Promise((resolve) => c.toBlob(resolve))], 'tone.png', {
+        type: 'image/png',
+      }),
+    )
+    document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true }))
+  })
+  await expect(page.locator('[data-layer]')).toHaveCount(1)
+  await expect(page.locator('.operation')).toHaveCount(0)
+  await page.getByRole('button', { name: '调整', exact: true }).click()
+  const field = page.getByLabel('亮度', { exact: true })
+  await field.fill('-50')
+  await field.press('Enter')
+  const measure = async () =>
+    page
+      .locator('canvas.lower-canvas')
+      .evaluate((c) =>
+        Array.from(
+          c.getContext('2d').getImageData(Math.floor(c.width / 2), Math.floor(c.height / 2), 1, 1)
+            .data,
+        ),
+      )
+  await expect.poll(measure).toEqual([64, 32, 16, 255])
+  await page.keyboard.press('Control+z')
+  await expect.poll(measure).toEqual([128, 64, 32, 255])
+  console.log('4K synthetic import, brightness pixels and undo passed')
 } finally {
   app.kill()
   await browser?.close()
