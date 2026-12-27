@@ -1,3 +1,4 @@
+import { neutral, normalizeAdjustments, sameAdjustments } from '../adjustments'
 import { privacyCommands, reconcilePrivacy } from './privacy'
 import { emptyPicker, pickerCommands } from './picker'
 import { create } from 'zustand'
@@ -25,8 +26,8 @@ const before: Snapshot[] = [],
   after: Snapshot[] = []
 let initial = blank()
 let size = { width: 0, height: 0 }
-/** Live typing is coalesced into one history entry until blur, undo or a style change. */
-let textSession: { id: string; before: Snapshot } | null = null
+/** Live typing or slider input is coalesced into one history entry until blur, undo or a style change. */
+let editSession: { kind: 'text' | 'adjustments'; id: string; before: Snapshot } | null = null
 let textFocusSeq = 0
 const snapshot = ({ project, selectedIds }: Editor) => ({ project, selectedIds })
 const clamp = (n: number) => Math.min(16, Math.max(0.02, n))
@@ -101,12 +102,20 @@ export const useEditor = create<Editor>((set, get) => {
       canRedo: after.length > 0,
     })
   }
-  function settleText() {
-    const session = textSession
+  function settleEdit(cancel = false) {
+    const session = editSession
     if (!session) return
-    textSession = null
+    editSession = null
     const now = snapshot(get())
     if (now.project === session.before.project) return
+    if (session.kind === 'adjustments') {
+      const original = session.before.project.layers.find((l) => l.id === session.id)
+      const current = now.project.layers.find((l) => l.id === session.id)
+      if (cancel || sameAdjustments(original?.adjustments, current?.adjustments)) {
+        restore(session.before)
+        return
+      }
+    }
     before.push(session.before)
     if (before.length > 80) before.shift()
     after.length = 0
@@ -114,7 +123,7 @@ export const useEditor = create<Editor>((set, get) => {
   }
   function commit(project: Project, selectedIds = get().selectedIds, keepDrawing = false) {
     if (get().cropDraft) return
-    settleText()
+    settleEdit()
     before.push(snapshot(get()))
     if (before.length > 80) before.shift()
     after.length = 0
@@ -125,7 +134,7 @@ export const useEditor = create<Editor>((set, get) => {
       set(idle)
       return
     }
-    settleText()
+    settleEdit()
     const next = source.pop()
     if (!next) return
     const { width, height } = get().project
@@ -261,6 +270,35 @@ export const useEditor = create<Editor>((set, get) => {
     ...selection([]),
     ...idle,
     ...privacyCommands(get, set, current),
+    previewAdjustments: (id, changes) => {
+      const state = get()
+      if (state.cropDraft || state.privacy || state.tool === 'picker') return
+      const layer = current()
+      if (!layer || layer.id !== id || Object.values(changes).some((v) => !Number.isFinite(v)))
+        return
+      const values = normalizeAdjustments({ ...layer.adjustments, ...changes })
+      if (sameAdjustments(layer.adjustments, values)) return
+      if (editSession?.kind !== 'adjustments' || editSession.id !== id) {
+        settleEdit()
+        editSession = { kind: 'adjustments', id, before: snapshot(get()) }
+      }
+      const next = { ...layer, adjustments: sameAdjustments(values) ? undefined : values }
+      set({
+        project: {
+          ...state.project,
+          layers: state.project.layers.map((l) => (l === layer ? next : l)),
+        },
+        dirty: true,
+      })
+    },
+    finishAdjustments: (cancel = false) => {
+      if (editSession?.kind === 'adjustments') settleEdit(cancel)
+    },
+    setAdjustments: (id, changes) => {
+      get().previewAdjustments(id, changes)
+      get().finishAdjustments()
+    },
+    resetAdjustments: (id) => get().setAdjustments(id, neutral),
     ...pickerCommands(get, set),
     snap: true,
     setSnap: (snap) => set({ snap }),
@@ -310,7 +348,7 @@ export const useEditor = create<Editor>((set, get) => {
     select: (id) => get().selectMany(id ? [id] : []),
     selectMany: (ids) => {
       if (get().cropDraft) return
-      settleText()
+      settleEdit()
       const next = expand(ids)
       const prev = get().selectedIds
       if (next.length !== prev.length || next.some((id, i) => id !== prev[i]))
@@ -349,7 +387,7 @@ export const useEditor = create<Editor>((set, get) => {
       const initial = get()
       const target = initial.project.layers.find((l) => l.id === id)
       if (!target?.text || target.locked) return
-      settleText()
+      settleEdit()
       const state = get()
       const layer = state.project.layers.find((l) => l.id === id)
       if (!layer?.text || layer.locked) return
@@ -362,16 +400,16 @@ export const useEditor = create<Editor>((set, get) => {
     },
     beginTextEdit: (id) => {
       const target = get().project.layers.find((l) => l.id === id)
-      if (!target?.text || target.locked || textSession?.id === id) return
-      settleText()
-      textSession = { id, before: snapshot(get()) }
+      if (!target?.text || target.locked || editSession?.id === id) return
+      settleEdit()
+      editSession = { kind: 'text', id, before: snapshot(get()) }
     },
     updateTextDraft: (id, text) => {
       const target = get().project.layers.find((l) => l.id === id)
       if (!target?.text || target.locked) return
-      if (textSession?.id !== id) {
-        settleText()
-        textSession = { id, before: snapshot(get()) }
+      if (editSession?.id !== id) {
+        settleEdit()
+        editSession = { kind: 'text', id, before: snapshot(get()) }
       }
       const state = get()
       const layer = state.project.layers.find((l) => l.id === id)
@@ -386,7 +424,9 @@ export const useEditor = create<Editor>((set, get) => {
         dirty: true,
       })
     },
-    endTextEdit: () => settleText(),
+    endTextEdit: () => {
+      if (editSession?.kind === 'text') settleEdit()
+    },
     requestTextEdit: (id) => {
       const state = get()
       if (state.cropDraft || state.privacy) return
@@ -395,7 +435,7 @@ export const useEditor = create<Editor>((set, get) => {
       // A grouped text is edited on its own without dissolving its membership.
       // selectMany would expand the whole group and hide the text panel.
       if (state.selectedIds.length !== 1 || state.selectedId !== id) {
-        settleText()
+        settleEdit()
         set({ ...selection([id]), privacy: null })
       }
       set({ textFocus: { id, seq: ++textFocusSeq } })
@@ -404,13 +444,14 @@ export const useEditor = create<Editor>((set, get) => {
       if (get().textFocus?.seq === seq) set({ textFocus: null })
     },
     setTool: (tool) => {
+      if (editSession?.kind === 'adjustments') settleEdit()
       if (tool === 'picker') {
         if (get().cropDraft || get().privacy || get().tool === 'picker') return
-        settleText()
+        settleEdit()
         set({ tool, ...emptyPicker, textFocus: null })
       } else if (drawing(tool)) {
         if (get().cropDraft || get().privacy) return
-        settleText()
+        settleEdit()
         set({ tool, ...selection([]), ...emptyPicker, textFocus: null })
       } else set({ tool, ...emptyPicker, privacy: null })
     },
@@ -425,6 +466,7 @@ export const useEditor = create<Editor>((set, get) => {
       if (items.length && !items.some((l) => l.locked)) change(layout(get().project, items, mode))
     },
     beginCrop: () => {
+      settleEdit()
       const l = current()
       if (l)
         set({
@@ -535,7 +577,7 @@ export const useEditor = create<Editor>((set, get) => {
     redo: () => step(after, before),
     reset: () => {
       before.length = after.length = 0
-      textSession = null
+      editSession = null
       initial = blank()
       set({
         project: initial,

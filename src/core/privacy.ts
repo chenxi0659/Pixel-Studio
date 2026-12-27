@@ -40,6 +40,7 @@ export function privacyCommands(
   return {
     privacy: null,
     beginPrivacy: () => {
+      get().finishAdjustments()
       if (current() && !get().cropDraft)
         set({ ...emptyPicker, privacy: { ...defaults }, tool: 'select' })
     },
