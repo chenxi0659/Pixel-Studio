@@ -69,3 +69,7 @@ src/native 另提供 guardClose(isDirty)，在 Tauri 关闭请求中判断未保
 ## Phase 3 取色器
 
 主智能体负责 model、store、keys、src/sampler.ts 与导出。I 或 setTool('picker') 进入并保留选择，Esc/V 退出，同一图层可反复拾色。B 仅 src/canvas，C 仅 src/ui，F 仅 tests/picker.spec.ts，G 只读。B 调用 src/sampler.ts 的 createSampler() 返回 { read(project: Project, point: UV): PixelSample | null, dispose(): void }，point 为 Fabric 场景坐标，主线负责向下取整、越界返回 null、按项目引用缓存原尺寸合成。移动按帧合并 previewPixel(pixel)，移出、平移或取消清空悬停；松手时重新读取并 pickPixel(pixel)，不触发选择和变换。失败用 previewPixel(null,错误信息)。退出、销毁和项目变更释放缓存。C 显示实时 hoverPixel 和已取 picked，hex 为大写 #RRGGBB，alpha 为 0..255，展示真实透明度，点击透明像素可查看但不应用。applyPicked('selected') 应用 RGB 到单选可见未锁文字/标注线条/标记底色，'fill' 到矩形椭圆填充，保留原图层透明度，一步历史并退出。'annotation' 或 'marker' 改下一次绘制的默认颜色并进入对应工具，不写历史。工具按钮 取色器 (I)，已取颜色为只读 input aria-label 已取颜色，alpha 数值以 aria-label 已取 Alpha 的节点展示，按钮 应用到选中图层 / 应用到填充 / 用于标注 / 用于序号。验收含缩放平移、多层透明合成、PNG 像素、无辅助线、Esc、应用和历史。
+
+## Phase 3 图片调整首批
+
+单选可见未锁图片的 Layer.adjustments，brightness、contrast、saturation 为 -100..100 整数，默认 0。主线提供 src/adjustments.ts 的 neutral: Adjustments、normalizeAdjustments(input: Partial<Adjustments>): Adjustments。D 仅 src/privacy.ts 和 src/adjustedSource.test.ts，protectedSource 内先按顺序以 Canvas2D filter brightness(100+值%) contrast(...) saturate(...) 调整原图，再纯色遮挡及其它打码。缓存须区分原图、不可变调整和打码，不调整且无打码时返回原图。C 仅 src/ui，属性区显示三行 亮度、对比度、饱和度 数值框同名，滑杆名加“滑块”，按钮“重置调整”。数值/键盘用 setAdjustments(id,partial)，拖动用 previewAdjustments(id,partial) 实时更新，松手 finishAdjustments()，取消 finishAdjustments(true)，重置 resetAdjustments(id)。F 仅 tests/adjustments.spec.ts，G 只读。验收含原像素、透明度、历史、重置、裁剪与打码保护、PNG 与取色。

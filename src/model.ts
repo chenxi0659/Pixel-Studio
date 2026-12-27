@@ -66,7 +66,13 @@ export interface MarkerStyle {
   diameter: number
   color: string
 }
+export interface Adjustments {
+  brightness: number
+  contrast: number
+  saturation: number
+}
 export interface Layer {
+  adjustments?: Adjustments
   marker?: Marker
   /** Immutable centreline samples normalized within the stroke's unpadded local bounds. */
   ink?: readonly UV[]
@@ -117,6 +123,10 @@ export interface PixelSample {
 export type ColorTarget = 'selected' | 'fill' | 'annotation' | 'marker'
 export type Change = Partial<Omit<Layer, 'id' | 'assetId'>>
 export interface Editor {
+  setAdjustments: (id: string, changes: Partial<Adjustments>) => void
+  previewAdjustments: (id: string, changes: Partial<Adjustments>) => void
+  finishAdjustments: (cancel?: boolean) => void
+  resetAdjustments: (id: string) => void
   picked: PixelSample | null
   hoverPixel: PixelSample | null
   pickerError: string | null
