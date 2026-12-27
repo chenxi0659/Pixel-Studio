@@ -134,6 +134,29 @@ test('partial vertical collage preserves the canvas and leaves unselected pictur
   expect(at(960, 540)).toEqual(green)
 })
 
+test('selection changes retain the open panel, custom size and explicit canvas preference', async ({
+  page,
+}) => {
+  await button(page, 'wide.png').click({ modifiers: ['Control'] })
+  await expect(active(page)).toHaveCount(2)
+  await button(page, '自动拼图').click()
+  await number(page, '拼图尺寸', 157)
+  const fit = field(page, '画布适应拼图')
+  await expect(fit).not.toBeChecked()
+  for (const [count, checked] of [
+    [3, true],
+    [2, false],
+    [3, false],
+  ] as const) {
+    await button(page, 'tall.png').click({ modifiers: ['Control'] })
+    await expect(active(page)).toHaveCount(count)
+    await expect(button(page, '自动拼图')).toHaveAttribute('aria-expanded', 'true')
+    await expect(field(page, '拼图尺寸')).toHaveValue('157')
+    await expect(fit).toBeChecked({ checked })
+    if (checked) await fit.uncheck()
+  }
+})
+
 test('locked and grouped pictures cannot enter collage mode', async ({ page }) => {
   const row = page.locator('[data-layer]').filter({ hasText: 'wide.png' })
   await row.getByLabel('锁定图层').click()
