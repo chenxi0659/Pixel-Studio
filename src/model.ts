@@ -78,7 +78,24 @@ export interface Adjustments {
   /** Whole-image blur radius in source pixels. */
   blur: number
 }
+export interface ImageDecoration {
+  radius: number
+  borderWidth: number
+  borderColor: string
+  padding: number
+  background: 'none' | 'solid' | 'gradient'
+  backgroundColor: string
+  gradientColor: string
+  gradientAngle: number
+  shadow: boolean
+  shadowColor: string
+  shadowOpacity: number
+  shadowX: number
+  shadowY: number
+  shadowBlur: number
+}
 export interface Layer {
+  decoration?: Partial<ImageDecoration>
   adjustments?: Partial<Adjustments>
   marker?: Marker
   /** Immutable centreline samples normalized within the stroke's unpadded local bounds. */
@@ -134,6 +151,10 @@ export interface Editor {
   previewAdjustments: (id: string, changes: Partial<Adjustments>) => void
   finishAdjustments: (cancel?: boolean) => void
   resetAdjustments: (id: string) => void
+  previewDecoration: (id: string, changes: Partial<ImageDecoration>) => void
+  finishDecoration: (cancel?: boolean) => void
+  setDecoration: (id: string, changes: Partial<ImageDecoration>) => void
+  resetDecoration: (id: string) => void
   picked: PixelSample | null
   hoverPixel: PixelSample | null
   pickerError: string | null
