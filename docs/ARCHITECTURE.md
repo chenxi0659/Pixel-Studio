@@ -77,3 +77,7 @@ src/native 另提供 guardClose(isDirty)，在 Tauri 关闭请求中判断未保
 ## Phase 3 图片调整第二批
 
 Adjustments 增加 exposure（百分之一 EV，−200..200）、temperature（−100..100）和 monochrome（默认 false）。Layer.adjustments 允许缺省字段，由 normalizeAdjustments 补齐。状态、面板和渲染共用这些默认值。保护缓冲的滤镜顺序为曝光倍率 2^(EV)、亮度、对比度、饱和度、色温、黑白，随后处理打码。色温以页面内 SVG 矩阵调整 sRGB 通道，暖色最多衰减 25% 蓝色，冷色最多衰减 25% 红色。透明度保持原值。滤镜字符串进入现有缓存键，同一整数色温复用一个定义。
+
+## Phase 3 图片调整第三批
+
+sharpness 是 0..100 整数，blur 是 0..20 原图像素半径。二者为 0 时沿用原色彩路径。protectedSource 在原图分辨率完成颜色处理，预绘纯色遮挡，再锐化、模糊和完成局部打码。锐化使用四邻域卷积，保留 Alpha，在透明度突变处保留原像素。模糊使用延边缓冲，内侧透明边缘可柔化。预览、PNG、取色共用缓冲及缓存失效规则。

@@ -10,6 +10,8 @@ Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 已完成 Phas
 
 曝光范围为 −200 至 +200，100 代表一档（1 EV）。色温范围为 −100 至 +100，负值偏冷，正值偏暖。「黑白」可随时开关，关闭后恢复当前彩色参数。
 
+「锐化」增强边缘对比度（0–100%）。「模糊」按原图像素设置半径（0–20 px），作用于整张图片。局部模糊位于「打码」工具。
+
 不同副本可以独立调整。调整先作用于原图，再绘制打码，纯色遮挡保持原色。画板取色和 PNG 导出均包含调整效果。
 
 ### 画板取色器
@@ -46,7 +48,7 @@ Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 已完成 Phas
 
 ## 快速开始
 
-最新图片调整开发版可双击 `.tools/PixelStudio-Color-abf2d48/pixel-studio.exe`。首批图片调整版保留在 `.tools/PixelStudio-Tone-2f8dcae`。取色器版保留在 `.tools/PixelStudio-Picker-702cc76/pixel-studio.exe`。序号版保留在 `.tools/PixelStudio-Marker-748159e`，画笔版保留在 `.tools/PixelStudio-Ink-86236a3/pixel-studio.exe`。原 `.tools/PixelStudio-Windows` 保留基础标注版。移动时请连同同目录的 WebView2Loader.dll 一起复制。该本机构建不进入 Git。
+最新图片调整开发版可双击 `.tools/PixelStudio-Detail-4749d39/pixel-studio.exe`。色彩调整版保留在 `.tools/PixelStudio-Color-abf2d48`。首批图片调整版保留在 `.tools/PixelStudio-Tone-2f8dcae`。取色器版保留在 `.tools/PixelStudio-Picker-702cc76/pixel-studio.exe`。序号版保留在 `.tools/PixelStudio-Marker-748159e`，画笔版保留在 `.tools/PixelStudio-Ink-86236a3/pixel-studio.exe`。原 `.tools/PixelStudio-Windows` 保留基础标注版。移动时请连同同目录的 WebView2Loader.dll 一起复制。该本机构建不进入 Git。
 
 从源码开发需要 Node.js 24、pnpm 12.16.1、Rust 稳定版、Windows WebView2 和匹配的 C++ 链接工具链。常规 Windows 开发建议使用 MSVC、Windows SDK 和 Rust MSVC 目标。本机已使用系统 Rust GNU 1.100.1 和 MinGW 验证，另有 [Windows MSVC 自动验证](https://github.com/chenxi0659/Pixel-Studio/actions/workflows/windows.yml)。开发 PowerShell 可直接运行下列命令。
 
