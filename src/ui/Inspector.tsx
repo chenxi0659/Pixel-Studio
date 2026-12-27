@@ -18,6 +18,7 @@ import { useEditor } from '../core/store'
 import { getAsset } from '../assets'
 import { Button, Item, Menu } from './primitives'
 
+import { DecorationPanel } from './DecorationPanel'
 import { AdjustmentPanel } from './AdjustmentPanel'
 import { PrivacyPanel } from './PrivacyPanel'
 import { Field } from './Field'
@@ -98,7 +99,7 @@ function BoardProperties() {
 function LayerProperties({ layer }: { layer: Layer }) {
   const { id, x, y, width, height, rotation, opacity } = layer
   const { patch, select } = useEditor.getState()
-  const [tab, setTab] = useState<'transform' | 'mask' | 'adjust'>('transform')
+  const [tab, setTab] = useState<'transform' | 'mask' | 'adjust' | 'decorate'>('transform')
   const [linked, setLinked] = useState(true)
   const { image, file } = getAsset(layer.assetId ?? '')
   return (
@@ -114,7 +115,7 @@ function LayerProperties({ layer }: { layer: Layer }) {
         <p>图层已锁定，在下方图层列表解锁后可编辑。</p>
       ) : (
         <>
-          <div className="ps-fields ps-tools">
+          <div className="ps-fields ps-tools ps-image-tools">
             <Button
               size="small"
               variant="outline"
@@ -123,6 +124,14 @@ function LayerProperties({ layer }: { layer: Layer }) {
             >
               <Crop />
               裁剪
+            </Button>
+            <Button
+              size="small"
+              variant="outline"
+              disabled={!layer.visible}
+              onClick={useEditor.getState().beginPrivacy}
+            >
+              打码
             </Button>
             <Button
               hint="恢复原图框"
@@ -157,25 +166,23 @@ function LayerProperties({ layer }: { layer: Layer }) {
             <Button size="small" aria-pressed={tab === 'mask'} onClick={() => setTab('mask')}>
               形状蒙版
             </Button>
-            <Button
-              size="small"
-              aria-pressed={tab === 'adjust'}
-              onClick={() => setTab('adjust')}
-            >
+            <Button size="small" aria-pressed={tab === 'adjust'} onClick={() => setTab('adjust')}>
               调整
             </Button>
             <Button
               size="small"
-              disabled={!layer.visible}
-              onClick={useEditor.getState().beginPrivacy}
+              aria-pressed={tab === 'decorate'}
+              onClick={() => setTab('decorate')}
             >
-              打码
+              装饰
             </Button>
           </div>
           {tab === 'mask' ? (
             <MaskProperties layer={layer} />
           ) : tab === 'adjust' ? (
             <AdjustmentPanel layer={layer} />
+          ) : tab === 'decorate' ? (
+            <DecorationPanel layer={layer} />
           ) : (
             <>
               {' '}
