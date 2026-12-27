@@ -74,6 +74,9 @@ export interface Adjustments {
   exposure: number
   temperature: number
   monochrome: boolean
+  sharpness: number
+  /** Whole-image blur radius in source pixels. */
+  blur: number
 }
 export interface Layer {
   adjustments?: Partial<Adjustments>

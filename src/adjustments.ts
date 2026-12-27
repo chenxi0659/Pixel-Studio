@@ -7,6 +7,8 @@ export const neutral: Readonly<Adjustments> = {
   exposure: 0,
   temperature: 0,
   monochrome: false,
+  sharpness: 0,
+  blur: 0,
 }
 
 function normalizeNumber(value = 0, limit = 100) {
@@ -21,6 +23,8 @@ export function normalizeAdjustments(input: Partial<Adjustments>): Adjustments {
     exposure: normalizeNumber(input.exposure, 200),
     temperature: normalizeNumber(input.temperature),
     monochrome: input.monochrome === true,
+    sharpness: Math.max(0, normalizeNumber(input.sharpness)),
+    blur: Math.max(0, normalizeNumber(input.blur, 20)),
   }
 }
 
