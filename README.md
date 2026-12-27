@@ -14,6 +14,10 @@ Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 已完成 Phas
 
 不同副本可以独立调整。调整先作用于原图，再绘制打码，纯色遮挡保持原色。画板取色和 PNG 导出均包含调整效果。
 
+### 图片装饰
+
+单选一张图片，在右侧「装饰」设置圆角、内描边、外边距、纯色或渐变背景、阴影。外边距延伸到选框之外，裁剪、蒙版和原图保持独立。透明背景可只显示描边或框外阴影。渐变角度 0° 从左向右，可在 HEX 框输入颜色。重置装饰可撤销。
+
 ### 画板取色器
 
 按 **I** 进入取色模式。移动鼠标查看实时颜色，单击或拖动松手固定颜色。右侧显示十六进制色值、Alpha（0–255）及从左上角 0 开始的画板像素坐标。点击已取色值后按 Ctrl+C 可复制。按 Esc 或 V 退出并保留原选择。
@@ -48,7 +52,7 @@ Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 已完成 Phas
 
 ## 快速开始
 
-最新图片调整开发版可双击 `.tools/PixelStudio-Detail-4749d39/pixel-studio.exe`。色彩调整版保留在 `.tools/PixelStudio-Color-abf2d48`。首批图片调整版保留在 `.tools/PixelStudio-Tone-2f8dcae`。取色器版保留在 `.tools/PixelStudio-Picker-702cc76/pixel-studio.exe`。序号版保留在 `.tools/PixelStudio-Marker-748159e`，画笔版保留在 `.tools/PixelStudio-Ink-86236a3/pixel-studio.exe`。原 `.tools/PixelStudio-Windows` 保留基础标注版。移动时请连同同目录的 WebView2Loader.dll 一起复制。该本机构建不进入 Git。
+最新装饰开发版可双击 `.tools/PixelStudio-Decor-bb55af8/pixel-studio.exe`。锐化与模糊版保留在 `.tools/PixelStudio-Detail-4749d39`。色彩调整版保留在 `.tools/PixelStudio-Color-abf2d48`。首批图片调整版保留在 `.tools/PixelStudio-Tone-2f8dcae`。取色器版保留在 `.tools/PixelStudio-Picker-702cc76/pixel-studio.exe`。序号版保留在 `.tools/PixelStudio-Marker-748159e`，画笔版保留在 `.tools/PixelStudio-Ink-86236a3/pixel-studio.exe`。原 `.tools/PixelStudio-Windows` 保留基础标注版。移动时请连同同目录的 WebView2Loader.dll 一起复制。该本机构建不进入 Git。
 
 从源码开发需要 Node.js 24、pnpm 12.16.1、Rust 稳定版、Windows WebView2 和匹配的 C++ 链接工具链。常规 Windows 开发建议使用 MSVC、Windows SDK 和 Rust MSVC 目标。本机已使用系统 Rust GNU 1.100.1 和 MinGW 验证，另有 [Windows MSVC 自动验证](https://github.com/chenxi0659/Pixel-Studio/actions/workflows/windows.yml)。开发 PowerShell 可直接运行下列命令。
 
