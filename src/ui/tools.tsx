@@ -86,7 +86,7 @@ export function MultiProperties({ selected }: { selected: Layer[] }) {
       </h2>
       {canCollage(selected) ? (
         <CollagePanel
-          key={JSON.stringify([allSelected, ...selected.map((l) => l.id)])}
+          selectionKey={JSON.stringify(selected.map((l) => l.id))}
           allSelected={allSelected}
         />
       ) : (

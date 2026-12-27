@@ -11,13 +11,20 @@ const layouts = [
   ['nine', '九宫格'],
 ] as const
 
-export function CollagePanel({ allSelected }: { allSelected: boolean }) {
+export function CollagePanel({
+  allSelected,
+  selectionKey,
+}: {
+  allSelected: boolean
+  selectionKey: string
+}) {
   const [open, setOpen] = useState(false)
   const [mode, setMode] = useState<CollageOptions['mode']>('grid')
   const [fitBoardPreference, setFitBoard] = useState<boolean | null>(null)
   const fitBoard = fitBoardPreference ?? allSelected
   const [unifyDecoration, setUnifyDecoration] = useState(false)
-  const [error, setError] = useState('')
+  const [failure, setFailure] = useState<{ key: string; message: string } | null>(null)
+  const error = failure?.key === selectionKey ? failure.message : null
   const sizeLabel =
     mode === 'horizontal' ? '统一高度' : mode === 'vertical' ? '统一宽度' : '图片长边'
 
@@ -25,7 +32,10 @@ export function CollagePanel({ allSelected }: { allSelected: boolean }) {
     event.preventDefault()
     const form = event.currentTarget
     if (!form.checkValidity()) {
-      setError('尺寸需为 32–2048 的整数，间距和留白需为 0–512 的整数。')
+      setFailure({
+        key: selectionKey,
+        message: '尺寸需为 32–2048 的整数，间距和留白需为 0–512 的整数。',
+      })
       return
     }
     const fields = new FormData(form)
@@ -38,9 +48,12 @@ export function CollagePanel({ allSelected }: { allSelected: boolean }) {
         fitBoard,
         unifyDecoration,
       })
-      setError('')
+      setFailure(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '无法应用拼图，请检查尺寸和所选图片。')
+      setFailure({
+        key: selectionKey,
+        message: err instanceof Error ? err.message : '无法应用拼图，请检查尺寸和所选图片。',
+      })
     }
   }
 
@@ -62,7 +75,7 @@ export function CollagePanel({ allSelected }: { allSelected: boolean }) {
           }
         }}
         onSubmit={apply}
-        onChange={() => setError('')}
+        onChange={() => setFailure(null)}
       >
         <div className="ps-tabs" role="group" aria-label="拼图布局">
           {layouts.map(([key, label]) => (
@@ -72,7 +85,7 @@ export function CollagePanel({ allSelected }: { allSelected: boolean }) {
               aria-pressed={mode === key}
               onClick={() => {
                 setMode(key)
-                setError('')
+                setFailure(null)
               }}
             >
               {label}
