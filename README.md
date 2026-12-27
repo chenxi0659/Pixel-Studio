@@ -1,6 +1,6 @@
 # Pixel Studio
 
-Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 已完成 Phase 2 核心编辑，并在 Phase 3 开发版加入单图打码、可编辑文字、基础标注、自由画笔、荧光笔、数字序号标记、取色器和图片调整。可在无限工作区摆放多张图片，裁剪、形状蒙版、多选与组合、对齐分布、吸附、图层排序/锁定/显隐、剪贴板和快捷键，并以透明画板的真实像素尺寸导出 1× PNG。Phase 3 仍在进行；**当前不保存可编辑项目，关闭窗口会丢失图层与历史。**
+Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 已完成 Phase 2 核心编辑，并在 Phase 3 开发版加入单图打码、可编辑文字、基础标注、自由画笔、荧光笔、数字序号标记、取色器、图片调整、装饰和自动拼图。可在无限工作区摆放多张图片，裁剪、形状蒙版、多选与组合、对齐分布、吸附、图层排序/锁定/显隐、剪贴板和快捷键，并以透明画板的真实像素尺寸导出 1× PNG。Phase 3 已完成主要验收。**当前不保存可编辑项目，关闭窗口会丢失图层与历史。**
 
 ## Phase 3 开发版
 
@@ -13,6 +13,10 @@ Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 已完成 Phas
 「锐化」增强边缘对比度（0–100%）。「模糊」按原图像素设置半径（0–20 px），作用于整张图片。局部模糊位于「打码」工具。
 
 不同副本可以独立调整。调整先作用于原图，再绘制打码，纯色遮挡保持原色。画板取色和 PNG 导出均包含调整效果。
+
+### 自动拼图
+
+多选 2–100 张可见、解锁且未成组的图片，在右侧打开「自动拼图」。可选横向等高、纵向等宽、网格或固定九宫格，再输入尺寸、间距和画板留白。布局按图层从底到顶排列，九宫格最多 9 张并保留空格。可选择让画板适应拼图，并沿用所选最底层图片的圆角、描边和阴影。应用和撤销各一步，图层仍可独立编辑。
 
 ### 图片装饰
 
@@ -52,7 +56,7 @@ Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 已完成 Phas
 
 ## 快速开始
 
-最新装饰开发版可双击 `.tools/PixelStudio-Decor-bb55af8/pixel-studio.exe`。锐化与模糊版保留在 `.tools/PixelStudio-Detail-4749d39`。色彩调整版保留在 `.tools/PixelStudio-Color-abf2d48`。首批图片调整版保留在 `.tools/PixelStudio-Tone-2f8dcae`。取色器版保留在 `.tools/PixelStudio-Picker-702cc76/pixel-studio.exe`。序号版保留在 `.tools/PixelStudio-Marker-748159e`，画笔版保留在 `.tools/PixelStudio-Ink-86236a3/pixel-studio.exe`。原 `.tools/PixelStudio-Windows` 保留基础标注版。移动时请连同同目录的 WebView2Loader.dll 一起复制。该本机构建不进入 Git。
+最新自动拼图开发版可双击 `.tools/PixelStudio-Collage-dacc9e1/pixel-studio.exe`。独立装饰版保留在 `.tools/PixelStudio-Decor-bb55af8`。锐化与模糊版保留在 `.tools/PixelStudio-Detail-4749d39`。色彩调整版保留在 `.tools/PixelStudio-Color-abf2d48`。首批图片调整版保留在 `.tools/PixelStudio-Tone-2f8dcae`。取色器版保留在 `.tools/PixelStudio-Picker-702cc76/pixel-studio.exe`。序号版保留在 `.tools/PixelStudio-Marker-748159e`，画笔版保留在 `.tools/PixelStudio-Ink-86236a3/pixel-studio.exe`。原 `.tools/PixelStudio-Windows` 保留基础标注版。移动时请连同同目录的 WebView2Loader.dll 一起复制。该本机构建不进入 Git。
 
 从源码开发需要 Node.js 24、pnpm 12.16.1、Rust 稳定版、Windows WebView2 和匹配的 C++ 链接工具链。常规 Windows 开发建议使用 MSVC、Windows SDK 和 Rust MSVC 目标。本机已使用系统 Rust GNU 1.100.1 和 MinGW 验证，另有 [Windows MSVC 自动验证](https://github.com/chenxi0659/Pixel-Studio/actions/workflows/windows.yml)。开发 PowerShell 可直接运行下列命令。
 
