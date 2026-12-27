@@ -73,3 +73,7 @@ src/native 另提供 guardClose(isDirty)，在 Tauri 关闭请求中判断未保
 ## Phase 3 图片调整首批
 
 单选可见未锁图片的 Layer.adjustments，brightness、contrast、saturation 为 -100..100 整数，默认 0。主线提供 src/adjustments.ts 的 neutral: Adjustments、normalizeAdjustments(input: Partial<Adjustments>): Adjustments。D 仅 src/privacy.ts 和 src/adjustedSource.test.ts，protectedSource 内先按顺序以 Canvas2D filter brightness(100+值%) contrast(...) saturate(...) 调整原图，再纯色遮挡及其它打码。缓存须区分原图、不可变调整和打码，不调整且无打码时返回原图。C 仅 src/ui，属性区显示三行 亮度、对比度、饱和度 数值框同名，滑杆名加“滑块”，按钮“重置调整”。数值/键盘用 setAdjustments(id,partial)，拖动用 previewAdjustments(id,partial) 实时更新，松手 finishAdjustments()，取消 finishAdjustments(true)，重置 resetAdjustments(id)。F 仅 tests/adjustments.spec.ts，G 只读。验收含原像素、透明度、历史、重置、裁剪与打码保护、PNG 与取色。
+
+## Phase 3 图片调整第二批
+
+Adjustments 增加 exposure（百分之一 EV，−200..200）、temperature（−100..100）和 monochrome（默认 false）。Layer.adjustments 允许缺省字段，由 normalizeAdjustments 补齐。状态、面板和渲染共用这些默认值。保护缓冲的滤镜顺序为曝光倍率 2^(EV)、亮度、对比度、饱和度、色温、黑白，随后处理打码。色温以页面内 SVG 矩阵调整 sRGB 通道，暖色最多衰减 25% 蓝色，冷色最多衰减 25% 红色。透明度保持原值。滤镜字符串进入现有缓存键，同一整数色温复用一个定义。

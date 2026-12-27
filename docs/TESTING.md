@@ -166,3 +166,9 @@ node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe
 - Edge 920×620、DPR 1.5 单独验证了亮度输入和撤销。运行 node scripts/smoke-windows.mjs .tools/PixelStudio-Tone-2f8dcae/pixel-studio.exe 通过。WebView2 切换 3840×2160 画板，合成粘贴 300×200 PNG，亮度 −50% 后中心像素由 #804020 变为 #402010，撤销后恢复。该脚本不读写系统剪贴板。
 - pnpm.cmd typecheck、lint、test（Vitest 91/91）、e2e（Edge 84/84）、build、cargo test --locked（1/1）、pnpm.cmd tauri build --no-bundle 和 Windows WebView2 4K 亮度与撤销验证通过。
 - 主 JS 分块超过 500 kB，构建有警告。未测试超大图持续拖动性能、真实切窗、触控、跨屏 DPI、安装包或远端 CI。
+
+## 2026-12-27 · Phase 3 曝光、色温与黑白
+
+- tests/adjustments.test.ts 增加缺省字段、黑白参数保留、全量重置及撤销覆盖。tests/color-adjustments.spec.ts 在 Edge 验证 EV 倍率和滤镜顺序、透明度、冷暖通道、黑白切换、遮挡、取色与导出，新增套件 4/4 通过。
+- WebView2 冒烟从 3840×2160 画板内的测试色块读取像素。曝光 −100 后为 [64, 32, 16, 255]，色温 +100 后为 [64, 32, 12, 255]，开黑白三通道相等，关闭恢复暖色像素。Edge 920×620、DPR 1.5 确认控件与重置可用。
+- 独立审查在 Edge 验证不同尺寸和色温，像素误差 ≤1，矩阵上限 200 个。主线 4K 探针连续更新 30 次，缩放绘制到 1280×720，平均请求间隔约 11 ms、最大约 128 ms。结果仅代表该探针及本机环境，未验证完整编辑器大图持续拖动帧率。
