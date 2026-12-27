@@ -102,3 +102,30 @@ it.each(['beginPrivacy', 'beginCrop'] as const)(
     expect(first()).toBe(image)
   },
 )
+
+it('keeps color settings through monochrome and restores all values after undoing reset', () => {
+  const e = state()
+  e.setAdjustments('a', { exposure: 250, temperature: -34.7, saturation: 20 })
+  const color = first().adjustments
+  expect(color).toEqual({ ...neutral, exposure: 200, temperature: -35, saturation: 20 })
+  e.setAdjustments('a', { monochrome: true })
+  expect(first().adjustments).toEqual({ ...color, monochrome: true })
+  e.setAdjustments('a', { monochrome: false })
+  expect(first().adjustments).toEqual(color)
+  e.undo()
+  e.resetAdjustments('a')
+  expect(first().adjustments).toBeUndefined()
+  e.undo()
+  expect(first().adjustments).toEqual({ ...color, monochrome: true })
+})
+
+it('treats missing adjustment fields as neutral during preview and reset', () => {
+  const e = state()
+  const legacy = { ...image, id: 'legacy', adjustments: { brightness: 25 } }
+  e.add([legacy])
+  e.setAdjustments(legacy.id, { monochrome: false, temperature: 0 })
+  expect(state().project.layers.at(-1)).toBe(legacy)
+  e.previewAdjustments(legacy.id, { temperature: 36, exposure: -24 })
+  e.finishAdjustments(true)
+  expect(state().project.layers.at(-1)).toBe(legacy)
+})
