@@ -23,6 +23,7 @@ const first = () => state().project.layers[0]
 
 it('normalizes partial values without modifying the source', () => {
   expect(normalizeAdjustments({ brightness: 25.6, contrast: 150, saturation: -180 })).toEqual({
+    ...neutral,
     brightness: 26,
     contrast: 100,
     saturation: -100,
@@ -47,7 +48,7 @@ it('coalesces a drag, allows reset in one step and keeps redo after cancelling',
   e.resetAdjustments('a')
   expect(first().adjustments).toBeUndefined()
   e.undo()
-  expect(first().adjustments).toEqual({ brightness: 70, contrast: 30, saturation: -45 })
+  expect(first().adjustments).toEqual({ ...neutral, brightness: 70, contrast: 30, saturation: -45 })
   expect(image.adjustments).toBeUndefined()
 })
 

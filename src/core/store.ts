@@ -274,7 +274,13 @@ export const useEditor = create<Editor>((set, get) => {
       const state = get()
       if (state.cropDraft || state.privacy || state.tool === 'picker') return
       const layer = current()
-      if (!layer || layer.id !== id || Object.values(changes).some((v) => !Number.isFinite(v)))
+      if (
+        !layer ||
+        layer.id !== id ||
+        Object.entries(changes).some(([key, value]) =>
+          key === 'monochrome' ? typeof value !== 'boolean' : !Number.isFinite(value),
+        )
+      )
         return
       const values = normalizeAdjustments({ ...layer.adjustments, ...changes })
       if (sameAdjustments(layer.adjustments, values)) return

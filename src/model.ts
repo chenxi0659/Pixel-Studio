@@ -70,9 +70,13 @@ export interface Adjustments {
   brightness: number
   contrast: number
   saturation: number
+  /** Hundredths of an exposure stop. */
+  exposure: number
+  temperature: number
+  monochrome: boolean
 }
 export interface Layer {
-  adjustments?: Adjustments
+  adjustments?: Partial<Adjustments>
   marker?: Marker
   /** Immutable centreline samples normalized within the stroke's unpadded local bounds. */
   ink?: readonly UV[]
