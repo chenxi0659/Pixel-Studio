@@ -1221,3 +1221,31 @@ body {
 .ps-decoration :is(input, button) {
   scroll-margin-block: 60px 8px;
 }
+.ps-collage > button,
+.ps-collage button[type='submit'] {
+  width: 100%;
+}
+.ps-collage > button svg:last-child {
+  margin-left: auto;
+}
+.ps-collage form {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.ps-collage form > small,
+.ps-collage-help {
+  display: block;
+}
+.ps-collage .ps-text-toggle {
+  display: flex;
+}
+.ps-collage .ps-text-toggle,
+.ps-collage button[type='submit'] {
+  margin-top: 8px;
+}
+.ps-collage :is(input, button) {
+  scroll-margin-block: 60px 8px;
+}
+.ps-collage .ps-field:has(:invalid) {
+  border-color: var(--danger);
+}
