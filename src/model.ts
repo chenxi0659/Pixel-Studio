@@ -10,6 +10,14 @@ export type Mask =
   | 'star'
   | 'diamond'
 export type Align = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom' | 'spaceX' | 'spaceY'
+export interface CollageOptions {
+  mode: 'horizontal' | 'vertical' | 'grid' | 'nine'
+  size: number
+  gap: number
+  margin: number
+  fitBoard: boolean
+  unifyDecoration: boolean
+}
 export interface Crop {
   x: number
   y: number
@@ -181,6 +189,7 @@ export interface Editor {
   group: () => void
   ungroup: () => void
   align: (mode: Align) => void
+  applyCollage: (options: CollageOptions) => void
   moveTo: (id: string, targetId: string, above: boolean) => void
   snap: boolean
   setSnap: (value: boolean) => void
