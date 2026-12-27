@@ -1,3 +1,5 @@
+import { normalizeAdjustments } from './adjustments'
+import { colorTemperatureFilter } from './colorTemperature'
 import type { Layer, Redaction } from './model'
 
 // One reusable full-resolution surface per layer. Repaint only when its source,
@@ -22,9 +24,17 @@ function drop(key: string) {
 
 function adjustmentFilter({ adjustments }: Layer) {
   if (!adjustments) return 'none'
-  const { brightness, contrast, saturation } = adjustments
-  if (!brightness && !contrast && !saturation) return 'none'
-  return `brightness(${100 + brightness}%) contrast(${100 + contrast}%) saturate(${100 + saturation}%)`
+  const { brightness, contrast, saturation, exposure, temperature, monochrome } =
+    normalizeAdjustments(adjustments)
+  const filters: string[] = []
+  if (exposure) filters.push(`brightness(${2 ** (exposure / 100)})`)
+  if (brightness || contrast || saturation)
+    filters.push(
+      `brightness(${100 + brightness}%) contrast(${100 + contrast}%) saturate(${100 + saturation}%)`,
+    )
+  if (temperature) filters.push(colorTemperatureFilter(temperature))
+  if (monochrome) filters.push('grayscale(1)')
+  return filters.join(' ') || 'none'
 }
 export function releaseProtected(image: HTMLImageElement) {
   for (const [key, entry] of cache) if (entry.image === image) drop(key)
