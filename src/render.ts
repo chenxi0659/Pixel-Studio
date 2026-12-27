@@ -5,6 +5,8 @@ import { drawTextBody } from './text'
 import { drawAnnotation } from './annotation'
 import { drawInkLayer } from './ink'
 import { drawMarker } from './marker'
+import { normalizeDecoration } from './decoration'
+import { drawDecoratedImage } from './decorationRender'
 
 export function shape(ctx: CanvasRenderingContext2D, mask: Mask, w: number, h: number) {
   const a = w / 2,
@@ -51,7 +53,11 @@ export function shape(ctx: CanvasRenderingContext2D, mask: Mask, w: number, h: n
   ctx.closePath()
 }
 // Both export and Fabric apply position, rotation and opacity outside this routine.
-export function drawLayer(ctx: CanvasRenderingContext2D, l: Layer, image?: HTMLImageElement | null) {
+export function drawLayer(
+  ctx: CanvasRenderingContext2D,
+  l: Layer,
+  image?: HTMLImageElement | null,
+) {
   if (l.marker) return drawMarker(ctx, l.marker, l.width)
   if (l.annotation) {
     ctx.save()
@@ -67,9 +73,36 @@ export function drawLayer(ctx: CanvasRenderingContext2D, l: Layer, image?: HTMLI
     return
   }
   if (!image) return
+  if (l.decoration) {
+    const decoration = normalizeDecoration(l.decoration)
+    if (
+      decoration.borderWidth ||
+      decoration.background !== 'none' ||
+      (decoration.shadow && decoration.shadowOpacity)
+    ) {
+      return drawDecoratedImage(ctx, l, decoration, (surface) =>
+        drawImageLayer(surface, l, image, decoration.radius),
+      )
+    }
+    return drawImageLayer(ctx, l, image, decoration.radius)
+  }
+  drawImageLayer(ctx, l, image)
+}
+
+function drawImageLayer(
+  ctx: CanvasRenderingContext2D,
+  l: Layer,
+  image: HTMLImageElement,
+  radius = 0,
+) {
   const { width: w, height: h } = l,
     c = l.crop ?? whole
   ctx.save()
+  if (radius) {
+    ctx.beginPath()
+    ctx.roundRect(-w / 2, -h / 2, w, h, Math.min(radius, w / 2, h / 2))
+    ctx.clip()
+  }
   const angle = l.mask ? ((l.maskAngle ?? 0) * Math.PI) / 180 : 0
   if (angle) {
     // The rotated local path must not reveal pixels outside the transform handles.
