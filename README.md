@@ -1,8 +1,14 @@
 # Pixel Studio
 
-Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 已完成 Phase 2 核心编辑，并在 Phase 3 开发版加入单图打码、可编辑文字、基础标注、自由画笔、荧光笔、数字序号标记和取色器：在无限工作区摆放多张图片，裁剪、形状蒙版、多选与组合、对齐分布、吸附、图层排序/锁定/显隐、剪贴板和快捷键，并以透明画板的真实像素尺寸导出 1× PNG。Phase 3 仍在进行；**当前不保存可编辑项目，关闭窗口会丢失图层与历史。**
+Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 已完成 Phase 2 核心编辑，并在 Phase 3 开发版加入单图打码、可编辑文字、基础标注、自由画笔、荧光笔、数字序号标记、取色器和图片调整。可在无限工作区摆放多张图片，裁剪、形状蒙版、多选与组合、对齐分布、吸附、图层排序/锁定/显隐、剪贴板和快捷键，并以透明画板的真实像素尺寸导出 1× PNG。Phase 3 仍在进行；**当前不保存可编辑项目，关闭窗口会丢失图层与历史。**
 
 ## Phase 3 开发版
+
+### 图片调整
+
+单选一张可见且未锁定的图片，在右侧打开「调整」。亮度、对比度和饱和度均可在 −100% 到 +100% 之间拖动预览，或在数值框输入整数。0% 保持原值。拖动时按 Esc 取消，松手后按 Ctrl+Z 可撤销整次拖动。「重置调整」一次清除三项，保留裁剪、透明度和打码。
+
+不同副本可以独立调整。调整先作用于原图，再绘制打码，纯色遮挡保持原色。画板取色和 PNG 导出均包含调整效果。
 
 ### 画板取色器
 
@@ -38,7 +44,7 @@ Windows 优先的离线桌面图片编辑器。当前版本 0.1.0 已完成 Phas
 
 ## 快速开始
 
-取色器开发版可双击 `.tools/PixelStudio-Picker-702cc76/pixel-studio.exe`。序号版保留在 `.tools/PixelStudio-Marker-748159e`，画笔版保留在 `.tools/PixelStudio-Ink-86236a3/pixel-studio.exe`。原 `.tools/PixelStudio-Windows` 保留基础标注版。移动时请连同同目录的 WebView2Loader.dll 一起复制。该本机构建不进入 Git。
+图片调整开发版可双击 `.tools/PixelStudio-Tone-2f8dcae/pixel-studio.exe`。取色器版保留在 `.tools/PixelStudio-Picker-702cc76/pixel-studio.exe`。序号版保留在 `.tools/PixelStudio-Marker-748159e`，画笔版保留在 `.tools/PixelStudio-Ink-86236a3/pixel-studio.exe`。原 `.tools/PixelStudio-Windows` 保留基础标注版。移动时请连同同目录的 WebView2Loader.dll 一起复制。该本机构建不进入 Git。
 
 从源码开发需要 Node.js 24、pnpm 12.16.1、Rust 稳定版、Windows WebView2 和匹配的 C++ 链接工具链。常规 Windows 开发建议使用 MSVC、Windows SDK 和 Rust MSVC 目标。本机已使用系统 Rust GNU 1.100.1 和 MinGW 验证，另有 [Windows MSVC 自动验证](https://github.com/chenxi0659/Pixel-Studio/actions/workflows/windows.yml)。开发 PowerShell 可直接运行下列命令。
 

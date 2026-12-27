@@ -158,3 +158,11 @@ node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe
 - 单元测试检查边界、缓存复用与释放、透明度、锁定、文本和笔迹改色及历史。Edge 验证半透明叠加、棋盘及手柄排除、平移缩放、悬停与固定颜色隔离、拖动松手、取消、已有图层改色和新标注默认值。单色 256 级 Alpha 与 PNG 解码逐像素一致。921×621、DPR 1.5 下修复前中心为 (959,539)，修复后 (960,540)。取色期间 Delete 和方向键不再修改目标图层。
 - 本机额外探针 .tools/pick-redaction.cjs 验证旋转、翻转和圆形蒙版下的纯色遮挡取色、隐藏层排除与越界返回空。未触碰系统剪贴板，未实测 Ctrl+C 复制至其他应用。
 - cargo test --locked --manifest-path src-tauri/Cargo.toml 1/1、pnpm.cmd tauri build --no-bundle、node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe 通过。.tools/pick-native.mjs 对便携版验证 3840×2160 透明取色、序号采样、应用及撤销。未做远程 CI、安装包、真实触控与跨屏或极限内存测试。
+
+## 2026-12-27 · Phase 3 图片调整第一批
+
+- tests/adjustments.test.ts 覆盖值域、预览、取消、历史与操作冲突。src/adjustedSource.test.ts 检查缓存隔离、复用与释放。tests/adjustments.spec.ts 和 tests/tone-composite.spec.ts 使用 Edge 验证滤镜顺序、透明像素、拖动与输入、重置、同源副本、裁剪、翻转、旋转、圆形蒙版、遮挡、取色和导出。
+- 首轮 82 项通过后独立审查补充两种拖动中断。修复前，按 Tab 后继续拖动再撤销得到 60，合成 window blur 后继续拖动到松手得到 55，两者都应为 0。修复后这两项均通过，并确认取消后可重新拖动。窗口失焦使用合成事件，未模拟系统 Alt+Tab。
+- Edge 920×620、DPR 1.5 单独验证了亮度输入和撤销。运行 node scripts/smoke-windows.mjs .tools/PixelStudio-Tone-2f8dcae/pixel-studio.exe 通过。WebView2 切换 3840×2160 画板，合成粘贴 300×200 PNG，亮度 −50% 后中心像素由 #804020 变为 #402010，撤销后恢复。该脚本不读写系统剪贴板。
+- pnpm.cmd typecheck、lint、test（Vitest 91/91）、e2e（Edge 84/84）、build、cargo test --locked（1/1）、pnpm.cmd tauri build --no-bundle 和 Windows WebView2 4K 亮度与撤销验证通过。
+- 主 JS 分块超过 500 kB，构建有警告。未测试超大图持续拖动性能、真实切窗、触控、跨屏 DPI、安装包或远端 CI。
