@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { neutral } from '../adjustments'
 import { useEditor } from '../core/store'
@@ -28,18 +28,22 @@ function AdjustmentRow({
   const disabled = !layer.visible || !!layer.locked
   const commit = (amount: number) => setAdjustments(layer.id, { [property]: amount })
 
+  // A native slider can keep emitting input while the pointer is down
+  // even after focus changes. Ignore those samples until capture ends.
+  const interrupt = useCallback(() => {
+    const active = drag.current
+    if (!active || active.cancelled) return
+    active.cancelled = true
+    finishAdjustments(true)
+  }, [finishAdjustments])
+
   useEffect(() => {
-    const interrupt = () => {
-      if (!drag.current) return
-      drag.current = null
-      finishAdjustments(true)
-    }
     window.addEventListener('blur', interrupt)
     return () => {
       window.removeEventListener('blur', interrupt)
       interrupt()
     }
-  }, [finishAdjustments])
+  }, [interrupt])
 
   function end(cancel = false) {
     const active = drag.current
@@ -76,15 +80,13 @@ function AdjustmentRow({
         }}
         onPointerCancel={() => end(true)}
         onLostPointerCapture={() => end(true)}
-        onBlur={() => end()}
+        onBlur={interrupt}
         onKeyDown={(event) => {
+          if (event.key === 'Tab' && drag.current) event.preventDefault()
           if (event.key !== 'Escape') return
           event.preventDefault()
-          // Native ranges may continue to emit changes until pointerup.
-          if (drag.current) {
-            drag.current.cancelled = true
-            finishAdjustments(true)
-          } else event.currentTarget.blur()
+          if (drag.current) interrupt()
+          else event.currentTarget.blur()
         }}
       />
       <Field
