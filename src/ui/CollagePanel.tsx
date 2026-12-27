@@ -14,7 +14,8 @@ const layouts = [
 export function CollagePanel({ allSelected }: { allSelected: boolean }) {
   const [open, setOpen] = useState(false)
   const [mode, setMode] = useState<CollageOptions['mode']>('grid')
-  const [fitBoard, setFitBoard] = useState(allSelected)
+  const [fitBoardPreference, setFitBoard] = useState<boolean | null>(null)
+  const fitBoard = fitBoardPreference ?? allSelected
   const [unifyDecoration, setUnifyDecoration] = useState(false)
   const [error, setError] = useState('')
   const sizeLabel =
