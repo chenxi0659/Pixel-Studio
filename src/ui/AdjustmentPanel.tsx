@@ -7,29 +7,29 @@ import { Field } from './Field'
 import { Button } from './primitives'
 
 const controls = [
-  ['brightness', '亮度'],
-  ['contrast', '对比度'],
-  ['saturation', '饱和度'],
-  ['exposure', '曝光'],
-  ['temperature', '色温'],
+  { property: 'brightness', label: '亮度', min: -100, max: 100, unit: '%' },
+  { property: 'contrast', label: '对比度', min: -100, max: 100, unit: '%' },
+  { property: 'saturation', label: '饱和度', min: -100, max: 100, unit: '%' },
+  { property: 'exposure', label: '曝光', min: -200, max: 200, unit: '' },
+  { property: 'temperature', label: '色温', min: -100, max: 100, unit: '%' },
+  { property: 'sharpness', label: '锐化', min: 0, max: 100, unit: '%' },
+  { property: 'blur', label: '模糊', min: 0, max: 20, unit: 'px' },
 ] as const
 
 function AdjustmentRow({
   layer,
-  property,
-  label,
+  control,
   value,
 }: {
   layer: Layer
-  property: (typeof controls)[number][0]
-  label: string
+  control: (typeof controls)[number]
   value: number
 }) {
+  const { property, label, min, max, unit } = control
   const { setAdjustments, previewAdjustments, finishAdjustments } = useEditor.getState()
   const drag = useRef<{ pointer: number; cancelled: boolean } | null>(null)
   const disabled = !layer.visible || !!layer.locked
   const exposure = property === 'exposure'
-  const limit = exposure ? 200 : 100
   const commit = (amount: number) => setAdjustments(layer.id, { [property]: amount })
 
   // A native slider can keep emitting input while the pointer is down
@@ -62,10 +62,10 @@ function AdjustmentRow({
       <input
         type="range"
         aria-label={label + '滑块'}
-        aria-valuetext={exposure ? (value / 100).toFixed(2) + ' EV' : undefined}
+        aria-valuetext={exposure ? (value / 100).toFixed(2) + ' EV' : value + unit}
         disabled={disabled}
-        min={-limit}
-        max={limit}
+        min={min}
+        max={max}
         step={1}
         value={value}
         onPointerDown={(event) => {
@@ -97,9 +97,9 @@ function AdjustmentRow({
       <Field
         label={label}
         prefix={null}
-        unit={exposure ? '' : '%'}
-        min={-limit}
-        max={limit}
+        unit={unit}
+        min={min}
+        max={max}
         step={1}
         value={value}
         disabled={disabled}
@@ -115,16 +115,19 @@ export function AdjustmentPanel({ layer }: { layer: Layer }) {
   const { setAdjustments, resetAdjustments } = useEditor.getState()
   return (
     <div className="ps-adjustments">
-      {controls.map(([property, label]) => (
+      {controls.map((control) => (
         <AdjustmentRow
-          key={property}
+          key={control.property}
           layer={layer}
-          property={property}
-          label={label}
-          value={values[property]}
+          control={control}
+          value={values[control.property]}
         />
       ))}
-      <small className="ps-adjustment-hint">曝光 100 = 1 EV · 色温负冷正暖</small>
+      <small className="ps-adjustment-hint">
+        曝光 100 = 1 EV · 色温负冷正暖
+        <br />
+        整图模糊按原图像素计算，局部请用打码。
+      </small>
       <div className="ps-fields">
         <Button
           size="small"
