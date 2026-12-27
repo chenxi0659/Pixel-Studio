@@ -52,7 +52,7 @@ function surface(w: number, h: number) {
   if (!ctx || ctx.isContextLost()) throw Error('无法创建图片处理缓冲，请尝试较小的图片')
   return ctx
 }
-function path(region: Redaction, w: number, h: number) {
+function path(region: Redaction, w: number, h: number, brushOutset = 0) {
   const p = new Path2D()
   if (region.kind === 'rect') {
     const r = region.rect,
@@ -61,7 +61,7 @@ function path(region: Redaction, w: number, h: number) {
     p.rect(x, y, Math.ceil((r.x + r.width) * w) - x, Math.ceil((r.y + r.height) * h) - y)
   } else {
     // A union of discs and thick segments also supports one-click dots.
-    const r = region.brushSize / 2
+    const r = region.brushSize / 2 + brushOutset
     for (const [i, point] of region.points.entries()) {
       const x = point.x * w,
         y = point.y * h
@@ -86,7 +86,9 @@ function path(region: Redaction, w: number, h: number) {
 }
 function cover(ctx: CanvasRenderingContext2D, r: Redaction) {
   ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(r.color) ? r.color : '#111111'
-  ctx.fill(path(r, ctx.canvas.width, ctx.canvas.height))
+  // Cover every pixel center inside a solid brush stroke completely, even
+  // where antialiasing would otherwise leave part of the source pixel visible.
+  ctx.fill(path(r, ctx.canvas.width, ctx.canvas.height, 1))
 }
 // Extend edge pixels so the blur kernel never samples transparent black outside the image.
 function blur(ctx: CanvasRenderingContext2D, radius: number) {

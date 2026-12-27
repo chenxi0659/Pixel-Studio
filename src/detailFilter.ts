@@ -1,6 +1,43 @@
 const svgNamespace = 'http://www.w3.org/2000/svg'
 const defsId = 'ps-detail-definitions'
 
+function primitive<T extends keyof SVGElementTagNameMap>(
+  name: T,
+  attributes: Record<string, string>,
+) {
+  const element = document.createElementNS(svgNamespace, name)
+  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value)
+  return element
+}
+
+function alphaEdgeMask() {
+  // Eroded and dilated alpha differ wherever the convolution would
+  // sample both sides of a cutout or translucent edge.
+  const low = primitive('feMorphology', {
+    in: 'SourceAlpha',
+    operator: 'erode',
+    radius: '1',
+    result: 'low',
+  })
+  const high = primitive('feMorphology', {
+    in: 'SourceAlpha',
+    operator: 'dilate',
+    radius: '1',
+    result: 'high',
+  })
+  const differences = primitive('feComposite', {
+    in: 'high',
+    in2: 'low',
+    operator: 'arithmetic',
+    k2: '1',
+    k3: '-1',
+    result: 'differences',
+  })
+  const edges = primitive('feComponentTransfer', { in: 'differences', result: 'edges' })
+  edges.append(primitive('feFuncA', { type: 'linear', slope: '255' }))
+  return [low, high, differences, edges]
+}
+
 /** Use the four adjacent source pixels to accentuate local contrast. */
 export function sharpenFilter(sharpness: number): string {
   const id = 'ps-sharpness-' + sharpness
@@ -13,17 +50,38 @@ export function sharpenFilter(sharpness: number): string {
     filter.setAttribute('y', '0')
     filter.setAttribute('width', '1')
     filter.setAttribute('height', '1')
-    const convolution = document.createElementNS(svgNamespace, 'feConvolveMatrix')
     const weight = sharpness / 200
-    convolution.setAttribute('order', '3')
-    convolution.setAttribute(
-      'kernelMatrix',
-      `0 ${-weight} 0 ${-weight} ${1 + 4 * weight} ${-weight} 0 ${-weight} 0`,
+    filter.append(
+      primitive('feConvolveMatrix', {
+        in: 'SourceGraphic',
+        order: '3',
+        kernelMatrix: `0 ${-weight} 0 ${-weight} ${1 + 4 * weight} ${-weight} 0 ${-weight} 0`,
+        divisor: '1',
+        edgeMode: 'duplicate',
+        preserveAlpha: 'true',
+        result: 'sharpened',
+      }),
+      ...alphaEdgeMask(),
+      primitive('feComposite', {
+        in: 'SourceGraphic',
+        in2: 'edges',
+        operator: 'in',
+        result: 'originalEdges',
+      }),
+      primitive('feComposite', {
+        in: 'sharpened',
+        in2: 'edges',
+        operator: 'out',
+        result: 'sharpInterior',
+      }),
+      primitive('feComposite', {
+        in: 'sharpInterior',
+        in2: 'originalEdges',
+        operator: 'arithmetic',
+        k2: '1',
+        k3: '1',
+      }),
     )
-    convolution.setAttribute('divisor', '1')
-    convolution.setAttribute('edgeMode', 'duplicate')
-    convolution.setAttribute('preserveAlpha', 'true')
-    filter.append(convolution)
     defs.append(filter)
   }
   return `url(#${id})`
