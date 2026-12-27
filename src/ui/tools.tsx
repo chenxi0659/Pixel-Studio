@@ -23,6 +23,8 @@ import {
   RotateCcw,
   type LucideIcon,
 } from 'lucide-react'
+import { canCollage } from '../collageOptions'
+import { CollagePanel } from './CollagePanel'
 import { useEditor } from '../core/store'
 import type { Layer, Mask, Align } from '../model'
 import { Button } from './primitives'
@@ -70,6 +72,7 @@ export function Alignment({ count }: { count: number }) {
 }
 export function MultiProperties({ selected }: { selected: Layer[] }) {
   const { select, group, ungroup } = useEditor.getState()
+  const allSelected = useEditor((state) => state.project.layers.length === selected.length)
   const mixed = selected.some((l) => l.visible !== selected[0].visible)
   const count = new Set(selected.map((l) => l.groupId ?? l.id)).size
   return (
@@ -81,6 +84,16 @@ export function MultiProperties({ selected }: { selected: Layer[] }) {
           画布属性
         </Button>
       </h2>
+      {canCollage(selected) ? (
+        <CollagePanel
+          key={JSON.stringify([allSelected, ...selected.map((l) => l.id)])}
+          allSelected={allSelected}
+        />
+      ) : (
+        <small className="ps-collage-help">
+          自动拼图需选择 2–100 张可见、未锁定且未组合的图片。
+        </small>
+      )}
       {selected.some((l) => l.locked) ? (
         <p>选择包含锁定图层，请先解锁。</p>
       ) : (
