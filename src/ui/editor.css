@@ -1187,3 +1187,37 @@ body {
 .ps-adjustments :is(input, button) {
   scroll-margin-block: 60px 8px;
 }
+.ps-image-tools {
+  gap: 4px;
+}
+.ps-image-tools .ps-small {
+  padding-inline: 3px;
+  gap: 3px;
+}
+.ps-decoration-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+}
+.ps-decoration-title:not(:first-child) {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.ps-decoration .ps-adjustment > span,
+.ps-decoration-color > span {
+  width: 52px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.ps-decoration-color input[type='text'] {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.ps-decoration-color input[aria-invalid='true'] {
+  color: var(--danger);
+}
+.ps-decoration :is(input, button) {
+  scroll-margin-block: 60px 8px;
+}

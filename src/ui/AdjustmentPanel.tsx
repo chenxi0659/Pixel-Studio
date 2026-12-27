@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useRef } from 'react'
 import { Contrast, RotateCcw } from 'lucide-react'
 import { normalizeAdjustments, sameAdjustments } from '../adjustments'
 import { useEditor } from '../core/store'
 import type { Layer } from '../model'
-import { Field } from './Field'
+import { NumericSlider } from './NumericSlider'
 import { Button } from './primitives'
 
 const controls = [
@@ -16,111 +15,25 @@ const controls = [
   { property: 'blur', label: '模糊', min: 0, max: 20, unit: 'px' },
 ] as const
 
-function AdjustmentRow({
-  layer,
-  control,
-  value,
-}: {
-  layer: Layer
-  control: (typeof controls)[number]
-  value: number
-}) {
-  const { property, label, min, max, unit } = control
-  const { setAdjustments, previewAdjustments, finishAdjustments } = useEditor.getState()
-  const drag = useRef<{ pointer: number; cancelled: boolean } | null>(null)
-  const disabled = !layer.visible || !!layer.locked
-  const exposure = property === 'exposure'
-  const commit = (amount: number) => setAdjustments(layer.id, { [property]: amount })
-
-  // A native slider can keep emitting input while the pointer is down
-  // even after focus changes. Ignore those samples until capture ends.
-  const interrupt = useCallback(() => {
-    const active = drag.current
-    if (!active || active.cancelled) return
-    active.cancelled = true
-    finishAdjustments(true)
-  }, [finishAdjustments])
-
-  useEffect(() => {
-    window.addEventListener('blur', interrupt)
-    return () => {
-      window.removeEventListener('blur', interrupt)
-      interrupt()
-    }
-  }, [interrupt])
-
-  function end(cancel = false) {
-    const active = drag.current
-    if (!active) return
-    drag.current = null
-    if (!active.cancelled) finishAdjustments(cancel)
-  }
-
-  return (
-    <div className="ps-fields ps-adjustment">
-      <span>{label}</span>
-      <input
-        type="range"
-        aria-label={label + '滑块'}
-        aria-valuetext={exposure ? (value / 100).toFixed(2) + ' EV' : value + unit}
-        disabled={disabled}
-        min={min}
-        max={max}
-        step={1}
-        value={value}
-        onPointerDown={(event) => {
-          if (!event.isPrimary || event.button !== 0) return
-          drag.current = { pointer: event.pointerId, cancelled: false }
-          event.currentTarget.setPointerCapture(event.pointerId)
-        }}
-        onChange={(event) => {
-          const amount = event.currentTarget.valueAsNumber
-          if (!drag.current) commit(amount)
-          else if (!drag.current.cancelled) previewAdjustments(layer.id, { [property]: amount })
-        }}
-        onPointerUp={(event) => {
-          if (drag.current?.pointer !== event.pointerId) return
-          end()
-          event.currentTarget.blur()
-        }}
-        onPointerCancel={() => end(true)}
-        onLostPointerCapture={() => end(true)}
-        onBlur={interrupt}
-        onKeyDown={(event) => {
-          if (event.key === 'Tab' && drag.current) event.preventDefault()
-          if (event.key !== 'Escape') return
-          event.preventDefault()
-          if (drag.current) interrupt()
-          else event.currentTarget.blur()
-        }}
-      />
-      <Field
-        label={label}
-        prefix={null}
-        unit={unit}
-        min={min}
-        max={max}
-        step={1}
-        value={value}
-        disabled={disabled}
-        commit={commit}
-      />
-    </div>
-  )
-}
-
 export function AdjustmentPanel({ layer }: { layer: Layer }) {
   const values = normalizeAdjustments(layer.adjustments ?? {})
   const disabled = !layer.visible || !!layer.locked
-  const { setAdjustments, resetAdjustments } = useEditor.getState()
+  const { setAdjustments, resetAdjustments, previewAdjustments, finishAdjustments } =
+    useEditor.getState()
   return (
     <div className="ps-adjustments">
-      {controls.map((control) => (
-        <AdjustmentRow
-          key={control.property}
-          layer={layer}
-          control={control}
-          value={values[control.property]}
+      {controls.map(({ property, ...control }) => (
+        <NumericSlider
+          key={property}
+          {...control}
+          value={values[property]}
+          valueText={
+            property === 'exposure' ? (values.exposure / 100).toFixed(2) + ' EV' : undefined
+          }
+          disabled={disabled}
+          commit={(amount) => setAdjustments(layer.id, { [property]: amount })}
+          preview={(amount) => previewAdjustments(layer.id, { [property]: amount })}
+          finish={finishAdjustments}
         />
       ))}
       <small className="ps-adjustment-hint">
