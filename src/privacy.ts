@@ -1,15 +1,30 @@
 import type { Layer, Redaction } from './model'
 
-// Cache only derived pixels. Key by immutable region list so transforms reuse the raster.
-const cache = new Map<Redaction[], { image: HTMLImageElement; canvas: HTMLCanvasElement }>()
+// One reusable full-resolution surface per layer. Repaint only when its source,
+// filter values or immutable regions change, never on viewport or crop changes.
+interface Entry {
+  image: HTMLImageElement
+  regions: Layer['redactions']
+  filter: string
+  ctx: CanvasRenderingContext2D
+}
+const cache = new Map<string, Entry>()
 let pixels = 0
-function drop(key: Redaction[]) {
+function drop(key: string) {
   const entry = cache.get(key)
   if (entry) {
-    pixels -= entry.canvas.width * entry.canvas.height
-    entry.canvas.width = entry.canvas.height = 0
+    const { canvas } = entry.ctx
+    pixels -= canvas.width * canvas.height
+    canvas.width = canvas.height = 0
     cache.delete(key)
   }
+}
+
+function adjustmentFilter({ adjustments }: Layer) {
+  if (!adjustments) return 'none'
+  const { brightness, contrast, saturation } = adjustments
+  if (!brightness && !contrast && !saturation) return 'none'
+  return `brightness(${100 + brightness}%) contrast(${100 + contrast}%) saturate(${100 + saturation}%)`
 }
 export function releaseProtected(image: HTMLImageElement) {
   for (const [key, entry] of cache) if (entry.image === image) drop(key)
@@ -19,7 +34,7 @@ function surface(w: number, h: number) {
   canvas.width = w
   canvas.height = h
   const ctx = canvas.getContext('2d')
-  if (!ctx || ctx.isContextLost()) throw Error('无法创建打码缓冲，请尝试较小的图片')
+  if (!ctx || ctx.isContextLost()) throw Error('无法创建图片处理缓冲，请尝试较小的图片')
   return ctx
 }
 function path(region: Redaction, w: number, h: number) {
@@ -84,19 +99,44 @@ export function protectedSource(
   layer: Layer,
   image: HTMLImageElement,
 ): HTMLImageElement | HTMLCanvasElement {
-  const list = layer.redactions
-  if (!list?.length) return image
-  const cached = cache.get(list)
-  if (cached?.image === image) {
-    cache.delete(list)
-    cache.set(list, cached)
-    return cached.canvas
+  const filter = adjustmentFilter(layer)
+  const { id, redactions } = layer
+  if (!redactions?.length && filter === 'none') {
+    drop(id)
+    return image
   }
+  const cached = cache.get(id)
   const w = image.naturalWidth,
     h = image.naturalHeight
-  while (cache.size && (pixels + w * h > 48e6 || cache.size >= 12)) drop(cache.keys().next().value!)
-  const ctx = surface(w, h)
+  let ctx: CanvasRenderingContext2D
+  if (cached?.image === image && !cached.ctx.isContextLost()) {
+    cache.delete(id)
+    if (cached.regions === redactions && cached.filter === filter) {
+      cache.set(id, cached)
+      return cached.ctx.canvas
+    }
+    // Detach before drawing so an exception cannot serve partially updated pixels.
+    pixels -= w * h
+    ctx = cached.ctx
+    ctx.clearRect(0, 0, w, h)
+  } else {
+    drop(id)
+    while (cache.size && (pixels + w * h > 48e6 || cache.size >= 12))
+      drop(cache.keys().next().value!)
+    ctx = surface(w, h)
+  }
+  ctx.filter = filter
   ctx.drawImage(image, 0, 0)
+  ctx.filter = 'none'
+  if (redactions?.length) applyRedactions(ctx, redactions)
+  if (ctx.isContextLost()) throw Error('图片处理失败，已中止输出')
+  cache.set(id, { image, regions: redactions, filter, ctx })
+  pixels += w * h
+  return ctx.canvas
+}
+
+function applyRedactions(ctx: CanvasRenderingContext2D, list: Redaction[]) {
+  const { width: w, height: h } = ctx.canvas
   const solids = list.filter((r) => r.effect === 'solid')
   // Sanitize first so neighbouring filters cannot sample covered source pixels.
   for (const r of solids) cover(ctx, r)
@@ -119,8 +159,4 @@ export function protectedSource(
     ctx.restore()
   }
   if (list.length > solids.length) for (const r of solids) cover(ctx, r)
-  if (ctx.isContextLost()) throw Error('打码渲染失败，已中止输出')
-  cache.set(list, { image, canvas: ctx.canvas })
-  pixels += w * h
-  return ctx.canvas
 }
