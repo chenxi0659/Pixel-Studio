@@ -18,6 +18,7 @@ import { useEditor } from '../core/store'
 import { getAsset } from '../assets'
 import { Button, Item, Menu } from './primitives'
 
+import { AdjustmentPanel } from './AdjustmentPanel'
 import { PrivacyPanel } from './PrivacyPanel'
 import { Field } from './Field'
 import { LayerPanel } from './LayerPanel'
@@ -97,7 +98,7 @@ function BoardProperties() {
 function LayerProperties({ layer }: { layer: Layer }) {
   const { id, x, y, width, height, rotation, opacity } = layer
   const { patch, select } = useEditor.getState()
-  const [tab, setTab] = useState<'transform' | 'mask'>('transform')
+  const [tab, setTab] = useState<'transform' | 'mask' | 'adjust'>('transform')
   const [linked, setLinked] = useState(true)
   const { image, file } = getAsset(layer.assetId ?? '')
   return (
@@ -158,6 +159,13 @@ function LayerProperties({ layer }: { layer: Layer }) {
             </Button>
             <Button
               size="small"
+              aria-pressed={tab === 'adjust'}
+              onClick={() => setTab('adjust')}
+            >
+              调整
+            </Button>
+            <Button
+              size="small"
               disabled={!layer.visible}
               onClick={useEditor.getState().beginPrivacy}
             >
@@ -166,6 +174,8 @@ function LayerProperties({ layer }: { layer: Layer }) {
           </div>
           {tab === 'mask' ? (
             <MaskProperties layer={layer} />
+          ) : tab === 'adjust' ? (
+            <AdjustmentPanel layer={layer} />
           ) : (
             <>
               {' '}

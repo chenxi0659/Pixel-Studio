@@ -1146,3 +1146,41 @@ body {
   color: var(--danger);
   overflow-wrap: anywhere;
 }
+
+.ps-image-tabs {
+  grid-template-columns: 1fr 1.45fr 1fr 1fr;
+}
+.ps-image-tabs .ps-button {
+  min-width: 0;
+  padding-inline: 3px;
+}
+.ps-adjustment > span {
+  width: 38px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.ps-adjustment input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+  touch-action: none;
+}
+.ps-adjustment .ps-field {
+  flex: 0 0 74px;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.ps-adjustment .ps-field span:empty {
+  display: none;
+}
+.ps-adjustment input[type='number'] {
+  text-align: right;
+}
+.ps-adjustment:has(:disabled) {
+  opacity: 0.55;
+}
+.ps-adjustments > .ps-button {
+  width: 100%;
+  margin-top: 10px;
+}
