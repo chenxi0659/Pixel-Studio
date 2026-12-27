@@ -15,6 +15,7 @@ import {
 } from '../marker'
 import { cropFrame, fitRatio, fullFrame, validCrop, whole } from './crop'
 import { keyOf, layout } from './layout'
+import { collageLayout } from './collage'
 import { createTextLayer, normalizeText, textLayout } from '../text'
 import { expandGroupSelection } from './selection'
 import type { Editor, Project, View, Layer, Change, TextData, Tool } from '../model'
@@ -500,6 +501,38 @@ export const useEditor = create<Editor>((set, get) => {
     align: (mode) => {
       const items = selected()
       if (items.length && !items.some((l) => l.locked)) change(layout(get().project, items, mode))
+    },
+    applyCollage: (options) => {
+      const { project, selectedIds, cropDraft, privacy, tool } = get()
+      if (cropDraft || privacy || tool === 'picker') throw Error('请先完成当前编辑')
+      const ids = new Set(selectedIds)
+      const result = collageLayout(
+        project.layers.filter((layer) => ids.has(layer.id)),
+        options,
+      )
+      const width = options.fitBoard ? result.width : project.width
+      const height = options.fitBoard ? result.height : project.height
+      checkSize(width, height)
+
+      const placements = new Map(result.layers.map((layer) => [layer.id, layer]))
+      let changed = width !== project.width || height !== project.height
+      const layers = project.layers.map((layer) => {
+        const next = placements.get(layer.id)
+        if (
+          !next ||
+          (next.x === layer.x &&
+            next.y === layer.y &&
+            next.width === layer.width &&
+            next.height === layer.height &&
+            sameDecoration(next.decoration, layer.decoration))
+        )
+          return layer
+        changed = true
+        return next
+      })
+      if (!changed) return
+      commit({ ...project, width, height, layers })
+      if (options.fitBoard) get().zoomTo('fit')
     },
     beginCrop: () => {
       settleEdit()
