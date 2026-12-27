@@ -74,3 +74,16 @@ it('preserves selection and history after invalid bounds or fitting options', ()
   expect(get().project).toBe(original)
   expect(get().selectedIds).toEqual([second.id, first.id])
 })
+
+it('reapplying a rotated layout does not create a history entry for floating-point residue', () => {
+  const e = get()
+  e.patch(first.id, { rotation: 13.7 })
+  e.patch(second.id, { rotation: -37.5 })
+  e.applyCollage(options)
+  const placed = get().project
+  e.applyCollage(options)
+  expect(get().project).toBe(placed)
+  e.undo()
+  expect(get().project.layers[0].x).toBe(first.x)
+  expect(get().project.layers[0].rotation).toBe(13.7)
+})

@@ -520,10 +520,10 @@ export const useEditor = create<Editor>((set, get) => {
         const next = placements.get(layer.id)
         if (
           !next ||
-          (next.x === layer.x &&
-            next.y === layer.y &&
-            next.width === layer.width &&
-            next.height === layer.height &&
+          (Math.abs(next.x - layer.x) < 1e-8 &&
+            Math.abs(next.y - layer.y) < 1e-8 &&
+            Math.abs(next.width - layer.width) < 1e-8 &&
+            Math.abs(next.height - layer.height) < 1e-8 &&
             sameDecoration(next.decoration, layer.decoration))
         )
           return layer
