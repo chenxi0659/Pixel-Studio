@@ -127,6 +127,40 @@ try {
   await page.getByRole('button', { name: '重置装饰', exact: true }).click()
   await expect.poll(marginPixel).toEqual(beforeDecoration)
   console.log('Native decoration, outer padding and reset passed')
+  await page.evaluate(async () => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 100
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#207060'
+    ctx.fillRect(0, 0, 100, 100)
+    const data = new DataTransfer()
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve))
+    data.items.add(new File([blob], 'second.png', { type: 'image/png' }))
+    document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true }))
+  })
+  await expect(page.locator('[data-layer]')).toHaveCount(2)
+  await expect(page.locator('.operation')).toHaveCount(0)
+  await page.keyboard.press('Control+a')
+  await page.getByRole('button', { name: '自动拼图', exact: true }).click()
+  await page.getByRole('button', { name: '横向等高', exact: true }).click()
+  for (const [name, value] of [
+    ['拼图尺寸', '64'],
+    ['拼图间距', '10'],
+    ['拼图留白', '5'],
+  ]) {
+    const field = page.getByLabel(name, { exact: true })
+    await field.fill(value)
+    await field.press('Enter')
+  }
+  await page.getByRole('button', { name: '应用拼图', exact: true }).click()
+  await page.getByRole('button', { name: '画布属性', exact: true }).click()
+  await expect(page.getByLabel('画布宽度')).toHaveValue('180')
+  await expect(page.getByLabel('画布高度')).toHaveValue('74')
+  await page.keyboard.press('Control+z')
+  await page.getByRole('button', { name: '画布属性', exact: true }).click()
+  await expect(page.getByLabel('画布宽度')).toHaveValue('3840')
+  await expect(page.getByLabel('画布高度')).toHaveValue('2160')
+  console.log('Native collage fit and single-step undo passed')
 } finally {
   app.kill()
   await browser?.close()
