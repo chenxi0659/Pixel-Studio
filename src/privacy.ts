@@ -1,13 +1,14 @@
 import { normalizeAdjustments } from './adjustments'
 import { colorTemperatureFilter } from './colorTemperature'
-import type { Layer, Redaction } from './model'
+import { sharpenFilter } from './detailFilter'
+import type { Adjustments, Layer, Redaction } from './model'
 
 // One reusable full-resolution surface per layer. Repaint only when its source,
 // filter values or immutable regions change, never on viewport or crop changes.
 interface Entry {
   image: HTMLImageElement
   regions: Layer['redactions']
-  filter: string
+  key: string
   ctx: CanvasRenderingContext2D
 }
 const cache = new Map<string, Entry>()
@@ -22,10 +23,14 @@ function drop(key: string) {
   }
 }
 
-function adjustmentFilter({ adjustments }: Layer) {
-  if (!adjustments) return 'none'
-  const { brightness, contrast, saturation, exposure, temperature, monochrome } =
-    normalizeAdjustments(adjustments)
+function adjustmentFilter({
+  brightness,
+  contrast,
+  saturation,
+  exposure,
+  temperature,
+  monochrome,
+}: Adjustments) {
   const filters: string[] = []
   if (exposure) filters.push(`brightness(${2 ** (exposure / 100)})`)
   if (brightness || contrast || saturation)
@@ -105,13 +110,31 @@ function blur(ctx: CanvasRenderingContext2D, radius: number) {
   ctx.drawImage(padded.canvas, -pad, -pad)
   padded.canvas.width = padded.canvas.height = 0
 }
+
+function applyDetailAdjustments(ctx: CanvasRenderingContext2D, sharpness: number, radius: number) {
+  ctx.save()
+  ctx.globalCompositeOperation = 'copy'
+  if (sharpness) {
+    ctx.filter = sharpenFilter(sharpness)
+    ctx.drawImage(ctx.canvas, 0, 0)
+  }
+  if (radius) {
+    ctx.filter = 'none'
+    blur(ctx, radius)
+  }
+  ctx.restore()
+}
+
 export function protectedSource(
   layer: Layer,
   image: HTMLImageElement,
 ): HTMLImageElement | HTMLCanvasElement {
-  const filter = adjustmentFilter(layer)
+  const adjustments = normalizeAdjustments(layer.adjustments ?? {})
+  const filter = adjustmentFilter(adjustments)
+  const { sharpness, blur: radius } = adjustments
+  const key = `${filter}|${sharpness}|${radius}`
   const { id, redactions } = layer
-  if (!redactions?.length && filter === 'none') {
+  if (!redactions?.length && filter === 'none' && !sharpness && !radius) {
     drop(id)
     return image
   }
@@ -121,7 +144,7 @@ export function protectedSource(
   let ctx: CanvasRenderingContext2D
   if (cached?.image === image && !cached.ctx.isContextLost()) {
     cache.delete(id)
-    if (cached.regions === redactions && cached.filter === filter) {
+    if (cached.regions === redactions && cached.key === key) {
       cache.set(id, cached)
       return cached.ctx.canvas
     }
@@ -138,9 +161,14 @@ export function protectedSource(
   ctx.filter = filter
   ctx.drawImage(image, 0, 0)
   ctx.filter = 'none'
+  if (sharpness || radius) {
+    // A spatial filter must not spread pixels from beneath a solid cover.
+    for (const r of redactions ?? []) if (r.effect === 'solid') cover(ctx, r)
+    applyDetailAdjustments(ctx, sharpness, radius)
+  }
   if (redactions?.length) applyRedactions(ctx, redactions)
   if (ctx.isContextLost()) throw Error('图片处理失败，已中止输出')
-  cache.set(id, { image, regions: redactions, filter, ctx })
+  cache.set(id, { image, regions: redactions, key, ctx })
   pixels += w * h
   return ctx.canvas
 }

@@ -20,6 +20,7 @@ let filters: string[]
 beforeEach(() => {
   filters = []
   vi.stubGlobal('document', {
+    getElementById: () => ({}),
     createElement: () => {
       const canvas = {
         width: 0,
@@ -29,6 +30,10 @@ beforeEach(() => {
           filter: 'none',
           isContextLost: () => false,
           clearRect: vi.fn(),
+          save: vi.fn(),
+          restore() {
+            this.filter = 'none'
+          },
           drawImage() {
             filters.push(this.filter)
           },
@@ -65,6 +70,22 @@ it('reuses the surface during a gesture without mutating sibling layers of the s
   expect(filters[2]).toBe('brightness(100%) contrast(90%) saturate(105%)')
   releaseProtected(image)
   expect([canvas.width, sibling.width]).toEqual([0, 0])
+})
+
+it('invalidates the cached pixels when sharpness or blur changes', () => {
+  const first = { ...layer, adjustments: { sharpness: 25, blur: 2 } }
+  const canvas = protectedSource(first, image)
+  expect(filters).toContain('url(#ps-sharpness-25)')
+  expect(filters.at(-1)).toBe('blur(2px)')
+  filters.length = 0
+  expect(protectedSource({ ...first, x: 54 }, image)).toBe(canvas)
+  expect(filters).toHaveLength(0)
+  expect(protectedSource({ ...first, adjustments: { sharpness: 25, blur: 4 } }, image)).toBe(canvas)
+  expect(filters.at(-1)).toBe('blur(4px)')
+  expect(protectedSource({ ...first, adjustments: { sharpness: 50, blur: 4 } }, image)).toBe(canvas)
+  expect(filters).toContain('url(#ps-sharpness-50)')
+  expect(protectedSource({ ...first, adjustments: {} }, image)).toBe(image)
+  expect(canvas.width).toBe(0)
 })
 
 it('evicts least recently used surfaces at the entry budget', () => {
