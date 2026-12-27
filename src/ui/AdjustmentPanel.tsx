@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { RotateCcw } from 'lucide-react'
-import { neutral } from '../adjustments'
+import { Contrast, RotateCcw } from 'lucide-react'
+import { normalizeAdjustments, sameAdjustments } from '../adjustments'
 import { useEditor } from '../core/store'
-import type { Adjustments, Layer } from '../model'
+import type { Layer } from '../model'
 import { Field } from './Field'
 import { Button } from './primitives'
 
@@ -10,6 +10,8 @@ const controls = [
   ['brightness', '亮度'],
   ['contrast', '对比度'],
   ['saturation', '饱和度'],
+  ['exposure', '曝光'],
+  ['temperature', '色温'],
 ] as const
 
 function AdjustmentRow({
@@ -19,13 +21,15 @@ function AdjustmentRow({
   value,
 }: {
   layer: Layer
-  property: keyof Adjustments
+  property: (typeof controls)[number][0]
   label: string
   value: number
 }) {
   const { setAdjustments, previewAdjustments, finishAdjustments } = useEditor.getState()
   const drag = useRef<{ pointer: number; cancelled: boolean } | null>(null)
   const disabled = !layer.visible || !!layer.locked
+  const exposure = property === 'exposure'
+  const limit = exposure ? 200 : 100
   const commit = (amount: number) => setAdjustments(layer.id, { [property]: amount })
 
   // A native slider can keep emitting input while the pointer is down
@@ -58,9 +62,10 @@ function AdjustmentRow({
       <input
         type="range"
         aria-label={label + '滑块'}
+        aria-valuetext={exposure ? (value / 100).toFixed(2) + ' EV' : undefined}
         disabled={disabled}
-        min={-100}
-        max={100}
+        min={-limit}
+        max={limit}
         step={1}
         value={value}
         onPointerDown={(event) => {
@@ -92,9 +97,9 @@ function AdjustmentRow({
       <Field
         label={label}
         prefix={null}
-        unit="%"
-        min={-100}
-        max={100}
+        unit={exposure ? '' : '%'}
+        min={-limit}
+        max={limit}
         step={1}
         value={value}
         disabled={disabled}
@@ -105,7 +110,9 @@ function AdjustmentRow({
 }
 
 export function AdjustmentPanel({ layer }: { layer: Layer }) {
-  const values = layer.adjustments ?? neutral
+  const values = normalizeAdjustments(layer.adjustments ?? {})
+  const disabled = !layer.visible || !!layer.locked
+  const { setAdjustments, resetAdjustments } = useEditor.getState()
   return (
     <div className="ps-adjustments">
       {controls.map(([property, label]) => (
@@ -117,15 +124,28 @@ export function AdjustmentPanel({ layer }: { layer: Layer }) {
           value={values[property]}
         />
       ))}
-      <Button
-        size="small"
-        variant="outline"
-        disabled={!layer.visible || !!layer.locked || controls.every(([key]) => values[key] === 0)}
-        onClick={() => useEditor.getState().resetAdjustments(layer.id)}
-      >
-        <RotateCcw />
-        重置调整
-      </Button>
+      <small className="ps-adjustment-hint">曝光 100 = 1 EV · 色温负冷正暖</small>
+      <div className="ps-fields">
+        <Button
+          size="small"
+          variant="outline"
+          aria-pressed={values.monochrome}
+          disabled={disabled}
+          onClick={() => setAdjustments(layer.id, { monochrome: !values.monochrome })}
+        >
+          <Contrast />
+          黑白
+        </Button>
+        <Button
+          size="small"
+          variant="outline"
+          disabled={disabled || sameAdjustments(values)}
+          onClick={() => resetAdjustments(layer.id)}
+        >
+          <RotateCcw />
+          重置调整
+        </Button>
+      </div>
       {!layer.visible && <p>显示图层后可调整图片。</p>}
     </div>
   )

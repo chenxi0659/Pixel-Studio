@@ -1180,7 +1180,10 @@ body {
 .ps-adjustment:has(:disabled) {
   opacity: 0.55;
 }
-.ps-adjustments > .ps-button {
-  width: 100%;
-  margin-top: 10px;
+.ps-adjustment-hint {
+  display: block;
+  margin-top: 8px;
+}
+.ps-adjustments :is(input, button) {
+  scroll-margin-block: 60px 8px;
 }
