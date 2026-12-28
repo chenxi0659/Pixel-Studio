@@ -101,3 +101,9 @@ src/native/project.ts 封装浏览器文件选择和下载、Tauri 读写。Rust
 - `src/project/index.ts` 的 `captureProject` 抓取项目和引用素材文件，`pack.ts` 提供共用打包逻辑，`draft.worker.ts` 在后台编码完整项目。编码不依赖编辑器后续是否还持有这些素材。
 - `src/project/autosave.ts` 去抖 1.5 秒、最长等 10 秒，串行调度，打包超时 60 秒。`draftStorage.ts` 存储版本、显示名、时间和项目 Blob，以 IndexedDB 事务完成为准。独占 Web Lock 的窗口才可读写清理；锁不可用时退回手动保存。
 - `src/project/useRecovery.tsx` 连接 `RecoveryDialog` 与 `EditorShell` 状态栏，恢复时先完整验证再切换项目。`guardClose` 确认后及清理后均核对未保存项目引用，避免旧确认丢弃新编辑。
+
+## Phase 4 按范围导出
+
+- `src/export/geometry.ts` 使用左上角起算的整数画板矩形，输入区域和输出预算在创建画布之前校验。`src/export/selection.ts` 只过滤实际 `selectedIds`，保留文档顺序，逐层与画板求交后合并外框。外框包含透明区域，不扫描图像 Alpha。图框与装饰的计算在 `src/core/bounds.ts` 与拼图共用。细线和箭头使用实际笔宽和轮廓。
+- `drawProject` 在目标分辨率按矩阵直接绘制原始素材、裁剪、蒙版、滤镜、打码与标注。适配方式为拉伸、留边和居中裁切。留边的可绘区域与变换对齐到同一个整数像素矩形，奇数余量放在右侧或下侧。放大区域和放大整图共用插值采样规则。
+- `src/main.tsx` 在任务开始捕获文档引用。导出期间阻止并行文件任务和原生关闭，对话框期间忽略外部文件拖入。`src-tauri/src/atomic_write.rs` 在目标目录独占创建临时文件，写入、同步并关闭后换入项目或图片。浏览器只报告已发起下载。

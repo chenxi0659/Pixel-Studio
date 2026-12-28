@@ -215,3 +215,9 @@ node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe
 ## 倍率与精确尺寸 PNG（2026-12-28）
 
 - 最终 Vitest 179/179、Edge 126/126、Rust 5/5、Windows WebView2 恢复及缩放 PNG 载荷、前端和桌面构建通过。PNG 专项验证条纹、透明度、非等比文字阴影、上限与视口独立性。
+
+## 区域与选中对象 PNG（2026-12-28）
+
+- `main`：原生替换 `2b61e5d`、导出 `a34f1dd`、桌面脚本 `739c86b`。`pnpm.cmd typecheck`、`lint`、`test` 192/192、`e2e --workers=3 --reporter=dot` 137/137、`build`、`cargo fmt --check`、`cargo test --locked` 8/8、`tauri build --no-bundle` 均通过。PowerShell 禁止运行 pnpm.ps1，使用 pnpm.cmd。部分并发命令曾以 4294967295 中断，已重新完整执行。主 JS 827.03 kB，仍有体积提示。
+- `tests/png-area.spec.ts` 在 1.5 DPR 读取实际下载内容，涵盖区域 2× 条纹、透明度、非法坐标和边缘单像素、画外裁切、锁定与隐藏、选中对象、打码、蒙版、预设、留边、裁切及快捷入口。`tests/png-effects.spec.ts` 补回归：奇数留边时四侧紧邻的画外装饰不得着色。独立 Edge 探针复验 40/40 贴边组合，以及组内文字和细线/箭头。
+- `node scripts/smoke-export-windows.mjs .tools/PixelStudio-Area-a34f1dd/pixel-studio.exe` 操作测试进程的系统对话框，临时目录实际写入并解码 120×100 区域及 240×160 选中 PNG，14 个 RGBA 点全部符合。`--payload-only` 仅供诊断。`smoke-windows.mjs`（4K、调整、拼图、裁剪、倍率载荷）和 `smoke-recovery.mjs`（强退、重启、取消、关闭失败）也通过。未测安装包、远程 CI 与极限内存。
