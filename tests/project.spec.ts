@@ -238,3 +238,159 @@ test('declining replacement, cancelling the chooser and a corrupt archive keep e
   await expect(dirty(page)).toBeVisible()
   await expect(field(page, '位置 X')).toHaveValue('960')
 })
+
+// Browser saves leave the editor dirty. Reopen the archive to get a clean history
+// and reselect the very same layer ID after the document has been replaced.
+async function reopenSelectedImage(page: Page) {
+  const selected = page.locator('[data-layer][data-active=true]')
+  const id = await selected.getAttribute('data-layer')
+  const buffer = await save(page, 'Control+s')
+  page.once('dialog', (dialog) => dialog.accept())
+  const opening = page.waitForEvent('filechooser')
+  await page.keyboard.press('Control+o')
+  await (await opening).setFiles({ name: '标签.pixproj', mimeType: 'application/zip', buffer })
+  await expect(page.locator('.ps-project bdi')).toHaveText('标签.pixproj')
+  await idle(page)
+  await expect(selected).toHaveCount(0)
+  await page.locator(`[data-layer="${id}"] .ps-name`).click()
+  await expect(button(page, '变换')).toHaveAttribute('aria-pressed', 'true')
+  await expect(dirty(page)).toHaveCount(0)
+  await expect(button(page, '撤销 (Ctrl+Z)')).toBeDisabled()
+}
+
+for (const [tab, tool, exit, control] of [
+  ['调整', '裁剪', '取消', '亮度'],
+  ['形状蒙版', '打码', '完成', '心形'],
+  ['装饰', '取色器 (I)', '退出取色', '圆角'],
+] as const) {
+  test(`1C ${tab} → ${tool} → ${exit} restores the tab without a document edit`, async ({ page }) => {
+    await seed(page)
+    await reopenSelectedImage(page)
+    await button(page, tab).click()
+    await expect(field(page, control)).toBeVisible()
+    await button(page, tool).click()
+    await expect(button(page, tab)).toHaveCount(0)
+    if (tool === '裁剪') await button(page, '1:1').click()
+    await button(page, exit).click()
+    await expect(button(page, '样图.png')).toHaveAttribute('aria-pressed', 'true')
+    await expect(dirty(page)).toHaveCount(0)
+    await expect(button(page, '撤销 (Ctrl+Z)')).toBeDisabled()
+    await expect(button(page, tab)).toHaveAttribute('aria-pressed', 'true')
+    await expect(field(page, control)).toBeVisible()
+  })
+}
+
+test('1C a temporary picker opened from a collapsed inspector preserves the image tab', async ({
+  page,
+}) => {
+  await seed(page)
+  await button(page, '形状蒙版').click()
+  await expect(button(page, '心形')).toBeVisible()
+  await button(page, '收起右侧面板').click()
+  await expect(button(page, '展开右侧面板')).toBeVisible()
+  await page.keyboard.press('i')
+  await expect(button(page, '退出取色')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(button(page, '退出取色')).toHaveCount(0)
+  await button(page, '展开右侧面板').click()
+  await expect(button(page, '样图.png')).toHaveAttribute('aria-pressed', 'true')
+  await expect(button(page, '形状蒙版')).toHaveAttribute('aria-pressed', 'true')
+  await expect(button(page, '心形')).toBeVisible()
+})
+
+for (const [tool, exit] of [
+  ['c', '取消'],
+  ['r', '完成'],
+] as const) {
+  test(`1C ${tool} opened from a collapsed inspector restores the image tab`, async ({ page }) => {
+    await seed(page)
+    await button(page, '形状蒙版').click()
+    await expect(button(page, '心形')).toBeVisible()
+    await button(page, '收起右侧面板').click()
+    await expect(button(page, '展开右侧面板')).toBeVisible()
+    await page.keyboard.press(tool)
+    await expect(button(page, exit)).toBeVisible()
+    await expect(button(page, '收起右侧面板')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(button(page, '展开右侧面板')).toBeVisible()
+    await button(page, '展开右侧面板').click()
+    await expect(button(page, '样图.png')).toHaveAttribute('aria-pressed', 'true')
+    await expect(button(page, '形状蒙版')).toHaveAttribute('aria-pressed', 'true')
+    await expect(button(page, '心形')).toBeVisible()
+  })
+}
+
+test('1C switching images and reopening the same layer ID both start on transform', async ({
+  page,
+}) => {
+  await seed(page)
+  await page.keyboard.press('Control+d')
+  await expect(button(page, '样图.png 副本')).toHaveAttribute('aria-pressed', 'true')
+  await button(page, '调整').click()
+  await expect(field(page, '亮度')).toBeVisible()
+  await button(page, '样图.png').click()
+  await expect(button(page, '变换')).toHaveAttribute('aria-pressed', 'true')
+  await button(page, '装饰').click()
+  await expect(field(page, '圆角')).toBeVisible()
+  await reopenSelectedImage(page)
+  await expect(button(page, '样图.png')).toHaveAttribute('aria-pressed', 'true')
+  await expect(field(page, '图片宽度')).toHaveValue('240')
+})
+
+test('1C opening a different project resets the image tab and history', async ({ page, context }) => {
+  const donor = await context.newPage()
+  await seed(donor, 'B.png')
+  const archive = await save(donor, 'Control+s')
+  await donor.close()
+
+  await seed(page, 'A.png')
+  await button(page, '装饰').click()
+  await expect(field(page, '圆角')).toBeVisible()
+  page.once('dialog', (dialog) => dialog.accept())
+  const opening = page.waitForEvent('filechooser')
+  await page.keyboard.press('Control+o')
+  await (await opening).setFiles({
+    name: 'B.pixproj',
+    mimeType: 'application/zip',
+    buffer: await archive,
+  })
+  await expect(page.locator('.ps-project bdi')).toHaveText('B.pixproj')
+  await idle(page)
+  await expect(layers(page)).toHaveCount(1)
+  await expect(page.locator('[data-layer][data-active=true]')).toHaveCount(0)
+  await layers(page).first().locator('.ps-name').click()
+  await expect(button(page, '变换')).toHaveAttribute('aria-pressed', 'true')
+  await expect(field(page, '图片宽度')).toHaveValue('240')
+  await expect(dirty(page)).toHaveCount(0)
+  await expect(button(page, '撤销 (Ctrl+Z)')).toBeDisabled()
+  await expect(button(page, '重做 (Ctrl+Y)')).toBeDisabled()
+})
+
+test('1C dragging an unselected layer row selects and reorders it in one undo step', async ({ page }) => {
+  const source = await seed(page, 'A.png')
+  const opening = page.waitForEvent('filechooser')
+  await page.locator('header').getByText('导入图片').click()
+  await (await opening).setFiles({ name: 'B.png', mimeType: 'image/png', buffer: source })
+  await expect(layers(page)).toHaveCount(2)
+  await idle(page)
+
+  const first = layers(page).filter({ hasText: 'A.png' })
+  const second = layers(page).filter({ hasText: 'B.png' })
+  await first.locator('.ps-name').click()
+  await expect(second).toHaveAttribute('data-active', 'false')
+  const grip = second.getByRole('button', { name: '拖动排序' })
+  const target = await first.boundingBox()
+  const handle = await grip.boundingBox()
+  if (!target || !handle) throw Error('找不到图层排序区域')
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(target.x + target.width / 2, target.y + target.height - 4, { steps: 8 })
+  await page.mouse.up()
+
+  await expect(layers(page).first()).toContainText('A.png')
+  await expect(second).toHaveAttribute('data-active', 'true')
+  await expect(dirty(page)).toBeVisible()
+  await page.keyboard.press('Control+z')
+  await expect(layers(page).first()).toContainText('B.png')
+  await expect(second).toHaveAttribute('data-active', 'true')
+})

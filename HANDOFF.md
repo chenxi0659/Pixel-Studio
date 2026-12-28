@@ -1,19 +1,19 @@
-# Pixel Studio 2.0 · 2026-12-28 · 1A 验收，1B 旧版已复现
+# Pixel Studio 2.0 · 2026-12-28 · 1C 已验收，接 1D
 
-[速读](QUICK_READ.md) · [报告 24](速读报告/2026-12-28-24-提示验收与入口复现.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md) · [实施计划](docs/PHASE1.md)
+[速读](QUICK_READ.md) · [报告 26](速读报告/2026-12-28-26-临时工具标签验收.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md) · [实施计划](docs/PHASE1.md)
 
 ## A. 总目标与验收
-[长期方案](PIXEL_STUDIO_DEVELOPMENT_PLAN.md)阶段 1。1A 提示已验收。1B 要清理重复入口、删除移到图层顶部，保留导入方式、锁定与忙时保护、撤销。
+[长期方案](PIXEL_STUDIO_DEVELOPMENT_PLAN.md)阶段 1。1C 已完成：从裁剪、打码、取色返回时保留图片标签；跨折叠可恢复，换图、换项目重置，不影响历史和排序。下一阶段是 1D 文字落点。
 
 ## B. 已完成工作
-`main@f9660a7` 已提交 1A。`editor.css` 只让提示及定位层穿透，`index.tsx` 接入 `primitives.tsx::HintProvider`。F/G 实测鼠标等待时 Tab 会被旧提示覆盖，主线增加可取消的 350 ms 计时器、分离已显示与待显示目标。G 复审后补短扫保留焦点提示和 Esc 同按钮内不重开。F 另在 `tests/editor.spec.ts` 准备 1B 回归，尚未提交。
+1A `f9660a7`、1B `c5c12d5` 已验收。1C 将严格联合类型 `ImageTab` 和当前图片 ID 状态提升到 `EditorShell`，`Inspector`/`LayerProperties` 改为受控标签；临时工具与折叠只卸载视图，不卸载标签状态。选中图片变化回到“变换”，项目替换因清空选择而重置；没有把标签写入 `Project`、自动保存或撤销历史。补充 `tests/project.spec.ts` 的临时工具、折叠、换图、同 ID 重开、不同项目、撤销/重做和未选中行拖排回归；冒烟脚本在进入裁剪前显式选择“变换”。
 
 ## C. 验证结果
-1A 的类型、Lint、单测 200、Edge 163（含提示 5）、前端和 `pnpm.cmd tauri build --no-bundle` 完整通过；Rust fmt、11 项通过。F 独立复验通过。1B 增加的 4 条旧版实跑 2 失败 2 通过，见 `.tools/f-1b-red/` 与 [TESTING](docs/TESTING.md)。
+1C 定向 `project.spec.ts` 14/14；Edge 全量按文件串行拆分 176/176（四片原并行运行会出现已知宿主退出码 `4294967295`，串行拆分全部通过）。类型检查、Lint、Vitest 200/200、前端构建、Rust fmt、Rust 11/11、Tauri `--no-bundle` 和 `smoke-windows.mjs` 均通过。Vite 仍有主包超过 500 kB 的提示。完整记录见 [TESTING](docs/TESTING.md) 与[报告 26](速读报告/2026-12-28-26-临时工具标签验收.md)。
 
 ## D. 未完成事项与下一步
-1. 直接实施 1B，改 Rail、LayerPanel 与 CSS，跑 `tests/editor.spec.ts` 9 项及提示专项。旧行为证据已齐。
-2. 1C 从临时工具返回时保留图片属性标签，注意折叠、换图和重新打开项目。
+1. 接 1D：将文字工具改为只切换瞬时模式，画布有效点击后按项目坐标创建文字；补重复点击、取消、平移、缩放、折叠输入和一次历史的回归。
+2. 1C 已无在途代码任务。进入 1D 前保留本阶段提交和速读报告，先读本单与检查点；不要给整个 `Inspector`、侧栏或 `LayerPanel` 增加 key。
 
 ## E. 关键约束与排雷
-遵守方案 §15–17。OpenCode / Pirten，客户端请求路径未公开；勿主动压缩、切换模型、推送、发布或暂存原 PDF。复用已核实的 1420 Vite。`Project` 是唯一文档，当前打码随图，项目及草稿含原图，选中导出排除未选遮挡。10,001 层会无法保存，先撤销；新模型前须处理。旧工作树和用户剪贴板不得改动。每次改本单同步双入口、检查点、路线、进度和当日新报告。
+遵守方案 §15–17。OpenCode / Pirten，客户端请求路径未公开；勿主动压缩、切换模型、推送、发布或暂存原 PDF。复用已核实的 1420 Vite。`Project` 是唯一文档，当前打码随图，项目及草稿含原图，选中导出排除未选遮挡。10,001 层会无法保存，先撤销；新模型前须处理。测试宿主偶发 `4294967295`，须以前台串行完整结果为准。旧工作树和用户剪贴板不得改动；根目录原 PDF 保持未跟踪。每次改本单同步双入口、检查点、路线、进度和当日新报告。

@@ -127,6 +127,9 @@ try {
   await page.getByRole('button', { name: '重置装饰', exact: true }).click()
   await expect.poll(marginPixel).toEqual(beforeDecoration)
   console.log('Native decoration, outer padding and reset passed')
+  // 1C keeps the image property tab across temporary tools. Select the
+  // transform fields explicitly before checking the crop result below.
+  await page.getByRole('button', { name: '变换', exact: true }).click()
   await page.getByRole('button', { name: '裁剪', exact: true }).click()
   const applyCrop = page.getByRole('button', { name: '应用裁剪' })
   await expect(applyCrop).toBeVisible()

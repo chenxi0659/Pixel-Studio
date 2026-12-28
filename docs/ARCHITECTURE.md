@@ -51,8 +51,15 @@ src/native 另提供 guardClose，在 Tauri 关闭请求中判断未保存状态
 - 文字编辑与历史：addText 在视口中心创建默认文字并选中、发 textFocus。textarea onFocus 调 beginTextEdit 保存快照，onChange 只 updateTextDraft 更新 project/dirty，blur/End 调 endTextEdit 将整个输入会话合并为一步历史；会话中的样式改动会先 settle 再作为独立一步 commit。textFocus 是带 seq、消费即清的一次性聚焦信号，不属于文档、不进历史。文字修改后 textLayout 重新计算图层框；内容与样式均经 normalizeText。
 - 组内编辑：双击已成组的文字时，engine 用 searchPossibleTargets 找组内实际 Picture 再 requestTextEdit；它临时把 selection 缩为该成员但保留 groupId 与 textFocus，避免 selectMany 扩成整组而隐藏 TextPanel。src/core/selection.ts 的 expandGroupSelection 供方向键、剪贴板 copy/cut、store.selected() 的删除/复制/排序/对齐/解组及 LayerPanel 的上下移边界判断与拖拽落点排除共用，保证单成员选中时整组生效；canvas 普通 pointerdown 若该组尚未整组选中会先恢复整组选择再开始 Fabric 变换，避免静默拆组。regroup 允许对单成员残留组 ungroup，避免孤儿组。组内 inline 编辑时，TextPanel 的位置、旋转、不透明度是对象级属性，只改该成员；TextPanel 顶部有「组内编辑」提示，说明哪些字段只改当前文字、哪些命令仍作用于整组。LayerPanel 的上下移边界与拖拽落点同样用 expandGroupSelection 按整组判断。
 - 缩放与样式：文字角点缩放不拉伸字形缓存。object:modified 取 scale 偏离 1 更大的轴计算 fontSize factor，normalizeText→textLayout 重算 width/height，与 x/y/rotation 一并提交一步；Shift 等比缩放同样处理。TextPanel 的背景/描边/阴影颜色控件在对应开关关闭时 disabled，避免改色静默启用特效并多一步撤销；锁定文字只显示锁定提示。
-- 互斥与入口：store.current() 不返回文字层，selected 为文字时 beginCrop/beginPrivacy 无效果，裁剪与打码入口禁用；文字层无 assetId，不参与素材回收。T 与 LayerPanel/Rail 的「添加文字」按钮调用 addText（crop/privacy 模式拒绝）；LayerPanel 用 Type 图标和 aria-label 标示文字图层，未生成内容缩略图。textarea 聚焦时全局快捷键让位原生输入，blur 后恢复。
+- 互斥与入口：store.current() 不返回文字层，selected 为文字时 beginCrop/beginPrivacy 无效果，裁剪与打码入口禁用；文字层无 assetId，不参与素材回收。T 与 Rail 的「添加文字」按钮调用 addText（crop/privacy 模式拒绝）；LayerPanel 标题在 2.0 阶段 1B 改为加图、删除，仍用 Type 图标和 aria-label 标示文字图层。textarea 聚焦时全局快捷键让位原生输入，blur 后恢复。
 - 验收：tests/text.test.ts 的 9 条单测覆盖文字状态、布局、规范化、缩放、历史与组级命令；tests/phase3-text.spec.ts 12 条与 tests/phase3-regressions.spec.ts 7 条端到端覆盖真实输入、样式、对齐行距、三特效、移动/缩放、复制/排序/锁隐删、裁剪打码互斥、预览导出、多档阴影缩放与组内编辑整组命令。完整实测见 TESTING.md。
+
+## Phase 1 · 1C 临时工具返回
+
+- `src/ui/index.tsx::EditorShell` 持有 UI-only 的 `{id, tab}` 图片属性状态，`ImageTab` 联合类型定义在 `src/ui/Inspector.tsx`。状态不进入 `Project`、自动保存或历史快照。
+- `Inspector` 在裁剪、打码和取色时会替换属性视图，右侧折叠时会卸载整个 Inspector；两种卸载都不会丢失 EditorShell 中的标签。单选图片 ID 变化时重置为 `transform`，当前实现依赖 `loadProject/reset` 先清空选择，因此同 ID 重开也会重置。
+- 不给整个 Inspector、侧栏或 LayerPanel 加 key；图片属性子组件仍按图片 ID 保留局部重挂载边界，图层列表 DOM 保持稳定以保护未选中行的指针捕获和拖排。
+- `tests/project.spec.ts` 覆盖三类临时工具、折叠下裁剪/打码/取色、换图、同 ID 重开、不同项目、无历史副作用以及未选中行直接拖排。
 
 ## Phase 3 基础标注合同
 

@@ -2,10 +2,12 @@
 
 ## 2.0 阶段 1 · 2026-12-28
 
+- **1C**：`tests/project.spec.ts` 14/14，覆盖调整/裁剪、形状蒙版/打码、装饰/取色返回原标签，折叠面板下三类临时工具恢复，换图、同图层 ID 重开、不同项目重置，临时工具无脏状态/撤销记录，以及未选中图层行直接拖排和撤销。Edge 全套按文件前台串行拆分为 44 + 52 + 37 + 43 = **176/176**：第 1 片 44/44；第 2 片导出 16、画笔 6、序号 8、透明滤镜 2、Phase 2 独立 11、Phase 2 9；第 3 片 Phase 3 19、恢复 12、取色 6；第 4 片 PNG 17、打码 4、项目 14、取样/合成/提示 8。并行整片尝试及首次 Tauri 构建出现 Windows 宿主退出码 `4294967295`，无断言或编译错误；改前台串行后上述 Edge、Tauri 构建均完成。最终 `pnpm.cmd typecheck`、`lint`、`test`（200/200）、`build`、`cargo fmt --manifest-path src-tauri/Cargo.toml --check`、`cargo test --locked --manifest-path src-tauri/Cargo.toml`（11/11）、`pnpm.cmd tauri build --no-bundle` 和 `node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe` 通过。Vite 主 JS 832.65 kB，保留 >500 kB 提示。冒烟包含 4K 调整/撤销、曝光/色温/黑白、锐化/模糊、装饰、重叠裁剪/撤销、自动拼图和尺寸导出。
 - **1A `f9660a7`**：`pnpm.cmd typecheck`、`lint`、`test`（200/200）、`build`、`tauri build --no-bundle`（832.48 kB 主包有大小提示）通过。`cargo fmt --manifest-path src-tauri/Cargo.toml --check`、`cargo test --locked --manifest-path src-tauri/Cargo.toml`（11/11）通过。未重跑原生窗口操作。
 - Edge 163/163：`pnpm.cmd e2e --grep-invert 'editor.spec.ts' --workers=2 --shard=N/5 --reporter=dot --output=.tools/v2-1a-qN` 五片 32+33+41+24+28；另跑 `pnpm.cmd e2e tests/editor.spec.ts --grep-invert '1B' --reporter=dot --output=.tools/v2-1a-q-editor` 原 5 项。长任务及部分并发尝试退出 4294967295，仅计最终完整复跑。先固定运行时代码，独立前台逐片跑。
 - 修前 `.tools/v2-tooltip-old` 首次命中、邻项延迟失败；`.tools/v2-1a-mixed-old` 复现旧悬停覆盖 Tab，`v2-1a-focus-old` 复现短扫丢焦点提示。最终 `tooltip.spec.ts` 5/5；F 独立 Edge 复验 Tab 双向、缩小窗口、模拟 DPR 1.25、快速扫过、按下、菜单和对话框。G 独立验证了两层穿透、DPR 1.5、无障碍关联，复审发现的 Esc 后重开、短扫与修饰键问题已修。原有帮助对话框关闭后焦点回 body 和小窗自动滚动收提示保留。
 - 1B 旧版：F 只写 `tests/editor.spec.ts`，跑 `pnpm.cmd exec playwright test tests/editor.spec.ts --grep '1B import and layer controls' --workers=1 --output=.tools/f-1b-red --reporter=line`，左侧重复导入与标题按钮两项失败，互斥和撤销两项通过。
+- **1B `c5c12d5`**：`pnpm.cmd e2e tests/editor.spec.ts tests/tooltip.spec.ts --workers=2 --reporter=dot --output=.tools/v2-1b-qa` 14/14；`tests/phase2.spec.ts tests/phase2-independent.spec.ts` 同参数输出 `.tools/v2-1b-phase2` 20/20。`pnpm.cmd typecheck`、`lint`、`test` 200、`build`、`tauri build --no-bundle` 通过。G 在 Edge 920×620、模拟 DPR 1.5 验证 Tab、Enter、撤销、裁剪和打码。取色时标题删除与原底栏一致，策略待 1F 统一。
 
 ## 2.0 首次接管基线 · 2026-12-28
 

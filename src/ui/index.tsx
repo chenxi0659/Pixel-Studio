@@ -15,7 +15,7 @@ import type { Actions, DraftStatus } from '../model'
 import { useEditor } from '../core/store'
 import { Button, HintProvider, Item, Menu } from './primitives'
 import { TopBar, Rail, Help } from './navigation'
-import { Inspector } from './Inspector'
+import { Inspector, type ImageTab } from './Inspector'
 import './editor.css'
 
 function BoardOverlay({ busy, importImages }: Pick<Actions, 'busy' | 'importImages'>) {
@@ -137,6 +137,23 @@ export function EditorShell({
   ...actions
 }: Actions & { children: ReactNode; draftStatus: DraftStatus }) {
   const [hidden, setCollapsed] = useState(false)
+  const selectedImageId = useEditor((s) => {
+    if (s.selectedIds.length !== 1) return null
+    const layer = s.project.layers.find((item) => item.id === s.selectedId)
+    return layer?.assetId ? layer.id : null
+  })
+  const [imageTab, setImageTabState] = useState<{ id: string | null; tab: ImageTab }>({
+    id: null,
+    tab: 'transform',
+  })
+  useEffect(() => {
+    setImageTabState((current) =>
+      current.id === selectedImageId ? current : { id: selectedImageId, tab: 'transform' },
+    )
+  }, [selectedImageId])
+  const setImageTab = (tab: ImageTab) => {
+    if (selectedImageId) setImageTabState({ id: selectedImageId, tab })
+  }
   const busy = !!actions.busy
   const cropping = useEditor((s) => !!s.cropDraft)
   const privacy = useEditor((s) => !!s.privacy)
@@ -210,7 +227,11 @@ export function EditorShell({
                 }}
                 onDoubleClick={() => setWidth(288)}
               />
-              <Inspector {...actions} />
+              <Inspector
+                {...actions}
+                imageTab={imageTab}
+                setImageTab={setImageTab}
+              />
             </div>
           )}
         </div>

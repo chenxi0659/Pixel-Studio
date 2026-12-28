@@ -31,6 +31,7 @@ import { Alignment, CropProperties, MaskProperties, MultiProperties } from './to
 import { resolutions } from './resolutions'
 
 const presets = [...resolutions, ['方形', 1080, 1080], ['竖屏', 1080, 1920]] as const
+export type ImageTab = 'transform' | 'mask' | 'adjust' | 'decorate'
 
 function BoardProperties() {
   const { width, height } = useEditor((s) => s.project)
@@ -92,10 +93,17 @@ function BoardProperties() {
   )
 }
 
-function LayerProperties({ layer }: { layer: Layer }) {
+function LayerProperties({
+  layer,
+  tab,
+  setTab,
+}: {
+  layer: Layer
+  tab: ImageTab
+  setTab: (tab: ImageTab) => void
+}) {
   const { id, x, y, width, height, rotation, opacity } = layer
   const { patch, select } = useEditor.getState()
-  const [tab, setTab] = useState<'transform' | 'mask' | 'adjust' | 'decorate'>('transform')
   const [linked, setLinked] = useState(true)
   const { image, file } = getAsset(layer.assetId ?? '')
   return (
@@ -247,7 +255,15 @@ function LayerProperties({ layer }: { layer: Layer }) {
   )
 }
 
-export function Inspector({ importImages, busy }: Pick<Actions, 'importImages' | 'busy'>) {
+export function Inspector({
+  importImages,
+  busy,
+  imageTab,
+  setImageTab,
+}: Pick<Actions, 'importImages' | 'busy'> & {
+  imageTab: { id: string | null; tab: ImageTab }
+  setImageTab: (tab: ImageTab) => void
+}) {
   const layers = useEditor((s) => s.project.layers)
   const ids = useEditor((s) => s.selectedIds)
   const cropping = useEditor((s) => !!s.cropDraft)
@@ -278,7 +294,12 @@ export function Inspector({ importImages, busy }: Pick<Actions, 'importImages' |
             ) : selected[0].text ? (
               <TextProperties key={selected[0].id} layer={selected[0]} busy={!!busy} />
             ) : (
-              <LayerProperties key={selected[0].id} layer={selected[0]} />
+              <LayerProperties
+                key={selected[0].id}
+                layer={selected[0]}
+                tab={imageTab.id === selected[0].id ? imageTab.tab : 'transform'}
+                setTab={setImageTab}
+              />
             )
           ) : (
             <MultiProperties selected={selected} />

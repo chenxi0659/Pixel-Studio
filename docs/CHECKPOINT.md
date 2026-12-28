@@ -1,10 +1,12 @@
-# Pixel Studio 2.0 检查点 · 2026-12-28
+# Pixel Studio 2.0 检查点 · 2026-12-28 · 1C 已验收
 
 [工程交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [矩阵](UPGRADE_MATRIX.md) · [阶段 1](PHASE1.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
 
 ## 当前现场
 
-- `main@29e73a5`，应用 `f9660a7` 本地未推送，1A 提示验收；F 独占 1B 的 `tests/editor.spec.ts` 未提交，原 PDF 未跟踪。两名默认 general，F 实测和 G 独立审查都复现键鼠竞争；主线落地单一计时器及回归，复审后分开处理焦点和待显示目标。F 独立复验。Edge 163、Vitest 200、Rust 11、类型、Lint、fmt、前端和桌面构建通过。进程退出 4294967295 后均已完整重跑；[证据](TESTING.md)。1B 旧版 2/4 失败符合预期，[报告 24](../速读报告/2026-12-28-24-提示验收与入口复现.md)。
+- 分支 `main`，代码基线 `c5c12d5`；本轮 1C 运行时代码、回归测试、冒烟脚本和文档均在工作区，尚未提交或推送；根目录原 PDF 仍未跟踪且未改动。提交前状态以 `git status -sb` 和最终检查为准。
+- 1C 已完成：`EditorShell` 持有 UI-only 的当前图片 ID/`ImageTab`，`Inspector` 与 `LayerProperties` 受控传递；临时工具及侧栏折叠不丢标签，换图和 `loadProject/reset` 清空选择后重置为“变换”。未给整个 Inspector、侧栏或 LayerPanel 加 key。
+- `tests/project.spec.ts` 现有项目回归加 1C 共 14/14。Edge 全量按前台串行文件拆分 176/176；并行整片尝试在无断言错误输出时出现宿主退出码 `4294967295`，不计入结果。`pnpm.cmd typecheck`、`lint`、`test` 200/200、`build`、Rust fmt、Rust 11/11、Tauri `--no-bundle` 前台重跑和 WebView2 冒烟通过。见[报告 26](../速读报告/2026-12-28-26-临时工具标签验收.md)与[TESTING](TESTING.md)。
 
 ### 首审历史
 
@@ -14,6 +16,7 @@
 
 ## 待处理与风险
 
-- 按 [PHASE1](PHASE1.md) 继续 1B、1C。小窗滚动导致关提示、帮助关闭后焦点回 body 为旧行为，另行评估。
+- 按 [PHASE1](PHASE1.md) 进入 1D 文字落点：先设计 `Tool` 瞬时文字模式、画布点击定位与输入聚焦合同，再按文件归属实现和独立回归。1C 无在途任务。
+- Windows Edge/Tauri 宿主偶发 `4294967295`；应以前台串行结果为准。Vite 主 JS 832.65 kB，保留构建提示。小窗滚动导致关提示、帮助关闭后焦点回 body 为旧行为，另行评估。
 - 10,000 层项目复制后超限，撤销可恢复；阶段 2 统一新增事务预算后再做新对象。`Project.version=1` 只有四个内容分支，引用遍历仅顶层 `assetId`，打码保留原图，选中导出排除未选遮挡。预设拆分需合成内部矩阵，勿用 `fullFrame` 代替。详情见矩阵。
 - 未验新版大项目压力、真实多屏 DPI、完整中文输入法、安装/卸载、签名、远端 CI。历史 `.tools/PixelStudio-Export-51fec7b` 与 `WebView2Loader.dll` 保留；不要清理旧工作树或使用用户剪贴板。复用已确认的 localhost:1420，PowerShell 用 `pnpm.cmd`。
