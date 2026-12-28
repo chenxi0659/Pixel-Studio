@@ -62,7 +62,8 @@ export async function prepareProject(bytes: Uint8Array) {
       typeof item.name !== 'string' ||
       !item.name ||
       item.name.length > 1024 ||
-      /[\\/\u0000]/.test(item.name) ||
+      /[\\/]/.test(item.name) ||
+      item.name.includes('\0') ||
       typeof item.mime !== 'string' ||
       item.mime.length > 120
     )
