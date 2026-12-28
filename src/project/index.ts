@@ -1,8 +1,8 @@
-import type { Project } from '../model'
+import type { Layer, Project } from '../model'
 import { getAsset, prepareProjectAssets } from '../assets'
 import { validAssetMime, validAssetName } from '../assets/fileInfo'
 import { decodeArchive } from './archive'
-import { packProject, type ProjectSnapshot } from './pack'
+import { packProject, prepareManifest, type ProjectSnapshot } from './pack'
 import { assetId, validateProject } from './schema'
 
 function referenced(project: Project) {
@@ -14,6 +14,11 @@ export function captureProject(project: Project): ProjectSnapshot {
     project,
     files: Array.from(referenced(project), (id) => ({ id, file: getAsset(id).file })),
   }
+}
+
+/** Check the combined, deduplicated project before import or paste can change history. */
+export function checkLayerAddition(project: Project, items: Layer[]) {
+  prepareManifest(captureProject({ ...project, layers: [...project.layers, ...items] }))
 }
 
 export async function encodeProject(project: Project) {

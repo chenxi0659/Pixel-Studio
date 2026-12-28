@@ -9,8 +9,7 @@ import { shortcut } from './core/keys'
 import { attachClipboard, clipboardAssetIds, copyPng } from './native/clipboard'
 import { collect, importLayer } from './assets'
 import { pickProject, writeProject } from './native/project'
-import { captureProject, encodeProject, prepareProject } from './project'
-import { prepareManifest } from './project/pack'
+import { checkLayerAddition, encodeProject, prepareProject } from './project'
 import { useRecovery } from './project/useRecovery'
 import { renderImage } from './export/image'
 import { exportFormats } from './export/formats'
@@ -61,15 +60,15 @@ function App() {
       setBusy(null)
     }
   }
-  function load(files?: File[]) {
+  function load(readFiles?: () => Promise<File[]>) {
     // Drops arrive at the window even when a modal covers the board.
-    if (files && document.querySelector('[role="dialog"]')) return
+    if (readFiles && document.querySelector('[role="dialog"], [role="alertdialog"]')) return
     if (useEditor.getState().privacy) {
       notify('请先完成打码再导入图片')
       return
     }
     run('正在导入图片', async () => {
-      const inputs = files ?? (await pickImages())
+      const inputs = await (readFiles ?? pickImages)()
       const { project, add } = useEditor.getState()
       const items: Layer[] = [],
         errors: string[] = []
@@ -81,7 +80,7 @@ function App() {
         }
       }
       if (items.length) {
-        prepareManifest(captureProject({ ...project, layers: [...project.layers, ...items] }))
+        checkLayerAddition(project, items)
         add(items)
       }
       if (errors.length)
@@ -198,8 +197,12 @@ function App() {
     const unsub = useEditor.subscribe((s, old) => {
       if (s.project !== old.project && !running.current) collectUnused()
     })
-    const detach = attachClipboard(load, () => running.current, notify)
-    const drop = listenDrop(load, (e) => notify(message(e))).catch((e) => notify(message(e)))
+    const detach = attachClipboard(
+      (files) => load(async () => files),
+      () => running.current,
+      notify,
+    )
+    const drop = listenDrop(load).catch((e) => notify(message(e)))
     const close = guardClose(
       () => {
         const { dirty, project } = useEditor.getState()

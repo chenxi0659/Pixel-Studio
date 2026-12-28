@@ -6,17 +6,21 @@ const editor = vi.hoisted(() => ({
   selectedId: 'a',
   selectedIds: ['b', 'a'],
   cropDraft: null as object | null,
-  project: { layers: [] as Layer[] },
+  project: { version: 1, width: 640, height: 480, layers: [] as Layer[] },
   remove: vi.fn(),
   add: vi.fn(),
   selectMany: vi.fn(),
 }))
 vi.mock('../core/store', () => ({ useEditor: { getState: () => editor } }))
+// Use real project validation and ZIP sizing without allocating 256 MiB in the test.
+vi.mock('../assets', () => ({
+  getAsset: () => ({ file: { name: 'image.png', type: 'image/png', size: 64 * 1024 * 1024 } }),
+}))
 
 function layer(id: string): Layer {
   return {
     id,
-    assetId: 'asset' + id,
+    assetId: id.repeat(64),
     groupId: 'original',
     name: id,
     x: 0,
@@ -27,7 +31,7 @@ function layer(id: string): Layer {
     opacity: 1,
     visible: true,
     mask: 'heart',
-    crop: { x: 1, y: 2, width: 4, height: 4 },
+    crop: { x: 0.1, y: 0.2, width: 0.4, height: 0.4 },
   }
 }
 const load = vi.fn(),
@@ -91,23 +95,44 @@ it('unlocks after a stalled OS write without racing a pending clipboard export',
 
 it('preserves stacking and crop, pins assets before cutting, and remaps groups per paste', () => {
   editor.remove.mockImplementationOnce(() =>
-    expect(clipboardAssetIds()).toEqual(['asseta', 'assetb']),
+    expect(clipboardAssetIds()).toEqual(['a'.repeat(64), 'b'.repeat(64)]),
   )
   expect(dispatch('cut')).toBe(true)
   expect(editor.remove).toHaveBeenCalledWith('a')
-  expect(fields.get('text/plain')).not.toContain('asseta')
-  editor.project.layers[0].crop!.width = 9
+  expect(fields.get('text/plain')).not.toContain('a'.repeat(64))
+  editor.project.layers[0].crop!.width = 0.9
   fields.delete('application/x-pixel-studio-layers')
   dispatch('paste')
   dispatch('paste')
   const [a, b] = editor.add.mock.calls[0][0] as Layer[]
-  expect(a).toMatchObject({ assetId: 'asseta', x: 24, y: 34, mask: 'heart', crop: { width: 4 } })
-  expect(b.assetId).toBe('assetb')
+  expect(a).toMatchObject({
+    assetId: 'a'.repeat(64),
+    x: 24,
+    y: 34,
+    mask: 'heart',
+    crop: { width: 0.4 },
+  })
+  expect(b.assetId).toBe('b'.repeat(64))
   expect(a.groupId).toBe(b.groupId)
   expect(a.groupId).not.toBe('original')
   expect(a.groupId).not.toBe(editor.add.mock.calls[1][0][0].groupId)
   expect(editor.selectMany).toHaveBeenCalledWith([a.id, b.id])
   expect(new Set([a.id, b.id, 'a', 'b']).size).toBe(4)
+})
+it('checks the combined project before cross-document paste and counts shared assets once', () => {
+  dispatch('copy')
+  editor.project.layers = [layer('c'), layer('d')]
+  expect(dispatch('paste')).toBe(true)
+  expect(notify).toHaveBeenLastCalledWith(expect.stringMatching(/无法粘贴图层.*256 MiB/))
+  expect(editor.add).not.toHaveBeenCalled()
+  expect(editor.selectMany).not.toHaveBeenCalled()
+  expect(editor.project.layers.map((l) => l.id)).toEqual(['c', 'd'])
+
+  // Reusing one source keeps the same two-layer paste below the archive limit.
+  editor.project.layers = [layer('c'), { ...layer('d'), assetId: 'a'.repeat(64) }]
+  dispatch('paste')
+  expect(editor.add).toHaveBeenCalledOnce()
+  expect(editor.selectMany).toHaveBeenCalledOnce()
 })
 it('ignores stale text and prefers external images', () => {
   dispatch('copy')

@@ -228,36 +228,46 @@ describe('desktop boundary', () => {
 describe('Tauri drop bridge', () => {
   it('only reads completed drops in order and returns native cleanup', async () => {
     const cleanup = vi.fn(),
-      load = vi.fn(),
-      fail = vi.fn()
+      load = vi.fn<(read: () => Promise<File[]>) => void>()
     native.onDragDropEvent.mockResolvedValueOnce(cleanup)
     native.stat.mockResolvedValue({ isFile: true, size: 1 })
     native.readFile.mockResolvedValue(new Uint8Array([42]))
-    const detach = await listenDrop(load, fail)
+    const detach = await listenDrop(load)
     const callback = native.onDragDropEvent.mock.calls[0][0]
     const paths = ['D:\\相册\\照片.PNG', 'D:/images/b.jpg']
     callback({ payload: { type: 'enter', paths } })
-    expect(native.stat).not.toHaveBeenCalled()
+    expect(load).not.toHaveBeenCalled()
     callback({ payload: { type: 'drop', paths } })
-    await vi.waitFor(() => expect(load).toHaveBeenCalledOnce())
-    const files = load.mock.calls[0][0] as File[]
+    expect(load).toHaveBeenCalledOnce()
+    expect(native.stat).not.toHaveBeenCalled()
+    const files = await load.mock.calls[0][0]()
     expect(files.map((file) => [file.name, file.type])).toEqual([
       ['照片.PNG', 'image/png'],
       ['b.jpg', 'image/jpeg'],
     ])
-    expect(fail).not.toHaveBeenCalled()
     detach()
     expect(cleanup).toHaveBeenCalledOnce()
   })
-  it('forwards denied native drops without reading files', async () => {
-    const load = vi.fn(),
-      fail = vi.fn()
+  it('drops received while blocked cannot start I/O or import after unlocking', async () => {
+    let blocked = true
+    const imported = vi.fn()
+    await listenDrop((read) => {
+      if (!blocked) void read().then(imported)
+    })
+    native.onDragDropEvent.mock.calls[0][0]({ payload: { type: 'drop', paths: ['late.png'] } })
+    blocked = false
+    await Promise.resolve()
+    expect(native.stat).not.toHaveBeenCalled()
+    expect(native.readFile).not.toHaveBeenCalled()
+    expect(imported).not.toHaveBeenCalled()
+  })
+  it('propagates access errors to the active import job before reading files', async () => {
+    const load = vi.fn<(read: () => Promise<File[]>) => void>()
     const error = Error('access denied')
     native.stat.mockRejectedValueOnce(error)
-    await listenDrop(load, fail)
+    await listenDrop(load)
     native.onDragDropEvent.mock.calls[0][0]({ payload: { type: 'drop', paths: ['private.png'] } })
-    await vi.waitFor(() => expect(fail).toHaveBeenCalledWith(error))
+    await expect(load.mock.calls[0][0]()).rejects.toBe(error)
     expect(native.readFile).not.toHaveBeenCalled()
-    expect(load).not.toHaveBeenCalled()
   })
 })

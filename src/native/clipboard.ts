@@ -1,5 +1,6 @@
 import { expandGroupSelection } from '../core/selection'
 import { useEditor } from '../core/store'
+import { checkLayerAddition } from '../project'
 import type { Layer } from '../model'
 
 const format = 'application/x-pixel-studio-layers'
@@ -105,6 +106,12 @@ export function attachClipboard(
         return
       event.preventDefault()
       const items = pastedLayers(snapshot.layers)
+      try {
+        checkLayerAddition(editor.project, items)
+      } catch (error) {
+        notify('无法粘贴图层：' + (error instanceof Error ? error.message : String(error)))
+        return
+      }
       editor.add(items)
       if (items.length > 1) editor.selectMany(items.map((item) => item.id))
       return

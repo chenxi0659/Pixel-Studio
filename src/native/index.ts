@@ -26,7 +26,7 @@ function validateFile(name: string, size: number, total: number) {
   return mime
 }
 
-function browserFiles(list: FileList | null) {
+function browserFiles(list: ArrayLike<File> | null) {
   const files = Array.from(list ?? [])
   let total = 0
   for (const file of files) {
@@ -93,13 +93,13 @@ export async function saveImage(blob: Blob, format: ExportFormat): Promise<boole
   return 'download'
 }
 
+// Accept or discard the drop synchronously; start I/O only inside the editor's import job.
 export async function listenDrop(
-  onFiles: (files: File[]) => void,
-  onError: (error: unknown) => void,
+  onDrop: (read: () => Promise<File[]>) => void,
 ): Promise<() => void> {
   if (isTauri()) {
     return getCurrentWebview().onDragDropEvent(({ payload }) => {
-      if (payload.type === 'drop') void nativeFiles(payload.paths).then(onFiles).catch(onError)
+      if (payload.type === 'drop') onDrop(() => nativeFiles(payload.paths))
     })
   }
 
@@ -107,11 +107,9 @@ export async function listenDrop(
   function drop(event: DragEvent) {
     event.preventDefault()
     if (!event.dataTransfer?.files.length) return
-    try {
-      onFiles(browserFiles(event.dataTransfer.files))
-    } catch (error) {
-      onError(error)
-    }
+    // DataTransfer is only readable during this event.
+    const files = Array.from(event.dataTransfer.files)
+    onDrop(async () => browserFiles(files))
   }
   window.addEventListener('dragover', prevent)
   window.addEventListener('drop', drop)
