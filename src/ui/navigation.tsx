@@ -11,6 +11,9 @@ import {
   Pipette,
   Shield,
   FilePlus2,
+  FolderOpen,
+  Save,
+  FilePenLine,
   Download,
   Hand,
   ImagePlus,
@@ -40,6 +43,10 @@ export function TopBar({
   importImages,
   exportPng,
   newProject,
+  openProject,
+  saveProject,
+  saveProjectAs,
+  projectName,
   busy,
   collapsed,
   toggle,
@@ -51,6 +58,8 @@ export function TopBar({
   const blocked = useEditor((s) =>
     s.project.layers.some((l) => s.selectedIds.includes(l.id) && l.locked),
   )
+  const projectBlocked = !!busy || cropping || privacy
+  const title = projectName || '未命名项目'
   const dirty = useEditor((s) => s.dirty)
   const canUndo = useEditor((s) => s.canUndo)
   const canRedo = useEditor((s) => s.canRedo)
@@ -67,19 +76,33 @@ export function TopBar({
       </div>
       <nav>
         <Menu trigger={<Button size="small">文件</Button>}>
-          <Item shortcut="Ctrl+N" action={newProject} disabled={!!busy || cropping || privacy}>
+          <Item shortcut="Ctrl+N" action={newProject} disabled={projectBlocked}>
             <FilePlus2 />
             新建项目
           </Item>
-          <Item shortcut="Ctrl+I" action={importImages} disabled={!!busy || cropping || privacy}>
+          <Item shortcut="Ctrl+O" action={openProject} disabled={projectBlocked}>
+            <FolderOpen />
+            打开项目
+          </Item>
+          <Item shortcut="Ctrl+S" action={saveProject} disabled={projectBlocked}>
+            <Save />
+            保存项目
+          </Item>
+          <Item shortcut="Ctrl+Shift+S" action={saveProjectAs} disabled={projectBlocked}>
+            <FilePenLine />
+            另存为
+          </Item>
+          <Divider />
+          <Item shortcut="Ctrl+I" action={importImages} disabled={projectBlocked}>
             <ImagePlus />
             导入图片
           </Item>
-          <Divider />
           <Item shortcut="Ctrl+E" action={exportPng} disabled={!!busy || cropping}>
             <Download />
             导出 PNG
           </Item>
+          <Divider />
+          <p className="ps-project-note">.pixproj 项目包含原图。分享打码图片时，请导出 PNG。</p>
         </Menu>
         <Menu trigger={<Button size="small">编辑</Button>}>
           <Item shortcut="Ctrl+Z" action={undo} disabled={!!busy || !canUndo || cropping}>
@@ -121,7 +144,8 @@ export function TopBar({
         </Menu>
       </nav>
       <div className="ps-project">
-        未命名项目{dirty && <span title="项目暂未保存，关闭后修改将丢失">未保存</span>}
+        <bdi title={title}>{title}</bdi>
+        {dirty && <span title="有未保存的修改，请按 Ctrl+S 保存项目">未保存</span>}
       </div>
       <div className="ps-actions">
         <Button hint="撤销 (Ctrl+Z)" onClick={undo} disabled={!canUndo || cropping}>
@@ -335,6 +359,9 @@ export function Rail({
 
 const keys = [
   ['新建项目', 'Ctrl + N'],
+  ['打开项目', 'Ctrl + O'],
+  ['保存项目', 'Ctrl + S'],
+  ['另存为', 'Ctrl + Shift + S'],
   ['导入图片', 'Ctrl + I'],
   ['导出 PNG', 'Ctrl + E'],
   ['撤销', 'Ctrl + Z'],

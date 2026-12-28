@@ -176,10 +176,21 @@ body {
 }
 .ps-project {
   flex: 1;
+  min-width: 0;
   justify-content: center;
   gap: 9px;
   color: var(--sub);
   white-space: nowrap;
+}
+.ps-project bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ps-project-note {
+  width: 232px;
+  padding: 4px 9px 6px;
+  color: var(--sub);
+  font-size: 12px;
 }
 .ps-project span {
   font-size: 11px;
