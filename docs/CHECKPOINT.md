@@ -1,5 +1,12 @@
 # Pixel Studio 接手检查点 · 2026-12-28
 
+## Phase 4 · 已读回 Windows PNG，进入独立审查修复（14:55）
+
+- `main`，接手记录 `14291b1`、重试与超时 `5256807`、隔离脚本 `267a58d`。接手时暂存及未跟踪的相关代码已整合，本次补文档，本地未推送。
+- `python scripts/smoke-clipboard-windows.py src-tauri/target/release/pixel-studio.exe` 在 14:43 的旧版通过；私有 HDESK 上同时核实测试编辑器、浏览器及嵌入窗口，在非交互站核实剪贴板为空，读回测试浏览器拥有的 PNG 后清理。128×64，透明、红色、半透明绿色正确。交互站负向检查已拒绝，未打开用户剪贴板。
+- 类型、lint、Vitest 198、Rust 11、cargo fmt、前端构建通过。旧断言依赖复制失败后区域重置，已改为明确验恢复值，Edge 重试和复制 10/10。此前桌面目标占用报 5；重试构建与 Edge 分片在后台以 4294967295 中断，勿把部分日志计入通过数。
+- 已取得 G 只读复现：忙时拖放延迟加载、跨项目粘贴突破项目包限制、半透明序号缓冲丢失未检查。依次补回归修复，复核 F、E 结论，最终前台跑检查和桌面副本，更新说明和交接。
+
 ## Phase 4 · 剪贴板隔离定位（14:52）
 
 - `main` 接手 `1d777f9`，未推送。暂存区已有 `main.tsx`、`model.ts`、`native/clipboard{,.test}.ts`、`style.css`、`ui/{ExportDialog,navigation}.tsx` 七个文件；另有未跟踪 `tests/export-retry.spec.ts` 和两个 `scripts/smoke-clipboard-windows.*`。本次只提交接手记录。
