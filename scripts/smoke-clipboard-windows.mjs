@@ -1,17 +1,20 @@
 // Private driver for smoke-clipboard-windows.py. Only that runner creates the isolated desktop.
 import { realpath } from 'node:fs/promises'
 import { isAbsolute, relative } from 'node:path'
-import { text } from 'node:stream/consumers'
+import { createInterface } from 'node:readline'
+import { setTimeout as delay } from 'node:timers/promises'
 import { chromium, expect } from '@playwright/test'
 
 const [port, profile, desktop] = process.argv.slice(2)
-if (
-  !/^Pixel[a-f0-9]{32}$/.test(desktop) ||
-  !isAbsolute(profile) ||
-  process.stdin.isTTY ||
-  (await text(process.stdin)).trim() !== desktop
-)
+if (!/^Pixel[a-f0-9]{32}$/.test(desktop) || !isAbsolute(profile) || process.stdin.isTTY)
   throw Error('Run smoke-clipboard-windows.py to create an isolated test desktop')
+
+const commands = createInterface({ input: process.stdin })[Symbol.asyncIterator]()
+async function requireCommand(expected) {
+  const line = await Promise.race([commands.next(), delay(6000, null, { ref: false })])
+  if (line?.value !== expected) throw Error('Missing or invalid clipboard test authorization')
+}
+await requireCommand(desktop)
 
 const browser = await chromium.connectOverCDP(`http://127.0.0.1:${Number(port)}`, { timeout: 5000 })
 try {
@@ -54,9 +57,14 @@ try {
   await press('JPEG')
   await press('选中对象')
   await press('2×')
-  await press('复制为 PNG')
+  const copy = page.getByRole('button', { name: '复制为 PNG', exact: true })
+  await copy.click({ trial: true })
+  console.log(`ready ${desktop}`)
+  await requireCommand(`copy ${desktop}`)
+  await copy.click({ timeout: 1000 })
   const notice = page.locator('.notice')
-  await expect(notice).toBeVisible()
+  // Allow the editor its full 30s clipboard deadline after encoding.
+  await expect(notice).toBeVisible({ timeout: 35000 })
   await expect(notice).toContainText('已复制到系统剪贴板')
   console.log('WebView2: navigator.clipboard.write resolved')
 } finally {
