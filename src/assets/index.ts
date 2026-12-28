@@ -81,13 +81,19 @@ export async function prepareProjectAssets(files: ReadonlyMap<string, File>) {
     for (const [expected, file] of files) {
       const { id, buffer } = await inspectFile(file)
       if (id !== expected) throw Error('项目图片内容与清单不匹配')
-      if (assets.has(id)) continue
+      const loaded = assets.get(id)
+      if (loaded) {
+        // Keep the incoming document’s name while sharing its already-decoded pixels.
+        staged.set(id, { ...loaded, file })
+        continue
+      }
       const asset = await decodeAsset(file, id, buffer, pixels)
       pixels += asset.image.naturalWidth * asset.image.naturalHeight
       staged.set(id, asset)
     }
   } catch (error) {
-    for (const { image } of staged.values()) URL.revokeObjectURL(image.src)
+    for (const [id, { image }] of staged)
+      if (assets.get(id)?.image !== image) URL.revokeObjectURL(image.src)
     throw error
   }
   return () => {
