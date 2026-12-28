@@ -115,6 +115,13 @@ function App() {
       notify('项目已保存。项目包含原始素材，分享打码结果请使用导出的 PNG。')
     })
   }
+  function exportPng(size?: { width: number; height: number }) {
+    run('正在导出 PNG', async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30))
+      const blob = await renderPng(useEditor.getState().project, size)
+      if (await savePng(blob)) notify('PNG 已导出')
+    })
+  }
   const actions: Actions = {
     // 读取同一次事件循环里的实时忙碌状态，避免长任务刚结束时旧闭包仍吞掉快捷键。
     get busy() {
@@ -141,17 +148,15 @@ function App() {
     saveProject: () => saveProject(),
     saveProjectAs: () => saveProject(true),
     importImages: () => load(),
-    exportPng: () =>
-      run('正在导出 PNG', async () => {
-        await new Promise((resolve) => setTimeout(resolve, 30))
-        const blob = await renderPng(useEditor.getState().project)
-        if (await savePng(blob)) notify('PNG 已导出')
-      }),
+    exportPng: () => exportPng(),
+    exportPngSized: (width, height) => exportPng({ width, height }),
     newProject: () => {
       if (
         !running.current &&
         (!useEditor.getState().dirty ||
-          window.confirm('新建将丢弃当前图层、历史记录及其本地草稿。已保存的文件不受影响。继续吗？'))
+          window.confirm(
+            '新建将丢弃当前图层、历史记录及其本地草稿。已保存的文件不受影响。继续吗？',
+          ))
       ) {
         useEditor.getState().reset()
         void autosave.current?.clear()
@@ -175,7 +180,10 @@ function App() {
     const detach = attachClipboard(load, () => running.current, notify)
     const drop = listenDrop(load, (e) => notify(message(e))).catch((e) => notify(message(e)))
     const close = guardClose(
-      () => useEditor.getState().dirty,
+      () => {
+        const { dirty, project } = useEditor.getState()
+        return dirty ? project : null
+      },
       async (discard) => {
         if (running.current) return busyRef.current === '正在检查本地草稿'
         if (!autosave.current) return true

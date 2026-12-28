@@ -245,6 +245,7 @@ export type DraftStatus =
 export interface Actions {
   importImages: () => void
   exportPng: () => void
+  exportPngSized: (width: number, height: number) => void
   newProject: () => void
   openProject: () => void
   saveProject: () => void
