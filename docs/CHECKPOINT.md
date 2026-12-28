@@ -1,8 +1,12 @@
-# Pixel Studio 2.0 检查点 · 2026-12-28 · 1C 已验收
+# Pixel Studio 2.0 检查点 · 2026-12-28 · 1D 开工
 
 [工程交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [矩阵](UPGRADE_MATRIX.md) · [阶段 1](PHASE1.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
 
 ## 当前现场
+
+- `main@f9d1114`（1C 文档补充），领先远端 10 个提交。接手时仅原始 PDF 未跟踪，未推送。已查 `keys`、`store.addText`、`EditorShell`、`engine` 与 1420（Vite）；1D 新测试和开发在途，尚未验收，见[报告 27](../速读报告/2026-12-28-27-文字落点接手.md)。工具提供 general/explore、Pirten 两个聊天模型，未公开硬并发上限。本轮默认 general 四名：B/C/E 先只读分析，F 独占新增 `tests/text-placement.spec.ts`；主线独占模型、核心、旧用例、文档与提交。
+
+### 已验收的 1C
 
 - 分支 `main`，功能提交 `ce120af`（`feat(ui): preserve image tabs across temporary tools`），文档收口提交 `c8b761f`，均已提交、未推送；工作区当前仅保留根目录原 PDF 未跟踪且未改动。1C 运行时代码、回归测试、冒烟脚本和阶段文档已纳入本轮两个提交。
 - 1C 已完成：`EditorShell` 持有 UI-only 的当前图片 ID/`ImageTab`，`Inspector` 与 `LayerProperties` 受控传递；临时工具及侧栏折叠不丢标签，换图和 `loadProject/reset` 清空选择后重置为“变换”。未给整个 Inspector、侧栏或 LayerPanel 加 key。
@@ -16,7 +20,7 @@
 
 ## 待处理与风险
 
-- 按 [PHASE1](PHASE1.md) 进入 1D 文字落点：先设计 `Tool` 瞬时文字模式、画布点击定位与输入聚焦合同，再按文件归属实现和独立回归。1C 无在途任务。
+- 按 [PHASE1](PHASE1.md) 续 1D：`Tool='text'` 保留选择，`addText(point: UV)` 单次提交，联调画布与折叠后聚焦并迁移旧测试。以实际 Git 差异为准。
 - Windows Edge/Tauri 宿主偶发 `4294967295`；应以前台串行结果为准。Vite 主 JS 832.65 kB，保留构建提示。小窗滚动导致关提示、帮助关闭后焦点回 body 为旧行为，另行评估。
 - 10,000 层项目复制后超限，撤销可恢复；阶段 2 统一新增事务预算后再做新对象。`Project.version=1` 只有四个内容分支，引用遍历仅顶层 `assetId`，打码保留原图，选中导出排除未选遮挡。预设拆分需合成内部矩阵，勿用 `fullFrame` 代替。详情见矩阵。
 - 未验新版大项目压力、真实多屏 DPI、完整中文输入法、安装/卸载、签名、远端 CI。历史 `.tools/PixelStudio-Export-51fec7b` 与 `WebView2Loader.dll` 保留；不要清理旧工作树或使用用户剪贴板。复用已确认的 localhost:1420，PowerShell 用 `pnpm.cmd`。
