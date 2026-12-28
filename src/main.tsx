@@ -58,6 +58,8 @@ function App() {
       })
   }
   function load(files?: File[]) {
+    // Drops arrive at the window even when a modal covers the board.
+    if (files && document.querySelector('[role="dialog"]')) return
     if (useEditor.getState().privacy) {
       notify('请先完成打码再导入图片')
       return
@@ -120,7 +122,9 @@ function App() {
       const { project } = useEditor.getState()
       await new Promise((resolve) => setTimeout(resolve, 30))
       const blob = await renderPng(project, options)
-      if (await savePng(blob)) notify('PNG 已导出')
+      const result = await savePng(blob)
+      if (result === 'download') notify('已发起 PNG 下载，请确认文件已保存。')
+      else if (result) notify('PNG 已导出')
     })
   }
   const actions: Actions = {
@@ -212,6 +216,7 @@ function App() {
         }
         notify('关闭失败：' + detail)
       },
+      () => !running.current || busyRef.current === '正在检查本地草稿',
     ).catch((error) => notify(message(error)))
     const guard = (e: BeforeUnloadEvent) => {
       if (useEditor.getState().dirty) {

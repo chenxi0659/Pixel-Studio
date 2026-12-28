@@ -74,7 +74,7 @@ export async function pickImages(): Promise<File[]> {
   })
 }
 
-export async function savePng(blob: Blob): Promise<boolean> {
+export async function savePng(blob: Blob): Promise<boolean | 'download'> {
   const name = 'Pixel Studio.png'
   if (isTauri()) {
     return invoke<boolean>('save_png', new Uint8Array(await blob.arrayBuffer()))
@@ -85,7 +85,7 @@ export async function savePng(blob: Blob): Promise<boolean> {
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 10000)
   }
-  return true
+  return 'download'
 }
 
 export async function listenDrop(
@@ -120,13 +120,14 @@ export async function guardClose(
   getUnsavedRevision: () => object | null,
   beforeClose?: (discard: boolean) => Promise<boolean>,
   onError?: (error: unknown) => void,
+  canRequestClose: () => boolean = () => true,
 ): Promise<() => void> {
   if (!isTauri()) return () => {}
   const currentWindow = getCurrentWindow()
   let pending = false
   return currentWindow.onCloseRequested(async (event) => {
     event.preventDefault()
-    if (pending) return
+    if (pending || !canRequestClose()) return
     pending = true
     try {
       const revision = getUnsavedRevision()

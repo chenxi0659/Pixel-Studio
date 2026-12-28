@@ -6,8 +6,7 @@ type Board = Pick<Project, 'width' | 'height'>
 export function exportError(board: Board, { width, height, region }: PngExportOptions) {
   if (region) {
     const { x, y, width: w, height: h } = region
-    if (![x, y].every(Number.isInteger) || x < 0 || y < 0)
-      return '区域 X 和 Y 须为从 0 开始的整数'
+    if (![x, y].every(Number.isInteger) || x < 0 || y < 0) return '区域 X 和 Y 须为从 0 开始的整数'
     if (![w, h].every(Number.isInteger) || w < 1 || h < 1) return '区域宽高须为正整数'
     if (x + w > board.width || y + h > board.height)
       return `区域超出画板范围（${board.width} × ${board.height} px）`

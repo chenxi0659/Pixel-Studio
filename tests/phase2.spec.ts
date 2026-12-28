@@ -308,7 +308,7 @@ test('an in-flight export makes the editor inert and ignores pointer/keyboard ed
   await expect(page.locator('.operation')).toHaveCount(0)
   await download
   await expect(rows).toHaveCount(1)
-  await expect(page.getByText('PNG 已导出')).toBeVisible()
+  await expect(page.getByText('已发起 PNG 下载，请确认文件已保存。')).toBeVisible()
 
   await undo.click()
   await expect(rows).toHaveCount(0)

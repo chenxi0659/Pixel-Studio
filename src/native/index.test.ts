@@ -47,6 +47,20 @@ describe('desktop boundary', () => {
     expect(native.confirm).not.toHaveBeenCalled()
     expect(native.destroy).toHaveBeenCalledOnce()
   })
+  it('does not prompt or discard during an export, and allows a fresh request afterwards', async () => {
+    const clear = vi.fn().mockResolvedValue(true)
+    let exporting = true
+    await guardClose(() => revision, clear, undefined, () => !exporting)
+    await requestClose()
+    expect(native.confirm).not.toHaveBeenCalled()
+    expect(clear).not.toHaveBeenCalled()
+    expect(native.destroy).not.toHaveBeenCalled()
+    exporting = false
+    native.confirm.mockResolvedValueOnce(true)
+    await requestClose()
+    expect(clear).toHaveBeenCalledWith(true)
+    expect(native.destroy).toHaveBeenCalledOnce()
+  })
   it('suppresses repeated requests while prompting and allows retry after cancellation', async () => {
     await guardClose(() => revision)
     native.confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true)

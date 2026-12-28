@@ -60,15 +60,36 @@ test('covered source pixels cannot influence nearby filters or the composited PN
       ctx.drawImage(image, 0, 0)
       image.close()
       const rgba = ctx.getImageData(0, 0, 128, 96).data
+      const covered = {
+        ...layer,
+        crop: { x: 0.125, y: 0.125, width: 0.75, height: 0.75 },
+        flipX: true,
+        mask: 'ellipse' as const,
+        rotation: 17,
+        adjustments: { blur: 2, sharpness: 80 },
+      }
+      const region = { x: 13, y: 8, width: 64, height: 48 }
+      const enlarged = await createImageBitmap(
+        await renderPng({ ...project, layers: [covered] }, { width: 128, height: 96, region }),
+      )
+      const output = new OffscreenCanvas(128, 96).getContext('2d')!
+      output.drawImage(enlarged, 0, 0)
+      enlarged.close()
+      const area = output.getImageData(0, 0, 128, 96).data
       results.push({
         digest: Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', rgba))),
         corner: Array.from(ctx.getImageData(32, 24, 1, 1).data),
+        areaDigest: Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', area))),
+        areaCentre: Array.from(output.getImageData(102, 80, 1, 1).data),
+        areaCorner: Array.from(output.getImageData(0, 0, 1, 1).data),
       })
     }
     return results
   })
   expect(checks[0]).toEqual(checks[1])
   expect(checks[0].corner).toEqual([32, 48, 64, 255])
+  expect(checks[0].areaCentre).toEqual([32, 48, 64, 255])
+  expect(checks[0].areaCorner).toEqual([0, 0, 0, 0])
 })
 
 test('filters replace transparent silhouettes and preserve opaque image edges', async ({
