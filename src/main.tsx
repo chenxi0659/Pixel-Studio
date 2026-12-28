@@ -89,6 +89,10 @@ function App() {
         asNew ? undefined : projectToken.current,
       )
       if (!target) return
+      if (target.token === undefined) {
+        notify('已发起项目下载，请确认文件已保存。项目包含原始素材。')
+        return
+      }
       projectToken.current = target.token
       setProjectName(target.name)
       useEditor.getState().markSaved(project)
