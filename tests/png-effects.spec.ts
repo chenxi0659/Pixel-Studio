@@ -95,6 +95,53 @@ test('the first translucent 300 px marker has a round face and a centred label',
   expect(Math.abs((Math.min(...rows) + Math.max(...rows) + 1) / 2 - 192)).toBeLessThan(4)
 })
 
+test('a lost translucent marker surface stops encoding and is rebuilt for retry', async ({
+  page,
+}) => {
+  const result = await page.evaluate(async () => {
+    const renderer = '/tests/renderer.ts'
+    const markers = '/src/marker.ts'
+    const { renderImage } = (await import(renderer)) as typeof import('./renderer')
+    const { makeMarker } = (await import(markers)) as typeof import('../src/marker')
+    const marker = makeMarker({ diameter: 100, color: '#ff0000' }, 8, { x: 64, y: 64 })
+    marker.opacity = 0.5
+    const project = { version: 1 as const, width: 128, height: 128, layers: [marker] }
+    const proto = CanvasRenderingContext2D.prototype
+    const original = proto.isContextLost
+    const encode = HTMLCanvasElement.prototype.toBlob
+    let encodes = 0
+    HTMLCanvasElement.prototype.toBlob = function (...args) {
+      encodes++
+      encode.apply(this, args)
+    }
+    // Simulate loss after the first draw, then loss on acquisition. A lost surface
+    // never recovers here; a successful retry needs a new scratch canvas.
+    const lost = new Set<HTMLCanvasElement>()
+    let draws = 0
+    proto.isContextLost = function () {
+      if (this.canvas.width === 200 && ++draws > 1 && lost.size < 2) lost.add(this.canvas)
+      return lost.has(this.canvas) || original.call(this)
+    }
+    const errors = []
+    for (const format of ['jpeg', 'webp'] as const) {
+      try {
+        await renderImage(project, { width: 128, height: 128, format })
+      } catch (error) {
+        errors.push(String(error))
+      }
+    }
+    const retry = await renderImage(project)
+    const bytes = Array.from(new Uint8Array(await retry.arrayBuffer()))
+    return { errors, encodes, bytes }
+  })
+  expect(result.errors).toEqual([
+    expect.stringContaining('序号标记缓冲已丢失'),
+    expect.stringContaining('无法创建序号标记缓冲'),
+  ])
+  expect(result.encodes).toBe(1)
+  expect(pixel(PNG.sync.read(Buffer.from(result.bytes)), 24, 64)).toEqual([255, 0, 0, 128])
+})
+
 async function shadow(
   page: Page,
   options: { y?: number; rotation?: number; shadowY?: number; shadowBlur?: number },

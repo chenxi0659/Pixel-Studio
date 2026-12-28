@@ -337,6 +337,13 @@ export function ExportDialog({
                   step={1}
                   value={quality || defaultQuality}
                   onChange={(event) => setQuality(event.currentTarget.value)}
+                  // A range input already clamps invalid text. Re-selecting that endpoint
+                  // doesn't fire a change event, but should still fix the numeric field.
+                  onClick={(event) => setQuality(event.currentTarget.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Home') setQuality(event.currentTarget.min)
+                    if (event.key === 'End') setQuality(event.currentTarget.max)
+                  }}
                 />
               </div>
             )}

@@ -63,14 +63,21 @@ export function drawMarker(ctx: CanvasRenderingContext2D, marker: Marker, diamet
   const size = Math.min(4096, Math.max(128, Math.ceil(diameter * Math.max(2, scale))))
   // A new canvas is 300 × 150, so its width can already match on the first draw.
   if (canvas.width !== size || canvas.height !== size) canvas.width = canvas.height = size
-  const face = canvas.getContext('2d')
-  if (!face) throw Error('无法创建序号标记缓冲')
-  face.clearRect(0, 0, size, size)
-  face.save()
-  face.translate(size / 2, size / 2)
-  drawFace(face, marker, size)
-  face.restore()
-  ctx.drawImage(canvas, -diameter / 2, -diameter / 2, diameter, diameter)
+  try {
+    const face = canvas.getContext('2d')
+    if (!face || face.isContextLost()) throw Error('无法创建序号标记缓冲，请重试')
+    face.clearRect(0, 0, size, size)
+    face.save()
+    face.translate(size / 2, size / 2)
+    drawFace(face, marker, size)
+    face.restore()
+    if (face.isContextLost()) throw Error('序号标记缓冲已丢失，请重试')
+    ctx.drawImage(canvas, -diameter / 2, -diameter / 2, diameter, diameter)
+  } catch (error) {
+    // Don't keep a lost context or a partial drawing state for the next attempt.
+    scratch = undefined
+    throw error
+  }
 }
 
 function drawFace(ctx: CanvasRenderingContext2D, marker: Marker, diameter: number) {

@@ -180,6 +180,42 @@ test('denied PNG copy retains the JPEG settings until a successful copy', async 
   await expectFreshSettings(page)
 })
 
+for (const [scope, format, invalid, endpoint, key] of [
+  ['指定区域', 'JPEG', '101', '100', 'End'],
+  ['选中对象', 'WebP', '0', '1', 'Home'],
+] as const) {
+  test(`quality slider retry: ${key} and click restore ${endpoint}`, async ({ page }) => {
+    const quality = field(page, '压缩质量')
+    const slider = field(page, '压缩质量滑块')
+    const confirm = button(page, '确认导出')
+    await settings(page)
+    await button(page, scope).click()
+    await button(page, format).click()
+    await quality.fill(invalid)
+    await button(page, '复制为 PNG').click()
+    await expect(page.locator('.notice')).toContainText('不支持复制图片')
+    await expectClosed(page)
+    await settings(page)
+    await expectPressed(page, scope, format)
+    await expect(quality).toHaveValue(invalid)
+
+    // Edge already clamps the thumb, so neither action moves it or fires a change event.
+    for (const action of [key, 'click']) {
+      if (action === 'click') await quality.fill(invalid)
+      await expect(slider).toHaveValue(endpoint)
+      await expect(confirm).toBeDisabled()
+      if (action === 'click') {
+        const box = await slider.boundingBox()
+        if (!box) throw new Error('Missing quality slider')
+        const x = key === 'Home' ? 2 : box.width - 2
+        await slider.click({ position: { x, y: box.height / 2 } })
+      } else await slider.press(key)
+      await expect(quality).toHaveValue(endpoint)
+      await expect(confirm).toBeEnabled()
+    }
+  })
+}
+
 test('editing the selected layer discards a pending export retry', async ({ page }) => {
   await failWebP(page)
   await number(page, '图片宽度', 48)

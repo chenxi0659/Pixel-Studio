@@ -270,9 +270,7 @@ export function Rail({
   const canCrop = useEditor(
     (s) =>
       s.selectedIds.length === 1 &&
-      s.project.layers.some(
-        (l) => l.id === s.selectedId && !l.locked && l.visible && !!l.assetId,
-      ),
+      s.project.layers.some((l) => l.id === s.selectedId && !l.locked && l.visible && !!l.assetId),
   )
   const snap = useEditor((s) => s.snap)
   const kind = useEditor((s) => s.annotationStyle.kind)
