@@ -53,6 +53,8 @@ export function markerTextColor(color: string) {
 
 let scratch: HTMLCanvasElement | undefined
 
+export class MarkerBufferError extends Error {}
+
 export function drawMarker(ctx: CanvasRenderingContext2D, marker: Marker, diameter: number) {
   if (ctx.globalAlpha === 1) return drawFace(ctx, marker, diameter)
   // Apply layer opacity once to the combined glyph and circle. Reuse one
@@ -65,13 +67,13 @@ export function drawMarker(ctx: CanvasRenderingContext2D, marker: Marker, diamet
   if (canvas.width !== size || canvas.height !== size) canvas.width = canvas.height = size
   try {
     const face = canvas.getContext('2d')
-    if (!face || face.isContextLost()) throw Error('无法创建序号标记缓冲，请重试')
+    if (!face || face.isContextLost()) throw new MarkerBufferError('无法创建序号标记缓冲，请重试')
     face.clearRect(0, 0, size, size)
     face.save()
     face.translate(size / 2, size / 2)
     drawFace(face, marker, size)
     face.restore()
-    if (face.isContextLost()) throw Error('序号标记缓冲已丢失，请重试')
+    if (face.isContextLost()) throw new MarkerBufferError('序号标记缓冲已丢失，请重试')
     ctx.drawImage(canvas, -diameter / 2, -diameter / 2, diameter, diameter)
   } catch (error) {
     // Don't keep a lost context or a partial drawing state for the next attempt.

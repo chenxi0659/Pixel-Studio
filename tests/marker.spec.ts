@@ -225,3 +225,62 @@ test('opacity applies to the whole marker once, including the numeric label', as
   expect(band.some(([r]) => r < 40)).toBe(true)
   expect(band.every((p) => Math.abs(p[3] - 128) <= 1)).toBe(true)
 })
+
+test('lost marker buffers do not corrupt the preview or hide the next layer', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const result = await page.evaluate(async () => {
+    const renderer = '/tests/renderer.ts'
+    const markers = '/src/marker.ts'
+    const { useEditor } = (await import(renderer)) as typeof import('./renderer')
+    const { makeMarker } = (await import(markers)) as typeof import('../src/marker')
+    const get = useEditor.getState
+    const first = makeMarker({ diameter: 100, color: '#ff0000' }, 8, { x: 64, y: 64 })
+    first.opacity = 0.5
+    const next = makeMarker({ diameter: 24, color: '#0000ff' }, 2, { x: 110, y: 106 })
+    const screen = document.querySelector<HTMLCanvasElement>('.lower-canvas')!.getContext('2d')!
+    const frame = async () => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const { x, y, zoom } = get().view
+      const at = (u: number, v: number) =>
+        Array.from(screen.getImageData(x + u * zoom, y + v * zoom, 1, 1).data)
+      return {
+        first: at(24, 64),
+        next: at(102, 106),
+        identity: screen.getTransform().isIdentity,
+        alpha: screen.globalAlpha,
+        warning: !!document.querySelector('.ps-preview-warning'),
+      }
+    }
+    get().loadProject({ version: 1, width: 128, height: 128, layers: [first, next] })
+    const initial = await frame()
+    const proto = CanvasRenderingContext2D.prototype
+    const original = proto.isContextLost
+    let lost: HTMLCanvasElement | undefined
+    let persistent = false
+    proto.isContextLost = function () {
+      if (this.canvas.width !== 200) return original.call(this)
+      lost ??= this.canvas
+      return persistent || this.canvas === lost
+    }
+    get().patch(first.id, { y: 65 })
+    const retried = await frame()
+    persistent = true
+    get().undo()
+    const failed = await frame()
+    proto.isContextLost = original
+    get().redo()
+    const recovered = await frame()
+    return { initial, retried, failed, recovered, injected: !!lost }
+  })
+  expect(errors).toEqual([])
+  expect(result.injected).toBe(true)
+  for (const frame of [result.initial, result.retried, result.failed, result.recovered]) {
+    expect(frame).toMatchObject({ next: [0, 0, 255, 255], identity: true, alpha: 1 })
+  }
+  expect(result.failed.warning).toBe(true)
+  for (const frame of [result.initial, result.retried, result.recovered]) {
+    expect(frame.warning).toBe(false)
+    expect(frame.first[0] - frame.first[1]).toBeGreaterThan(110)
+  }
+})
