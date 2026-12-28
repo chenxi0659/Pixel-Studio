@@ -286,6 +286,26 @@ export const useEditor = create<Editor>((set, get) => {
     layers.splice(i + Number(above), 0, ...items)
     if (layers.some((l, i) => l !== project.layers[i])) commit({ ...project, layers })
   }
+  function replaceDocument(project: Project) {
+    before.length = after.length = 0
+    editSession = null
+    initial = project
+    set({
+      project: initial,
+      ...emptyPicker,
+      annotationStyle: defaultAnnotation,
+      markerStyle: defaultMarker,
+      textFocus: null,
+      privacy: null,
+      ...selection([]),
+      ...idle,
+      canUndo: false,
+      canRedo: false,
+      dirty: false,
+      tool: 'select',
+      view: viewport(initial, get().view, 'fit'),
+    })
+  }
   return {
     project: initial,
     ...selection([]),
@@ -644,25 +664,11 @@ export const useEditor = create<Editor>((set, get) => {
     },
     undo: () => step(before, after),
     redo: () => step(after, before),
-    reset: () => {
-      before.length = after.length = 0
-      editSession = null
-      initial = blank()
-      set({
-        project: initial,
-        ...emptyPicker,
-        annotationStyle: defaultAnnotation,
-        markerStyle: defaultMarker,
-        textFocus: null,
-        privacy: null,
-        ...selection([]),
-        ...idle,
-        canUndo: false,
-        canRedo: false,
-        dirty: false,
-        tool: 'select',
-        view: viewport(initial, get().view, 'fit'),
-      })
+    loadProject: replaceDocument,
+    markSaved: (project) => {
+      initial = project
+      set({ dirty: get().project !== initial })
     },
+    reset: () => replaceDocument(blank()),
   }
 })

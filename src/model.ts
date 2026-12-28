@@ -208,6 +208,8 @@ export interface Editor {
   canUndo: boolean
   canRedo: boolean
   dirty: boolean
+  loadProject: (project: Project) => void
+  markSaved: (project: Project) => void
   select: (id: string | null) => void
   textFocus: { id: string; seq: number } | null
   addText: () => string | null
@@ -239,5 +241,9 @@ export interface Actions {
   importImages: () => void
   exportPng: () => void
   newProject: () => void
+  openProject: () => void
+  saveProject: () => void
+  saveProjectAs: () => void
+  projectName: string | null
   busy: string | null
 }
