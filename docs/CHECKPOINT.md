@@ -1,11 +1,11 @@
 # Pixel Studio 接手检查点 · 2026-12-28
 
-## Phase 4 · 多格式和剪贴板已整合，验收中（14:37）
+## Phase 4 · 多格式和剪贴板续接验收（14:41）
 
-- `main` 基线 `6f12398`，领先远端跟踪分支 20 次提交，未推送。接手时 `src/export/geometry.ts` 显示修改，原始字节哈希与 HEAD 一致，无未跟踪文件。保留旧工作树。
+- `main` 本次接手 `0ca8b69`，工作区干净，领先跟踪分支 24 次提交，未推送。保留旧工作树。本次仅提交续接记录。
 - 已本地提交 `654846e`（原生）和 `138ec6a`（功能、UI、测试与脚本），本次更新为文档提交。`src/export/image.ts`、`src/native/clipboard.ts` 与 `src/ui/ExportDialog.tsx` 复用 `drawProject`、原范围和预算。取消/失败无文档修改。
-- 类型、lint、Vitest 197/197、Rust 11/11、前端构建、Edge 格式 5/5 与复制及失败 3/3 通过。质量、透明、白底、打码、历史均有实际下载像素覆盖。首轮全量 Edge 和桌面构建同时中断，已分别重启 `pnpm.cmd e2e --reporter=dot` 和 `pnpm.cmd tauri build --no-bundle`。不要重复已通过的定向测试。
-- 下一项：确认两项后台结果、G 审查、6 个系统对话框文件解码、WebView2 4K、恢复及隔离系统剪贴板。未经确认不要写用户剪贴板。无远端、签名、安装包和极限压力测试。
+- 上轮类型、lint、Vitest 197/197、Rust 11/11、前端构建、Edge 格式 5/5 与复制及失败 3/3 通过。旧后台任务已退出，`test-results` 无最终记录。`src-tauri/target/release/pixel-studio.exe` 更新于 14:37:23，23,094,617 字节，暂无上轮构建退出记录。
+- 本轮全量浏览器结果看 `.tools/phase4-edge.log` 和 `.tools/phase4-edge-results/.last-run.json`，六个原生文件看 `.tools/phase4-native.log`。已启动，缺最终总结且进程已结束才补跑。F/G 分别独立验证边界和审查。接着用 `scripts/smoke-windows.mjs`、`scripts/smoke-recovery.mjs` 及私有 Win32 窗口站验证桌面，补齐桌面构建记录。禁止写用户剪贴板。未验远端、签名、安装包及极限内存。
 
 ## Phase 4 · 区域与选中对象 PNG 已验收
 
