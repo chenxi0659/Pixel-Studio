@@ -21,7 +21,6 @@ function points(v: unknown) {
   return (
     Array.isArray(v) &&
     v.length > 0 &&
-    v.length <= 20000 &&
     v.every((p: unknown) => row(p) && num(p.x, -1e-8, 1 + 1e-8) && num(p.y, -1e-8, 1 + 1e-8))
   )
 }
@@ -29,7 +28,7 @@ function points(v: unknown) {
 function text(v: unknown) {
   return (
     row(v) &&
-    str(v.content, 250000) &&
+    str(v.content, 4 * 1024 * 1024) &&
     str(v.fontFamily, 256) &&
     num(v.fontSize, 6, 600) &&
     hex(v.color) &&
@@ -126,7 +125,7 @@ function layer(v: unknown): v is Layer {
   if (
     !row(v) ||
     !id(v.id) ||
-    !str(v.name) ||
+    !str(v.name, 4 * 1024 * 1024) ||
     !pos(v.width) ||
     !pos(v.height) ||
     ![v.x, v.y, v.rotation].every((x) => num(x)) ||
