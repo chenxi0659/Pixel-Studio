@@ -191,7 +191,7 @@ function App() {
         running.current = true
         busyRef.current = '正在关闭项目'
         setBusy(busyRef.current)
-        const cleared = await autosave.current.clear()
+        const cleared = await autosave.current.clear('close')
         if (!cleared) {
           running.current = false
           busyRef.current = null
@@ -200,13 +200,16 @@ function App() {
         }
         return cleared
       },
-      (error) => {
+      async (error) => {
+        let detail = message(error)
         if (busyRef.current === '正在关闭项目') {
+          if ((await autosave.current?.restoreAfterCloseFailure()) === false)
+            detail += '。原草稿未能恢复，请立即手动保存项目。'
           running.current = false
           busyRef.current = null
           setBusy(null)
         }
-        notify('关闭失败：' + message(error))
+        notify('关闭失败：' + detail)
       },
     ).catch((error) => notify(message(error)))
     const guard = (e: BeforeUnloadEvent) => {

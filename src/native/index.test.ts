@@ -31,23 +31,24 @@ function requestClose() {
 }
 
 describe('desktop boundary', () => {
+  const revision = {}
   it('skips the window guard in browsers', async () => {
     native.isTauri.mockReturnValueOnce(false)
     const beforeClose = vi.fn()
-    const cleanup = await guardClose(() => true, beforeClose)
+    const cleanup = await guardClose(() => revision, beforeClose)
     cleanup()
     expect(native.onCloseRequested).not.toHaveBeenCalled()
     expect(beforeClose).not.toHaveBeenCalled()
     expect(native.destroy).not.toHaveBeenCalled()
   })
   it('destroys a clean window once without prompting', async () => {
-    await guardClose(() => false)
+    await guardClose(() => null)
     await requestClose()
     expect(native.confirm).not.toHaveBeenCalled()
     expect(native.destroy).toHaveBeenCalledOnce()
   })
   it('suppresses repeated requests while prompting and allows retry after cancellation', async () => {
-    await guardClose(() => true)
+    await guardClose(() => revision)
     native.confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true)
     await Promise.all([requestClose(), requestClose()])
     expect(native.confirm).toHaveBeenCalledOnce()
@@ -60,7 +61,7 @@ describe('desktop boundary', () => {
     const beforeClose = vi.fn()
     const onError = vi.fn()
     native.confirm.mockResolvedValueOnce(false)
-    await guardClose(() => true, beforeClose, onError)
+    await guardClose(() => revision, beforeClose, onError)
     await requestClose()
     expect(native.confirm).toHaveBeenCalledWith(
       expect.stringMatching(/丢弃.*修改.*本地草稿.*不影响已保存的项目/),
@@ -69,6 +70,39 @@ describe('desktop boundary', () => {
     expect(beforeClose).not.toHaveBeenCalled()
     expect(native.destroy).not.toHaveBeenCalled()
     expect(onError).not.toHaveBeenCalled()
+  })
+  it('does not apply an old discard confirmation to a newer revision', async () => {
+    let current = revision
+    const beforeClose = vi.fn().mockResolvedValue(true)
+    const onError = vi.fn()
+    native.confirm.mockResolvedValue(true)
+    await guardClose(() => current, beforeClose, onError)
+    const closing = requestClose()
+    current = {}
+    await closing
+    expect(beforeClose).not.toHaveBeenCalled()
+    expect(native.destroy).not.toHaveBeenCalled()
+    expect(onError).toHaveBeenCalledWith(
+      expect.objectContaining({ message: expect.stringContaining('项目已更改') }),
+    )
+    await requestClose()
+    expect(native.confirm).toHaveBeenCalledTimes(2)
+    expect(native.destroy).toHaveBeenCalledOnce()
+  })
+  it('keeps the window open if the document changes during cleanup', async () => {
+    let current: object | null = null
+    const onError = vi.fn()
+    await guardClose(
+      () => current,
+      async () => {
+        current = revision
+        return true
+      },
+      onError,
+    )
+    await requestClose()
+    expect(native.destroy).not.toHaveBeenCalled()
+    expect(onError).toHaveBeenCalledOnce()
   })
   it.each([false, true])('blocks reentry while waiting (dirty=%s)', async (dirty) => {
     let finish!: (allowed: boolean) => void
@@ -79,7 +113,7 @@ describe('desktop boundary', () => {
     const onError = vi.fn()
     let currentDirty = dirty
     native.confirm.mockResolvedValueOnce(true)
-    await guardClose(() => currentDirty, beforeClose, onError)
+    await guardClose(() => (currentDirty ? revision : null), beforeClose, onError)
     const closing = requestClose()
     await vi.waitFor(() => expect(beforeClose).toHaveBeenCalledWith(dirty))
     await requestClose()
@@ -102,7 +136,7 @@ describe('desktop boundary', () => {
     const beforeClose = vi.fn().mockRejectedValueOnce(error).mockResolvedValueOnce(true)
     const onError = vi.fn()
     native.confirm.mockResolvedValueOnce(true).mockResolvedValueOnce(true)
-    await guardClose(() => true, beforeClose, onError)
+    await guardClose(() => revision, beforeClose, onError)
     await requestClose()
     expect(native.destroy).not.toHaveBeenCalled()
     expect(onError).toHaveBeenCalledWith(error)
@@ -127,7 +161,7 @@ describe('desktop boundary', () => {
     const onError = vi.fn<(error: unknown) => void>(() => {
       busy = false
     })
-    await guardClose(() => true, beforeClose, onError)
+    await guardClose(() => revision, beforeClose, onError)
     const closing = requestClose()
     await vi.waitFor(() => expect(native.destroy).toHaveBeenCalledOnce())
     expect(busy).toBe(true)

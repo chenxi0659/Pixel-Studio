@@ -99,6 +99,7 @@ it('runs one encoder at a time and takes the newest pending revision when free',
   release()
   await session.settled()
   expect(session.encodeDraft.mock.calls.map(([snapshot]) => snapshot.width)).toEqual([1, 3])
+  expect(session.writeDraft).toHaveBeenCalledOnce()
   expect(session.report.mock.calls.filter(([status]) => status.kind === 'saved')).toHaveLength(1)
 })
 
@@ -200,6 +201,53 @@ it('keeps the last committed draft when a quick redo fails to save', async () =>
   session.update(null, null)
   await vi.advanceTimersByTimeAsync(1500)
   expect(session.removeDraft).toHaveBeenCalledOnce()
+})
+
+it('skips a queued save-point cleanup if redo wins before the pending write aborts', async () => {
+  const original = project(200)
+  const session = harness(original)
+  let abort!: () => void
+  session.writeDraft
+    .mockImplementationOnce(
+      () =>
+        new Promise<void>((_resolve, reject) => {
+          abort = () => reject(Error('aborted'))
+        }),
+    )
+    .mockRejectedValueOnce(Error('full'))
+  session.update(project(300), null)
+  await vi.advanceTimersByTimeAsync(1500)
+  session.update(null, null)
+  await vi.advanceTimersByTimeAsync(1500)
+  session.update(original, null)
+  await vi.advanceTimersByTimeAsync(1500)
+  abort()
+  expect(await session.settled()).toBe(false)
+  expect(session.writeDraft).toHaveBeenCalledTimes(2)
+  expect(session.removeDraft).not.toHaveBeenCalled()
+})
+
+it('cleans up even when the first write timed out with an uncertain commit', async () => {
+  const session = harness()
+  session.writeDraft.mockRejectedValueOnce(Error('timeout'))
+  session.update(project(300), null)
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(await session.clear()).toBe(true)
+  expect(session.removeDraft).toHaveBeenCalledOnce()
+})
+
+it('restores the last saved blob on destroy failure even when a new encode fails', async () => {
+  const draft: storage.Draft = { version: 1, name: null, savedAt: 1, blob: packed }
+  vi.spyOn(storage, 'readDraft').mockResolvedValue(draft)
+  const session = harness(project(100))
+  expect(await session.clear('close')).toBe(true)
+  expect(session.removeDraft).toHaveBeenCalledOnce()
+  expect(await session.restoreAfterCloseFailure()).toBe(true)
+  session.encodeDraft.mockRejectedValueOnce(Error('encode failed'))
+  session.update(project(200), null)
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(await session.settled()).toBe(false)
+  expect(session.writeDraft).toHaveBeenCalledExactlyOnceWith(draft)
 })
 
 it('does not retry a failed encode after returning to the save point', async () => {

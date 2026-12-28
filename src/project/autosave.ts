@@ -1,6 +1,6 @@
 import type { DraftStatus, Project } from '../model'
 import { captureProject } from './index'
-import { removeDraft, writeDraft } from './draftStorage'
+import { readDraft, removeDraft, writeDraft, type Draft } from './draftStorage'
 
 async function encodeDraft(project: Project, signal: AbortSignal) {
   const snapshot = captureProject(project)
@@ -31,7 +31,8 @@ export function createAutosave(
 ) {
   let current = recovered
   let name: string | null = null
-  let stored = recovered !== null
+  let mayHaveDraft = recovered !== null
+  let closingDraft: Draft | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
   let cleanup: ReturnType<typeof setTimeout> | undefined
   let deadline = 0
@@ -52,17 +53,43 @@ export function createAutosave(
     lifetime = new AbortController()
   }
 
-  function clear() {
+  function clear(reason: 'discard' | 'savepoint' | 'close' = 'discard') {
     cancel()
     const { signal } = lifetime
     tail = tail.then(async () => {
+      if (reason === 'savepoint' && (signal.aborted || current)) return true
       try {
-        if (stored) await io.removeDraft()
-        stored = false
+        if (mayHaveDraft) {
+          if (reason === 'close') {
+            const previous = await readDraft()
+            if (previous === 'invalid') throw new Error('草稿数据无效')
+            closingDraft = previous
+          }
+          await io.removeDraft()
+        }
+        mayHaveDraft = false
         if (!signal.aborted && !current) report({ kind: 'idle' })
         return true
       } catch {
+        closingDraft = null
         if (!signal.aborted) report({ kind: 'error', message: '清理失败，旧草稿仍保留在本机' })
+        return false
+      }
+    })
+    return tail
+  }
+
+  function restoreAfterCloseFailure() {
+    const backup = closingDraft
+    closingDraft = null
+    if (!backup) return Promise.resolve(true)
+    tail = tail.then(async () => {
+      if (mayHaveDraft) return true
+      mayHaveDraft = true
+      try {
+        await io.writeDraft(backup)
+        return true
+      } catch {
         return false
       }
     })
@@ -71,7 +98,7 @@ export function createAutosave(
 
   function flush() {
     if (cleanup) {
-      void clear()
+      void clear('savepoint')
       return
     }
     if (!timer && !retryPending) return
@@ -89,9 +116,9 @@ export function createAutosave(
       report({ kind: 'saving' })
       try {
         const blob = await io.encodeDraft(project, signal)
-        if (signal.aborted) return true
+        if (signal.aborted || project !== current) return true
+        mayHaveDraft = true
         await io.writeDraft({ version: 1, name: snapshotName, savedAt, blob })
-        stored = true
         if (!signal.aborted && project === current) report({ kind: 'saved', savedAt })
         return true
       } catch (error) {
@@ -113,7 +140,7 @@ export function createAutosave(
     if (!project) {
       cancel()
       report({ kind: 'idle' })
-      cleanup = setTimeout(clear, 1500)
+      cleanup = setTimeout(() => void clear('savepoint'), 1500)
       return
     }
     clearTimeout(cleanup)
@@ -130,5 +157,5 @@ export function createAutosave(
     timer = setTimeout(flush, Math.min(1500, deadline - performance.now()))
   }
 
-  return { update, flush, clear, cancel, settled: () => tail }
+  return { update, flush, clear, cancel, restoreAfterCloseFailure, settled: () => tail }
 }

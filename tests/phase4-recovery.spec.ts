@@ -93,13 +93,13 @@ async function seed(page: Page) {
   return draft
 }
 
-async function restore(page: Page, expectedPosition: number) {
+async function restore(page: Page, expectedPosition: number, layerName = '原图.png') {
   await expect(page.getByRole('dialog')).toBeVisible()
   await expect(layers(page)).toHaveCount(0)
   await choose(page, '恢复草稿')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(dirty(page)).toBeVisible()
-  await expect(layers(page)).toHaveText('原图.png')
+  await expect(layers(page)).toHaveText(layerName)
   await layers(page).click()
   await expect(position(page)).toHaveValue(String(expectedPosition))
 }
@@ -108,6 +108,32 @@ async function restoreInNewWindow(page: Page) {
   const fresh = await page.context().newPage()
   await fresh.goto('/')
   await restore(fresh, 720)
+}
+
+async function newProject(page: Page) {
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.keyboard.press('Control+n')
+  await expect(layers(page)).toHaveCount(0)
+  await expect(dirty(page)).toHaveCount(0)
+}
+
+function holdNextDraftOpen() {
+  const original = IDBFactory.prototype.open
+  IDBFactory.prototype.open = function (...args) {
+    const request = original.apply(this, args)
+    if (args[0] !== 'pixel-studio') return request
+    IDBFactory.prototype.open = original
+    request.addEventListener('success', (event) => {
+      event.stopImmediatePropagation()
+      window.addEventListener('release-open', () => request.onsuccess?.(event), { once: true })
+      document.documentElement.dataset.openHeld = 'yes'
+    })
+    return request
+  }
+}
+
+function releaseDraftOpen() {
+  window.dispatchEvent(new Event('release-open'))
 }
 
 test('a Worker draft survives browser download and reload with editable, identical pixels', async ({
@@ -185,28 +211,38 @@ test('cancelled and invalid opens preserve the draft; a successful switch retire
   await restore(page, 960)
 })
 
+test('a new draft survives the prior project write and cleanup', async ({ page }) => {
+  await page.clock.install()
+  const draft = await seed(page)
+  await page.evaluate(holdNextDraftOpen)
+  await move(page, 840)
+  await page.clock.fastForward(2000)
+  await expect(page.locator('html')).toHaveAttribute('data-open-held', 'yes')
+  await expect(status(page)).toHaveAttribute('data-kind', 'saving')
+
+  await newProject(page)
+  await importImage(page, '新画板.png')
+  await move(page, 1080)
+  await page.clock.fastForward(2000)
+  await expect(status(page)).toHaveAttribute('data-kind', 'pending')
+  expect(await snapshot(page)).toEqual(draft)
+
+  await page.evaluate(releaseDraftOpen)
+  await saved(page)
+  await page.reload()
+  await restore(page, 1080, '新画板.png')
+})
+
 test('a stalled startup read releases the lock and ignores its late result', async ({ page }) => {
   const draft = await seed(page)
   await page.clock.install()
-  await page.addInitScript(() => {
-    const original = IDBFactory.prototype.open
-    IDBFactory.prototype.open = function (...args) {
-      IDBFactory.prototype.open = original
-      const request = original.apply(this, args)
-      request.addEventListener('success', (event) => {
-        event.stopImmediatePropagation()
-        window.addEventListener('release-read', () => request.onsuccess?.(event), { once: true })
-        document.documentElement.dataset.readHeld = 'yes'
-      })
-      return request
-    }
-  })
+  await page.addInitScript(holdNextDraftOpen)
   await page.reload()
-  await expect(page.locator('html')).toHaveAttribute('data-read-held', 'yes')
+  await expect(page.locator('html')).toHaveAttribute('data-open-held', 'yes')
   await page.clock.fastForward(11000)
   await expect(status(page)).toContainText('检查草稿超时')
   await importImage(page, '继续编辑.png')
-  await page.evaluate(() => window.dispatchEvent(new Event('release-read')))
+  await page.evaluate(releaseDraftOpen)
   await restoreInNewWindow(page)
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(layers(page)).toHaveText('继续编辑.png')
@@ -269,6 +305,53 @@ test('a second window can save manually without replacing or clearing the owner 
   expect(await snapshot(owner)).toEqual(draft)
   await owner.close()
   await restoreInNewWindow(page)
+})
+
+test('an aborted discard keeps recovery exclusive and a blocked window cannot take over', async ({
+  page,
+  context,
+}) => {
+  await page.clock.install()
+  const draft = await seed(page)
+  await page.reload()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('button', { name: '保留草稿' })).toBeFocused()
+  await choose(page, '丢弃草稿')
+  await page.evaluate(() => {
+    const remove = IDBObjectStore.prototype.delete
+    IDBObjectStore.prototype.delete = function (key) {
+      const request = remove.call(this, key)
+      if (this.name === 'drafts' && key === 'current') {
+        IDBObjectStore.prototype.delete = remove
+        request.addEventListener('success', () => this.transaction.abort())
+      }
+      return request
+    }
+  })
+  await choose(page, '确认丢弃')
+  await expect(dialog.getByRole('alert')).toContainText('未能删除草稿')
+  expect(await snapshot(page)).toEqual(draft)
+
+  const other = await context.newPage()
+  await other.goto('/')
+  await expect(status(other)).toContainText('其他窗口正在使用草稿')
+  await expect(other.getByRole('dialog')).toHaveCount(0)
+  await restore(page, 720)
+  await move(page, 1080)
+  await saved(page)
+  const updated = await snapshot(page)
+  expect(updated).not.toBeNull()
+  await page.close()
+
+  await importImage(other, '独立编辑.png')
+  await other.clock.fastForward(2000)
+  await expect(status(other)).toContainText('请手动保存')
+  expect(await snapshot(other)).toEqual(updated)
+  await newProject(other)
+  await other.clock.fastForward(2000)
+  expect(await snapshot(other)).toEqual(updated)
+  await other.reload()
+  await restore(other, 1080)
 })
 
 test('a rejected Web Lock request leaves the saved draft available to a new window', async ({

@@ -117,7 +117,7 @@ export async function listenDrop(
 }
 
 export async function guardClose(
-  isDirty: () => boolean,
+  getUnsavedRevision: () => object | null,
   beforeClose?: (discard: boolean) => Promise<boolean>,
   onError?: (error: unknown) => void,
 ): Promise<() => void> {
@@ -129,8 +129,11 @@ export async function guardClose(
     if (pending) return
     pending = true
     try {
-      const dirty = isDirty()
-      if (dirty) {
+      const revision = getUnsavedRevision()
+      const checkRevision = () => {
+        if (getUnsavedRevision() !== revision) throw new Error('项目已更改，请重新确认退出')
+      }
+      if (revision) {
         const question = '退出将丢弃当前未保存的修改及其本地草稿，不影响已保存的项目。确定退出吗？'
         const confirmed = await confirm(question, {
           title: '退出 Pixel Studio',
@@ -139,11 +142,13 @@ export async function guardClose(
           cancelLabel: '继续编辑',
         }).catch(() => window.confirm(question))
         if (!confirmed) return
+        checkRevision()
       }
-      if (beforeClose && !(await beforeClose(dirty))) return
+      if (beforeClose && !(await beforeClose(revision !== null))) return
+      checkRevision()
       await currentWindow.destroy()
     } catch (error) {
-      onError?.(error)
+      await onError?.(error)
     } finally {
       pending = false
     }
