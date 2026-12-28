@@ -1,5 +1,11 @@
 # Pixel Studio 接手检查点 · 2026-12-28
 
+## Phase 4 · 序号预览和桌面构建（15:11）
+
+- `main`，`59e5d41` 后的代码 `51fec7b`，仅本地。未提交两份剪贴板脚本由 E 和主线按文件隔离。G 复核三项及重试通过，另查出渲染异常使 Fabric 主画布残留平移与 0.5 透明度。主线独立复现，`MarkerBufferError` 仅由 `Picture` 在预览重试一次；持续失败只标记本帧预览不完整。下次正常绘制清除提示。导出继续抛错。
+- G 复验瞬时与持续故障、撤销重做、缩放 11 个状态通过。主线 Edge `tests/marker.spec.ts` 与 `tests/png-effects.spec.ts` 的 lost 两项通过；类型、lint、Vitest 200、Rust 11、fmt、前端与桌面构建通过。15:10:59 新 exe 23,095,206 字节，已复制到 `.tools/PixelStudio-Export-51fec7b/`，主包 JS 831.43 kB 有体积提示。此前被中断的 `.tools/final4-preview-build.log` 已过时，直接执行 `pnpm.cmd tauri build --no-bundle` 退出 0。
+- 下一步：全量 158 项、27 文件分 5 片，15:11 发起 1、2，结果以 `.tools/final4-51fec7b-N/.last-run.json` 为准。新副本依次确认三格式落盘与像素、4K、恢复和加固脚本的私有桌面读回。未验证极限内存、远程和发布。
+
 ## Phase 4 · 重试复验（15:06）
 
 - `main`，基线 `0ef625f`，接手 `8185c0d`，代码 `79443fd`，本地未推送。两份 `scripts/smoke-clipboard-windows` 脚本仍在途。E 在 Python 文件内加固清理，不并发改它。
