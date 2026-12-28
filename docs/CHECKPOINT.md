@@ -1,5 +1,11 @@
 # Pixel Studio 接手检查点 · 2026-12-28
 
+## Phase 4 · 重试复验（15:06）
+
+- `main`，基线 `0ef625f`，接手 `8185c0d`，代码 `79443fd`，本地未推送。两份 `scripts/smoke-clipboard-windows` 脚本仍在途。E 在 Python 文件内加固清理，不并发改它。
+- F 独立 8/8 组（`.tools/final4-f/result.log`）。`Actions.dismissNotice` 从导出设置入口清掉旧提示。`.tools/final4-notice-red` 两项失败，`final4-notice-green` 定向 3/3 通过。保留 Ctrl+E 只导出整个画板且不消费自定义参数。类型、lint、Vitest 200/200、build、改动文件 Prettier、Rust 11/11、fmt 通过，主 JS 830.96 kB 有体积提醒。
+- 旧 `0ef625f` 同时跑 Edge 和 Tauri，15:04 退出 4294967295，停在第 49 项和编译中。后续以 `79443fd` 为准，独立构建，分片检查全部 157 条 Edge，通过后核实桌面副本、整理说明。E 指出测试失败后异步写入迟到和进程清理两个问题，尚待复验。
+
 ## Phase 4 · 终验接手（15:01）
 
 - `main` 接手 `0ef625f`，领先远端跟踪分支 32 个提交，本地未推送。与最近交接 `6ddc7a0` 比对，`6fde2fb` 已修原生延迟读取及两个入口共用 `checkLayerAddition`，`0ef625f` 已修序号缓冲和质量端点，均含回归。仅 `scripts/smoke-clipboard-windows.py` 和同名 `.mjs` 有在途修改（进程互斥、二次核验授权、按归属清理），无未跟踪项。本次仅交接文档。
