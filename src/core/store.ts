@@ -18,6 +18,7 @@ import { keyOf, layout } from './layout'
 import { collageLayout } from './collage'
 import { createTextLayer, normalizeText, textLayout } from '../text'
 import { expandGroupSelection } from './selection'
+import { checkSize } from './size'
 import type { Editor, Project, View, Layer, Change, TextData, Tool } from '../model'
 
 const drawing = (tool: Tool) => tool === 'annotate' || tool === 'marker'
@@ -64,10 +65,7 @@ export function setViewportSize(width: number, height: number) {
   else
     setView({ ...view, x: view.x + (width - old.width) / 2, y: view.y + (height - old.height) / 2 })
 }
-export function checkSize(w: number, h: number) {
-  if (![w, h].every((n) => Number.isInteger(n) && n > 0 && n <= 8192) || w * h > 33554432)
-    throw new Error('宽高须为 1–8192 的整数，画布最多 33554432 像素')
-}
+export { checkSize }
 export function draftProject() {
   const project =
     editSession && editSession.kind !== 'text'

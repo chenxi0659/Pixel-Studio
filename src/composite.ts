@@ -2,7 +2,7 @@ import { drawLayer } from './render'
 import { getAsset } from './assets'
 import type { Project } from './model'
 
-// The sampler and PNG encoder must see the same unscaled transparent surface.
+// The caller sets the board-to-output transform; sampling uses the identity matrix.
 export function drawProject(ctx: CanvasRenderingContext2D, { layers }: Project) {
   ctx.imageSmoothingQuality = 'high'
   for (const layer of layers) {

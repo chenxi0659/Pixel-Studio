@@ -1,24 +1,33 @@
 import { drawProject } from '../composite'
-import { checkSize } from '../core/store'
-import type { Project } from '../model'
+import type { PngExportOptions, Project } from '../model'
+import { exportGeometry } from './geometry'
 
 // This renderer has no viewport, editor controls or screen-density multiplier.
 export async function renderPng(
   project: Project,
-  { width, height }: Pick<Project, 'width' | 'height'> = project,
+  options: PngExportOptions = project,
 ): Promise<Blob> {
-  checkSize(width, height)
+  const { source, scaleX, scaleY, left, top } = exportGeometry(project, options)
   const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
   try {
+    canvas.width = options.width
+    canvas.height = options.height
     const ctx = canvas.getContext('2d')
-    if (!ctx) throw new Error('无法创建画布，请减小尺寸后重试')
-    ctx.scale(width / project.width, height / project.height)
+    if (!ctx || ctx.isContextLost()) throw new Error('无法创建画布，请减小尺寸后重试')
+    if (options.fit === 'contain') {
+      // Content outside the source (including off-board layers) must not enter the margins.
+      ctx.beginPath()
+      ctx.rect(left, top, source.width * scaleX, source.height * scaleY)
+      ctx.clip()
+    }
+    ctx.setTransform(scaleX, 0, 0, scaleY, left - source.x * scaleX, top - source.y * scaleY)
     drawProject(ctx, project)
     return await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob(
-        (blob) => (blob ? resolve(blob) : reject(new Error('PNG 编码失败，请减小画布尺寸'))),
+        (blob) =>
+          blob && !ctx.isContextLost()
+            ? resolve(blob)
+            : reject(new Error('PNG 编码失败，请减小输出尺寸')),
         'image/png',
       ),
     )

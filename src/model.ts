@@ -242,10 +242,25 @@ export type DraftStatus =
   | { kind: 'saved'; savedAt: number }
   | { kind: 'error'; message: string }
 
+/** Integer board pixels from the top left. Independent of image-local, normalized Crop. */
+export interface ExportRegion {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+export type ExportFit = 'stretch' | 'contain' | 'cover'
+export interface PngExportOptions {
+  width: number
+  height: number
+  region?: ExportRegion
+  fit?: ExportFit
+}
+
 export interface Actions {
   importImages: () => void
   exportPng: () => void
-  exportPngSized: (width: number, height: number) => void
+  exportPngSized: (options: PngExportOptions) => void
   newProject: () => void
   openProject: () => void
   saveProject: () => void

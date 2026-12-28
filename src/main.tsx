@@ -13,7 +13,7 @@ import { captureProject, encodeProject, prepareProject } from './project'
 import { prepareManifest } from './project/pack'
 import { useRecovery } from './project/useRecovery'
 import { renderPng } from './export/png'
-import type { Actions, Layer } from './model'
+import type { Actions, Layer, PngExportOptions } from './model'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 function collectUnused() {
@@ -115,10 +115,11 @@ function App() {
       notify('项目已保存。项目包含原始素材，分享打码结果请使用导出的 PNG。')
     })
   }
-  function exportPng(size?: { width: number; height: number }) {
+  function exportPng(options?: PngExportOptions) {
     run('正在导出 PNG', async () => {
+      const { project } = useEditor.getState()
       await new Promise((resolve) => setTimeout(resolve, 30))
-      const blob = await renderPng(useEditor.getState().project, size)
+      const blob = await renderPng(project, options)
       if (await savePng(blob)) notify('PNG 已导出')
     })
   }
@@ -149,7 +150,7 @@ function App() {
     saveProjectAs: () => saveProject(true),
     importImages: () => load(),
     exportPng: () => exportPng(),
-    exportPngSized: (width, height) => exportPng({ width, height }),
+    exportPngSized: exportPng,
     newProject: () => {
       if (
         !running.current &&
