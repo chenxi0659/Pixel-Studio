@@ -180,6 +180,34 @@ try {
   await expect(page.getByLabel('画布宽度')).toHaveValue('3840')
   await expect(page.getByLabel('画布高度')).toHaveValue('2160')
   console.log('Native collage fit and single-step undo passed')
+  const probe = await page.evaluate(async () => {
+    const originalFetch = window.fetch.bind(window)
+    const ipc = (command) => window.__TAURI_INTERNALS__.convertFileSrc(command, 'ipc')
+    window.fetch = (url, options) => {
+      if (url !== ipc('save_png') && url !== ipc('sized_png_smoke_probe'))
+        return originalFetch(url, options)
+      if (url === ipc('save_png')) {
+        const bytes = new Uint8Array(options.body)
+        const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+        window.sizedPng = [data.getUint32(16), data.getUint32(20)]
+      }
+      return Promise.resolve(
+        new Response('true', {
+          headers: { 'Content-Type': 'application/json', 'Tauri-Response': 'ok' },
+        }),
+      )
+    }
+    return window.__TAURI_INTERNALS__.invoke('sized_png_smoke_probe', new Uint8Array([1]))
+  })
+  expect(probe).toBe(true)
+  await page.getByRole('button', { name: '文件', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'PNG 导出设置', exact: true }).click()
+  await page.getByRole('button', { name: '0.5×', exact: true }).click()
+  await page.getByRole('button', { name: '确认导出', exact: true }).click()
+  await expect.poll(() => page.evaluate(() => window.sizedPng)).toEqual([1920, 1080])
+  await expect(page.getByLabel('画布宽度')).toHaveValue('3840')
+  await expect(page.getByLabel('画布高度')).toHaveValue('2160')
+  console.log('Native sized PNG delivered expected dimensions without changing the board')
 } finally {
   app.kill()
   await browser?.close()
