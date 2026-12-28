@@ -1,5 +1,11 @@
 # Pixel Studio 接手检查点 · 2026-12-28
 
+## Phase 4 · 新副本六文件、4K 和恢复通过（15:18）
+
+- `main` 基线 `e7886e7`，应用 `51fec7b`，本地未推送。整合接手的 README、架构与决策，修订测试记录。仅剪贴板测试脚本在途，E 单独负责新增 Python 单测，主线维护 `.py` 和 `.mjs` 驱动。
+- 新副本 `smoke-export-windows.mjs` 实际保存与解码 6/6；`smoke-windows.mjs` 4K 编辑及倍率载荷通过；`smoke-recovery.mjs` 实际强退和重启、模拟保存授权与关闭失败、丢弃后无残留通过。日志在 `.tools/final4-51fec7b-{native,4k,recovery}.log`。F 独立交互 6/6 组，证据 `.tools/resume51-f/result.log`。已补充超时后复制限制和浏览器下载说明。
+- 接手原脚本本机模拟探针 `.tools/final4-e/review.py` 23/23。下一步加 Windows Job 约束、延长授权后写入及失败清理等待，验证拒绝路径和真实非交互站 128×64 PNG。仍禁止读写用户剪贴板、发布或推送；极限内存待后续。
+
 ## Phase 4 · 浏览器全量核对（15:16）
 
 - `main`，基线 `da88bcd`，应用 `51fec7b`，仅本地。接手 5 份未暂存文件：`README.md`、`docs/ARCHITECTURE.md`、`docs/DECISIONS.md`、`scripts/smoke-clipboard-windows.{py,mjs}`，无未跟踪项。此次只提交交接记录。旧工作树与 1420 服务保留。工具列出 Astra、Sol，未提供并发上限查询；两名默认模型 general，F 独立核验说明（仅 `.tools/resume51-f`），G 只读审查脚本，主线整合与操作 Windows。

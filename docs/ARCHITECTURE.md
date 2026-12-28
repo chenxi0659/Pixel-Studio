@@ -5,7 +5,7 @@ React 组件读取 src/core/store.ts 的 useEditor（Zustand create<Editor>）�
 |---|---|
 |src/ui|C，EditorShell 接受 Actions & {children:ReactNode}，children 是填满中央区的画布|
 |src/canvas|B，Workspace 无 props，订阅 store，负责交互、视口与坐标及测试|
-|src/native 与 src-tauri|E，pickImages():Promise<File[]>，savePng(blob:Blob):Promise<boolean>，listenDrop(onFiles:(files:File[])=>void,onError:(e:unknown)=>void):Promise<()=>void>。浏览器与 Tauri 两套实现|
+|src/native 与 src-tauri|E，`pickImages()` 选择图片，`saveImage(blob, format)` 返回原生保存结果或浏览器下载标志，`listenDrop(onDrop)` 同步传递延迟读取函数，`copyPng(render)` 请求系统写入。|
 |src/assets、src/export、src/core、入口与配置|主维护。src/assets/index.ts 的 getAsset(id:string):Asset，同步取得已解码原图。离屏按画板裁切|
 |tests|独立验收|
 
@@ -15,7 +15,7 @@ React 组件读取 src/core/store.ts 的 useEditor（Zustand create<Editor>）�
 
 ## 原生与测试边界
 
-src/native 另提供 guardClose(isDirty)，在 Tauri 关闭请求中判断未保存状态。浏览器关闭通过 beforeunload 提示。src-tauri/src/main.rs 的 save_png 接收二进制请求，保存目标由系统对话框决定。没有开放 shell、通用写入或全盘静态路径权限。tests/renderer.ts 将渲染器与素材模块通过同一模块图加载，避免开发服务器热更新生成两份缓存。
+src/native 另提供 guardClose，在 Tauri 关闭请求中判断未保存状态及文件任务。浏览器关闭通过 beforeunload 提示。src-tauri/src/image_export.rs 的 save_png、save_jpeg、save_webp 接收二进制请求，保存目标由系统对话框决定。没有开放 shell、通用写入或全盘静态路径权限。tests/renderer.ts 将渲染器与素材模块通过同一模块图加载，避免开发服务器热更新生成两份缓存。
 
 ## Phase 2 公共约定
 
@@ -107,3 +107,10 @@ src/native/project.ts 封装浏览器文件选择和下载、Tauri 读写。Rust
 - `src/export/geometry.ts` 使用左上角起算的整数画板矩形，输入区域和输出预算在创建画布之前校验。`src/export/selection.ts` 只过滤实际 `selectedIds`，保留文档顺序，逐层与画板求交后合并外框。外框包含透明区域，不扫描图像 Alpha。图框与装饰的计算在 `src/core/bounds.ts` 与拼图共用。细线和箭头使用实际笔宽和轮廓。
 - `drawProject` 在目标分辨率按矩阵直接绘制原始素材、裁剪、蒙版、滤镜、打码与标注。适配方式为拉伸、留边和居中裁切。留边的可绘区域与变换对齐到同一个整数像素矩形，奇数余量放在右侧或下侧。放大区域和放大整图共用插值采样规则。
 - `src/main.tsx` 在任务开始捕获文档引用。导出期间阻止并行文件任务和原生关闭，对话框期间忽略外部文件拖入。`src-tauri/src/atomic_write.rs` 在目标目录独占创建临时文件，写入、同步并关闭后换入项目或图片。浏览器只报告已发起下载。
+
+## Phase 4 编码、复制与失败恢复
+
+- `src/export/formats.ts` 统一 MIME、扩展名和默认质量。`renderImage` 先校验预算，按目标像素离屏合成，JPEG 在裁切前铺满白色。`toBlob` 后校验类型、长度和上下文，拒绝静默降级到 PNG，最终释放画布。Rust 仅允许主窗口为指定格式提交字节，检查签名、基本结构及目标扩展名。
+- `src/native/clipboard.ts` 在用户点击时提交持有 PNG Promise 的 `ClipboardItem`。合成完成后最多继续等待系统 30 秒，超时解除编辑互斥；系统写入真正结束前继续阻止新的图片复制和内部图层复制、剪切。`ExportDraft` 只含本次表单值。失败或原生取消后，文档与选中项未变时可重用。
+- `listenDrop` 同步把读取函数交给 `load`，先确认对话框及任务互斥，再发起原生 stat/readFile。浏览器在拖放事件内保留文件引用。`checkLayerAddition` 在导入和内部粘贴前复用 `prepareManifest` 校验合并后的项目和去重包大小，拒绝时不写历史。
+- `drawMarker` 在半透明缓冲丢失时清空缓存并抛 `MarkerBufferError`。Fabric 的 `Picture._render` 仅对该异常重试一次，失败时保持后续图层正常绘制，按帧显示和清除预览警告。离屏导出和取色将错误交回调用方。

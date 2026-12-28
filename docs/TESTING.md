@@ -196,20 +196,9 @@ node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe
 - Rust 测试覆盖目标扩展名、授权状态、失败原件保留、原子覆盖和超限拒绝。Python zipfile 与应用 ZIP STORE 双向读取验证通过。无新增依赖。
 - 最终 Edge 108/108、Vitest 131/131、Windows Rust 5/5。独立 WebView2 实测系统另存为、Ctrl+S 原址覆盖、新建后打开恢复两个可编辑图层、取消保存保留未保存并不创建文件。Windows 探针仅操作测试进程与隔离目录。
 
-## 2026-12-28 · Phase 4 自动保存与异常恢复（未验收）
+## 2026-12-28 · Phase 4 自动保存与异常恢复（已验收）
 
-**本次实测**：`d22634b` 加[本机未提交改动](../HANDOFF.md)，不是上述项目存取验收版本。
-
-- `pnpm typecheck`：退出码 2。`src/main.tsx:210` TS2322（`EditorShell` 缺少 `draftStatus` 属性），`src/project/useRecovery.tsx:4` TS2307（找不到 `../ui/RecoveryDialog`）。
-- `pnpm exec vitest run src/project/autosave.test.ts src/project/draftStorage.test.ts tests/project-state.test.ts src/native/index.test.ts src/canvas/crop.test.ts`：5 个文件 45/45 通过，含裁剪单测。模拟存储事务不替代真实重启验证。
-
-**待验收**：使用合成素材和专用临时配置，仅结束测试进程，不接触用户项目或日常浏览器配置。
-
-1. 等待草稿事务完成，强制结束测试进程，复用同一配置重启。显式恢复后比对 PNG 像素及图层可编辑性，确认仍为未保存，保存时不沿用原文件授权。
-2. 模拟坏草稿、额度不足、事务中止和编码期间素材回收。坏草稿不得替换当前项目；写入失败须保留上一份有效草稿并能重试。
-3. 覆盖旧写晚到、跨窗口写入与清理、切换项目、保存成功、明确丢弃、浏览器下载、退出与取消关闭。确认不会误删或覆盖其他项目的新草稿。
-4. 复跑文首全套命令及 Windows 冒烟测试；单独核对裁剪改动的 Edge 回归。本次未执行全套验证。
-
+- `67ece58` 已补齐恢复对话框和草稿状态。`scripts/smoke-recovery.mjs` 在专用临时配置中写入合成素材，等待草稿提交，强制结束测试进程后复用同一配置重启。恢复后对比 PNG 全图、未保存状态、再次编辑与撤销，确认不沿用原保存授权，丢弃后再次重启无草稿。保存接口用测试授权模拟。
 - 本轮最终代码类型、lint、Vitest 173/173、Rust 5/5、Tauri 及两种 WebView2 冒烟通过。Edge 恢复专项 10/10。全量首轮 118/120，标记与取色在定向复跑通过；取色已等待启动检查完成。
 
 ## 倍率与精确尺寸 PNG（2026-12-28）
@@ -221,3 +210,24 @@ node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe
 - `main`：原生替换 `2b61e5d`、导出 `a34f1dd`、桌面脚本 `739c86b`。`pnpm.cmd typecheck`、`lint`、`test` 192/192、`e2e --workers=3 --reporter=dot` 137/137、`build`、`cargo fmt --check`、`cargo test --locked` 8/8、`tauri build --no-bundle` 均通过。PowerShell 禁止运行 pnpm.ps1，使用 pnpm.cmd。部分并发命令曾以 4294967295 中断，已重新完整执行。主 JS 827.03 kB，仍有体积提示。
 - `tests/png-area.spec.ts` 在 1.5 DPR 读取实际下载内容，涵盖区域 2× 条纹、透明度、非法坐标和边缘单像素、画外裁切、锁定与隐藏、选中对象、打码、蒙版、预设、留边、裁切及快捷入口。`tests/png-effects.spec.ts` 补回归：奇数留边时四侧紧邻的画外装饰不得着色。独立 Edge 探针复验 40/40 贴边组合，以及组内文字和细线/箭头。
 - `node scripts/smoke-export-windows.mjs .tools/PixelStudio-Area-a34f1dd/pixel-studio.exe` 操作测试进程的系统对话框，临时目录实际写入并解码 120×100 区域及 240×160 选中 PNG，14 个 RGBA 点全部符合。`--payload-only` 仅供诊断。`smoke-windows.mjs`（4K、调整、拼图、裁剪、倍率载荷）和 `smoke-recovery.mjs`（强退、重启、取消、关闭失败）也通过。未测安装包、远程 CI 与极限内存。
+
+## 多格式导出与系统复制（2026-12-28）
+
+应用 `51fec7b`，开发版 `.tools/PixelStudio-Export-51fec7b/pixel-studio.exe`，与 release 相同，SHA-256 `9FFB3E0F5D47E6DB899391FC81C923D764C1EB58761CDD34249F39983C635717`。命令在项目根目录运行。每个桌面脚本单独启动测试实例，使用临时 WebView2 配置。
+
+```powershell
+$exe = '.tools/PixelStudio-Export-51fec7b/pixel-studio.exe'
+node scripts/smoke-export-windows.mjs $exe
+node scripts/smoke-windows.mjs $exe
+node scripts/smoke-recovery.mjs $exe
+```
+
+|检查|结果|
+|---|---|
+|同一源码的构建与单测|类型、lint、Vitest 200/200、Rust 11/11、fmt、前端及 Tauri `--no-bundle` 构建通过。主 JS 831.43 kB，仍有体积警告。|
+|Edge|`pnpm.cmd e2e --workers=2 --shard=N/5 --reporter=dot --output=.tools/final4-51fec7b-N`，N 为 1 至 5。逐一核对 `.last-run.json` 均为 passed，`--list` 共 158 项、27 文件。包含 `tests/export-{formats,clipboard,retry}.spec.ts` 与序号缓冲故障回归。|
+|独立交互复核|F 在 920×620 Edge 通过 6 组。核对质量 1、100、非法值、透明度、重试参数、Ctrl+E、历史和迟到响应。原生保存、系统剪贴板为模拟接口，超时缩短至 100 ms。|
+|Windows 真实文件|系统保存窗口实际写入三格式 × 两范围共 6 个文件，逐一解码。指定区域带留边 120×100、选中对象 2× 240×160，PNG 逐通道精确匹配，JPEG 白底、WebP 透明正确。有损采样点 RGB 各通道误差 ≤8，Alpha 精确匹配，质量 94。|
+|Windows 4K 与恢复|3840×2160 编辑、像素、裁剪、调整、装饰、拼图和撤销通过；0.5× PNG 检查保存请求中的 1920×1080。强退重启、恢复像素、撤销、取消关闭、模拟清理或销毁失败后继续编辑、丢弃后重启也通过。|
+
+上述桌面结果见本机 `.tools/final4-51fec7b-{native,4k,recovery}.log`。`--payload-only` 只能检查保存请求，不能代替文件落盘验收。
