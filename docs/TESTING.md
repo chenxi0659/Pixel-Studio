@@ -231,3 +231,16 @@ node scripts/smoke-recovery.mjs $exe
 |Windows 4K 与恢复|3840×2160 编辑、像素、裁剪、调整、装饰、拼图和撤销通过；0.5× PNG 检查保存请求中的 1920×1080。强退重启、恢复像素、撤销、取消关闭、模拟清理或销毁失败后继续编辑、丢弃后重启也通过。|
 
 上述桌面结果见本机 `.tools/final4-51fec7b-{native,4k,recovery}.log`。`--payload-only` 只能检查保存请求，不能代替文件落盘验收。
+
+### Windows 系统 PNG 读回（15:22）
+
+测试工具 `61eb8ed`，本机 Windows、Python 3.14、Pillow 13、Node 24 和仓库的 Playwright。真实验证需要 Windows 10 或更高版本的 Job 列表支持、WebView2、非交互窗口站权限。仅在该登录会话的非交互站没有其他剪贴板使用者时运行。测试实例之间互斥，私有桌面仍与同站其他程序共享剪贴板。无法核实隔离或已有内容时停止，不要手动清空或绕过检查。
+
+```powershell
+python -B scripts/test_smoke_clipboard_windows.py
+python -B scripts/smoke-clipboard-windows.py .tools/PixelStudio-Export-51fec7b/pixel-studio.exe
+```
+
+- 首条只用模拟 Win32 接口，11/11 通过。含非测试进程、交互站、未知所有者、无主数据、归属改变、查询和关闭失败、迟到写入、读取和清理同时报错。正常用户窗口站另实测 `check_station` 拒绝，未打开其剪贴板。
+- 第二条从 Python 入口启动。编辑器在创建时加入独立 Job。核实 WebView2 进程、私有桌面窗口、临时配置、剪贴板空闲，收到驱动就绪信号后再次检查，才允许复制。选择 JPEG、选中对象、2×，用 Win32 读取测试浏览器持有的 PNG，解码 128×64。像素 `(0,0)` 透明、`(32,32)` 红色不透明、`(95,32)` 绿色 Alpha 128。清理前再验归属，进程退出后确认空。日志 `.tools/final4-51fec7b-clipboard.log`。
+- 独立本机探针 `.tools/final4-job-termination.py` 在启动编辑器及 WebView2 后、尚未操作剪贴板时，确认第二实例被拒；强制结束 Python 后两个进程均在 5 秒内退出，互斥锁可再次获取。日志 `.tools/final4-51fec7b-kill.log`。未注入真实系统写入永久阻塞或写入期间断电。

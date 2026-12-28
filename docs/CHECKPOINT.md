@@ -1,5 +1,11 @@
 # Pixel Studio 接手检查点 · 2026-12-28
 
+## Phase 4 · 隔离剪贴板及异常退出通过（15:22）
+
+- `main`，应用 `51fec7b`、说明 `eb5a3b7`、测试 `61eb8ed`，本地未推送。接手的 5 个文件已全部整合，另新增 `scripts/test_smoke_clipboard_windows.py`。主线在 `smoke-clipboard-windows.py` 采用 `PROC_THREAD_ATTRIBUTE_JOB_LIST` 创建即加入 Job；分离驱动启动与复制超时，授权失败后最多 640 次间隔 50 ms 的等待，`smoke-clipboard-windows.mjs` 等待真实写入提示。E 写失败回归，主线补非本 Job 浏览器拒绝及重试时长断言。
+- 本轮 Python 11/11、Node 语法和 Prettier、WinSta0 拒绝、非交互站读回 128×64 PNG 和三个精确 RGBA 点通过。`.tools/final4-job-termination.py` 确认第二实例拒绝、强制结束 Python 后测试进程树退出且锁释放。可查 `.tools/final4-51fec7b-{clipboard,kill}.log`，无需重跑。未模拟写入期间断电，非交互窗口站不应有其他剪贴板使用者。
+- 下一项：汇总 G 复审，收尾 Phase 4。应用、测试集和锁文件相对 `51fec7b` 未变，原全量结果继续有效。详细步骤见 [TESTING](TESTING.md)。
+
 ## Phase 4 · 新副本六文件、4K 和恢复通过（15:18）
 
 - `main` 基线 `e7886e7`，应用 `51fec7b`，本地未推送。整合接手的 README、架构与决策，修订测试记录。仅剪贴板测试脚本在途，E 单独负责新增 Python 单测，主线维护 `.py` 和 `.mjs` 驱动。
