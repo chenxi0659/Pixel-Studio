@@ -4,20 +4,42 @@ import type { Layer } from '../model'
 
 const format = 'application/x-pixel-studio-layers'
 let snapshot: { token: string; layers: Layer[] } | undefined
+let writingImage = false
 
 /** Start the write during the click, while the browser still has user activation. */
 export async function copyPng(render: () => Promise<Blob>) {
+  if (writingImage) throw new Error('上次复制仍在等待系统响应，请稍后再试或导出为文件')
   const clipboard = navigator.clipboard
   if (!clipboard?.write || typeof ClipboardItem === 'undefined')
     throw new Error('当前环境不支持复制图片，请导出为文件')
 
   const image = render()
   const write = async () => clipboard.write([new ClipboardItem({ 'image/png': image })])
-  // A denied write can settle before the renderer. Keep assets and the busy lock until both finish.
-  const [encoded, copied] = await Promise.allSettled([image, write()])
-  if (encoded.status === 'rejected') throw encoded.reason
-  if (copied.status === 'rejected')
-    throw new Error('无法写入系统剪贴板，请检查窗口焦点和剪贴板权限，或导出为文件')
+  // Write while user activation is live. A permission denial can precede the encoder.
+  writingImage = true
+  const copied = write()
+    .then(
+      () => true,
+      () => false,
+    )
+    .finally(() => {
+      writingImage = false
+    })
+  // Never release assets mid-render. Only bound the subsequent wait for the OS.
+  await image
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        // Clipboard.write cannot be aborted. Prevent a second export racing the first one.
+        reject(new Error('等待剪贴板超时，图片仍可能稍后写入。可继续编辑或导出为文件。'))
+      }, 30_000)
+    })
+    if (!(await Promise.race([copied, timeout])))
+      throw new Error('无法写入系统剪贴板，请检查窗口焦点和剪贴板权限，或导出为文件')
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 export function clipboardAssetIds(): string[] {
@@ -93,6 +115,10 @@ export function attachClipboard(
     if (!editor.selectedId || !layers.length) return
     const cut = event.type === 'cut'
     event.preventDefault()
+    if (writingImage) {
+      notify('上次复制仍在等待系统响应，图层已保留')
+      return
+    }
     if (cut && layers.some((layer) => layer.locked)) {
       notify('请先解锁选中的图层再剪切')
       return

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { attachClipboard, clipboardAssetIds } from './clipboard'
+import { attachClipboard, clipboardAssetIds, copyPng } from './clipboard'
 import type { Layer } from '../model'
 
 const editor = vi.hoisted(() => ({
@@ -55,7 +55,38 @@ beforeEach(() => {
 })
 afterEach(() => {
   detach()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
+})
+
+it('unlocks after a stalled OS write without racing a pending clipboard export', async () => {
+  vi.useFakeTimers()
+  let finishWrite!: () => void
+  const pending = new Promise<void>((resolve) => (finishWrite = resolve))
+  const write = vi.fn().mockReturnValueOnce(pending).mockResolvedValue(undefined)
+  vi.stubGlobal('navigator', { clipboard: { write } })
+  vi.stubGlobal('ClipboardItem', class {})
+  let finishEncoding!: (blob: Blob) => void
+  const encoding = new Promise<Blob>((resolve) => (finishEncoding = resolve))
+  const render = vi.fn(() => encoding)
+  const first = copyPng(render)
+  expect(write).toHaveBeenCalledOnce()
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(vi.getTimerCount()).toBe(0)
+  finishEncoding(new Blob(['pixels'], { type: 'image/png' }))
+  const timedOut = expect(first).rejects.toThrow('仍可能稍后写入')
+  await vi.advanceTimersByTimeAsync(30_000)
+  await timedOut
+  await expect(copyPng(render)).rejects.toThrow('上次复制')
+  expect(render).toHaveBeenCalledOnce()
+  expect(dispatch('cut')).toBe(true)
+  expect(editor.remove).not.toHaveBeenCalled()
+  expect(fields.size).toBe(0)
+  finishWrite()
+  await vi.advanceTimersByTimeAsync(0)
+  await expect(copyPng(render)).resolves.toBeUndefined()
+  expect(write).toHaveBeenCalledTimes(2)
+  expect(vi.getTimerCount()).toBe(0)
 })
 
 it('preserves stacking and crop, pins assets before cutting, and remaps groups per paste', () => {

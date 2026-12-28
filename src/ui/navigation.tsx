@@ -30,7 +30,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react'
-import { ExportDialog } from './ExportDialog'
+import { ExportDialog, type ExportDraft } from './ExportDialog'
 import { isInk } from '../ink'
 import { useEditor } from '../core/store'
 import type { Actions } from '../model'
@@ -63,6 +63,15 @@ export function TopBar({
     s.project.layers.some((l) => s.selectedIds.includes(l.id) && l.locked),
   )
   const [exportOpen, setExportOpen] = useState(false)
+  const [retry, setRetry] = useState<ExportDraft>()
+  useEffect(() => {
+    if (!retry) return
+    // A scope from a failed attempt cannot be reused on another document or selection.
+    return useEditor.subscribe((state, prev) => {
+      if (state.project !== prev.project || state.selectedIds !== prev.selectedIds)
+        setRetry(undefined)
+    })
+  }, [retry])
   const projectBlocked = !!busy || cropping || privacy
   const title = projectName || '未命名项目'
   const dirty = useEditor((s) => s.dirty)
@@ -157,7 +166,12 @@ export function TopBar({
           disabled={!!busy || cropping}
           exportImage={exportImage}
           copyImage={copyImage}
-          close={() => setExportOpen(false)}
+          initial={retry}
+          retry={setRetry}
+          close={() => {
+            setRetry(undefined)
+            setExportOpen(false)
+          }}
         />
       )}
       <div className="ps-project">

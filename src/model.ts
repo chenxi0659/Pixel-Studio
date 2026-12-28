@@ -266,8 +266,9 @@ export interface ExportOptions {
 export interface Actions {
   importImages: () => void
   exportPng: () => void
-  exportImage: (options: ExportOptions) => void
-  copyImage: (options: ExportOptions) => void
+  /** False on cancellation or failure so the dialog can retain settings for a retry. */
+  exportImage: (options: ExportOptions) => Promise<boolean>
+  copyImage: (options: ExportOptions) => Promise<boolean>
   newProject: () => void
   openProject: () => void
   saveProject: () => void

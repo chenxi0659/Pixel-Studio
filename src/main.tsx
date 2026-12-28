@@ -39,24 +39,27 @@ function App() {
     busyRef.current = null
     setBusy(null)
   })
-  function run(label: string, job: () => Promise<void>) {
-    if (running.current) return
+  async function run(label: string, job: () => Promise<void | boolean>) {
+    if (running.current) return false
     if (useEditor.getState().cropDraft) {
       notify('请先应用或取消裁剪')
-      return
+      return false
     }
     running.current = true
     busyRef.current = label
     setBusy(label)
     notify('')
-    job()
-      .catch((e) => notify(message(e)))
-      .finally(() => {
-        running.current = false
-        busyRef.current = null
-        collectUnused()
-        setBusy(null)
-      })
+    try {
+      return (await job()) !== false
+    } catch (e) {
+      notify(message(e))
+      return false
+    } finally {
+      running.current = false
+      busyRef.current = null
+      collectUnused()
+      setBusy(null)
+    }
   }
   function load(files?: File[]) {
     // Drops arrive at the window even when a modal covers the board.
@@ -121,7 +124,7 @@ function App() {
   function exportImage(options?: ExportOptions, copy = false) {
     const format = copy ? 'png' : (options?.format ?? 'png')
     const { name } = exportFormats[format]
-    run(copy ? '正在复制 PNG 到系统剪贴板' : `正在导出 ${name}`, async () => {
+    return run(copy ? '正在复制 PNG 到系统剪贴板' : `正在导出 ${name}`, async () => {
       const { project } = useEditor.getState()
       const render = async () => {
         // Give the busy indicator a chance to paint before synchronous layer composition.
@@ -134,8 +137,9 @@ function App() {
         return
       }
       const result = await saveImage(await render(), format)
+      if (!result) return false
       if (result === 'download') notify(`已发起 ${name} 下载，请确认文件已保存。`)
-      else if (result) notify(`${name} 已导出`)
+      else notify(`${name} 已导出`)
     })
   }
   const actions: Actions = {

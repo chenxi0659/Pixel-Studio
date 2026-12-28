@@ -15,6 +15,15 @@ type Output = (
   | { size: Record<Axis, string>; axis: Axis }
 ) & { fit?: ExportFit }
 
+// Only transient form values. No asset references, project data or persistence.
+export interface ExportDraft {
+  scope: 'board' | 'area' | 'selection'
+  area: Record<keyof ExportRegion, string>
+  output: Output
+  format: ExportFormat
+  quality: string
+}
+
 const fits = [
   ['stretch', '拉伸'],
   ['contain', '透明留边'],
@@ -87,26 +96,32 @@ export function ExportDialog({
   disabled,
   exportImage,
   copyImage,
+  initial,
+  retry,
   close,
 }: Pick<Actions, 'exportImage' | 'copyImage'> & {
   disabled: boolean
+  initial?: ExportDraft
+  retry: (draft: ExportDraft) => void
   close: () => void
 }) {
   const board = useEditor((s) => s.project)
   const ids = useEditor((s) => s.selectedIds)
   const selection = useMemo(() => exportSelection(board, ids), [board, ids])
-  const [scope, setScope] = useState<'board' | 'area' | 'selection'>('board')
+  const [scope, setScope] = useState<ExportDraft['scope']>(initial?.scope ?? 'board')
   const partial = scope === 'area'
   const selected = scope === 'selection'
-  const [area, setArea] = useState({
-    x: '0',
-    y: '0',
-    width: String(board.width),
-    height: String(board.height),
-  })
-  const [output, setOutput] = useState<Output>({ scale: 1 })
-  const [format, setFormat] = useState<ExportFormat>('png')
-  const [quality, setQuality] = useState(String(defaultQuality))
+  const [area, setArea] = useState(
+    initial?.area ?? {
+      x: '0',
+      y: '0',
+      width: String(board.width),
+      height: String(board.height),
+    },
+  )
+  const [output, setOutput] = useState<Output>(initial?.output ?? { scale: 1 })
+  const [format, setFormat] = useState<ExportFormat>(initial?.format ?? 'png')
+  const [quality, setQuality] = useState(initial?.quality ?? String(defaultQuality))
   const copyHintId = useId()
   const region = partial
     ? {
@@ -139,6 +154,16 @@ export function ExportDialog({
   const copyError =
     selected && !selection ? '画板内没有可导出的选中对象' : exportError(board, pngOptions)
   const error = copyError ?? (format === 'png' ? null : exportError(board, options))
+
+  async function submit(copy: boolean) {
+    if (disabled || (copy ? copyError : error)) return
+    close()
+    const saved = await (copy ? copyImage(pngOptions) : exportImage(options))
+    const editor = useEditor.getState()
+    if (!saved && editor.project === board && editor.selectedIds === ids) {
+      retry({ scope, area, output, format, quality })
+    }
+  }
 
   function areaField(key: keyof ExportRegion, label: string, min: number, max: number) {
     return field(label, area[key], (text) => setArea({ ...area, [key]: text }), min, max)
@@ -181,9 +206,7 @@ export function ExportDialog({
             noValidate
             onSubmit={(event) => {
               event.preventDefault()
-              if (error || disabled) return
-              close()
-              exportImage(options)
+              void submit(false)
             }}
           >
             <div className="ps-tabs" role="group" aria-label="导出范围">
@@ -334,10 +357,7 @@ export function ExportDialog({
                 variant="outline"
                 disabled={disabled || !!copyError}
                 aria-describedby={copyHintId}
-                onClick={() => {
-                  close()
-                  copyImage(pngOptions)
-                }}
+                onClick={() => void submit(true)}
               >
                 复制为 PNG
               </Button>

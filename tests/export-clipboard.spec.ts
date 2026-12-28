@@ -75,10 +75,16 @@ test('missing or denied clipboard reports failure and unlocks the editor without
       })
     }, denied)
     await settings(page)
-    await button(page, '指定区域').click()
-    await field(page, '区域 X').fill('1')
-    await expect(button(page, '复制为 PNG')).toBeDisabled()
-    await field(page, '区域宽度').fill('16')
+    if (denied) {
+      await expect(button(page, '指定区域')).toHaveAttribute('aria-pressed', 'true')
+      await expect(field(page, '区域 X')).toHaveValue('1')
+      await expect(field(page, '区域宽度')).toHaveValue('16')
+    } else {
+      await button(page, '指定区域').click()
+      await field(page, '区域 X').fill('1')
+      await expect(button(page, '复制为 PNG')).toBeDisabled()
+      await field(page, '区域宽度').fill('16')
+    }
     await button(page, '复制为 PNG').click()
     await expect(page.locator('.notice')).toContainText(denied ? '剪贴板权限' : '不支持复制图片')
     await expect(page.locator('.operation')).toHaveCount(0)

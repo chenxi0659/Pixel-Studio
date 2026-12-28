@@ -31,3 +31,8 @@
   overflow-wrap: anywhere;
   cursor: pointer;
 }
+/* Radix blocks pointer events outside a modal. Don't show an unclickable
+   dismissal button over the modal's own actions on short windows. */
+body:has(.ps-overlay) .notice {
+  display: none;
+}
