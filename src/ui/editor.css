@@ -605,6 +605,11 @@ body {
   padding: 5px 9px;
   border-radius: var(--radius);
 }
+/* Radix also uses this positioning wrapper for interactive menus. */
+.ps-tooltip,
+[data-radix-popper-content-wrapper]:has(> .ps-tooltip) {
+  pointer-events: none;
+}
 .ps-menu {
   min-width: 165px;
   max-height: var(--radix-dropdown-menu-content-available-height);

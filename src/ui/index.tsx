@@ -1,5 +1,4 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Tooltip } from 'radix-ui'
 import {
   Check,
   ChevronDown,
@@ -14,7 +13,7 @@ import {
 } from 'lucide-react'
 import type { Actions, DraftStatus } from '../model'
 import { useEditor } from '../core/store'
-import { Button, Item, Menu } from './primitives'
+import { Button, HintProvider, Item, Menu } from './primitives'
 import { TopBar, Rail, Help } from './navigation'
 import { Inspector } from './Inspector'
 import './editor.css'
@@ -170,7 +169,7 @@ export function EditorShell({
   }, [])
   const resize = (w: number) => setWidth(Math.max(260, Math.min(460, w)))
   return (
-    <Tooltip.Provider delayDuration={350}>
+    <HintProvider>
       {/* While a file operation is running, block every pointer, focus and edit path into
           the editor. Keyboard shortcuts are separately gated by actions.busy in keys.ts. */}
       <div className="ps-shell" inert={busy} aria-busy={busy}>
@@ -218,6 +217,6 @@ export function EditorShell({
         <StatusBar draftStatus={draftStatus} />
       </div>
       <Help open={helpOpen} onChange={setHelpOpen} />
-    </Tooltip.Provider>
+    </HintProvider>
   )
 }

@@ -1,6 +1,97 @@
 import { cva } from 'class-variance-authority'
 import { Slot, DropdownMenu, Tooltip } from 'radix-ui'
-import type { ComponentProps, ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react'
+
+// A brief hover must not replace the keyboard hint. Keep one cancellable
+// timer per editor, separate from the button currently described by Radix.
+type SetHint = (open: boolean) => void
+function createHints() {
+  let active: SetHint | undefined
+  let pending: { target: SetHint; timer: number } | undefined
+  function cancelPending() {
+    if (pending) window.clearTimeout(pending.timer)
+    pending = undefined
+  }
+  function show(target: SetHint) {
+    cancelPending()
+    if (active === target) return
+    active?.(false)
+    active = target
+    target(true)
+  }
+  return {
+    show,
+    cancelPending,
+    hover(target: SetHint) {
+      cancelPending()
+      if (active !== target) pending = { target, timer: window.setTimeout(() => show(target), 350) }
+    },
+    hide(target: SetHint) {
+      if (pending?.target === target) cancelPending()
+      if (active !== target) return
+      active = undefined
+      target(false)
+    },
+  }
+}
+const Hints = createContext(createHints())
+
+export function HintProvider({ children }: { children: ReactNode }) {
+  const [hints] = useState(createHints)
+  useEffect(() => {
+    const cancel = hints.cancelPending
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') cancel()
+    }
+    document.addEventListener('focusin', cancel, true)
+    document.addEventListener('keydown', escape, true)
+    return () => {
+      document.removeEventListener('focusin', cancel, true)
+      document.removeEventListener('keydown', escape, true)
+      cancel()
+    }
+  }, [hints])
+  return (
+    <Hints.Provider value={hints}>
+      <Tooltip.Provider disableHoverableContent>{children}</Tooltip.Provider>
+    </Hints.Provider>
+  )
+}
+
+function Hint({ children, label }: { children: ReactNode; label: string }) {
+  const hints = useContext(Hints)
+  const [open, setOpen] = useState(false)
+  useEffect(() => () => hints.hide(setOpen), [hints])
+  const hide = () => hints.hide(setOpen)
+  return (
+    <Tooltip.Root open={open} onOpenChange={(next) => (next ? hints.show(setOpen) : hide())}>
+      <Tooltip.Trigger
+        asChild
+        // Suppress Radix's second timer, including after Escape within the same button.
+        onPointerMove={(event) => event.preventDefault()}
+        onPointerEnter={(event) => {
+          if (!event.buttons && event.pointerType !== 'touch') hints.hover(setOpen)
+        }}
+        onPointerLeave={hide}
+        onPointerDown={hide}
+      >
+        {children}
+      </Tooltip.Trigger>
+      <Tooltip.Portal>
+        <Tooltip.Content sideOffset={6} className="ps-tooltip">
+          {label}
+        </Tooltip.Content>
+      </Tooltip.Portal>
+    </Tooltip.Root>
+  )
+}
 
 const button = cva('ps-button inline-flex shrink-0 items-center justify-center', {
   variants: {
@@ -32,18 +123,7 @@ export function Button({
       {...props}
     />
   )
-  return hint ? (
-    <Tooltip.Root>
-      <Tooltip.Trigger asChild>{control}</Tooltip.Trigger>
-      <Tooltip.Portal>
-        <Tooltip.Content sideOffset={6} className="ps-tooltip">
-          {hint}
-        </Tooltip.Content>
-      </Tooltip.Portal>
-    </Tooltip.Root>
-  ) : (
-    control
-  )
+  return hint ? <Hint label={hint}>{control}</Hint> : control
 }
 
 export function Menu({
