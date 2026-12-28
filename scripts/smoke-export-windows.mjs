@@ -1,0 +1,299 @@
+import { Buffer } from 'node:buffer'
+import { execFile, spawn } from 'node:child_process'
+import console from 'node:console'
+import { once } from 'node:events'
+import { lstat, mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
+import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import { basename, dirname, isAbsolute, join, relative } from 'node:path'
+import process from 'node:process'
+import { URL } from 'node:url'
+import { promisify } from 'node:util'
+import { chromium, expect } from '@playwright/test'
+import { PNG } from 'pngjs'
+
+// Native saves are the default. Never silently downgrade a failed disk check to an IPC check.
+const payloadOnly = process.argv[3] === '--payload-only'
+if (
+  process.platform !== 'win32' ||
+  basename(process.argv[2] ?? '') !== 'pixel-studio.exe' ||
+  process.argv.length !== (payloadOnly ? 4 : 3)
+) {
+  throw Error(
+    'Usage: node scripts/smoke-export-windows.mjs path/to/pixel-studio.exe [--payload-only]',
+  )
+}
+const executable = await realpath(process.argv[2])
+if (basename(executable) !== 'pixel-studio.exe') throw Error('Unexpected editor executable')
+const timeout = 25000
+const helper = await readFile(new URL('./smoke-save-dialog.ps1', import.meta.url), 'utf8')
+const temp = await realpath(tmpdir())
+if (!/^[A-Za-z]:\\/.test(temp) || temp.includes('%'))
+  throw Error('Expected a local literal TEMP path')
+const root = await mkdtemp(join(temp, 'pixel-export-'))
+const profile = join(root, 'profile')
+const env = {
+  ...Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([key]) => !/^(WEBVIEW2_|PIXEL_SMOKE_|TEMP$|TMP$)/i.test(key),
+    ),
+  ),
+  TEMP: root,
+  TMP: root,
+}
+
+async function checkRoot() {
+  if (dirname(root) !== temp || (await realpath(root)) !== root) {
+    throw Error('Unexpected temporary directory; refusing to use or remove it')
+  }
+}
+
+async function native(app, port, output = '') {
+  await checkRoot()
+  if (app.exitCode !== null || app.signalCode !== null || app.killed) throw Error('Editor exited')
+  // Only static script text goes on the command line. The helper verifies both sibling PIDs.
+  try {
+    await promisify(execFile)(
+      join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0/powershell.exe'),
+      ['-NoProfile', '-NonInteractive', '-Command', helper],
+      {
+        cwd: root,
+        windowsHide: true,
+        timeout,
+        env: {
+          ...env,
+          PIXEL_SMOKE_EXE: executable,
+          PIXEL_SMOKE_EDITOR: String(app.pid),
+          PIXEL_SMOKE_PORT: String(port),
+          PIXEL_SMOKE_OUTPUT: output,
+        },
+      },
+    )
+  } catch (error) {
+    throw Error(`${output || 'WebView2'}: ${error.stderr?.trim() || error.signal || error.code}`)
+  }
+}
+
+async function isolatedPage(browser) {
+  const session = await browser.newBrowserCDPSession()
+  const result = await session.send('Browser.getBrowserCommandLine')
+  await session.detach()
+  const prefix = '--user-data-dir='
+  const dirs = result.arguments.filter((arg) => arg.startsWith(prefix))
+  const folder = dirs[0]?.slice(prefix.length).replaceAll('"', '')
+  if (
+    dirs.length !== 1 ||
+    !isAbsolute(folder) ||
+    !['', 'EBWebView'].includes(relative(profile, folder)) ||
+    relative(folder, await realpath(folder))
+  ) {
+    throw Error('Refusing to automate a WebView2 outside the temporary profile')
+  }
+  const context = browser.contexts()[0]
+  const page = context.pages()[0] ?? (await context.waitForEvent('page', { timeout }))
+  page.setDefaultTimeout(timeout)
+  await page.waitForURL(/^https?:\/\/tauri\.localhost\//)
+  await expect(page.locator('.ps-shell[aria-busy=false]')).toBeVisible({ timeout })
+  await expect(page.locator('[data-layer]')).toHaveCount(0)
+  await expect(page.getByLabel('画布宽度')).toHaveValue('1920')
+  await expect(page.getByLabel('画布高度')).toHaveValue('1080')
+  await page.evaluate(() => {
+    if (!globalThis.isTauri) throw Error('Native export unavailable')
+    Object.defineProperty(globalThis.navigator, 'clipboard', { value: undefined })
+  })
+  return page
+}
+
+// Separate synthetic paste events put both layers at the board center. No system clipboard I/O.
+async function addLayer(page, foreground) {
+  await page.evaluate(async (front) => {
+    const { document, ClipboardEvent, DataTransfer, File } = globalThis
+    const canvas = document.createElement('canvas')
+    canvas.width = front ? 120 : 240
+    canvas.height = front ? 80 : 160
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = front ? '#c86030' : '#204060'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    if (front) ctx.clearRect(40, 20, 40, 40)
+    const blob = await new Promise((done) => canvas.toBlob(done))
+    const data = new DataTransfer()
+    data.items.add(new File([blob], front ? 'front.png' : 'back.png', { type: 'image/png' }))
+    document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true }))
+  }, foreground)
+  await expect(page.locator('[data-layer]')).toHaveCount(foreground ? 2 : 1, { timeout })
+  await expect(page.locator('.operation')).toHaveCount(0)
+}
+
+function capturePayload(saveCommand) {
+  const { window, Response } = globalThis
+  const fetch = window.fetch.bind(window)
+  const ipc = (command) => window.__TAURI_INTERNALS__.convertFileSrc(command, 'ipc')
+  window.fetch = (url, options) => {
+    if (url === ipc(saveCommand)) window.exportPayload = new Uint8Array(options.body)
+    else if (url !== ipc('export_smoke_probe')) return fetch(url, options)
+    return Promise.resolve(
+      new Response('true', {
+        headers: { 'Content-Type': 'application/json', 'Tauri-Response': 'ok' },
+      }),
+    )
+  }
+  return window.__TAURI_INTERNALS__.invoke('export_smoke_probe', new Uint8Array([1]))
+}
+
+async function save(page, app, port, output, format) {
+  await page.getByRole('button', { name: '确认导出', exact: true }).click()
+  if (!payloadOnly) await native(app, port, output)
+  await expect(page.locator('.notice')).toContainText(`${format} 已导出`, { timeout })
+  await expect(page.locator('.operation')).toHaveCount(0)
+  if (payloadOnly) {
+    await page.waitForFunction(() => globalThis.exportPayload?.byteLength)
+    const bytes = await page.evaluate(() => {
+      const data = Array.from(globalThis.exportPayload)
+      globalThis.exportPayload = null
+      return data
+    })
+    return Buffer.from(bytes)
+  }
+  await checkRoot()
+  const path = join(root, output)
+  const file = await lstat(path)
+  if (!file.isFile() || file.nlink !== 1 || (await realpath(path)) !== path) {
+    throw Error('Unexpected native export destination')
+  }
+  return readFile(path)
+}
+
+const clear = [0, 0, 0, 0]
+const back = [32, 64, 96, 255]
+const front = [200, 96, 48, 255]
+const cases = [
+  {
+    scope: '指定区域',
+    stem: 'area',
+    size: [120, 100],
+    async configure(dialog) {
+      for (const [name, value] of [
+        ['区域宽度', '120'],
+        ['区域高度', '80'],
+        ['区域 X', '880'],
+        ['区域 Y', '490'],
+      ]) {
+        await dialog.getByLabel(name, { exact: true }).fill(value)
+      }
+      await dialog.getByLabel('保持比例').uncheck()
+      await dialog.getByLabel('导出高度').fill('100')
+      await dialog.getByRole('button', { name: '透明留边' }).click()
+    },
+    // The front layer starts at board (900, 500). The wider back must not bleed into the bars.
+    pixels: [
+      [0, 9, clear],
+      [0, 10, back],
+      [20, 19, back],
+      [19, 20, back],
+      [20, 20, front],
+      [80, 60, back],
+      [119, 89, front],
+      [119, 90, clear],
+    ],
+  },
+  {
+    scope: '选中对象',
+    stem: 'selection',
+    size: [240, 160],
+    async configure(dialog) {
+      await dialog.getByRole('button', { name: '2×', exact: true }).click()
+    },
+    // A transparent hole must stay transparent when the unselected back layer is excluded.
+    pixels: [
+      [4, 4, front],
+      [72, 80, front],
+      [88, 80, clear],
+      [120, 80, clear],
+      [120, 128, front],
+      [235, 155, front],
+    ],
+  },
+]
+
+async function verifyExports(page, app, port, format) {
+  if (payloadOnly) expect(await page.evaluate(capturePayload, format.command)).toBe(true)
+  await addLayer(page, false)
+  await addLayer(page, true)
+  const active = page.locator('[data-layer][data-active=true]')
+  await expect(active).toHaveText('front.png')
+  for (const { scope, stem, size, configure, pixels } of cases) {
+    const output = `${stem}.${format.extension}`
+    await page.getByRole('button', { name: '文件', exact: true }).click()
+    const name = `${format.name} 导出设置`
+    await page.getByRole('menuitem', { name, exact: true }).click()
+    const dialog = page.getByRole('dialog', { name })
+    await dialog.getByRole('button', { name: scope, exact: true }).click()
+    await configure(dialog)
+    await expect(dialog.getByLabel('导出宽度')).toHaveValue(String(size[0]))
+    await expect(dialog.getByLabel('导出高度')).toHaveValue(String(size[1]))
+    const image = format.decode(await save(page, app, port, output, format.name))
+    expect([image.width, image.height], output).toEqual(size)
+    for (const [x, y, expected] of pixels) {
+      const offset = (image.width * y + x) * 4
+      const actual = Array.from(image.data.subarray(offset, offset + 4))
+      expect(actual, `${output} (${x}, ${y})`).toEqual(expected)
+    }
+    await expect(active).toHaveText('front.png')
+    await expect(page.getByText('未保存', { exact: true })).toBeVisible()
+    console.log(
+      `${payloadOnly ? 'IPC payload only' : 'Native disk'}: ${output} ${size.join('x')} pixels passed`,
+    )
+  }
+  await page.getByRole('button', { name: '画布属性', exact: true }).click()
+  await expect(page.getByLabel('画布宽度')).toHaveValue('1920')
+  await expect(page.getByLabel('画布高度')).toHaveValue('1080')
+}
+
+async function run() {
+  await checkRoot()
+  await mkdir(profile)
+  const server = createServer()
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const port = server.address().port
+  await new Promise((done) => server.close(done))
+  const app = spawn(executable, [], {
+    cwd: root,
+    windowsHide: true,
+    stdio: 'ignore',
+    env: {
+      ...env,
+      WEBVIEW2_USER_DATA_FOLDER: profile,
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--enable-automation --remote-debugging-port=${port}`,
+    },
+  })
+  await once(app, 'spawn')
+  const stop = () => {
+    if (app.exitCode === null && app.signalCode === null && !app.killed) app.kill()
+  }
+  const exited = once(app, 'exit')
+  process.once('SIGINT', stop)
+  let browser
+  try {
+    await native(app, port)
+    browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout })
+    await verifyExports(await isolatedPage(browser), app, port, {
+      name: 'PNG',
+      extension: 'png',
+      command: 'save_png',
+      decode: PNG.sync.read,
+    })
+  } finally {
+    process.off('SIGINT', stop)
+    stop()
+    await exited
+    await browser?.close()
+  }
+}
+
+try {
+  await run()
+} finally {
+  await checkRoot()
+  await rm(root, { recursive: true, force: true, maxRetries: 12, retryDelay: 200 })
+}
