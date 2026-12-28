@@ -1,9 +1,11 @@
 # Pixel Studio 接手检查点 · 2026-12-28
 
-## Phase 4 · 多格式和剪贴板开发中
+## Phase 4 · 多格式和剪贴板已整合，验收中（14:37）
 
 - `main` 基线 `6f12398`，领先远端跟踪分支 20 次提交，未推送。接手时 `src/export/geometry.ts` 显示修改，原始字节哈希与 HEAD 一致，无未跟踪文件。保留旧工作树。
-- 复用 `drawProject`、导出预算与原子写入；多格式、系统剪贴板、质量界面和回归在途，尚未验收。下一步验证文件签名、解码像素、权限拒绝、打码、历史和 Ctrl+E。上轮数据只适用于区域 PNG。
+- 已本地提交 `654846e`（原生）和 `138ec6a`（功能、UI、测试与脚本），本次更新为文档提交。`src/export/image.ts`、`src/native/clipboard.ts` 与 `src/ui/ExportDialog.tsx` 复用 `drawProject`、原范围和预算。取消/失败无文档修改。
+- 类型、lint、Vitest 197/197、Rust 11/11、前端构建、Edge 格式 5/5 与复制及失败 3/3 通过。质量、透明、白底、打码、历史均有实际下载像素覆盖。首轮全量 Edge 和桌面构建同时中断，已分别重启 `pnpm.cmd e2e --reporter=dot` 和 `pnpm.cmd tauri build --no-bundle`。不要重复已通过的定向测试。
+- 下一项：确认两项后台结果、G 审查、6 个系统对话框文件解码、WebView2 4K、恢复及隔离系统剪贴板。未经确认不要写用户剪贴板。无远端、签名、安装包和极限压力测试。
 
 ## Phase 4 · 区域与选中对象 PNG 已验收
 
