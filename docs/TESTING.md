@@ -1,5 +1,12 @@
 # 验收方法
 
+## 2.0 阶段 1 · 2026-12-28
+
+- **1A `f9660a7`**：`pnpm.cmd typecheck`、`lint`、`test`（200/200）、`build`、`tauri build --no-bundle`（832.48 kB 主包有大小提示）通过。`cargo fmt --manifest-path src-tauri/Cargo.toml --check`、`cargo test --locked --manifest-path src-tauri/Cargo.toml`（11/11）通过。未重跑原生窗口操作。
+- Edge 163/163：`pnpm.cmd e2e --grep-invert 'editor.spec.ts' --workers=2 --shard=N/5 --reporter=dot --output=.tools/v2-1a-qN` 五片 32+33+41+24+28；另跑 `pnpm.cmd e2e tests/editor.spec.ts --grep-invert '1B' --reporter=dot --output=.tools/v2-1a-q-editor` 原 5 项。长任务及部分并发尝试退出 4294967295，仅计最终完整复跑。先固定运行时代码，独立前台逐片跑。
+- 修前 `.tools/v2-tooltip-old` 首次命中、邻项延迟失败；`.tools/v2-1a-mixed-old` 复现旧悬停覆盖 Tab，`v2-1a-focus-old` 复现短扫丢焦点提示。最终 `tooltip.spec.ts` 5/5；F 独立 Edge 复验 Tab 双向、缩小窗口、模拟 DPR 1.25、快速扫过、按下、菜单和对话框。G 独立验证了两层穿透、DPR 1.5、无障碍关联，复审发现的 Esc 后重开、短扫与修饰键问题已修。原有帮助对话框关闭后焦点回 body 和小窗自动滚动收提示保留。
+- 1B 旧版：F 只写 `tests/editor.spec.ts`，跑 `pnpm.cmd exec playwright test tests/editor.spec.ts --grep '1B import and layer controls' --workers=1 --output=.tools/f-1b-red --reporter=line`，左侧重复导入与标题按钮两项失败，互斥和撤销两项通过。
+
 ## 2.0 首次接管基线 · 2026-12-28
 
 `main@02b43fc`，`git diff 51fec7b -- src src-tauri tests package.json pnpm-lock.yaml playwright.config.ts vite.config.ts` 为空。复用已核实的 localhost:1420 Pixel Studio Vite；Windows GNU / Edge，版本见[矩阵](UPGRADE_MATRIX.md)。

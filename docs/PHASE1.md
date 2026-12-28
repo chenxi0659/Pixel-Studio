@@ -6,7 +6,7 @@
 
 |节点 / 状态|实施范围|可复验的完成条件与自动化|
 |---|---|---|
-|1A §3.2 提示遮挡 · 复验中|`ui/index.tsx` 的 Radix Provider、`ui/editor.css` 的提示及定位外层。保留 350 ms 首次延迟和键盘焦点行为，关闭可悬停提示和邻项跳过延迟。|先用 `tests/tooltip.spec.ts` 复现「平移」提示挡住「选择」。有延迟、移出即收、快速扫过不闪、实际鼠标命中下方按钮；键盘聚焦和菜单点击正常。不得改变菜单/对话框的指针事件。|
+|1A §3.2 提示遮挡 · 已验收|`ui/index.tsx` 接入 `primitives.tsx::HintProvider`，单个 350 ms 计时器，`editor.css` 只让提示及其定位层穿透。|`f9660a7`，`tests/tooltip.spec.ts` 5 项覆盖遮挡、相邻延迟、快速移动、键鼠交替、Esc、按住及菜单。|
 |1B §3.1/6.1 精简入口 · 待做|`navigation.tsx::Rail` 移除重复导入；`LayerPanel.tsx` 删除移至标题、去掉重复文字入口；`editor.css` 将底栏 `last-child` 危险色改为删除专属。|扩展 `editor.spec.ts`，断言左栏无导入，顶部、Ctrl+I、拖放都能导入合成图；删除仅在图层顶部出现，空选、锁定混选、忙碌和裁剪受保护；复制/锁定不染危险色，删除可撤销。|
 |1C §3.3 临时工具返回 · 待做|`Inspector.tsx` 将当前图片 ID 和 tab 放在跨临时工具保持挂载的 UI 状态；如需跨折叠保留，提升至 `EditorShell`。|新 Edge 回归：从调整/装饰/蒙版进入裁剪、打码、取色并退出，原图恢复原标签；换图、换项目无串用；不新增撤销记录或改变脏状态。|
 |1D §5.1 文字落点 · 待做|`model.Tool` 增加瞬时文字模式，T 和左栏只切模式；`canvas` 在平移之后、普通选择之前捕获有效点击，用 `toProject` 定位；复用 `createTextLayer`、`textFocus`、`TextProperties`。|`text.test.ts` 与 `phase3-text`、`phase3-regressions`、`project` 等旧测试同步迁移，保留原输入、像素和重开断言。反复点工具、Esc、空格平移及取消不建层；缩放/平移/分数 DPR 单击只建一次，自动聚焦，折叠时也能输入，创建与输入各一步。|
