@@ -1,0 +1,101 @@
+import { beforeEach, expect, it } from 'vitest'
+import type { Layer } from '../src/model'
+import { useEditor } from '../src/core/store'
+import { validateProject } from '../src/project/schema'
+
+const image: Layer = {
+  id: 'a',
+  name: '素材.png',
+  assetId: 'a'.repeat(64),
+  x: 20,
+  y: 30,
+  width: 80,
+  height: 100,
+  rotation: 0,
+  opacity: 1,
+  visible: true,
+}
+const get = useEditor.getState
+beforeEach(() => get().reset())
+
+it('recognizes the saved revision through undo and redo', () => {
+  get().add([image])
+  const saved = get().project
+  get().markSaved(saved)
+  expect(get().dirty).toBe(false)
+  get().patch('a', { rotation: 12 })
+  expect(get().dirty).toBe(true)
+  get().undo()
+  expect(get().dirty).toBe(false)
+  get().redo()
+  expect(get().dirty).toBe(true)
+  get().markSaved(saved)
+  expect(get().dirty).toBe(true)
+})
+
+it('opens a complete clean document and starts a fresh undo stack', () => {
+  get().add([image])
+  const opened = { version: 1 as const, width: 10, height: 20, layers: [{ ...image, id: 'b' }] }
+  get().loadProject(opened)
+  expect(get().project).toBe(opened)
+  expect(get().selectedIds).toEqual([])
+  expect(get().dirty).toBe(false)
+  expect(get().canUndo).toBe(false)
+  get().undo()
+  expect(get().project).toBe(opened)
+})
+
+it('validates all layer kinds and keeps nested editor data', () => {
+  const base = { ...image, assetId: undefined }
+  const project = {
+    version: 1,
+    width: 1920,
+    height: 1080,
+    layers: [
+      { ...image, adjustments: { exposure: 30 }, decoration: { shadow: true } },
+      { ...base, id: 'b', marker: { number: 9999, color: '#ff453a' } },
+      {
+        ...base,
+        id: 'c',
+        annotation: { kind: 'pen', color: '#ffffff', fill: null, strokeWidth: 6 },
+        ink: [{ x: 0, y: 1 }],
+      },
+      {
+        ...base,
+        id: 'd',
+        text: {
+          content: '复原',
+          fontFamily: 'Arial',
+          fontSize: 12,
+          color: '#ffffff',
+          bold: false,
+          italic: true,
+          underline: false,
+          align: 'center',
+          lineHeight: 1.2,
+          background: null,
+          stroke: null,
+          strokeWidth: 0,
+          shadow: null,
+          shadowBlur: 0,
+          shadowX: 0,
+          shadowY: 0,
+        },
+      },
+    ],
+  }
+  expect(validateProject(project)).toEqual(project)
+})
+
+it('rejects malformed variant and nested numbers before loading', () => {
+  const project = { version: 1, width: 1920, height: 1080, layers: [image] }
+  for (const item of [
+    { ...image, width: Infinity },
+    { ...image, crop: { x: 0.9, y: 0.9, width: 0.5, height: 0.5 } },
+    { ...image, decoration: { shadowBlur: 'large' } },
+    { ...image, marker: { number: 1, color: '#ffffff' } },
+  ])
+    expect(() => validateProject({ ...project, layers: [item] })).toThrow()
+  expect(() => validateProject({ ...project, layers: [image, image] })).toThrow()
+  expect(() => validateProject({ ...project, version: 2 })).toThrow()
+})

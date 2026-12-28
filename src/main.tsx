@@ -8,6 +8,8 @@ import { retainedIds, useEditor } from './core/store'
 import { shortcut } from './core/keys'
 import { attachClipboard, clipboardAssetIds } from './native/clipboard'
 import { collect, importLayer } from './assets'
+import { pickProject, writeProject } from './native/project'
+import { encodeProject, prepareProject } from './project'
 import { renderPng } from './export/png'
 import type { Actions, Layer } from './model'
 
@@ -20,6 +22,8 @@ function collectUnused() {
 function App() {
   const [busy, setBusy] = useState<string | null>(null)
   const [notice, notify] = useState('')
+  const [projectName, setProjectName] = useState<string | null>(null)
+  const projectToken = useRef<string | undefined>(undefined)
   const running = useRef(false)
   const busyRef = useRef<string | null>(null)
   function run(label: string, job: () => Promise<void>) {
@@ -66,11 +70,55 @@ function App() {
         )
     })
   }
+  function projectAction(label: string, job: () => Promise<void>) {
+    if (useEditor.getState().privacy) {
+      notify('请先完成打码')
+      return
+    }
+    run(label, job)
+  }
+  function saveProject(asNew = false) {
+    projectAction('正在保存项目', async () => {
+      const editor = useEditor.getState()
+      editor.finishAdjustments()
+      editor.finishDecoration()
+      editor.endTextEdit()
+      const project = useEditor.getState().project
+      const target = await writeProject(
+        await encodeProject(project),
+        asNew ? undefined : projectToken.current,
+      )
+      if (!target) return
+      projectToken.current = target.token
+      setProjectName(target.name)
+      useEditor.getState().markSaved(project)
+      notify('项目已保存。项目包含原始素材，分享打码结果请使用导出的 PNG。')
+    })
+  }
   const actions: Actions = {
     // 读取同一次事件循环里的实时忙碌状态，避免长任务刚结束时旧闭包仍吞掉快捷键。
     get busy() {
       return busyRef.current
     },
+    projectName,
+    openProject: () =>
+      projectAction('正在打开项目', async () => {
+        if (
+          useEditor.getState().dirty &&
+          !window.confirm('打开项目将替换当前未保存的编辑。继续吗？')
+        )
+          return
+        const selected = await pickProject(projectToken.current)
+        if (!selected) return
+        const { project, publishAssets } = await prepareProject(selected.bytes)
+        publishAssets()
+        useEditor.getState().loadProject(project)
+        projectToken.current = selected.token
+        setProjectName(selected.name)
+        notify('项目已打开')
+      }),
+    saveProject: () => saveProject(),
+    saveProjectAs: () => saveProject(true),
     importImages: () => load(),
     exportPng: () =>
       run('正在导出 PNG', async () => {
@@ -83,8 +131,11 @@ function App() {
         !running.current &&
         (!useEditor.getState().dirty ||
           window.confirm('新建将清除当前图层与历史记录。已导出的 PNG 不受影响。继续吗？'))
-      )
+      ) {
         useEditor.getState().reset()
+        projectToken.current = undefined
+        setProjectName(null)
+      }
     },
   }
   useEffect(() => {

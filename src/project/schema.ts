@@ -1,0 +1,200 @@
+import { validCrop } from '../core/crop'
+import type { Crop, Layer, Project } from '../model'
+
+type Row = Record<string, unknown>
+const row = (value: unknown): value is Row =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+const str = (v: unknown, max = 1024): v is string => typeof v === 'string' && v.length <= max
+const bool = (v: unknown) => typeof v === 'boolean'
+const num = (v: unknown, min = -1e9, max = 1e9): v is number =>
+  typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max
+const pos = (v: unknown) => num(v, Number.MIN_VALUE)
+const one = (v: unknown, choices: string[]) => typeof v === 'string' && choices.includes(v)
+const hex = (v: unknown) => str(v, 7) && /^#[0-9a-f]{6}$/i.test(v)
+const paint = (v: unknown) => v === null || hex(v)
+const id = (v: unknown): v is string => str(v, 128) && /^[a-zA-Z0-9_-]+$/.test(v)
+export const assetId = (v: unknown): v is string => str(v, 64) && /^[0-9a-f]{64}$/.test(v)
+const maybe = (v: unknown, pred: (v: unknown) => boolean) => v === undefined || pred(v)
+const crop = (v: unknown) => row(v) && validCrop(v as unknown as Crop)
+
+function points(v: unknown) {
+  return (
+    Array.isArray(v) &&
+    v.length > 0 &&
+    v.length <= 20000 &&
+    v.every((p: unknown) => row(p) && num(p.x, -1e-8, 1 + 1e-8) && num(p.y, -1e-8, 1 + 1e-8))
+  )
+}
+
+function text(v: unknown) {
+  return (
+    row(v) &&
+    str(v.content, 250000) &&
+    str(v.fontFamily, 256) &&
+    num(v.fontSize, 6, 600) &&
+    hex(v.color) &&
+    [v.bold, v.italic, v.underline].every(bool) &&
+    one(v.align, ['left', 'center', 'right']) &&
+    num(v.lineHeight, 0.6, 4) &&
+    [v.background, v.stroke, v.shadow].every(paint) &&
+    num(v.strokeWidth, 0, 40) &&
+    num(v.shadowBlur, 0, 100) &&
+    num(v.shadowX, -100, 100) &&
+    num(v.shadowY, -100, 100)
+  )
+}
+
+function redactions(v: unknown) {
+  if (!Array.isArray(v) || v.length > 10000) return false
+  const seen = new Set<string>()
+  return v.every((r: unknown) => {
+    if (!row(r) || !id(r.id) || seen.has(r.id)) return false
+    seen.add(r.id)
+    return (
+      one(r.effect, ['solid', 'pixelate', 'blur']) &&
+      hex(r.color) &&
+      num(r.strength, 2, 80) &&
+      num(r.brushSize, 2, 300) &&
+      (r.kind === 'rect' ? crop(r.rect) : r.kind === 'brush' && points(r.points))
+    )
+  })
+}
+
+function partial(v: unknown, fields: Record<string, (value: unknown) => boolean>) {
+  return (
+    row(v) &&
+    Object.entries(v).every(([key, value]) => Object.hasOwn(fields, key) && fields[key](value))
+  )
+}
+
+function image(v: Row) {
+  return (
+    assetId(v.assetId) &&
+    [v.flipX, v.flipY].every((x) => maybe(x, bool)) &&
+    [v.maskAngle, v.innerX, v.innerY].every((x) => maybe(x, num)) &&
+    maybe(v.innerZoom, pos) &&
+    maybe(v.crop, crop) &&
+    maybe(v.mask, (x) =>
+      one(x, [
+        'rect',
+        'rounded',
+        'circle',
+        'ellipse',
+        'heart',
+        'triangle',
+        'pentagon',
+        'hexagon',
+        'star',
+        'diamond',
+      ]),
+    ) &&
+    maybe(v.redactions, redactions) &&
+    maybe(v.adjustments, (x) =>
+      partial(x, {
+        brightness: (n) => num(n, -100, 100),
+        contrast: (n) => num(n, -100, 100),
+        saturation: (n) => num(n, -100, 100),
+        exposure: (n) => num(n, -200, 200),
+        temperature: (n) => num(n, -100, 100),
+        monochrome: bool,
+        sharpness: (n) => num(n, 0, 100),
+        blur: (n) => num(n, 0, 20),
+      }),
+    ) &&
+    maybe(v.decoration, (x) =>
+      partial(x, {
+        radius: (n) => num(n, 0, 512),
+        borderWidth: (n) => num(n, 0, 120),
+        borderColor: hex,
+        padding: (n) => num(n, 0, 512),
+        background: (n) => one(n, ['none', 'solid', 'gradient']),
+        backgroundColor: hex,
+        gradientColor: hex,
+        gradientAngle: (n) => num(n, 0, 359),
+        shadow: bool,
+        shadowColor: hex,
+        shadowOpacity: (n) => num(n, 0, 100),
+        shadowX: (n) => num(n, -120, 120),
+        shadowY: (n) => num(n, -120, 120),
+        shadowBlur: (n) => num(n, 0, 60),
+      }),
+    )
+  )
+}
+
+function layer(v: unknown): v is Layer {
+  if (
+    !row(v) ||
+    !id(v.id) ||
+    !str(v.name) ||
+    !pos(v.width) ||
+    !pos(v.height) ||
+    ![v.x, v.y, v.rotation].every((x) => num(x)) ||
+    !bool(v.visible) ||
+    !num(v.opacity, 0, 1) ||
+    !maybe(v.groupId, id) ||
+    !maybe(v.locked, bool)
+  )
+    return false
+  const variants = [v.assetId, v.text, v.annotation, v.marker].filter((x) => x !== undefined)
+  if (variants.length !== 1) return false
+  if (v.assetId !== undefined) return v.ink === undefined && image(v)
+  if (
+    [
+      'decoration',
+      'adjustments',
+      'redactions',
+      'mask',
+      'crop',
+      'innerZoom',
+      'innerX',
+      'innerY',
+      'maskAngle',
+      'flipX',
+      'flipY',
+    ].some((key) => v[key] !== undefined)
+  )
+    return false
+  if (v.text !== undefined) return v.ink === undefined && text(v.text)
+  if (v.marker !== undefined) {
+    const m = v.marker
+    return (
+      v.ink === undefined &&
+      row(m) &&
+      hex(m.color) &&
+      num(m.number, 1, 9999) &&
+      Number.isInteger(m.number)
+    )
+  }
+  const a = v.annotation
+  return (
+    row(a) &&
+    hex(a.color) &&
+    paint(a.fill) &&
+    num(a.strokeWidth, 0.01, 300) &&
+    (one(a.kind, ['pen', 'highlighter'])
+      ? points(v.ink)
+      : v.ink === undefined && one(a.kind, ['arrow', 'line', 'rect', 'ellipse']))
+  )
+}
+
+export function validateProject(value: unknown): Project {
+  if (!row(value) || value.version !== 1) throw Error('不支持此项目文档版本')
+  const { width, height, layers } = value
+  if (
+    !num(width, 1, 8192) ||
+    !num(height, 1, 8192) ||
+    !Number.isInteger(width) ||
+    !Number.isInteger(height) ||
+    width * height > 33554432 ||
+    !Array.isArray(layers) ||
+    layers.length > 10000
+  )
+    throw Error('项目画板尺寸或图层数量超限')
+  const ids = new Set<string>()
+  for (const item of layers as unknown[]) {
+    if (!layer(item) || ids.has(item.id)) throw Error('项目包含无效或重复图层')
+    ids.add(item.id)
+  }
+  return { version: 1, width, height, layers: layers as Layer[] }
+}

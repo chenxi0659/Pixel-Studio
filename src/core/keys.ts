@@ -22,7 +22,7 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
     event.preventDefault()
     return
   }
-  if (e.privacy && mod && ['n', 'i', 'a', 'd', 'g'].includes(key)) {
+  if (e.privacy && mod && ['n', 'i', 'a', 'd', 'g', 'o', 's'].includes(key)) {
     event.preventDefault()
     return
   }
@@ -43,7 +43,8 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
     if (key === 'enter' || key === 'escape') {
       event.preventDefault()
       if (!event.repeat && !actions.busy) (key === 'enter' ? e.applyCrop : e.cancelCrop)()
-    } else if (mod && ['a', 'g', 'd', 'e', 'i', 'n', 'z', 'y'].includes(key)) event.preventDefault()
+    } else if (mod && ['a', 'g', 'd', 'e', 'i', 'n', 'z', 'y', 'o', 's'].includes(key))
+      event.preventDefault()
     else if (!mod && key === '0') e.zoomTo('fit')
     else if (!mod && key === '1') e.zoomTo(1)
     return
@@ -51,6 +52,8 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
   const commands: Record<string, () => void> = mod
     ? {
         n: actions.newProject,
+        o: actions.openProject,
+        s: event.shiftKey ? actions.saveProjectAs : actions.saveProject,
         i: actions.importImages,
         e: actions.exportPng,
         z: event.shiftKey ? e.redo : e.undo,
