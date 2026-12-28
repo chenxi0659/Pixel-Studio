@@ -62,10 +62,10 @@ try {
   console.log(`ready ${desktop}`)
   await requireCommand(`copy ${desktop}`)
   await copy.click({ timeout: 1000 })
-  const notice = page.locator('.notice')
   // Allow the editor its full 30s clipboard deadline after encoding.
-  await expect(notice).toBeVisible({ timeout: 35000 })
-  await expect(notice).toContainText('已复制到系统剪贴板')
+  await expect(page.locator('.notice:visible')).toContainText('已复制到系统剪贴板', {
+    timeout: 35000,
+  })
   console.log('WebView2: navigator.clipboard.write resolved')
 } finally {
   await browser.close()

@@ -5,6 +5,7 @@ import ctypes as c
 from ctypes import wintypes as w
 import importlib.util
 from pathlib import Path
+from subprocess import TimeoutExpired
 import unittest
 from unittest.mock import ANY, Mock, call, patch
 
@@ -143,7 +144,37 @@ class ClipboardGuardTests(unittest.TestCase):
             self.verify(cleanup_only=True)
         self.events.open.assert_not_called()
 
-    def test_browser_outside_job_never_gets_driver_authorization(self):
+    def test_job_configuration_failure_closes_handle_before_launch(self):
+        smoke = self.smoke
+        smoke.kernel.CreateJobObjectW.return_value = 42
+        smoke.kernel.SetInformationJobObject.return_value = False
+        with self.assertRaises(OSError), smoke.editor_job():
+            self.fail('Unprotected editor job accepted')
+        smoke.close.assert_called_once_with(42)
+        smoke.kernel.CreateProcessW.assert_not_called()
+
+    def failed_launch(self, update_succeeds):
+        def initialize(attributes, count, flags, size):
+            c.cast(size, c.POINTER(c.c_size_t))[0] = 64
+            return attributes is not None
+
+        kernel = self.smoke.kernel
+        kernel.InitializeProcThreadAttributeList.side_effect = initialize
+        kernel.UpdateProcThreadAttribute.return_value = update_succeeds
+        kernel.CreateProcessW.return_value = False
+        with self.assertRaises(OSError):
+            self.smoke.launch_editor('editor.exe', 'profile', 'desktop', 42)
+        kernel.DeleteProcThreadAttributeList.assert_called_once()
+
+    def test_failed_job_assignment_does_not_launch_unprotected(self):
+        self.failed_launch(False)
+        self.smoke.kernel.CreateProcessW.assert_not_called()
+
+    def test_failed_process_creation_releases_attributes_without_fallback(self):
+        self.failed_launch(True)
+        self.smoke.kernel.CreateProcessW.assert_called_once()
+
+    def prepare_runner(self):
         smoke = self.smoke
         smoke.os = Mock(environ={})
         smoke.socket = Mock()
@@ -152,14 +183,57 @@ class ClipboardGuardTests(unittest.TestCase):
         smoke.launch_editor = Mock(return_value=Mock(pid=54, thread=30, process=31))
         smoke.find_browser = Mock(return_value=PID)
         smoke.kernel.OpenProcess.return_value = BROWSER
+        self.user.GetClipboardOwner.return_value = 0
+        return smoke
+
+    def test_browser_outside_job_never_gets_driver_authorization(self):
+        smoke = self.prepare_runner()
         smoke.kernel.IsProcessInJob.return_value = True  # The output BOOL stays false.
         smoke.wait.return_value = 0
-        self.user.GetClipboardOwner.return_value = 0
         with self.assertRaisesRegex(RuntimeError, 'outside the test editor job'):
             smoke.run('editor.exe', 'profile', 42)
         smoke.subprocess.Popen.assert_not_called()
         smoke.kernel.TerminateJobObject.assert_called_once_with(42, 0)
         self.assert_untouched()
+
+    def test_authorized_timeout_cleans_up_in_order_despite_job_failure(self):
+        def in_job(process, job, member):
+            c.cast(member, c.POINTER(w.BOOL))[0] = True
+            return True
+
+        smoke = self.prepare_runner()
+        smoke.kernel.IsProcessInJob.side_effect = in_job
+        smoke.verify_windows = Mock()
+        smoke.Timer = Mock()
+        smoke.print = Mock()
+        node = Mock()
+        node.stdout.readline.return_value = 'ready desktop\n'
+        node.poll.return_value = None
+        timeout = TimeoutExpired('node', 40)
+        node.communicate.side_effect = timeout
+        smoke.subprocess.Popen.return_value = nullcontext(node)
+        log = Mock()
+        node.kill = log.kill
+        smoke.verify_clipboard = log.cleanup
+        smoke.kernel.TerminateJobObject = log.terminate
+        log.terminate.return_value = False
+        smoke.wait = log.wait
+        log.wait.side_effect = [smoke.WAIT_TIMEOUT, 0, 0]
+        smoke.require_empty = log.require_empty
+        smoke.close = log.close
+        with self.assertRaises(TimeoutExpired) as caught:
+            smoke.run('editor.exe', 'profile', 42)
+        self.assertIs(caught.exception, timeout)
+        if hasattr(timeout, 'add_note'):
+            self.assertIn('Terminate editor job', ' '.join(timeout.__notes__))
+        self.assertEqual(smoke.verify_windows.call_count, 2)
+        node.communicate.assert_called_once_with('copy desktop\n', timeout=40)
+        self.assertEqual(log.mock_calls, [
+            call.require_empty(), call.require_empty(), call.wait(BROWSER, 0), call.require_empty(),
+            call.kill(), call.cleanup(PID, BROWSER, cleanup_only=True), call.terminate(42, 0),
+            call.wait(31, 5000), call.wait(BROWSER, 5000), call.require_empty(),
+            call.close(BROWSER), call.close(30), call.close(31),
+        ])
 
 
 if __name__ == '__main__':
