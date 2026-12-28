@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import type { Project } from '../model'
 import { exportError, exportGeometry } from './geometry'
-import { renderPng } from './png'
+import { renderImage } from './image'
 
 const board: Project = { version: 1, width: 320, height: 240, layers: [] }
 const region = { x: 17, y: 30, width: 100, height: 50 }
@@ -61,7 +61,7 @@ it('rejects invalid region or output before accessing the DOM or allocating a su
     { y: 191 },
   ]) {
     const options = { ...size, region: { ...region, ...invalid } }
-    await expect(renderPng(board, options)).rejects.toThrow(/区域/)
+    await expect(renderImage(board, options)).rejects.toThrow(/区域/)
   }
   for (const invalid of [
     { width: 0 },
@@ -70,6 +70,19 @@ it('rejects invalid region or output before accessing the DOM or allocating a su
     { width: 8193 },
     { width: 8192, height: 4097 },
   ]) {
-    await expect(renderPng(board, { ...size, ...invalid, region })).rejects.toThrow(/宽高|像素/)
+    await expect(renderImage(board, { ...size, ...invalid, region })).rejects.toThrow(/宽高|像素/)
   }
 })
+
+it.each(['jpeg', 'webp'] as const)(
+  'checks %s quality before allocating a canvas',
+  async (format) => {
+    for (const quality of [0, -1, 101, NaN, Infinity, 15.5]) {
+      await expect(renderImage(board, { ...board, format, quality })).rejects.toThrow(/压缩质量/)
+    }
+    for (const quality of [undefined, 1, 100]) {
+      expect(exportError(board, { ...board, format, quality })).toBeNull()
+    }
+    expect(exportError(board, { ...board, format: 'png', quality: NaN })).toBeNull()
+  },
+)

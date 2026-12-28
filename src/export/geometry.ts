@@ -1,9 +1,11 @@
 import { sizeError } from '../core/size'
-import type { PngExportOptions, Project } from '../model'
+import type { ExportOptions, Project } from '../model'
+import { defaultQuality, exportFormats } from './formats'
 
 type Board = Pick<Project, 'width' | 'height'>
 
-export function exportError(board: Board, { width, height, region }: PngExportOptions) {
+export function exportError(board: Board, options: ExportOptions) {
+  const { width, height, region, format = 'png', quality = defaultQuality } = options
   if (region) {
     const { x, y, width: w, height: h } = region
     if (![x, y].every(Number.isInteger) || x < 0 || y < 0) return '区域 X 和 Y 须为从 0 开始的整数'
@@ -11,11 +13,16 @@ export function exportError(board: Board, { width, height, region }: PngExportOp
     if (x + w > board.width || y + h > board.height)
       return `区域超出画板范围（${board.width} × ${board.height} px）`
   }
-  return sizeError(width, height)
+  const error = sizeError(width, height)
+  if (error) return error
+  if (!Object.hasOwn(exportFormats, format)) return '不支持该导出格式'
+  if (format !== 'png' && (!Number.isInteger(quality) || quality < 1 || quality > 100))
+    return '压缩质量须为 1–100 的整数'
+  return null
 }
 
 /** Map the requested board rectangle to the output in one pass, without a 1× bitmap. */
-export function exportGeometry(board: Board, options: PngExportOptions) {
+export function exportGeometry(board: Board, options: ExportOptions) {
   const error = exportError(board, options)
   if (error) throw new Error(error)
   const { width, height, fit = 'stretch' } = options

@@ -201,7 +201,7 @@ try {
   })
   expect(probe).toBe(true)
   await page.getByRole('button', { name: '文件', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'PNG 导出设置', exact: true }).click()
+  await page.getByRole('menuitem', { name: '图片导出设置', exact: true }).click()
   await page.getByRole('button', { name: '0.5×', exact: true }).click()
   await page.getByRole('button', { name: '确认导出', exact: true }).click()
   await expect.poll(() => page.evaluate(() => window.sizedPng)).toEqual([1920, 1080])

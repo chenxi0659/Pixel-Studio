@@ -3,17 +3,18 @@ import { createRoot } from 'react-dom/client'
 import './style.css'
 import { EditorShell } from './ui'
 import { Workspace } from './canvas'
-import { pickImages, savePng, listenDrop, guardClose } from './native'
+import { pickImages, saveImage, listenDrop, guardClose } from './native'
 import { draftProject, retainedIds, useEditor } from './core/store'
 import { shortcut } from './core/keys'
-import { attachClipboard, clipboardAssetIds } from './native/clipboard'
+import { attachClipboard, clipboardAssetIds, copyPng } from './native/clipboard'
 import { collect, importLayer } from './assets'
 import { pickProject, writeProject } from './native/project'
 import { captureProject, encodeProject, prepareProject } from './project'
 import { prepareManifest } from './project/pack'
 import { useRecovery } from './project/useRecovery'
-import { renderPng } from './export/png'
-import type { Actions, Layer, PngExportOptions } from './model'
+import { renderImage } from './export/image'
+import { exportFormats } from './export/formats'
+import type { Actions, ExportOptions, Layer } from './model'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 function collectUnused() {
@@ -117,14 +118,24 @@ function App() {
       notify('项目已保存。项目包含原始素材，分享打码结果请使用导出的 PNG。')
     })
   }
-  function exportPng(options?: PngExportOptions) {
-    run('正在导出 PNG', async () => {
+  function exportImage(options?: ExportOptions, copy = false) {
+    const format = copy ? 'png' : (options?.format ?? 'png')
+    const { name } = exportFormats[format]
+    run(copy ? '正在复制 PNG 到系统剪贴板' : `正在导出 ${name}`, async () => {
       const { project } = useEditor.getState()
-      await new Promise((resolve) => setTimeout(resolve, 30))
-      const blob = await renderPng(project, options)
-      const result = await savePng(blob)
-      if (result === 'download') notify('已发起 PNG 下载，请确认文件已保存。')
-      else if (result) notify('PNG 已导出')
+      const render = async () => {
+        // Give the busy indicator a chance to paint before synchronous layer composition.
+        await new Promise((resolve) => setTimeout(resolve, 30))
+        return renderImage(project, options && { ...options, format })
+      }
+      if (copy) {
+        await copyPng(render)
+        notify('PNG 图片已复制到系统剪贴板')
+        return
+      }
+      const result = await saveImage(await render(), format)
+      if (result === 'download') notify(`已发起 ${name} 下载，请确认文件已保存。`)
+      else if (result) notify(`${name} 已导出`)
     })
   }
   const actions: Actions = {
@@ -153,8 +164,9 @@ function App() {
     saveProject: () => saveProject(),
     saveProjectAs: () => saveProject(true),
     importImages: () => load(),
-    exportPng: () => exportPng(),
-    exportPngSized: exportPng,
+    exportPng: () => exportImage(),
+    exportImage,
+    copyImage: (options) => exportImage(options, true),
     newProject: () => {
       if (
         !running.current &&

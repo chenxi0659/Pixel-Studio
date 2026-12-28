@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { Dialog } from 'radix-ui'
 import { useEditor } from '../core/store'
+import { defaultQuality, exportFormats } from '../export/formats'
 import { exportError } from '../export/geometry'
 import { exportSelection } from '../export/selection'
-import type { Actions, ExportFit, ExportRegion, PngExportOptions } from '../model'
+import type { Actions, ExportFit, ExportFormat, ExportOptions, ExportRegion } from '../model'
 import { Button } from './primitives'
 import { resolutions } from './resolutions'
 
@@ -19,6 +20,8 @@ const fits = [
   ['contain', '透明留边'],
   ['cover', '居中裁切'],
 ] as const
+
+const formats: ExportFormat[] = ['png', 'jpeg', 'webp']
 
 function inputNumber(text: string) {
   return text.trim() ? Number(text) : NaN
@@ -47,7 +50,14 @@ function outputSize(source: Pick<ExportRegion, Axis>, output: Output) {
   return { ...size, [other]: pixels((value * source[other]) / source[axis]) }
 }
 
-function field(label: string, value: string, change: (text: string) => void, min = 1, max = 8192) {
+function field(
+  label: string,
+  value: string,
+  change: (text: string) => void,
+  min = 1,
+  max = 8192,
+  unit = 'px',
+) {
   return (
     <label className="ps-field">
       <span>{label}</span>
@@ -68,16 +78,17 @@ function field(label: string, value: string, change: (text: string) => void, min
         onFocus={(event) => event.currentTarget.select()}
         onChange={(event) => change(event.currentTarget.value)}
       />
-      <small>px</small>
+      <small>{unit}</small>
     </label>
   )
 }
 
-export function PngExportDialog({
+export function ExportDialog({
   disabled,
-  exportPngSized,
+  exportImage,
+  copyImage,
   close,
-}: Pick<Actions, 'exportPngSized'> & {
+}: Pick<Actions, 'exportImage' | 'copyImage'> & {
   disabled: boolean
   close: () => void
 }) {
@@ -94,6 +105,9 @@ export function PngExportDialog({
     height: String(board.height),
   })
   const [output, setOutput] = useState<Output>({ scale: 1 })
+  const [format, setFormat] = useState<ExportFormat>('png')
+  const [quality, setQuality] = useState(String(defaultQuality))
+  const copyHintId = useId()
   const region = partial
     ? {
         x: inputNumber(area.x),
@@ -112,14 +126,19 @@ export function PngExportDialog({
     source.height > 0 &&
     width * source.height !== height * source.width
   const fit = output.fit ?? (mismatch ? 'contain' : undefined)
-  const options: PngExportOptions = {
+  const pngOptions: ExportOptions = {
+    format: 'png',
     width,
     height,
     region,
     fit,
     selectedIds: selected ? ids : undefined,
   }
-  const error = selected && !selection ? '画板内没有可导出的选中对象' : exportError(board, options)
+  const options =
+    format === 'png' ? pngOptions : { ...pngOptions, format, quality: inputNumber(quality) }
+  const copyError =
+    selected && !selection ? '画板内没有可导出的选中对象' : exportError(board, pngOptions)
+  const error = copyError ?? (format === 'png' ? null : exportError(board, options))
 
   function areaField(key: keyof ExportRegion, label: string, min: number, max: number) {
     return field(label, area[key], (text) => setArea({ ...area, [key]: text }), min, max)
@@ -150,19 +169,21 @@ export function PngExportDialog({
     >
       <Dialog.Portal>
         <Dialog.Overlay className="ps-overlay" />
-        <Dialog.Content className="ps-png-export">
-          <Dialog.Title>PNG 导出设置</Dialog.Title>
-          <Dialog.Description>
-            画板 {board.width} × {board.height} px ·{' '}
-            {partial ? '画板左上角坐标为 (0, 0)' : '导出不改变画板尺寸'}
-          </Dialog.Description>
+        <Dialog.Content className="ps-export">
+          <div className="ps-export-title">
+            <Dialog.Title>图片导出设置</Dialog.Title>
+            <Dialog.Description>
+              画板 {board.width} × {board.height} px ·{' '}
+              {partial ? '画板左上角坐标为 (0, 0)' : '导出不改变画板尺寸'}
+            </Dialog.Description>
+          </div>
           <form
             noValidate
             onSubmit={(event) => {
               event.preventDefault()
               if (error || disabled) return
               close()
-              exportPngSized(options)
+              exportImage(options)
             }}
           >
             <div className="ps-tabs" role="group" aria-label="导出范围">
@@ -206,8 +227,10 @@ export function PngExportDialog({
                 </div>
               </>
             )}
-            <div className="ps-png-heading">
-              <strong>输出设置</strong>
+            <div className="ps-export-heading">
+              <strong aria-live="polite" aria-atomic="true">
+                输出尺寸{!copyError && ` ${width} × ${height} px`}
+              </strong>
               <label className="ps-text-toggle">
                 <input
                   type="checkbox"
@@ -217,30 +240,32 @@ export function PngExportDialog({
                 保持比例
               </label>
             </div>
-            <div className="ps-tabs" role="group" aria-label="导出倍率">
-              {[0.5, 1, 2, 4].map((scale) => (
-                <Button
-                  key={scale}
-                  size="small"
-                  aria-pressed={'scale' in output && output.scale === scale}
-                  onClick={() => setOutput({ scale })}
-                >
-                  {scale}×
-                </Button>
-              ))}
-            </div>
-            <div className="ps-tabs" role="group" aria-label="常用分辨率">
-              {resolutions.map((resolution) => (
-                <Button
-                  key={resolution[0]}
-                  size="small"
-                  title={`${resolution[1]} × ${resolution[2]} px`}
-                  aria-pressed={'resolution' in output && output.resolution === resolution}
-                  onClick={() => setOutput({ resolution })}
-                >
-                  {resolution[0]}
-                </Button>
-              ))}
+            <div className="ps-export-presets">
+              <div className="ps-tabs" role="group" aria-label="导出倍率">
+                {[0.5, 1, 2, 4].map((scale) => (
+                  <Button
+                    key={scale}
+                    size="small"
+                    aria-pressed={'scale' in output && output.scale === scale}
+                    onClick={() => setOutput({ scale })}
+                  >
+                    {scale}×
+                  </Button>
+                ))}
+              </div>
+              <div className="ps-tabs" role="group" aria-label="常用分辨率">
+                {resolutions.map((resolution) => (
+                  <Button
+                    key={resolution[0]}
+                    size="small"
+                    title={`${resolution[1]} × ${resolution[2]} px`}
+                    aria-pressed={'resolution' in output && output.resolution === resolution}
+                    onClick={() => setOutput({ resolution })}
+                  >
+                    {resolution[0]}
+                  </Button>
+                ))}
+              </div>
             </div>
             <div className="ps-fields">
               {dimension('width', '导出宽度')}
@@ -255,26 +280,66 @@ export function PngExportDialog({
                     aria-pressed={fit === mode}
                     onClick={() => setOutput({ ...output, fit: mode })}
                   >
-                    {label}
+                    {mode === 'contain' && format === 'jpeg' ? '白色留边' : label}
                   </Button>
                 ))}
               </div>
             )}
-            {error ? (
+            <div className="ps-export-heading">
+              <strong>导出格式</strong>
+              <small aria-live="polite">
+                {format === 'jpeg' ? 'JPEG 使用白底，透明区域和留边均为白色。' : '保留透明背景。'}
+              </small>
+            </div>
+            <div className="ps-tabs" role="group" aria-label="导出格式">
+              {formats.map((value) => (
+                <Button
+                  key={value}
+                  size="small"
+                  aria-pressed={format === value}
+                  onClick={() => setFormat(value)}
+                >
+                  {exportFormats[value].name}
+                </Button>
+              ))}
+            </div>
+            {format !== 'png' && (
+              <div className="ps-fields ps-export-quality">
+                {field('压缩质量', quality, setQuality, 1, 100, '%')}
+                <input
+                  type="range"
+                  aria-label="压缩质量滑块"
+                  min={1}
+                  max={100}
+                  step={1}
+                  value={quality || defaultQuality}
+                  onChange={(event) => setQuality(event.currentTarget.value)}
+                />
+              </div>
+            )}
+            {error && (
               <div className="ps-error" role="alert">
                 {error}
               </div>
-            ) : (
-              <p aria-live="polite">
-                输出尺寸{' '}
-                <strong>
-                  {width} × {height} px
-                </strong>
-              </p>
             )}
+            <p id={copyHintId}>
+              按当前范围、尺寸和适配方式复制透明 PNG，忽略压缩质量和 JPEG 白底。
+            </p>
             <div className="ps-fields">
               <Button size="default" variant="outline" onClick={close}>
                 取消
+              </Button>
+              <Button
+                size="default"
+                variant="outline"
+                disabled={disabled || !!copyError}
+                aria-describedby={copyHintId}
+                onClick={() => {
+                  close()
+                  copyImage(pngOptions)
+                }}
+              >
+                复制为 PNG
               </Button>
               <Button size="default" type="submit" variant="default" disabled={disabled || !!error}>
                 确认导出

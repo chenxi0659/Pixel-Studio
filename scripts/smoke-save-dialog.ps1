@@ -29,7 +29,7 @@ if (!$env:PIXEL_SMOKE_OUTPUT) {
 $root = Get-Item -LiteralPath $env:TEMP
 if ($root.FullName -ne (Get-Location).Path -or $root.Name -cnotmatch '^pixel-export-[a-zA-Z0-9]{6}$' -or
     ($root.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
-    $env:PIXEL_SMOKE_OUTPUT -cnotmatch '^(area|selection)\.png$') {
+    $env:PIXEL_SMOKE_OUTPUT -cnotmatch '^(area|selection)\.(png|jpg|webp)$') {
     throw 'Unexpected export directory or filename'
 }
 $destination = Join-Path $root.FullName $env:PIXEL_SMOKE_OUTPUT

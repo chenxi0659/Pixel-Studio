@@ -3,6 +3,8 @@ import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { confirm, open } from '@tauri-apps/plugin-dialog'
 import { readFile, stat } from '@tauri-apps/plugin-fs'
+import { exportFormats } from '../export/formats'
+import type { ExportFormat } from '../model'
 
 const formats = new Map([
   ['png', 'image/png'],
@@ -74,15 +76,18 @@ export async function pickImages(): Promise<File[]> {
   })
 }
 
-export async function savePng(blob: Blob): Promise<boolean | 'download'> {
-  const name = 'Pixel Studio.png'
+export async function saveImage(blob: Blob, format: ExportFormat): Promise<boolean | 'download'> {
+  const { mime, extension } = exportFormats[format]
+  if (!blob.size || blob.type !== mime) throw new Error('导出数据与图片格式不符')
   if (isTauri()) {
-    return invoke<boolean>('save_png', new Uint8Array(await blob.arrayBuffer()))
-  } else {
-    const link = document.createElement('a')
-    link.download = name
-    link.href = URL.createObjectURL(blob)
+    return invoke<boolean>(`save_${format}`, new Uint8Array(await blob.arrayBuffer()))
+  }
+  const link = document.createElement('a')
+  link.download = `Pixel Studio.${extension}`
+  link.href = URL.createObjectURL(blob)
+  try {
     link.click()
+  } finally {
     setTimeout(() => URL.revokeObjectURL(link.href), 10000)
   }
   return 'download'

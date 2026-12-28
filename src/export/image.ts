@@ -1,12 +1,13 @@
 import { drawProject } from '../composite'
-import type { PngExportOptions, Project } from '../model'
+import type { ExportOptions, Project } from '../model'
+import { defaultQuality, exportFormats } from './formats'
 import { exportGeometry } from './geometry'
 import { exportSelection } from './selection'
 
 // This renderer has no viewport, editor controls or screen-density multiplier.
-export async function renderPng(
+export async function renderImage(
   project: Project,
-  options: PngExportOptions = project,
+  options: ExportOptions = { width: project.width, height: project.height },
 ): Promise<Blob> {
   if (options.selectedIds) {
     const selection = exportSelection(project, options.selectedIds)
@@ -15,12 +16,19 @@ export async function renderPng(
     options = { ...options, region: selection.region }
   }
   const { source, scaleX, scaleY, left, top } = exportGeometry(project, options)
+  const { format = 'png', quality = defaultQuality } = options
+  const { name, mime } = exportFormats[format]
   const canvas = document.createElement('canvas')
   try {
     canvas.width = options.width
     canvas.height = options.height
     const ctx = canvas.getContext('2d')
     if (!ctx || ctx.isContextLost()) throw new Error('无法创建画布，请减小尺寸后重试')
+    if (format === 'jpeg') {
+      // Flatten the entire output, including any bars outside the content clip.
+      ctx.fillStyle = '#fff'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+    }
     if (options.fit === 'contain') {
       // Content outside the source (including off-board layers) must not enter the margins.
       ctx.beginPath()
@@ -31,11 +39,16 @@ export async function renderPng(
     drawProject(ctx, project)
     return await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob(
-        (blob) =>
-          blob && !ctx.isContextLost()
-            ? resolve(blob)
-            : reject(new Error('PNG 编码失败，请减小输出尺寸')),
-        'image/png',
+        (blob) => {
+          if (!blob?.size || ctx.isContextLost()) {
+            reject(new Error(`${name} 编码失败，请减小输出尺寸`))
+          } else if (blob.type !== mime) {
+            // Unsupported canvas encoders can silently return PNG bytes.
+            reject(new Error(`当前环境不支持 ${name} 编码，请更换导出格式`))
+          } else resolve(blob)
+        },
+        mime,
+        format === 'png' ? undefined : quality / 100,
       ),
     )
   } finally {

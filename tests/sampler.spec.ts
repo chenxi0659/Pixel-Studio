@@ -6,9 +6,9 @@ test('all 256 alpha levels match decoded PNG across sampler tile boundaries', as
   await page.goto('/')
   const { samples, bytes } = await page.evaluate(async () => {
     const samplerPath = '/src/sampler.ts',
-      encoderPath = '/src/export/png.ts'
+      encoderPath = '/src/export/image.ts'
     const { createSampler } = (await import(samplerPath)) as typeof import('../src/sampler')
-    const { renderPng } = (await import(encoderPath)) as typeof import('../src/export/png')
+    const { renderImage } = (await import(encoderPath)) as typeof import('../src/export/image')
     const layers: Layer[] = Array.from({ length: 256 }, (_, i) => ({
       id: String(i),
       name: String(i),
@@ -27,7 +27,7 @@ test('all 256 alpha levels match decoded PNG across sampler tile boundaries', as
       const samples = layers.map((l) => sampler.read(project, l))
       return {
         samples,
-        bytes: Array.from(new Uint8Array(await (await renderPng(project)).arrayBuffer())),
+        bytes: Array.from(new Uint8Array(await (await renderImage(project)).arrayBuffer())),
       }
     } finally {
       sampler.dispose()

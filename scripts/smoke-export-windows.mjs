@@ -99,6 +99,8 @@ async function isolatedPage(browser) {
   await expect(page.getByLabel('画布高度')).toHaveValue('1080')
   await page.evaluate(() => {
     if (!globalThis.isTauri) throw Error('Native export unavailable')
+    if (!globalThis.isSecureContext || !navigator.clipboard?.write || !globalThis.ClipboardItem)
+      throw Error('WebView2 image clipboard API unavailable')
     Object.defineProperty(globalThis.navigator, 'clipboard', { value: undefined })
   })
   return page
@@ -124,12 +126,12 @@ async function addLayer(page, foreground) {
   await expect(page.locator('.operation')).toHaveCount(0)
 }
 
-function capturePayload(saveCommand) {
+function capturePayload() {
   const { window, Response } = globalThis
   const fetch = window.fetch.bind(window)
   const ipc = (command) => window.__TAURI_INTERNALS__.convertFileSrc(command, 'ipc')
   window.fetch = (url, options) => {
-    if (url === ipc(saveCommand)) window.exportPayload = new Uint8Array(options.body)
+    if (url === ipc(window.expectedCommand)) window.exportPayload = new Uint8Array(options.body)
     else if (url !== ipc('export_smoke_probe')) return fetch(url, options)
     return Promise.resolve(
       new Response('true', {
@@ -141,9 +143,11 @@ function capturePayload(saveCommand) {
 }
 
 async function save(page, app, port, output, format) {
+  if (payloadOnly)
+    await page.evaluate((command) => (globalThis.expectedCommand = command), format.command)
   await page.getByRole('button', { name: '确认导出', exact: true }).click()
   if (!payloadOnly) await native(app, port, output)
-  await expect(page.locator('.notice')).toContainText(`${format} 已导出`, { timeout })
+  await expect(page.locator('.notice')).toContainText(`${format.name} 已导出`, { timeout })
   await expect(page.locator('.operation')).toHaveCount(0)
   if (payloadOnly) {
     await page.waitForFunction(() => globalThis.exportPayload?.byteLength)
@@ -164,14 +168,20 @@ async function save(page, app, port, output, format) {
 }
 
 const clear = [0, 0, 0, 0]
+const white = [255, 255, 255, 255]
 const back = [32, 64, 96, 255]
 const front = [200, 96, 48, 255]
+const formats = [
+  { name: 'PNG', extension: 'png', command: 'save_png' },
+  { name: 'JPEG', extension: 'jpg', command: 'save_jpeg' },
+  { name: 'WebP', extension: 'webp', command: 'save_webp' },
+]
 const cases = [
   {
     scope: '指定区域',
     stem: 'area',
     size: [120, 100],
-    async configure(dialog) {
+    async configure(dialog, format) {
       for (const [name, value] of [
         ['区域宽度', '120'],
         ['区域高度', '80'],
@@ -182,7 +192,9 @@ const cases = [
       }
       await dialog.getByLabel('保持比例').uncheck()
       await dialog.getByLabel('导出高度').fill('100')
-      await dialog.getByRole('button', { name: '透明留边' }).click()
+      await dialog
+        .getByRole('button', { name: format === 'JPEG' ? '白色留边' : '透明留边' })
+        .click()
     },
     // The front layer starts at board (900, 500). The wider back must not bleed into the bars.
     pixels: [
@@ -194,6 +206,14 @@ const cases = [
       [80, 60, back],
       [119, 89, front],
       [119, 90, clear],
+    ],
+    // Avoid sampling chroma subsampling and compression artifacts at colour boundaries.
+    lossy: [
+      [60, 3, clear],
+      [8, 48, back],
+      [42, 49, front],
+      [80, 60, back],
+      [60, 96, clear],
     ],
   },
   {
@@ -212,38 +232,81 @@ const cases = [
       [120, 128, front],
       [235, 155, front],
     ],
+    lossy: [
+      [32, 40, front],
+      [120, 80, clear],
+      [120, 140, front],
+    ],
   },
 ]
 
-async function verifyExports(page, app, port, format) {
-  if (payloadOnly) expect(await page.evaluate(capturePayload, format.command)).toBe(true)
+async function verifyLossy(page, bytes, output, format, size, points) {
+  const jpeg = format === 'JPEG'
+  if (jpeg) expect(bytes.toString('hex', 0, 3), output).toBe('ffd8ff')
+  else {
+    expect(bytes.toString('latin1', 0, 4), output).toBe('RIFF')
+    expect(bytes.toString('latin1', 8, 12), output).toBe('WEBP')
+  }
+  const image = await page.evaluate(
+    async ({ data, points }) => {
+      const bitmap = await createImageBitmap(new Blob([new Uint8Array(data)]))
+      const { width, height } = bitmap
+      const ctx = new OffscreenCanvas(width, height).getContext('2d')
+      ctx.drawImage(bitmap, 0, 0)
+      bitmap.close()
+      return {
+        size: [width, height],
+        pixels: points.map(([x, y]) => Array.from(ctx.getImageData(x, y, 1, 1).data)),
+      }
+    },
+    { data: [...bytes], points },
+  )
+  expect(image.size, output).toEqual(size)
+  points.forEach(([x, y, rgba], i) => {
+    const expected = jpeg && rgba === clear ? white : rgba
+    const actual = image.pixels[i]
+    const label = `${output} (${x}, ${y}): ${actual} vs ${expected}`
+    expect(actual[3], label).toEqual(expected[3])
+    for (let c = 0; c < 3; c++)
+      expect(Math.abs(actual[c] - expected[c]), label).toBeLessThanOrEqual(8)
+  })
+}
+
+async function verifyExports(page, app, port) {
+  if (payloadOnly) expect(await page.evaluate(capturePayload)).toBe(true)
   await addLayer(page, false)
   await addLayer(page, true)
   const active = page.locator('[data-layer][data-active=true]')
   await expect(active).toHaveText('front.png')
-  for (const { scope, stem, size, configure, pixels } of cases) {
-    const output = `${stem}.${format.extension}`
-    await page.getByRole('button', { name: '文件', exact: true }).click()
-    const name = `${format.name} 导出设置`
-    await page.getByRole('menuitem', { name, exact: true }).click()
-    const dialog = page.getByRole('dialog', { name })
-    await dialog.getByRole('button', { name: scope, exact: true }).click()
-    await configure(dialog)
-    await expect(dialog.getByLabel('导出宽度')).toHaveValue(String(size[0]))
-    await expect(dialog.getByLabel('导出高度')).toHaveValue(String(size[1]))
-    const image = format.decode(await save(page, app, port, output, format.name))
-    expect([image.width, image.height], output).toEqual(size)
-    for (const [x, y, expected] of pixels) {
-      const offset = (image.width * y + x) * 4
-      const actual = Array.from(image.data.subarray(offset, offset + 4))
-      expect(actual, `${output} (${x}, ${y})`).toEqual(expected)
+  for (const format of formats)
+    for (const { scope, stem, size, configure, pixels, lossy } of cases) {
+      const output = `${stem}.${format.extension}`
+      await page.getByRole('button', { name: '文件', exact: true }).click()
+      const name = '图片导出设置'
+      await page.getByRole('menuitem', { name, exact: true }).click()
+      const dialog = page.getByRole('dialog', { name })
+      await dialog.getByRole('button', { name: format.name, exact: true }).click()
+      if (format.name !== 'PNG') await dialog.getByLabel('压缩质量', { exact: true }).fill('94')
+      await dialog.getByRole('button', { name: scope, exact: true }).click()
+      await configure(dialog, format.name)
+      await expect(dialog.getByLabel('导出宽度')).toHaveValue(String(size[0]))
+      await expect(dialog.getByLabel('导出高度')).toHaveValue(String(size[1]))
+      const bytes = await save(page, app, port, output, format)
+      if (format.name === 'PNG') {
+        const image = PNG.sync.read(bytes)
+        expect([image.width, image.height], output).toEqual(size)
+        for (const [x, y, expected] of pixels) {
+          const offset = (image.width * y + x) * 4
+          const actual = Array.from(image.data.subarray(offset, offset + 4))
+          expect(actual, `${output} (${x}, ${y})`).toEqual(expected)
+        }
+      } else await verifyLossy(page, bytes, output, format.name, size, lossy)
+      await expect(active).toHaveText('front.png')
+      await expect(page.getByText('未保存', { exact: true })).toBeVisible()
+      console.log(
+        `${payloadOnly ? 'IPC payload only' : 'Native disk'}: ${output} ${size.join('x')} pixels passed`,
+      )
     }
-    await expect(active).toHaveText('front.png')
-    await expect(page.getByText('未保存', { exact: true })).toBeVisible()
-    console.log(
-      `${payloadOnly ? 'IPC payload only' : 'Native disk'}: ${output} ${size.join('x')} pixels passed`,
-    )
-  }
   await page.getByRole('button', { name: '画布属性', exact: true }).click()
   await expect(page.getByLabel('画布宽度')).toHaveValue('1920')
   await expect(page.getByLabel('画布高度')).toHaveValue('1080')
@@ -277,12 +340,7 @@ async function run() {
   try {
     await native(app, port)
     browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout })
-    await verifyExports(await isolatedPage(browser), app, port, {
-      name: 'PNG',
-      extension: 'png',
-      command: 'save_png',
-      decode: PNG.sync.read,
-    })
+    await verifyExports(await isolatedPage(browser), app, port)
   } finally {
     process.off('SIGINT', stop)
     stop()

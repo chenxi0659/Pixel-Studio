@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { listenDrop, guardClose, pickImages, savePng } from './index'
+import { listenDrop, guardClose, pickImages, saveImage } from './index'
 
 type CloseHandler = (event: { preventDefault(): void }) => Promise<void>
 
@@ -50,7 +50,12 @@ describe('desktop boundary', () => {
   it('does not prompt or discard during an export, and allows a fresh request afterwards', async () => {
     const clear = vi.fn().mockResolvedValue(true)
     let exporting = true
-    await guardClose(() => revision, clear, undefined, () => !exporting)
+    await guardClose(
+      () => revision,
+      clear,
+      undefined,
+      () => !exporting,
+    )
     await requestClose()
     expect(native.confirm).not.toHaveBeenCalled()
     expect(clear).not.toHaveBeenCalled()
@@ -202,11 +207,21 @@ describe('desktop boundary', () => {
     await expect(pickImages()).rejects.toThrow('64 MiB')
     expect(native.readFile).not.toHaveBeenCalled()
   })
-  it('sends just the encoded bytes to the native dialog and respects cancellation', async () => {
-    native.invoke.mockResolvedValueOnce(false)
-    const data = new Uint8Array([137, 80, 78, 71])
-    expect(await savePng(new Blob([data]))).toBe(false)
-    expect(native.invoke).toHaveBeenCalledWith('save_png', data)
+  it.each(['png', 'jpeg', 'webp'] as const)(
+    'sends only %s bytes and respects cancellation',
+    async (format) => {
+      native.invoke.mockResolvedValueOnce(false)
+      const data = new Uint8Array([0, 255, 1, 128])
+      expect(await saveImage(new Blob([data], { type: `image/${format}` }), format)).toBe(false)
+      expect(native.invoke).toHaveBeenCalledWith(`save_${format}`, data)
+    },
+  )
+  it('stops empty or mismatched data before opening a save dialog', async () => {
+    await expect(saveImage(new Blob([], { type: 'image/jpeg' }), 'jpeg')).rejects.toThrow(/格式/)
+    await expect(saveImage(new Blob(['png'], { type: 'image/png' }), 'webp')).rejects.toThrow(
+      /格式/,
+    )
+    expect(native.invoke).not.toHaveBeenCalled()
   })
 })
 

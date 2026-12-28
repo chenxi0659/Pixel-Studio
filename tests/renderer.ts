@@ -1,3 +1,3 @@
 export { useEditor } from '../src/core/store'
-export { renderPng } from '../src/export/png'
+export { renderImage, renderImage as renderPng } from '../src/export/image'
 export { importLayer } from '../src/assets'

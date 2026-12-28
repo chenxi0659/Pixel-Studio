@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { defaultAnnotation, makeAnnotation } from '../annotation'
 import type { Layer, Project } from '../model'
 import { DEFAULT_TEXT } from '../text'
-import { renderPng } from './png'
+import { renderImage } from './image'
 import { exportSelection } from './selection'
 
 function layer(id: string, patch: Partial<Layer> = {}): Layer {
@@ -45,7 +45,9 @@ it('never falls back to the full board when the selection cannot be exported', a
   const board = project(layer('outside', { x: -10 }), layer('other'))
   for (const selectedIds of [[], ['outside'], ['unknown']]) {
     expect(exportSelection(board, selectedIds)).toBeNull()
-    await expect(renderPng(board, { width: 1, height: 1, selectedIds })).rejects.toThrow(/选中对象/)
+    await expect(renderImage(board, { width: 1, height: 1, selectedIds })).rejects.toThrow(
+      /选中对象/,
+    )
   }
 })
 

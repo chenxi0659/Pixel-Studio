@@ -5,6 +5,21 @@ import type { Layer } from '../model'
 const format = 'application/x-pixel-studio-layers'
 let snapshot: { token: string; layers: Layer[] } | undefined
 
+/** Start the write during the click, while the browser still has user activation. */
+export async function copyPng(render: () => Promise<Blob>) {
+  const clipboard = navigator.clipboard
+  if (!clipboard?.write || typeof ClipboardItem === 'undefined')
+    throw new Error('当前环境不支持复制图片，请导出为文件')
+
+  const image = render()
+  const write = async () => clipboard.write([new ClipboardItem({ 'image/png': image })])
+  // A denied write can settle before the renderer. Keep assets and the busy lock until both finish.
+  const [encoded, copied] = await Promise.allSettled([image, write()])
+  if (encoded.status === 'rejected') throw encoded.reason
+  if (copied.status === 'rejected')
+    throw new Error('无法写入系统剪贴板，请检查窗口焦点和剪贴板权限，或导出为文件')
+}
+
 export function clipboardAssetIds(): string[] {
   return [
     ...new Set(

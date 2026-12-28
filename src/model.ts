@@ -250,9 +250,13 @@ export interface ExportRegion {
   height: number
 }
 export type ExportFit = 'stretch' | 'contain' | 'cover'
-export interface PngExportOptions {
+export type ExportFormat = 'png' | 'jpeg' | 'webp'
+export interface ExportOptions {
   width: number
   height: number
+  format?: ExportFormat
+  /** Integer percentage for JPEG and WebP. PNG ignores this field. */
+  quality?: number
   region?: ExportRegion
   /** Limit drawing to selected, visible members in the document's original stacking order. */
   selectedIds?: readonly string[]
@@ -262,7 +266,8 @@ export interface PngExportOptions {
 export interface Actions {
   importImages: () => void
   exportPng: () => void
-  exportPngSized: (options: PngExportOptions) => void
+  exportImage: (options: ExportOptions) => void
+  copyImage: (options: ExportOptions) => void
   newProject: () => void
   openProject: () => void
   saveProject: () => void

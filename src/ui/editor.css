@@ -575,7 +575,7 @@ body {
 }
 .ps-menu,
 .ps-help,
-.ps-png-export,
+.ps-export,
 .ps-recovery,
 .ps-tooltip {
   background: var(--panel);
@@ -630,7 +630,7 @@ body {
   z-index: 99;
 }
 .ps-help,
-.ps-png-export,
+.ps-export,
 .ps-recovery {
   position: fixed;
   left: 50%;
@@ -642,7 +642,7 @@ body {
   padding: 20px;
 }
 .ps-help h2,
-.ps-png-export h2,
+.ps-export h2,
 .ps-recovery h2 {
   font-size: 16px;
   font-weight: 600;
@@ -1339,38 +1339,74 @@ body {
 .ps-collage .ps-field:has(:invalid) {
   border-color: var(--danger);
 }
-.ps-png-export h2 {
-  margin-bottom: 6px;
+.ps-export {
+  width: min(94vw, 500px);
+  max-height: calc(100dvh - 28px);
+  scrollbar-width: thin;
 }
-.ps-png-export form {
+.ps-export h2 {
+  margin: 0;
+}
+.ps-export form {
   display: grid;
   gap: 10px;
   margin-top: 12px;
 }
-.ps-png-export :is(.ps-tabs, .ps-fields, .ps-error) {
+.ps-export :is(.ps-tabs, .ps-fields, .ps-error) {
   margin: 0;
 }
-.ps-png-export .ps-tabs {
+.ps-export .ps-tabs {
   grid-template-columns: none;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
 }
-.ps-png-heading {
+.ps-export-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 212px), 1fr));
+  gap: 8px;
+}
+.ps-export-presets .ps-small {
+  padding-inline: 4px;
+}
+.ps-export-title,
+.ps-export-heading {
   display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   align-items: center;
   justify-content: space-between;
+}
+.ps-export-heading {
   padding-top: 8px;
   border-top: 1px solid var(--line);
 }
-.ps-png-export .ps-field:has(:invalid) {
+.ps-export-quality .ps-field {
+  flex: 0 0 136px;
+}
+.ps-export-quality input[type='range'] {
+  min-width: 0;
+  flex: 1;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.ps-export .ps-field:has(:invalid) {
   border-color: var(--danger);
 }
-.ps-png-export p,
-.ps-png-export small {
+.ps-export p,
+.ps-export small {
   color: var(--sub);
   font-size: 12px;
 }
-.ps-png-export strong {
+.ps-export strong {
   color: var(--fg);
   font-variant-numeric: tabular-nums;
+}
+@media (max-height: 680px), (max-width: 430px) {
+  .ps-export {
+    padding: 14px;
+  }
+  .ps-export form {
+    margin-top: 10px;
+    gap: 8px;
+  }
 }

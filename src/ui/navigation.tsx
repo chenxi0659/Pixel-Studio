@@ -30,7 +30,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react'
-import { PngExportDialog } from './PngExportDialog'
+import { ExportDialog } from './ExportDialog'
 import { isInk } from '../ink'
 import { useEditor } from '../core/store'
 import type { Actions } from '../model'
@@ -44,7 +44,8 @@ interface Panels {
 export function TopBar({
   importImages,
   exportPng,
-  exportPngSized,
+  exportImage,
+  copyImage,
   newProject,
   openProject,
   saveProject,
@@ -61,7 +62,7 @@ export function TopBar({
   const blocked = useEditor((s) =>
     s.project.layers.some((l) => s.selectedIds.includes(l.id) && l.locked),
   )
-  const [pngOpen, setPngOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
   const projectBlocked = !!busy || cropping || privacy
   const title = projectName || '未命名项目'
   const dirty = useEditor((s) => s.dirty)
@@ -105,9 +106,9 @@ export function TopBar({
             <Download />
             导出 PNG
           </Item>
-          <Item action={() => setPngOpen(true)} disabled={!!busy || cropping}>
+          <Item action={() => setExportOpen(true)} disabled={!!busy || cropping}>
             <SlidersHorizontal />
-            PNG 导出设置
+            图片导出设置
           </Item>
           <Divider />
           <p className="ps-project-note">.pixproj 项目包含原图。分享打码图片时，请导出 PNG。</p>
@@ -151,11 +152,12 @@ export function TopBar({
           </Item>
         </Menu>
       </nav>
-      {pngOpen && (
-        <PngExportDialog
+      {exportOpen && (
+        <ExportDialog
           disabled={!!busy || cropping}
-          exportPngSized={exportPngSized}
-          close={() => setPngOpen(false)}
+          exportImage={exportImage}
+          copyImage={copyImage}
+          close={() => setExportOpen(false)}
         />
       )}
       <div className="ps-project">

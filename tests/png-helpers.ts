@@ -40,8 +40,8 @@ export async function seed(page: Page) {
 
 export async function settings(page: Page) {
   await button(page, '文件').click()
-  await page.getByRole('menuitem', { name: /PNG 导出设置/ }).click()
-  await expect(page.getByRole('dialog', { name: 'PNG 导出设置' })).toBeVisible()
+  await page.getByRole('menuitem', { name: '图片导出设置', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: '图片导出设置' })).toBeVisible()
 }
 
 export async function download(
