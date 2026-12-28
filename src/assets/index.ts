@@ -17,8 +17,15 @@ export function collect(keep: Set<string>) {
   }
 }
 
-export async function importLayer(file: File, project: Project, index: number): Promise<Layer> {
-  if (file.size > 64 * 1024 * 1024) throw new Error('文件超过 64 MiB')
+const maxBytes = 64 * 1024 * 1024
+function totalPixels() {
+  let count = 0
+  for (const { image } of assets.values()) count += image.naturalWidth * image.naturalHeight
+  return count
+}
+
+async function inspectFile(file: File) {
+  if (!file.size || file.size > maxBytes) throw new Error('图片文件为空或超过 64 MiB')
   const buffer = await file.arrayBuffer()
   const head = new Uint8Array(buffer, 0, Math.min(12, file.size))
   const magic = String.fromCharCode(...head)
@@ -29,42 +36,69 @@ export async function importLayer(file: File, project: Project, index: number): 
     (magic.startsWith('RIFF') && magic.endsWith('WEBP'))
   ))
     throw new Error('仅支持 PNG、JPEG、WebP 和 BMP')
-  const assetId = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buffer)), (b) =>
+  const id = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buffer)), (b) =>
     b.toString(16).padStart(2, '0'),
   ).join('')
-  if (!assets.has(assetId)) {
-    // Reject oversized images before the browser allocates the decoded surface.
-    let dimensions
-    try {
-      dimensions = imageSize(new Uint8Array(buffer))
-    } catch {
-      throw new Error('无法读取图片尺寸，请确认文件完整')
-    }
-    let cachedPixels = 0
-    for (const { image } of assets.values())
-      cachedPixels += image.naturalWidth * image.naturalHeight
-    function checkPixels(pixels: number) {
-      if (!pixels || pixels > 48e6 || cachedPixels + pixels > 128e6)
-        throw new Error('超过图片内存限制（单张 4800 万，总计含历史 1.28 亿像素）')
-    }
-    checkPixels(dimensions.width * dimensions.height)
-    const image = new Image()
-    image.decoding = 'async'
-    const url = URL.createObjectURL(file)
-    try {
-      await new Promise<void>((resolve, reject) => {
-        image.onload = () => resolve()
-        image.onerror = () => reject(new Error('无法解码图片'))
-        image.src = url
-      })
-      checkPixels(image.naturalWidth * image.naturalHeight)
-      await image.decode()
-      assets.set(assetId, { id: assetId, file, image })
-    } catch (e) {
-      URL.revokeObjectURL(url)
-      throw e
-    }
+  return { id, buffer }
+}
+
+async function decodeAsset(
+  file: File,
+  id: string,
+  buffer: ArrayBuffer,
+  cachedPixels: number,
+): Promise<Asset> {
+  function checkPixels(pixels: number) {
+    if (!pixels || pixels > 48e6 || cachedPixels + pixels > 128e6)
+      throw new Error('超过图片内存限制（单张 4800 万，总计含历史 1.28 亿像素）')
   }
+  let dimensions
+  try {
+    dimensions = imageSize(new Uint8Array(buffer))
+  } catch {
+    throw new Error('无法读取图片尺寸，请确认文件完整')
+  }
+  checkPixels(dimensions.width * dimensions.height)
+  const image = new Image()
+  image.decoding = 'async'
+  const url = URL.createObjectURL(file)
+  try {
+    image.src = url
+    await image.decode()
+    checkPixels(image.naturalWidth * image.naturalHeight)
+    return { id, file, image }
+  } catch (error) {
+    URL.revokeObjectURL(url)
+    throw error
+  }
+}
+
+/** Validate all inputs before publishing the assets together. The editor serializes file jobs. */
+export async function prepareProjectAssets(files: ReadonlyMap<string, File>) {
+  const staged = new Map<string, Asset>()
+  let pixels = totalPixels()
+  try {
+    for (const [expected, file] of files) {
+      const { id, buffer } = await inspectFile(file)
+      if (id !== expected) throw Error('项目图片内容与清单不匹配')
+      if (assets.has(id)) continue
+      const asset = await decodeAsset(file, id, buffer, pixels)
+      pixels += asset.image.naturalWidth * asset.image.naturalHeight
+      staged.set(id, asset)
+    }
+  } catch (error) {
+    for (const { image } of staged.values()) URL.revokeObjectURL(image.src)
+    throw error
+  }
+  return () => {
+    for (const [id, asset] of staged) assets.set(id, asset)
+  }
+}
+
+export async function importLayer(file: File, project: Project, index: number): Promise<Layer> {
+  const { id: assetId, buffer } = await inspectFile(file)
+  if (!assets.has(assetId))
+    assets.set(assetId, await decodeAsset(file, assetId, buffer, totalPixels()))
   const { naturalWidth: w, naturalHeight: h } = getAsset(assetId).image
   const scale = Math.min(1, project.width / w, project.height / h)
   const offset = (index % 8) * Math.min(32, project.width / 40, project.height / 40)
