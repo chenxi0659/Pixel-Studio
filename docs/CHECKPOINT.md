@@ -1,5 +1,10 @@
 # Pixel Studio 接手检查点 · 2026-12-28
 
+## Phase 4 · 多格式和剪贴板开发中
+
+- `main` 基线 `6f12398`，领先远端跟踪分支 20 次提交，未推送。接手时 `src/export/geometry.ts` 显示修改，原始字节哈希与 HEAD 一致，无未跟踪文件。保留旧工作树。
+- 复用 `drawProject`、导出预算与原子写入；多格式、系统剪贴板、质量界面和回归在途，尚未验收。下一步验证文件签名、解码像素、权限拒绝、打码、历史和 Ctrl+E。上轮数据只适用于区域 PNG。
+
 ## Phase 4 · 区域与选中对象 PNG 已验收
 
 - `main` 接手基线 `04abfab`，原生替换 `2b61e5d`、功能 `a34f1dd`、桌面脚本 `739c86b`。本次文档随检查点提交，未推送。原 `.tools/png-area`（`feature/png-area`，`47881d8`）的 13 个未提交文件保留，已在主线整合修订，不要覆盖回去。开发版 `.tools/PixelStudio-Area-a34f1dd/pixel-studio.exe`。
