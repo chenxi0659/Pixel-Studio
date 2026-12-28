@@ -1,5 +1,11 @@
 # Pixel Studio 接手检查点 · 2026-12-28
 
+## Phase 4 · 浏览器全量核对（15:16）
+
+- `main`，基线 `da88bcd`，应用 `51fec7b`，仅本地。接手 5 份未暂存文件：`README.md`、`docs/ARCHITECTURE.md`、`docs/DECISIONS.md`、`scripts/smoke-clipboard-windows.{py,mjs}`，无未跟踪项。此次只提交交接记录。旧工作树与 1420 服务保留。工具列出 Astra、Sol，未提供并发上限查询；两名默认模型 general，F 独立核验说明（仅 `.tools/resume51-f`），G 只读审查脚本，主线整合与操作 Windows。
+- `.tools/final4-51fec7b-{1..5}/.last-run.json` 均 passed，结束于 15:11–15:13。无源代码改动，`pnpm.cmd e2e --list` 确认 158 项、27 文件。交付副本与 release 的 exe SHA-256 均为 `9FFB3E0F5D47E6DB899391FC81C923D764C1EB58761CDD34249F39983C635717`。无需再构建或重跑这五片。
+- 已发起六文件保存，按 `.tools/final4-51fec7b-native.log` 核实，继续 4K、恢复。G 提醒脚本应限制测试进程树，并给授权后的剪贴板写入完整等待时间。保留验证归属和拒绝交互站逻辑，再做私有桌面读回。未验证极限内存及发布。
+
 ## Phase 4 · 序号预览和桌面构建（15:11）
 
 - `main`，`59e5d41` 后的代码 `51fec7b`，仅本地。未提交两份剪贴板脚本由 E 和主线按文件隔离。G 复核三项及重试通过，另查出渲染异常使 Fabric 主画布残留平移与 0.5 透明度。主线独立复现，`MarkerBufferError` 仅由 `Picture` 在预览重试一次；持续失败只标记本帧预览不完整。下次正常绘制清除提示。导出继续抛错。

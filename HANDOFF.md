@@ -1,24 +1,18 @@
 # Pixel Studio 会话交接 · 2026-12-28
 
-[速读报告](速读报告/2026-12-28-15-序号预览恢复.md) · [检查点](docs/CHECKPOINT.md)
+[速读报告 16](速读报告/2026-12-28-16-浏览器全量核对.md) · [检查点](docs/CHECKPOINT.md)
 
 ## 1. 目标与验收
-Phase 4 在已验收的范围和尺寸上增加 JPEG、WebP、质量和系统剪贴板，保留原整板 1× PNG。
+完成 Phase 4 多格式导出和系统剪贴板的 Windows 验收，保留整板 1× PNG。只在本地提交。
 
 ## 2. 已完成改动
-`51fec7b` 修复半透明序号缓冲失效导致后续图层预览消失。只在预览自动重试一次，持续失败会提示，导出仍阻止缺失内容。新版已构建至 `.tools/PixelStudio-Export-51fec7b/pixel-studio.exe`，同目录保留 DLL。
-
-接手 `main` 实际到 `0ef625f`，续接 `8185c0d`，`79443fd` 修复取消设置后旧提示重新出现，明确 Ctrl+E 独立于自定义重试。`6fde2fb` 已将原生拖入读取放进文件任务，导入与内部粘贴共用容量预检；`0ef625f` 已处理半透明序号缓冲丢失和质量滑块端点重试。`scripts/smoke-clipboard-windows.{py,mjs}` 为在途隔离加固，E 负责 Python 收尾。
-
-已有重试与超时 `5256807`、隔离桌面脚本 `267a58d`。失败或取消系统保存后重开设置可重试；编辑、改变选择或在设置内取消会清空临时参数。
-
-`main` 基线 `6f12398`，接手记录 `98a31fc`，原生三格式保存 `654846e`，导出功能和测试 `138ec6a`。文件 → 图片导出设置，JPEG 白底，WebP 保留透明，质量 1–100（默认 90）。「复制为 PNG」沿用范围尺寸，忽略质量与白底。核心在 `src/export/image.ts`、`src/native/clipboard.ts`、`src/ui/ExportDialog.tsx` 和 `src-tauri/src/image_export.rs`。
+`main` 接手 `da88bcd`，应用代码 `51fec7b`。多格式、质量、失败重试、拖放互斥、粘贴预检、序号预览恢复均已提交。Windows 副本 `.tools/PixelStudio-Export-51fec7b/pixel-studio.exe` 与 release 文件哈希一致，保留旁边的 DLL。继承的 `README.md`、`docs/{ARCHITECTURE,DECISIONS}.md` 和 `scripts/smoke-clipboard-windows.{py,mjs}` 待整合。原 E 工作已结束。
 
 ## 3. 实测结果
-15:11 `51fec7b` 类型、lint、Vitest 200、前端与桌面构建、Rust 11 与 fmt、预览和导出故障定向 2/2 通过。G 独立复验预览 11 个状态；F 独立 8 组，旧提示修后 3/3。此前实际写入六文件和读回 128×64 PNG 属于旧程序。
+15:16 核对 `.tools/final4-51fec7b-{1..5}/.last-run.json` 全部 passed，五片已跑完。`pnpm.cmd e2e --list` 确认 158 项、27 文件。沿用同代码已过的类型、lint、Vitest 200、前端与桌面构建、Rust 11 与 fmt。
 
 ## 4. 下一步
-无需重建。全量现为 158 项，`pnpm.cmd e2e --workers=2 --shard=N/5 --reporter=dot --output=.tools/final4-51fec7b-N`，已启动第 1、2 片，按各自 `.last-run.json` 补未完成的分片。用新副本核实六文件、剪贴板、4K 和恢复，整合 E 加固脚本，更新使用说明。旧 `0ef625f` 日志及 `79443fd` 构建已过时。
+不重建、不重跑五片。已发起 `node scripts/smoke-export-windows.mjs .tools/PixelStudio-Export-51fec7b/pixel-studio.exe`，查看 `.tools/final4-51fec7b-native.log` 六条 Native disk。依次验 `smoke-windows.mjs`、`smoke-recovery.mjs`。加固剪贴板测试进程树与授权后迟写清理，再从 Python 入口验证私有桌面读回。整合三份说明和验收文档。
 
 ## 5. 约束与排雷
 仅本地提交。使用 `pnpm.cmd`，本机已有 Vite 1420。不要改用户剪贴板或覆盖旧工作树。草稿和项目含原图；选中导出排除未选遮挡层。边长上限 8192，总计 33554432 像素；极限内存未压测。
