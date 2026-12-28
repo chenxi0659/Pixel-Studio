@@ -15,6 +15,7 @@ import {
   Save,
   FilePenLine,
   Download,
+  SlidersHorizontal,
   Hand,
   ImagePlus,
   Keyboard,
@@ -29,6 +30,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react'
+import { PngExportDialog } from './PngExportDialog'
 import { isInk } from '../ink'
 import { useEditor } from '../core/store'
 import type { Actions } from '../model'
@@ -42,6 +44,7 @@ interface Panels {
 export function TopBar({
   importImages,
   exportPng,
+  exportPngSized,
   newProject,
   openProject,
   saveProject,
@@ -58,6 +61,7 @@ export function TopBar({
   const blocked = useEditor((s) =>
     s.project.layers.some((l) => s.selectedIds.includes(l.id) && l.locked),
   )
+  const [pngOpen, setPngOpen] = useState(false)
   const projectBlocked = !!busy || cropping || privacy
   const title = projectName || '未命名项目'
   const dirty = useEditor((s) => s.dirty)
@@ -101,6 +105,10 @@ export function TopBar({
             <Download />
             导出 PNG
           </Item>
+          <Item action={() => setPngOpen(true)} disabled={!!busy || cropping}>
+            <SlidersHorizontal />
+            PNG 导出设置
+          </Item>
           <Divider />
           <p className="ps-project-note">.pixproj 项目包含原图。分享打码图片时，请导出 PNG。</p>
         </Menu>
@@ -143,6 +151,13 @@ export function TopBar({
           </Item>
         </Menu>
       </nav>
+      {pngOpen && (
+        <PngExportDialog
+          disabled={!!busy || cropping}
+          exportPngSized={exportPngSized}
+          close={() => setPngOpen(false)}
+        />
+      )}
       <div className="ps-project">
         <bdi title={title}>{title}</bdi>
         {dirty && <span title="有未保存的修改，请按 Ctrl+S 保存项目">未保存</span>}

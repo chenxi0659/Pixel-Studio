@@ -575,6 +575,7 @@ body {
 }
 .ps-menu,
 .ps-help,
+.ps-png-export,
 .ps-recovery,
 .ps-tooltip {
   background: var(--panel);
@@ -629,6 +630,7 @@ body {
   z-index: 99;
 }
 .ps-help,
+.ps-png-export,
 .ps-recovery {
   position: fixed;
   left: 50%;
@@ -640,6 +642,7 @@ body {
   padding: 20px;
 }
 .ps-help h2,
+.ps-png-export h2,
 .ps-recovery h2 {
   font-size: 16px;
   font-weight: 600;
@@ -1335,4 +1338,22 @@ body {
 }
 .ps-collage .ps-field:has(:invalid) {
   border-color: var(--danger);
+}
+.ps-png-export .ps-tabs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.ps-png-export .ps-text-toggle {
+  margin-top: 10px;
+}
+.ps-png-export p,
+.ps-png-export small {
+  color: var(--sub);
+  font-size: 12px;
+}
+.ps-png-export form p {
+  margin-top: 8px;
+}
+.ps-png-export strong {
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
 }
