@@ -56,6 +56,7 @@ test.describe('fractional device scale', () => {
   test('an odd CSS viewport does not shift the centre to the preceding pixel', async ({ page }) => {
     await page.goto('/')
     await page.locator('.upper-canvas').waitFor()
+    await expect(page.locator('.ps-shell')).toHaveAttribute('aria-busy', 'false')
     await page.keyboard.press('1')
     await page.keyboard.press('i')
     const box = await page.locator('.upper-canvas').boundingBox()
