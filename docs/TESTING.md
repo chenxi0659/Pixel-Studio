@@ -211,3 +211,7 @@ node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe
 4. 复跑文首全套命令及 Windows 冒烟测试；单独核对裁剪改动的 Edge 回归。本次未执行全套验证。
 
 - 本轮最终代码类型、lint、Vitest 173/173、Rust 5/5、Tauri 及两种 WebView2 冒烟通过。Edge 恢复专项 10/10。全量首轮 118/120，标记与取色在定向复跑通过；取色已等待启动检查完成。
+
+## 倍率与精确尺寸 PNG（2026-12-28）
+
+- 最终 Vitest 179/179、Edge 126/126、Rust 5/5、Windows WebView2 恢复及缩放 PNG 载荷、前端和桌面构建通过。PNG 专项验证条纹、透明度、非等比文字阴影、上限与视口独立性。

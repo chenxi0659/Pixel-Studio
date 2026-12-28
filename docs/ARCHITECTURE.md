@@ -96,8 +96,8 @@ src/project/archive.ts 读写 .pixproj V1 ZIP STORE。project.json 有单独容�
 
 src/native/project.ts 封装浏览器文件选择和下载、Tauri 读写。Rust 对话框获取 .pixproj 位置，保存同目录临时文件后换入。覆盖当前项目沿用授权凭据。store 使用内存中的已保存快照引用判断未保存状态，重开清历史。项目包保存原图，PNG 导出仍使用处理后的像素。
 
-## Phase 4 本地草稿（工作区实现，未验收）
+## Phase 4 本地草稿
 
 - `src/project/index.ts` 的 `captureProject` 抓取项目和引用素材文件，`pack.ts` 提供共用打包逻辑，`draft.worker.ts` 在后台编码完整项目。编码不依赖编辑器后续是否还持有这些素材。
-- `src/project/autosave.ts` 的 `createAutosave` 负责去抖、最大等待与单实例串行调度；`draftStorage.ts` 用 IndexedDB 存储版本、显示名、时间和项目 Blob，以事务完成为写入成功条件。跨窗口写入与清理的归属仍待验证。
-- `src/project/useRecovery.tsx` 协调启动读取、恢复和丢弃。`src/main.tsx` 连接编辑器和关闭保护。`RecoveryDialog` 与 `EditorShell` 的 `draftStatus` 展示尚未完成，详见[检查点](CHECKPOINT.md)。
+- `src/project/autosave.ts` 去抖 1.5 秒、最长等 10 秒，串行调度，打包超时 60 秒。`draftStorage.ts` 存储版本、显示名、时间和项目 Blob，以 IndexedDB 事务完成为准。独占 Web Lock 的窗口才可读写清理；锁不可用时退回手动保存。
+- `src/project/useRecovery.tsx` 连接 `RecoveryDialog` 与 `EditorShell` 状态栏，恢复时先完整验证再切换项目。`guardClose` 确认后及清理后均核对未保存项目引用，避免旧确认丢弃新编辑。
