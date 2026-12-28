@@ -1,8 +1,10 @@
-# Pixel Studio 2.0 检查点 · 2026-12-28 · 1D 开工
+# Pixel Studio 2.0 检查点 · 2026-12-28 · 1D 联调
 
 [工程交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [矩阵](UPGRADE_MATRIX.md) · [阶段 1](PHASE1.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
 
 ## 当前现场
+
+- 23:52 `main@453496e`，1D 核心、测试、文档未提交，未推送。`model`、`core/store`、`core/keys` 和六个旧测试文件已改，F 新增文字专项。B/C 分别在画布、界面实现，先核对差异。旧版两条单测和 Edge 五项已复现；当前 `pnpm.cmd test` 202/202，定向 ESLint 通过。联调命令见 [HANDOFF](../HANDOFF.md)，无需重跑旧行为。[报告 28](../速读报告/2026-12-28-28-文字落点核心.md)。
 
 - `main@f9d1114`（1C 文档补充），领先远端 10 个提交。接手时仅原始 PDF 未跟踪，未推送。已查 `keys`、`store.addText`、`EditorShell`、`engine` 与 1420（Vite）；1D 新测试和开发在途，尚未验收，见[报告 27](../速读报告/2026-12-28-27-文字落点接手.md)。工具提供 general/explore、Pirten 两个聊天模型，未公开硬并发上限。本轮默认 general 四名：B/C/E 先只读分析，F 独占新增 `tests/text-placement.spec.ts`；主线独占模型、核心、旧用例、文档与提交。
 
