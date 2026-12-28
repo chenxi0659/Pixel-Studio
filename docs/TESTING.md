@@ -1,5 +1,21 @@
 # 验收方法
 
+## 2.0 首次接管基线 · 2026-12-28
+
+`main@02b43fc`，`git diff 51fec7b -- src src-tauri tests package.json pnpm-lock.yaml playwright.config.ts vite.config.ts` 为空。复用已核实的 localhost:1420 Pixel Studio Vite；Windows GNU / Edge，版本见[矩阵](UPGRADE_MATRIX.md)。
+
+|实际执行|结果|
+|---|---|
+|`pnpm.cmd typecheck`、`pnpm.cmd lint`、`pnpm.cmd test`|通过；Vitest 28 文件，200/200。|
+|`cargo fmt --manifest-path src-tauri/Cargo.toml --check`、`cargo test --locked --manifest-path src-tauri/Cargo.toml`|通过；Rust 11/11。|
+|`python -B scripts/test_smoke_clipboard_windows.py`|模拟 Win32 接口 15/15，未访问用户剪贴板。|
+|`pnpm.cmd e2e --list`；`pnpm.cmd e2e --workers=2 --shard=N/5 --reporter=dot --output=.tools/v2-base-rN`（N=1…5）|实跑 Edge 32+38+29+30+29＝158/158，27 文件。分片逐一完成。|
+|`pnpm.cmd build`、`pnpm.cmd tauri build --no-bundle`|前端和桌面 release 构建通过，主 JS 831.43 kB，有 >500 kB 提示；不含安装包。|
+
+最初后台 Edge、Tauri 及部分分片尝试中断（退出码 4294967295，无具体报错，原因未确认），不计成功；以上统计取前台独立完整退出结果。C 在独立 Edge 页确认平移提示遮挡、临时工具丢标签、文字按钮连建。B 内存探针检查打码坐标及拆分矩阵，主线独立复现 10,001 层清单拒绝，详见矩阵。历史 Windows 文件落盘、异常恢复及非交互站 PNG 读回未在基线重复。
+
+## 通用命令
+
 在项目根目录运行，便携 Rust 环境先按 README 加载。端到端测试默认使用 Microsoft Edge，其他机器可安装 Playwright Chromium 并在 PowerShell 设置 `$env:PW_CHANNEL='chromium'`。测试会在需要时启动 localhost:1420。
 
 ```powershell

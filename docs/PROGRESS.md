@@ -1,5 +1,6 @@
 ## Pixel Studio 2.0 · 首次接管（2026-12-28）
 
+- 初审完成：[矩阵](UPGRADE_MATRIX.md)、[阶段 1](PHASE1.md)。本轮 Vitest 200、Edge 158、Rust 11、Python 15、类型、Lint、fmt、前端和桌面构建通过。B 与主线复现超限复制后无法保存；C 在 Edge 复现提示遮挡、临时工具丢标签、直接建字。先修 1A 提示遮挡。A/B/C/E 只读分工和中断复跑见 [TESTING](TESTING.md) 与[检查点](CHECKPOINT.md)。
 - `main` / `02b43fc`。新[开发方案](../PIXEL_STUDIO_DEVELOPMENT_PLAN.md)优先，历史 Phase 4 保留，原 Phase 5 压测排入新版性能验收。已确认方案原样纳入 Git，PDF 不纳入。开始核对旧实现与测试，见[速读](../QUICK_READ.md)。
 
 ## Phase 4 项目与导出已验收（2026-12-28）
