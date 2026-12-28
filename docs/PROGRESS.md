@@ -1,3 +1,7 @@
+## Pixel Studio 2.0 · 首次接管（2026-12-28）
+
+- `main` / `02b43fc`。新[开发方案](../PIXEL_STUDIO_DEVELOPMENT_PLAN.md)优先，历史 Phase 4 保留，原 Phase 5 压测排入新版性能验收。已确认方案原样纳入 Git，PDF 不纳入。开始核对旧实现与测试，见[速读](../QUICK_READ.md)。
+
 ## Phase 4 项目与导出已验收（2026-12-28）
 
 应用 `51fec7b`，本机交付副本 `.tools/PixelStudio-Export-51fec7b/pixel-studio.exe`。五个分项均已验收。下一阶段从大图耗时和内存测量开始，见[检查点](CHECKPOINT.md)。以下为倒序记录，旧版待办均已处理。
