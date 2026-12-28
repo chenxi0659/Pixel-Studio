@@ -5,8 +5,10 @@ import { removeDraft, writeDraft } from './draftStorage'
 async function encodeDraft(project: Project, signal: AbortSignal) {
   const snapshot = captureProject(project)
   const worker = new Worker(new URL('./draft.worker.ts', import.meta.url), { type: 'module' })
+  let timeout: ReturnType<typeof setTimeout> | undefined
   try {
     return await new Promise<Blob>((resolve, reject) => {
+      timeout = setTimeout(() => reject(new Error('打包草稿超时')), 60000)
       signal.onabort = () => reject(signal.reason)
       worker.onmessage = ({ data }: MessageEvent<Blob | string>) => {
         if (data instanceof Blob) resolve(data)
@@ -16,6 +18,7 @@ async function encodeDraft(project: Project, signal: AbortSignal) {
       worker.postMessage(snapshot)
     })
   } finally {
+    clearTimeout(timeout)
     signal.onabort = null
     worker.terminate()
   }

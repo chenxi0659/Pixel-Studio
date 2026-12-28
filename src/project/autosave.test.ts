@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Project } from '../model'
 import { createAutosave } from './autosave'
+import * as storage from './draftStorage'
 
 const project = (width: number): Project => ({ version: 1, width, height: 10, layers: [] })
 const packed = new Blob(['project'])
@@ -20,7 +21,41 @@ beforeEach(() => {
   vi.useFakeTimers()
 })
 afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   vi.useRealTimers()
+})
+
+it('terminates a silent worker and saves the next edit without deleting the previous draft', async () => {
+  const terminate = vi.fn()
+  const write = vi.spyOn(storage, 'writeDraft').mockResolvedValue(undefined)
+  const remove = vi.spyOn(storage, 'removeDraft').mockResolvedValue(undefined)
+  vi.stubGlobal(
+    'Worker',
+    class {
+      terminate = terminate
+      onmessage!: (event: { data: Blob }) => void
+      postMessage(snapshot: { project: Project }) {
+        if (snapshot.project.width === 3) this.onmessage({ data: packed })
+      }
+    },
+  )
+  const report = vi.fn()
+  const session = createAutosave(report, project(1))
+  session.update(project(2), null)
+  session.flush()
+  await vi.advanceTimersByTimeAsync(60000)
+  expect(await session.settled()).toBe(false)
+  expect(terminate).toHaveBeenCalledOnce()
+  expect(write).not.toHaveBeenCalled()
+  expect(report).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'error' }))
+  session.update(project(3), null)
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(await session.settled()).toBe(true)
+  expect(write).toHaveBeenCalledOnce()
+  expect(remove).not.toHaveBeenCalled()
+  expect(terminate).toHaveBeenCalledTimes(2)
+  expect(vi.getTimerCount()).toBe(0)
 })
 
 it('coalesces edits, ignores unchanged documents and bounds continuous input', async () => {
