@@ -1,6 +1,6 @@
 use std::{
-    fs::{self, File, OpenOptions},
-    io::{self, Read, Write},
+    fs::File,
+    io::Read,
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicU64, Ordering},
@@ -10,7 +10,7 @@ use std::{
 use tauri::ipc::{InvokeBody, Request, Response};
 use tauri_plugin_dialog::DialogExt;
 
-use crate::has_extension;
+use crate::{atomic_write::atomic_write, has_extension};
 
 const MAX_PROJECT_BYTES: u64 = 256 * 1024 * 1024;
 const PROJECT_TOKEN: &str = "x-pixel-project-token";
@@ -146,59 +146,6 @@ pub async fn open_project(
     Ok(Response::new(response))
 }
 
-struct StagedWrite {
-    path: PathBuf,
-    pending: bool,
-}
-
-impl Drop for StagedWrite {
-    fn drop(&mut self) {
-        if self.pending {
-            let _ = fs::remove_file(&self.path);
-        }
-    }
-}
-
-fn stage_write(parent: &Path) -> io::Result<(StagedWrite, File)> {
-    // A unique, exclusively created file keeps interrupted writes away from the destination.
-    for _ in 0..32 {
-        let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
-        let path = parent.join(format!(".pixel-studio-{}-{id}.tmp", std::process::id()));
-        match OpenOptions::new().write(true).create_new(true).open(&path) {
-            Ok(file) => {
-                return Ok((
-                    StagedWrite {
-                        path,
-                        pending: true,
-                    },
-                    file,
-                ))
-            }
-            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
-            Err(e) => return Err(e),
-        }
-    }
-    Err(io::Error::new(
-        io::ErrorKind::AlreadyExists,
-        "无法创建项目临时文件",
-    ))
-}
-
-fn atomic_write(destination: &Path, bytes: &[u8]) -> io::Result<()> {
-    let parent = destination
-        .parent()
-        .filter(|parent| !parent.as_os_str().is_empty())
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "无效的项目保存目录"))?;
-    let (mut staged, mut file) = stage_write(parent)?;
-    let result = file.write_all(bytes).and_then(|_| file.sync_all());
-    // Close the handle before replacement on Windows, including on write error.
-    drop(file);
-    result?;
-    fs::rename(&staged.path, destination)?;
-    staged.pending = false;
-    Ok(())
-}
-
 #[tauri::command]
 pub async fn save_project(
     window: tauri::Window,
@@ -230,7 +177,7 @@ pub async fn save_project(
 
     let grant = if let Some(grant) = selected {
         check_path(&grant.path)?;
-        atomic_write(&grant.path, bytes).map_err(|e| format!("保存项目失败：{e}"))?;
+        atomic_write(&grant.path, bytes, "项目").map_err(|e| format!("保存项目失败：{e}"))?;
         grant
     } else {
         let Some(file) = window
@@ -246,7 +193,7 @@ pub async fn save_project(
         };
         let path = file.into_path().map_err(|e| e.to_string())?;
         check_path(&path)?;
-        atomic_write(&path, bytes).map_err(|e| format!("保存项目失败：{e}"))?;
+        atomic_write(&path, bytes, "项目").map_err(|e| format!("保存项目失败：{e}"))?;
         access.lock()?.choose(path)
     };
 
@@ -260,38 +207,16 @@ pub async fn save_project(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    struct TestDirectory(PathBuf);
-
-    impl TestDirectory {
-        fn create() -> Self {
-            let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
-            let path = std::env::temp_dir().join(format!(
-                "pixel-studio-project-test-{}-{id}",
-                std::process::id()
-            ));
-            fs::create_dir(&path).unwrap();
-            Self(path)
-        }
-    }
-
-    impl Drop for TestDirectory {
-        fn drop(&mut self) {
-            let _ = fs::remove_file(self.0.join("原图 项目.PIXPROJ"));
-            let _ = fs::remove_file(self.0.join("large.pixproj"));
-            let _ = fs::remove_file(self.0.join("directory.pixproj").join("sentinel"));
-            let _ = fs::remove_dir(self.0.join("directory.pixproj"));
-            let _ = fs::remove_dir(&self.0);
-        }
-    }
+    use crate::atomic_write::test_support::TestDirectory;
+    use std::fs;
 
     #[test]
     fn replacement_overwrites_bytes_without_a_leftover_temporary_file() {
         let dir = TestDirectory::create();
         let destination = dir.0.join("原图 项目.PIXPROJ");
         assert!(check_path(&destination).is_ok());
-        atomic_write(&destination, b"old payload").unwrap();
-        atomic_write(&destination, b"new").unwrap();
+        atomic_write(&destination, b"old payload", "项目").unwrap();
+        atomic_write(&destination, b"new", "项目").unwrap();
         assert_eq!(fs::read(&destination).unwrap(), b"new");
         assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 1);
     }
@@ -303,7 +228,7 @@ mod tests {
         fs::create_dir(&destination).unwrap();
         let marker = destination.join("sentinel");
         fs::write(&marker, b"original").unwrap();
-        assert!(atomic_write(&destination, b"replacement").is_err());
+        assert!(atomic_write(&destination, b"replacement", "项目").is_err());
         assert_eq!(fs::read(&marker).unwrap(), b"original");
         assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 1);
     }

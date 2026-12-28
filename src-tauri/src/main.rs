@@ -3,6 +3,7 @@
     windows_subsystem = "windows"
 )]
 
+mod atomic_write;
 mod project;
 
 use std::path::Path;
@@ -39,11 +40,15 @@ async fn save_png(window: tauri::Window, request: Request<'_>) -> Result<bool, S
         return Ok(false);
     };
     let path = file.into_path().map_err(|e| e.to_string())?;
-    if !has_extension(&path, &["png"]) {
+    write_png(&path, bytes)?;
+    Ok(true)
+}
+
+fn write_png(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    if !has_extension(path, &["png"]) {
         return Err("请使用 .png 文件扩展名".into());
     }
-    std::fs::write(path, bytes).map_err(|e| format!("保存失败：{e}"))?;
-    Ok(true)
+    atomic_write::atomic_write(path, bytes, "PNG").map_err(|e| format!("保存失败：{e}"))
 }
 
 #[cfg(feature = "ci-smoke")]
@@ -99,6 +104,46 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::atomic_write::test_support::TestDirectory;
+    use std::fs;
+
+    const PNG: &[u8] = include_bytes!("../icons/icon.png");
+
+    #[test]
+    fn png_export_creates_and_replaces_a_unicode_destination() {
+        let dir = TestDirectory::create();
+        let destination = dir.0.join("相册 1.PNG");
+        write_png(&destination, PNG).unwrap();
+        assert_eq!(fs::read(&destination).unwrap(), PNG);
+
+        // A longer existing file must leave no trailing bytes after replacement.
+        fs::write(&destination, vec![0; PNG.len() + 1]).unwrap();
+        write_png(&destination, PNG).unwrap();
+        assert_eq!(fs::read(&destination).unwrap(), PNG);
+        assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 1);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn png_export_preserves_the_old_file_when_windows_denies_replacement() {
+        use std::os::windows::fs::OpenOptionsExt;
+
+        let dir = TestDirectory::create();
+        let destination = dir.0.join("保留旧图.png");
+        fs::write(&destination, b"previous image").unwrap();
+        // Allow direct writes, but withhold FILE_SHARE_DELETE to block replacement.
+        let lock = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0x01 | 0x02)
+            .open(&destination)
+            .unwrap();
+        assert!(write_png(&destination, PNG).is_err());
+        drop(lock);
+        assert_eq!(fs::read(&destination).unwrap(), b"previous image");
+        assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 1);
+        write_png(&destination, PNG).unwrap();
+        assert_eq!(fs::read(&destination).unwrap(), PNG);
+    }
 
     #[test]
     fn only_png_destinations_are_valid() {
