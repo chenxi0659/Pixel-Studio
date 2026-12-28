@@ -4,7 +4,7 @@
 
 ## 当前现场
 
-- 分支 `main`，代码基线 `c5c12d5`；本轮 1C 运行时代码、回归测试、冒烟脚本和文档均在工作区，尚未提交或推送；根目录原 PDF 仍未跟踪且未改动。提交前状态以 `git status -sb` 和最终检查为准。
+- 分支 `main`，代码基线 `ce120af`（`feat(ui): preserve image tabs across temporary tools`），已提交、未推送；工作区当前仅保留根目录原 PDF 未跟踪且未改动。1C 运行时代码、回归测试、冒烟脚本和文档已纳入该提交。
 - 1C 已完成：`EditorShell` 持有 UI-only 的当前图片 ID/`ImageTab`，`Inspector` 与 `LayerProperties` 受控传递；临时工具及侧栏折叠不丢标签，换图和 `loadProject/reset` 清空选择后重置为“变换”。未给整个 Inspector、侧栏或 LayerPanel 加 key。
 - `tests/project.spec.ts` 现有项目回归加 1C 共 14/14。Edge 全量按前台串行文件拆分 176/176；并行整片尝试在无断言错误输出时出现宿主退出码 `4294967295`，不计入结果。`pnpm.cmd typecheck`、`lint`、`test` 200/200、`build`、Rust fmt、Rust 11/11、Tauri `--no-bundle` 前台重跑和 WebView2 冒烟通过。见[报告 26](../速读报告/2026-12-28-26-临时工具标签验收.md)与[TESTING](TESTING.md)。
 
