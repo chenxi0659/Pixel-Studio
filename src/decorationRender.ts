@@ -98,9 +98,9 @@ export function drawDecoratedImage(
       ? {
           x: d.shadowX,
           y: d.shadowY,
-          // Canvas filters use device pixels. Steady-state transforms are uniform.
+          // Row lengths recover the output scales even after the layer rotates.
           sigma:
-            d.shadowBlur * Math.max(Math.hypot(matrix.a, matrix.b), Math.hypot(matrix.c, matrix.d)),
+            d.shadowBlur * Math.max(Math.hypot(matrix.a, matrix.c), Math.hypot(matrix.b, matrix.d)),
           color: d.shadowColor,
           opacity: d.shadowOpacity / 100,
         }

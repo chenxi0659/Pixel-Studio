@@ -1,0 +1,103 @@
+import { expect, test, type Page } from '@playwright/test'
+import { PNG } from 'pngjs'
+
+test.beforeEach(async ({ page }) => {
+  // No editor preview may warm the marker scratch canvas before the first export.
+  await page.route('**/png-effects', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>PNG effects</title>' }),
+  )
+  await page.goto('/png-effects')
+})
+
+function pixel(image: PNG, x: number, y: number) {
+  const i = (y * image.width + x) * 4
+  return [...image.data.subarray(i, i + 4)]
+}
+
+test('the first translucent 300 px marker has a round face and a centred label', async ({
+  page,
+}) => {
+  const bytes = await page.evaluate(async () => {
+    const renderer = '/tests/renderer.ts'
+    const markers = '/src/marker.ts'
+    const { renderPng } = (await import(renderer)) as typeof import('./renderer')
+    const { makeMarker } = (await import(markers)) as typeof import('../src/marker')
+    const marker = makeMarker({ diameter: 100, color: '#000000' }, 8, { x: 64, y: 64 })
+    marker.opacity = 0.5
+    const blob = await renderPng(
+      { version: 1, width: 128, height: 128, layers: [marker] },
+      { width: 384, height: 384 },
+    )
+    return Array.from(new Uint8Array(await blob.arrayBuffer()))
+  })
+  const image = PNG.sync.read(Buffer.from(bytes))
+  expect([image.width, image.height]).toEqual([384, 384])
+  for (const sign of [-1, 1]) {
+    expect(pixel(image, 192 + sign * 120, 192 + sign * 120)[3]).toBe(0)
+    expect(Math.abs(pixel(image, 192, 192 + sign * 140)[3] - 128)).toBeLessThanOrEqual(1)
+    expect(Math.abs(pixel(image, 192 + sign * 140, 192)[3] - 128)).toBeLessThanOrEqual(1)
+  }
+  const rows = new Set<number>()
+  for (let i = 0; i < image.data.length; i += 4) {
+    if (image.data[i] > 200 && image.data[i + 3] > 120) rows.add(Math.floor(i / 4 / image.width))
+  }
+  expect(rows.size).toBeGreaterThan(100)
+  expect(Math.abs((Math.min(...rows) + Math.max(...rows) + 1) / 2 - 192)).toBeLessThan(4)
+})
+
+async function shadow(
+  page: Page,
+  options: { y?: number; rotation?: number; shadowY?: number; shadowBlur?: number },
+) {
+  const bytes = await page.evaluate(
+    async ({ y = 200, rotation = 0, shadowY = 0, shadowBlur = 4 }) => {
+      const renderer = '/tests/renderer.ts'
+      const { renderPng, importLayer, useEditor } = (await import(
+        renderer
+      )) as typeof import('./renderer')
+      const project = { ...useEditor.getState().project, width: 256, height: 320 }
+      const source = document.createElement('canvas')
+      source.width = source.height = 96
+      const blank = await new Promise<Blob>((resolve) => source.toBlob((blob) => resolve(blob!)))
+      const layer = await importLayer(
+        new File([blank], 'blank.png', { type: 'image/png' }),
+        project,
+        0,
+      )
+      layer.y = y
+      layer.rotation = rotation
+      layer.decoration = {
+        radius: 48,
+        shadow: true,
+        shadowX: 0,
+        shadowY,
+        shadowBlur,
+        shadowOpacity: 100,
+        shadowColor: '#00ff00',
+      }
+      const region = { x: 64, y: 104, width: 128, height: 192 }
+      const output = { width: 512, height: 192, region }
+      const png = await renderPng({ ...project, layers: [layer] }, output)
+      return Array.from(new Uint8Array(await png.arrayBuffer()))
+    },
+    options,
+  )
+  return PNG.sync.read(Buffer.from(bytes))
+}
+
+test('a shadow can enter the region while its frame is entirely outside', async ({ page }) => {
+  // The frame ends at y=100. The offset moves its shadow 20 px into the region.
+  const image = await shadow(page, { y: 52, shadowY: 24, shadowBlur: 0 })
+  expect(pixel(image, 256, 12)).toEqual([0, 255, 0, 255])
+  expect(pixel(image, 256, 24)[3]).toBe(0)
+})
+
+test('rotating a circular frame preserves shadow blur under 4:1 stretching', async ({ page }) => {
+  const upright = await shadow(page, { rotation: 0 })
+  const rotated = await shadow(page, { rotation: 45 })
+  // The ellipse ends at y=144. Compare the falloff one device-space sigma (16 px) beyond it.
+  const reference = pixel(upright, 256, 160)[3]
+  expect(reference).toBeGreaterThan(10)
+  expect(reference).toBeLessThan(90)
+  expect(Math.abs(pixel(rotated, 256, 160)[3] - reference)).toBeLessThanOrEqual(4)
+})

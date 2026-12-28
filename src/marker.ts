@@ -61,7 +61,8 @@ export function drawMarker(ctx: CanvasRenderingContext2D, marker: Marker, diamet
   const { a, b, c, d } = ctx.getTransform()
   const scale = Math.max(Math.hypot(a, c), Math.hypot(b, d))
   const size = Math.min(4096, Math.max(128, Math.ceil(diameter * Math.max(2, scale))))
-  if (canvas.width !== size) canvas.width = canvas.height = size
+  // A new canvas is 300 × 150, so its width can already match on the first draw.
+  if (canvas.width !== size || canvas.height !== size) canvas.width = canvas.height = size
   const face = canvas.getContext('2d')
   if (!face) throw Error('无法创建序号标记缓冲')
   face.clearRect(0, 0, size, size)
