@@ -548,10 +548,10 @@ body {
   gap: 6px;
   border-top: 1px solid var(--line);
 }
-.ps-layer-actions button:last-child {
-  margin-left: auto;
+.ps-layers h2 .ps-delete-layer {
+  margin-left: 0;
 }
-.ps-layer-actions button:last-child:hover:enabled {
+.ps-delete-layer:hover:enabled {
   color: var(--danger);
 }
 .ps-status {

@@ -64,11 +64,12 @@ export function LayerPanel({ layers, ids, cropping, busy, importImages }: PanelP
           <Plus />
         </Button>
         <Button
-          hint="添加文字图层"
-          disabled={!!busy || cropping}
-          onClick={() => useEditor.getState().addText()}
+          className="ps-delete-layer"
+          hint="删除图层 (Delete)"
+          disabled={!!busy || cropping || !active || blocked}
+          onClick={() => active && remove(active)}
         >
-          <Type />
+          <Trash2 />
         </Button>
       </h2>
       {layers.length ? (
@@ -249,13 +250,6 @@ export function LayerPanel({ layers, ids, cropping, busy, importImages }: PanelP
               {blocked ? <LockOpen /> : <Lock />}
             </Button>
           )}
-          <Button
-            hint="删除图层 (Delete)"
-            disabled={!active || blocked}
-            onClick={() => active && remove(active)}
-          >
-            <Trash2 />
-          </Button>
         </div>
       )}
     </section>

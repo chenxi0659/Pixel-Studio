@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
 
 function solid(name: string, width: number, height: number, channel: number) {
@@ -209,4 +209,117 @@ test('imports JPEG, WebP and BMP and rejects invalid input without losing layers
   ).setFiles({ name: 'invalid.png', mimeType: 'image/png', buffer: Buffer.from('invalid') })
   await expect(page.getByRole('status')).toContainText('invalid.png')
   await expect(page.locator('footer')).toContainText('3 个图层')
+})
+
+test.describe('1B import and layer controls', () => {
+  async function tryBlockedDelete(page: Page, remove: Locator) {
+    // Use the actual coordinates: locator.click() would wait until the editor is interactive.
+    const box = (await remove.boundingBox())!
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    await page.keyboard.press('Delete')
+  }
+
+  test('header and Ctrl+I import without a duplicate rail action; busy import blocks deletion', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await choose(page, solid('header.png', 48, 24, 0))
+    const rail = page.getByRole('complementary', { name: '工具栏' })
+    const remove = page.locator('.ps-layers button[aria-label^="删除图层"]')
+    await expect(remove).toBeEnabled()
+
+    // Keep the chooser open to hold the import in flight without slowing down decoding.
+    const pending = page.waitForEvent('filechooser')
+    await page.keyboard.press('Control+i')
+    const chooser = await pending
+    await expect(page.locator('.ps-shell')).toHaveAttribute('inert', '')
+    await tryBlockedDelete(page, remove)
+    await chooser.setFiles(solid('shortcut.png', 73, 35, 1))
+    await expect(page.getByRole('button', { name: 'shortcut.png' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(page.getByLabel('图片宽度')).toHaveValue('73')
+    await expect(page.getByRole('button', { name: 'header.png' })).toBeVisible()
+    await expect(page.locator('[data-layer]')).toHaveCount(2)
+    await expect(rail.getByRole('button', { name: /文字/ })).toBeVisible()
+    await expect(rail.getByRole('button', { name: /导入/ })).toHaveCount(0)
+  })
+
+  test('the layer heading owns the only delete button and the panel has no add-text action', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    const panel = page.locator('.ps-layers')
+    const heading = panel.getByRole('heading')
+    const remove = heading.getByRole('button', { name: /^删除图层/ })
+    await expect(heading.getByRole('button', { name: '添加图片图层' })).toBeEnabled()
+    await expect.soft(remove).toBeDisabled()
+    await choose(page, solid('layer.png', 48, 24, 0))
+    await expect(panel.getByRole('button', { name: /^删除图层/ })).toHaveCount(1)
+    await expect.soft(panel.getByRole('button', { name: /添加文字/ })).toHaveCount(0)
+    await expect(remove).toBeEnabled()
+  })
+
+  test('empty selection, a locked member and crop mode prevent deletion', async ({ page }) => {
+    await page.goto('/')
+    await choose(page, solid('free.png', 64, 48, 0), solid('locked.png', 64, 48, 1))
+    const panel = page.locator('.ps-layers')
+    const rows = panel.locator('[data-layer]')
+    const remove = panel.locator('button[aria-label^="删除图层"]')
+    const free = panel.getByRole('button', { name: 'free.png' })
+    await page.keyboard.press('Escape')
+    await expect(panel.locator('[data-active=true]')).toHaveCount(0)
+    await expect(remove).toBeDisabled()
+
+    await panel.getByRole('button', { name: 'locked.png' }).click()
+    await rows.filter({ hasText: 'locked.png' }).getByLabel('锁定图层').click()
+    // The last selected layer is editable; the other selected layer still blocks the batch.
+    await free.click({ modifiers: ['Control'] })
+    await expect(panel.locator('[data-active=true]')).toHaveCount(2)
+    await expect(remove).toBeDisabled()
+    await tryBlockedDelete(page, remove)
+    await expect(rows).toHaveCount(2)
+
+    await free.click()
+    await expect(remove).toBeEnabled()
+    await page.getByRole('button', { name: '裁剪 (C)' }).click()
+    await expect(panel).toHaveAttribute('inert', '')
+    await tryBlockedDelete(page, remove)
+    await expect(rows).toHaveCount(2)
+    await page.keyboard.press('Escape')
+    await expect(panel).not.toHaveAttribute('inert', '')
+    await expect(remove).toBeEnabled()
+  })
+
+  test('only delete uses the danger hover color and deleting a selection takes one undo', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/')
+    await choose(page, solid('first.png', 36, 24, 0), solid('second.png', 32, 20, 2))
+    const panel = page.locator('.ps-layers')
+    const danger = await panel.evaluate((node) => {
+      const sample = document.createElement('span')
+      sample.style.color = 'var(--danger)'
+      node.append(sample)
+      const color = getComputedStyle(sample).color
+      sample.remove()
+      return color
+    })
+    const copy = panel.getByRole('button', { name: /^复制图层/ })
+    await copy.hover()
+    await expect(copy).not.toHaveCSS('color', danger)
+    await panel.getByRole('button', { name: 'first.png' }).click({ modifiers: ['Control'] })
+    const lock = panel.getByRole('button', { name: '锁定所选图层' })
+    await lock.hover()
+    await expect(lock).not.toHaveCSS('color', danger)
+    const remove = panel.getByRole('button', { name: /^删除图层/ })
+    await remove.hover()
+    await expect(remove).toHaveCSS('color', danger)
+    await remove.click()
+    await expect(panel.locator('[data-layer]')).toHaveCount(0)
+    await page.keyboard.press('Control+z')
+    await expect(panel.locator('[data-active=true]')).toHaveText(['second.png', 'first.png'])
+  })
 })

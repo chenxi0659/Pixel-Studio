@@ -266,11 +266,7 @@ function ThemeMenu() {
   )
 }
 
-export function Rail({
-  help,
-  importImages,
-  busy,
-}: Pick<Panels, 'help'> & Pick<Actions, 'importImages' | 'busy'>) {
+export function Rail({ help, busy }: Pick<Panels, 'help'> & Pick<Actions, 'busy'>) {
   const tool = useEditor((s) => s.tool)
   const cropping = useEditor((s) => !!s.cropDraft)
   const privacy = useEditor((s) => !!s.privacy)
@@ -330,13 +326,6 @@ export function Rail({
         <Magnet />
       </Button>
       <i />
-      <Button
-        hint="导入图片 (Ctrl+I)"
-        onClick={importImages}
-        disabled={!!busy || cropping || privacy}
-      >
-        <ImagePlus />
-      </Button>
       <Button
         hint="添加文字 (T)"
         onClick={() => useEditor.getState().addText()}
