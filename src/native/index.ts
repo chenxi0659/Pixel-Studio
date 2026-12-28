@@ -116,25 +116,34 @@ export async function listenDrop(
   }
 }
 
-export async function guardClose(isDirty: () => boolean): Promise<() => void> {
+export async function guardClose(
+  isDirty: () => boolean,
+  beforeClose?: (discard: boolean) => Promise<boolean>,
+  onError?: (error: unknown) => void,
+): Promise<() => void> {
   if (!isTauri()) return () => {}
+  const currentWindow = getCurrentWindow()
   let pending = false
-  return getCurrentWindow().onCloseRequested(async (event) => {
-    if (pending) {
-      event.preventDefault()
-      return
-    }
-    if (!isDirty()) return
+  return currentWindow.onCloseRequested(async (event) => {
+    event.preventDefault()
+    if (pending) return
     pending = true
     try {
-      const question = '关闭后将丢失当前图层和编辑记录，已导出的 PNG 不受影响。确定退出吗？'
-      const discard = await confirm(question, {
-        title: '退出 Pixel Studio',
-        kind: 'warning',
-        okLabel: '放弃编辑并退出',
-        cancelLabel: '继续编辑',
-      }).catch(() => window.confirm(question))
-      if (!discard) event.preventDefault()
+      const dirty = isDirty()
+      if (dirty) {
+        const question = '退出将丢弃当前未保存的修改及其本地草稿，不影响已保存的项目。确定退出吗？'
+        const confirmed = await confirm(question, {
+          title: '退出 Pixel Studio',
+          kind: 'warning',
+          okLabel: '丢弃并退出',
+          cancelLabel: '继续编辑',
+        }).catch(() => window.confirm(question))
+        if (!confirmed) return
+      }
+      if (beforeClose && !(await beforeClose(dirty))) return
+      await currentWindow.destroy()
+    } catch (error) {
+      onError?.(error)
     } finally {
       pending = false
     }

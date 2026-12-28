@@ -556,11 +556,26 @@ body {
   width: 14px;
   height: 14px;
 }
+.ps-status-info {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  flex: 1;
+  overflow: hidden;
+}
+.draft-status:not(:empty) {
+  padding-inline-end: 12px;
+  border-inline-end: 1px solid var(--line);
+}
+.draft-status[data-kind='error'] {
+  color: var(--danger);
+}
 .ps-zoom {
   width: 77px;
 }
 .ps-menu,
 .ps-help,
+.ps-recovery,
 .ps-tooltip {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -613,7 +628,8 @@ body {
   background: #080a1066;
   z-index: 99;
 }
-.ps-help {
+.ps-help,
+.ps-recovery {
   position: fixed;
   left: 50%;
   top: 50%;
@@ -623,7 +639,8 @@ body {
   overflow: auto;
   padding: 20px;
 }
-.ps-help h2 {
+.ps-help h2,
+.ps-recovery h2 {
   font-size: 16px;
   font-weight: 600;
   margin-bottom: 14px;
@@ -636,6 +653,65 @@ body {
 .ps-help > div {
   display: flex;
   padding: 6px 0;
+}
+.ps-recovery-details {
+  display: grid;
+  gap: 8px;
+  color: var(--sub);
+  overflow-wrap: anywhere;
+}
+.ps-recovery-file {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 12px;
+  padding: 12px;
+  margin-bottom: 4px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.ps-recovery-file svg {
+  grid-row: span 2;
+  align-self: center;
+  color: var(--on);
+}
+.ps-recovery-file bdi {
+  max-height: 4.5em;
+  overflow: auto;
+  color: var(--fg);
+  font-weight: 600;
+}
+.ps-recovery-file time {
+  font-size: 12px;
+}
+.ps-recovery-details :is([role='alert'], strong),
+.ps-recovery-actions .ps-discard:hover:enabled {
+  color: var(--danger);
+}
+.ps-recovery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+.ps-recovery-actions .ps-button:first-child {
+  margin-inline-end: auto;
+}
+.ps-recovery-actions .ps-confirm-discard {
+  color: var(--panel);
+  background: var(--danger);
+}
+.ps-recovery-actions .ps-confirm-discard:hover:enabled {
+  color: var(--panel);
+  background: var(--danger);
+  filter: brightness(0.92);
+}
+@media (max-width: 360px) {
+  .ps-recovery-actions {
+    display: grid;
+  }
+  .ps-recovery-actions .ps-button:first-child {
+    margin-inline-end: 0;
+  }
 }
 @media (max-width: 940px) {
   .ps-brand strong {

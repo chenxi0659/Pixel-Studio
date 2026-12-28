@@ -12,7 +12,7 @@ import {
   Scan,
   Upload,
 } from 'lucide-react'
-import type { Actions } from '../model'
+import type { Actions, DraftStatus } from '../model'
 import { useEditor } from '../core/store'
 import { Button, Item, Menu } from './primitives'
 import { TopBar, Rail, Help } from './navigation'
@@ -47,33 +47,59 @@ function BoardOverlay({ busy, importImages }: Pick<Actions, 'busy' | 'importImag
   )
 }
 
-function StatusBar() {
+function draftLabel(status: DraftStatus) {
+  switch (status.kind) {
+    case 'idle':
+      return ''
+    case 'pending':
+      return '草稿待保存'
+    case 'saving':
+      return '正在保存草稿…'
+    case 'saved':
+      return `草稿已保存 ${new Date(status.savedAt).toLocaleTimeString('zh-CN')}`
+    case 'error':
+      return status.message
+  }
+}
+
+function StatusBar({ draftStatus }: { draftStatus: DraftStatus }) {
   const { width, height, layers } = useEditor((s) => s.project)
   const id = useEditor((s) => s.selectedId)
   const count = useEditor((s) => s.selectedIds.length)
   const selected = layers.find((layer) => layer.id === id)
   const zoom = useEditor((s) => s.view.zoom)
   const { zoomTo } = useEditor.getState()
+  const label = draftLabel(draftStatus)
   return (
     <footer className="ps-status">
-      <Frame />
-      {width} × {height} px
-      <i />
-      <Layers />
-      {layers.length} 个图层
-      {count > 1 ? (
-        <span>已选择 {count} 个图层</span>
-      ) : (
-        selected && (
-          <>
-            <i />
-            <span>
-              {selected.name} · {Math.round(selected.width)} × {Math.round(selected.height)} px
-            </span>
-          </>
-        )
-      )}
-      <div className="ps-spacer" />
+      <div className="ps-status-info">
+        <Frame />
+        {width} × {height} px
+        <i />
+        <Layers />
+        {layers.length} 个图层
+        {count > 1 ? (
+          <span>已选择 {count} 个图层</span>
+        ) : (
+          selected && (
+            <>
+              <i />
+              <span>
+                {selected.name} · {Math.round(selected.width)} × {Math.round(selected.height)} px
+              </span>
+            </>
+          )
+        )}
+      </div>
+      <span
+        className="draft-status"
+        data-kind={draftStatus.kind}
+        aria-live="polite"
+        aria-atomic="true"
+        title={draftStatus.kind === 'saved' ? `${label}，本地草稿不能替代手动保存项目` : label}
+      >
+        {label}
+      </span>
       <Button hint="缩小" disabled={zoom <= 0.02} onClick={() => zoomTo(zoom / 1.25)}>
         <Minus />
       </Button>
@@ -106,7 +132,11 @@ function StatusBar() {
   )
 }
 
-export function EditorShell({ children, ...actions }: Actions & { children: ReactNode }) {
+export function EditorShell({
+  children,
+  draftStatus,
+  ...actions
+}: Actions & { children: ReactNode; draftStatus: DraftStatus }) {
   const [hidden, setCollapsed] = useState(false)
   const busy = !!actions.busy
   const cropping = useEditor((s) => !!s.cropDraft)
@@ -124,6 +154,7 @@ export function EditorShell({ children, ...actions }: Actions & { children: Reac
         event.metaKey ||
         event.altKey ||
         event.key !== '?' ||
+        document.querySelector('.ps-shell[inert]') ||
         document.querySelector('[role=menu], [role=dialog]')
       )
         return
@@ -184,7 +215,7 @@ export function EditorShell({ children, ...actions }: Actions & { children: Reac
             </div>
           )}
         </div>
-        <StatusBar />
+        <StatusBar draftStatus={draftStatus} />
       </div>
       <Help open={helpOpen} onChange={setHelpOpen} />
     </Tooltip.Provider>

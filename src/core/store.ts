@@ -26,7 +26,8 @@ const blank = (): Project => ({ version: 1, width: 1920, height: 1080, layers: [
 type Snapshot = Pick<Editor, 'project' | 'selectedIds'>
 const before: Snapshot[] = [],
   after: Snapshot[] = []
-let initial = blank()
+const firstProject = blank()
+let initial: Project | null = firstProject
 let size = { width: 0, height: 0 }
 /** Live typing or slider input is coalesced into one history entry until blur, undo or a style change. */
 type ImageEdit = 'adjustments' | 'decoration'
@@ -66,6 +67,13 @@ export function setViewportSize(width: number, height: number) {
 export function checkSize(w: number, h: number) {
   if (![w, h].every((n) => Number.isInteger(n) && n > 0 && n <= 8192) || w * h > 33554432)
     throw new Error('宽高须为 1–8192 的整数，画布最多 33554432 像素')
+}
+export function draftProject() {
+  const project =
+    editSession && editSession.kind !== 'text'
+      ? editSession.before.project
+      : useEditor.getState().project
+  return project === initial ? null : project
 }
 export function retainedIds() {
   const ids = new Set<string>()
@@ -286,12 +294,12 @@ export const useEditor = create<Editor>((set, get) => {
     layers.splice(i + Number(above), 0, ...items)
     if (layers.some((l, i) => l !== project.layers[i])) commit({ ...project, layers })
   }
-  function replaceDocument(project: Project) {
+  function replaceDocument(project: Project, source: 'file' | 'draft' = 'file') {
     before.length = after.length = 0
     editSession = null
-    initial = project
+    initial = source === 'file' ? project : null
     set({
-      project: initial,
+      project,
       ...emptyPicker,
       annotationStyle: defaultAnnotation,
       markerStyle: defaultMarker,
@@ -301,13 +309,13 @@ export const useEditor = create<Editor>((set, get) => {
       ...idle,
       canUndo: false,
       canRedo: false,
-      dirty: false,
+      dirty: source === 'draft',
       tool: 'select',
-      view: viewport(initial, get().view, 'fit'),
+      view: viewport(project, get().view, 'fit'),
     })
   }
   return {
-    project: initial,
+    project: firstProject,
     ...selection([]),
     ...idle,
     ...privacyCommands(get, set, current),

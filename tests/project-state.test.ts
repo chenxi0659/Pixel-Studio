@@ -1,6 +1,6 @@
 import { beforeEach, expect, it } from 'vitest'
 import type { Layer } from '../src/model'
-import { useEditor } from '../src/core/store'
+import { draftProject, useEditor } from '../src/core/store'
 import { validateProject } from '../src/project/schema'
 
 const image: Layer = {
@@ -31,6 +31,39 @@ it('recognizes the saved revision through undo and redo', () => {
   expect(get().dirty).toBe(true)
   get().markSaved(saved)
   expect(get().dirty).toBe(true)
+})
+
+it('restores a draft without a saved revision, even after undoing a new edit', () => {
+  get().add([image])
+  const original = get().project
+  get().loadProject(original, 'draft')
+  expect(get().canUndo).toBe(false)
+  expect(get().dirty).toBe(true)
+  get().patch('a', { rotation: 20 })
+  get().undo()
+  expect(draftProject()).toBe(original)
+  expect(get().dirty).toBe(true)
+  get().markSaved(original)
+  expect(draftProject()).toBeNull()
+})
+
+it('excludes cancellable image previews but includes typing before blur', () => {
+  get().add([image])
+  const original = get().project
+  get().previewAdjustments('a', { brightness: 30 })
+  expect(draftProject()).toBe(original)
+  get().finishAdjustments(true)
+  expect(draftProject()).toBe(original)
+  get().previewDecoration('a', { shadow: true })
+  expect(draftProject()).toBe(original)
+  get().finishDecoration()
+  expect(draftProject()).toBe(get().project)
+  expect(draftProject()).not.toBe(original)
+  const textId = get().addText()!
+  const text = get().project.layers.at(-1)!.text!
+  get().beginTextEdit(textId)
+  get().updateTextDraft(textId, { ...text, content: '正在编辑' })
+  expect(draftProject()?.layers.at(-1)?.text?.content).toBe('正在编辑')
 })
 
 it('opens a complete clean document and starts a fresh undo stack', () => {

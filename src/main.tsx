@@ -4,12 +4,14 @@ import './style.css'
 import { EditorShell } from './ui'
 import { Workspace } from './canvas'
 import { pickImages, savePng, listenDrop, guardClose } from './native'
-import { retainedIds, useEditor } from './core/store'
+import { draftProject, retainedIds, useEditor } from './core/store'
 import { shortcut } from './core/keys'
 import { attachClipboard, clipboardAssetIds } from './native/clipboard'
 import { collect, importLayer } from './assets'
 import { pickProject, writeProject } from './native/project'
-import { encodeProject, prepareProject } from './project'
+import { captureProject, encodeProject, prepareProject } from './project'
+import { prepareManifest } from './project/pack'
+import { useRecovery } from './project/useRecovery'
 import { renderPng } from './export/png'
 import type { Actions, Layer } from './model'
 
@@ -20,12 +22,22 @@ function collectUnused() {
   collect(keep)
 }
 function App() {
-  const [busy, setBusy] = useState<string | null>(null)
+  const [busy, setBusy] = useState<string | null>('正在检查本地草稿')
   const [notice, notify] = useState('')
   const [projectName, setProjectName] = useState<string | null>(null)
   const projectToken = useRef<string | undefined>(undefined)
-  const running = useRef(false)
-  const busyRef = useRef<string | null>(null)
+  const running = useRef(true)
+  const busyRef = useRef(busy)
+  const { autosave, status, dialog } = useRecovery(projectName, (draft) => {
+    if (draft) {
+      projectToken.current = undefined
+      setProjectName(draft.name)
+      notify('已恢复本地草稿，请保存为项目文件。')
+    }
+    running.current = false
+    busyRef.current = null
+    setBusy(null)
+  })
   function run(label: string, job: () => Promise<void>) {
     if (running.current) return
     if (useEditor.getState().cropDraft) {
@@ -62,7 +74,10 @@ function App() {
           errors.push(file.name + ' · ' + message(e))
         }
       }
-      add(items)
+      if (items.length) {
+        prepareManifest(captureProject({ ...project, layers: [...project.layers, ...items] }))
+        add(items)
+      }
       if (errors.length)
         notify(
           errors.slice(0, 3).join(' / ') +
@@ -96,6 +111,7 @@ function App() {
       projectToken.current = target.token
       setProjectName(target.name)
       useEditor.getState().markSaved(project)
+      if (!useEditor.getState().dirty) await autosave.current?.clear()
       notify('项目已保存。项目包含原始素材，分享打码结果请使用导出的 PNG。')
     })
   }
@@ -109,7 +125,7 @@ function App() {
       projectAction('正在打开项目', async () => {
         if (
           useEditor.getState().dirty &&
-          !window.confirm('打开项目将替换当前未保存的编辑。继续吗？')
+          !window.confirm('成功打开项目后，将丢弃当前未保存的编辑及其本地草稿。继续吗？')
         )
           return
         const selected = await pickProject(projectToken.current)
@@ -119,6 +135,7 @@ function App() {
         useEditor.getState().loadProject(project)
         projectToken.current = selected.token
         setProjectName(selected.name)
+        await autosave.current?.clear()
         notify('项目已打开')
       }),
     saveProject: () => saveProject(),
@@ -134,14 +151,18 @@ function App() {
       if (
         !running.current &&
         (!useEditor.getState().dirty ||
-          window.confirm('新建将清除当前图层与历史记录。已导出的 PNG 不受影响。继续吗？'))
+          window.confirm('新建将丢弃当前图层、历史记录及其本地草稿。已保存的文件不受影响。继续吗？'))
       ) {
         useEditor.getState().reset()
+        void autosave.current?.clear()
         projectToken.current = undefined
         setProjectName(null)
       }
     },
   }
+  useEffect(() => {
+    if (!busy) autosave.current?.update(draftProject(), projectName)
+  }, [autosave, busy, projectName])
   useEffect(() => {
     const keys = (event: KeyboardEvent) => shortcut(event, actions)
     window.addEventListener('keydown', keys)
@@ -153,9 +174,33 @@ function App() {
     })
     const detach = attachClipboard(load, () => running.current, notify)
     const drop = listenDrop(load, (e) => notify(message(e))).catch((e) => notify(message(e)))
-    const close = guardClose(() => useEditor.getState().dirty || running.current).catch((e) =>
-      notify(message(e)),
-    )
+    const close = guardClose(
+      () => useEditor.getState().dirty,
+      async (discard) => {
+        if (running.current) return busyRef.current === '正在检查本地草稿'
+        if (!autosave.current) return true
+        if (!discard && useEditor.getState().dirty) return false
+        running.current = true
+        busyRef.current = '正在关闭项目'
+        setBusy(busyRef.current)
+        const cleared = await autosave.current.clear()
+        if (!cleared) {
+          running.current = false
+          busyRef.current = null
+          setBusy(null)
+          notify('未能清除本地草稿，已取消关闭。请重试。')
+        }
+        return cleared
+      },
+      (error) => {
+        if (busyRef.current === '正在关闭项目') {
+          running.current = false
+          busyRef.current = null
+          setBusy(null)
+        }
+        notify('关闭失败：' + message(error))
+      },
+    ).catch((error) => notify(message(error)))
     const guard = (e: BeforeUnloadEvent) => {
       if (useEditor.getState().dirty) {
         e.preventDefault()
@@ -177,10 +222,11 @@ function App() {
   }, [notice])
   return (
     <>
-      <EditorShell {...actions}>
+      <EditorShell {...actions} draftStatus={status}>
         <Workspace />
       </EditorShell>
-      {busy && (
+      {dialog}
+      {busy && !dialog && (
         <div className="operation" role="status">
           <span>{busy}…</span>
         </div>

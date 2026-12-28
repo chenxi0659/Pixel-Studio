@@ -1,36 +1,23 @@
 import type { Project } from '../model'
 import { getAsset, prepareProjectAssets } from '../assets'
-import { decodeArchive, encodeArchive, MAX_ARCHIVE_BYTES } from './archive'
+import { validAssetMime, validAssetName } from '../assets/fileInfo'
+import { decodeArchive } from './archive'
+import { packProject, type ProjectSnapshot } from './pack'
 import { assetId, validateProject } from './schema'
 
 function referenced(project: Project) {
   return new Set(project.layers.flatMap((l) => (l.assetId ? [l.assetId] : [])))
 }
 
-export async function encodeProject(project: Project): Promise<Uint8Array> {
-  const document = validateProject(project)
-  const assets = []
-  const entries = new Map<string, Uint8Array>()
-  let total = 0
-  for (const id of referenced(document)) {
-    const { file } = getAsset(id)
-    total += file.size
-    if (total >= MAX_ARCHIVE_BYTES) throw Error('项目原始素材超过 256 MiB')
-    assets.push({ id, name: file.name, mime: file.type, size: file.size })
-    entries.set('assets/' + id, new Uint8Array(await file.arrayBuffer()))
+export function captureProject(project: Project): ProjectSnapshot {
+  return {
+    project,
+    files: Array.from(referenced(project), (id) => ({ id, file: getAsset(id).file })),
   }
-  entries.set(
-    'project.json',
-    new TextEncoder().encode(
-      JSON.stringify({
-        format: 'pixel-studio',
-        formatVersion: 1,
-        project: document,
-        assets,
-      }),
-    ),
-  )
-  return encodeArchive(entries)
+}
+
+export async function encodeProject(project: Project) {
+  return packProject(captureProject(project))
 }
 
 function object(v: unknown): v is Record<string, unknown> {
@@ -59,13 +46,8 @@ export async function prepareProject(bytes: Uint8Array) {
       !object(item) ||
       !assetId(item.id) ||
       !ids.delete(item.id) ||
-      typeof item.name !== 'string' ||
-      !item.name ||
-      item.name.length > 1024 ||
-      /[\\/]/.test(item.name) ||
-      item.name.includes('\0') ||
-      typeof item.mime !== 'string' ||
-      item.mime.length > 120
+      !validAssetName(item.name) ||
+      !validAssetMime(item.mime)
     )
       throw Error('项目素材条目无效')
     const path = 'assets/' + item.id

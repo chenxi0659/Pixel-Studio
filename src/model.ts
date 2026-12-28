@@ -208,7 +208,7 @@ export interface Editor {
   canUndo: boolean
   canRedo: boolean
   dirty: boolean
-  loadProject: (project: Project) => void
+  loadProject: (project: Project, source?: 'file' | 'draft') => void
   markSaved: (project: Project) => void
   select: (id: string | null) => void
   textFocus: { id: string; seq: number } | null
@@ -237,6 +237,11 @@ export interface Asset {
   file: File
   image: HTMLImageElement
 }
+export type DraftStatus =
+  | { kind: 'idle' | 'pending' | 'saving' }
+  | { kind: 'saved'; savedAt: number }
+  | { kind: 'error'; message: string }
+
 export interface Actions {
   importImages: () => void
   exportPng: () => void

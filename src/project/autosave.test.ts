@@ -1,0 +1,182 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { Project } from '../model'
+import { createAutosave } from './autosave'
+
+const project = (width: number): Project => ({ version: 1, width, height: 10, layers: [] })
+const packed = new Blob(['project'])
+function harness(recovered: Project | null = null) {
+  const report = vi.fn()
+  const io = {
+    encodeDraft: vi.fn<(project: Project, signal: AbortSignal) => Promise<Blob>>(
+      async () => packed,
+    ),
+    writeDraft: vi.fn(async () => {}),
+    removeDraft: vi.fn(async () => {}),
+  }
+  return { ...io, report, ...createAutosave(report, recovered, io) }
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+it('coalesces edits, ignores unchanged documents and bounds continuous input', async () => {
+  const session = harness()
+  for (let width = 1; width <= 10; width++) {
+    session.update(project(width), '工作.pixproj')
+    expect(session.encodeDraft).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1000)
+  }
+  expect(session.encodeDraft).toHaveBeenCalledExactlyOnceWith(project(10), expect.any(AbortSignal))
+  expect(session.writeDraft).toHaveBeenCalledWith({
+    version: 1,
+    name: '工作.pixproj',
+    savedAt: Date.now(),
+    blob: packed,
+  })
+  const latest = project(12)
+  session.update(latest, null)
+  await vi.advanceTimersByTimeAsync(1000)
+  session.update(latest, null)
+  await vi.advanceTimersByTimeAsync(500)
+  expect(session.writeDraft).toHaveBeenCalledTimes(2)
+})
+
+it('runs one encoder at a time and takes the newest pending revision when free', async () => {
+  const session = harness()
+  let release!: () => void
+  session.encodeDraft.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        release = () => resolve(packed)
+      }),
+  )
+  session.update(project(1), null)
+  session.flush()
+  await vi.advanceTimersByTimeAsync(0)
+  session.update(project(2), null)
+  await vi.advanceTimersByTimeAsync(3000)
+  session.update(project(3), null)
+  expect(session.encodeDraft).toHaveBeenCalledOnce()
+  release()
+  await session.settled()
+  expect(session.encodeDraft.mock.calls.map(([snapshot]) => snapshot.width)).toEqual([1, 3])
+  expect(session.report.mock.calls.filter(([status]) => status.kind === 'saved')).toHaveLength(1)
+})
+
+it('invalidates delayed encoding and queued followups on document replacement', async () => {
+  const session = harness()
+  let release!: () => void
+  session.encodeDraft.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        release = () => resolve(packed)
+      }),
+  )
+  session.update(project(1), null)
+  await vi.advanceTimersByTimeAsync(1500)
+  session.update(project(2), null)
+  await vi.advanceTimersByTimeAsync(1500)
+  session.update(null, null)
+  expect(session.encodeDraft.mock.calls[0][1].aborted).toBe(true)
+  release()
+  await session.settled()
+  expect(session.writeDraft).not.toHaveBeenCalled()
+  expect(session.report).toHaveBeenLastCalledWith({ kind: 'idle' })
+})
+
+it('finishes a started transaction before deleting and saving the next document', async () => {
+  const session = harness()
+  let commit!: () => void
+  session.writeDraft.mockImplementationOnce(
+    () =>
+      new Promise<void>((resolve) => {
+        commit = resolve
+      }),
+  )
+  session.update(project(1), null)
+  await vi.advanceTimersByTimeAsync(1500)
+  const cleared = session.clear()
+  session.update(project(2), null)
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(session.removeDraft).not.toHaveBeenCalled()
+  commit()
+  expect(await cleared).toBe(true)
+  await session.settled()
+  expect(session.removeDraft).toHaveBeenCalledOnce()
+  expect(session.writeDraft).toHaveBeenCalledTimes(2)
+  expect(session.removeDraft.mock.invocationCallOrder[0]).toBeLessThan(
+    session.writeDraft.mock.invocationCallOrder[1],
+  )
+})
+
+it('retains a recovered draft through write and deletion failures and allows retry', async () => {
+  const original = project(1)
+  const session = harness(original)
+  session.update(original, null)
+  await vi.advanceTimersByTimeAsync(2000)
+  expect(session.writeDraft).not.toHaveBeenCalled()
+  session.writeDraft.mockRejectedValueOnce(new DOMException('full', 'QuotaExceededError'))
+  session.update(project(2), null)
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(session.report).toHaveBeenLastCalledWith({
+    kind: 'error',
+    message: expect.stringContaining('空间不足'),
+  })
+  expect(session.removeDraft).not.toHaveBeenCalled()
+  session.removeDraft.mockRejectedValueOnce(Error('unavailable'))
+  expect(await session.clear()).toBe(false)
+  expect(await session.clear()).toBe(true)
+  expect(session.removeDraft).toHaveBeenCalledTimes(2)
+})
+
+it('retries the same failed revision on the next flush without duplicating writes', async () => {
+  const session = harness(project(1))
+  session.writeDraft.mockRejectedValueOnce(new DOMException('full', 'QuotaExceededError'))
+  const latest = project(2)
+  session.update(latest, null)
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(await session.settled()).toBe(false)
+  session.flush()
+  session.flush()
+  expect(await session.settled()).toBe(true)
+  session.flush()
+  await session.settled()
+  expect(session.writeDraft).toHaveBeenCalledTimes(2)
+  expect(session.removeDraft).not.toHaveBeenCalled()
+  expect(session.report).toHaveBeenLastCalledWith({ kind: 'saved', savedAt: Date.now() })
+})
+
+it('keeps the last committed draft when a quick redo fails to save', async () => {
+  const changed = project(12)
+  const session = harness()
+  session.update(changed, null)
+  await vi.advanceTimersByTimeAsync(1500)
+  session.update(null, null)
+  await vi.advanceTimersByTimeAsync(1000)
+  session.writeDraft.mockRejectedValueOnce(new DOMException('full', 'QuotaExceededError'))
+  session.update(changed, null)
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(await session.settled()).toBe(false)
+  expect(session.removeDraft).not.toHaveBeenCalled()
+  session.update(null, null)
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(session.removeDraft).toHaveBeenCalledOnce()
+})
+
+it('does not retry a failed encode after returning to the save point', async () => {
+  const session = harness(project(1))
+  session.encodeDraft.mockRejectedValueOnce(Error('worker unavailable'))
+  session.update(project(2), null)
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(await session.settled()).toBe(false)
+  session.update(null, null)
+  session.flush()
+  await session.settled()
+  expect(session.removeDraft).toHaveBeenCalledOnce()
+  expect(session.encodeDraft).toHaveBeenCalledOnce()
+  expect(session.writeDraft).not.toHaveBeenCalled()
+})

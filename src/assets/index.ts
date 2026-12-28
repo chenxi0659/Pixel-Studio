@@ -1,6 +1,7 @@
 import { releaseProtected } from '../privacy'
 import type { Asset, Layer, Project } from '../model'
 import { imageSize } from 'image-size'
+import { validAssetMime, validAssetName } from './fileInfo'
 
 const assets = new Map<string, Asset>()
 export function getAsset(id: string): Asset {
@@ -102,6 +103,11 @@ export async function prepareProjectAssets(files: ReadonlyMap<string, File>) {
 }
 
 export async function importLayer(file: File, project: Project, index: number): Promise<Layer> {
+  if (!validAssetName(file.name) || !validAssetMime(file.type)) {
+    file = new File([file], validAssetName(file.name) ? file.name : '未命名图片', {
+      type: validAssetMime(file.type) ? file.type : '',
+    })
+  }
   const { id: assetId, buffer } = await inspectFile(file)
   if (!assets.has(assetId))
     assets.set(assetId, await decodeAsset(file, assetId, buffer, totalPixels()))

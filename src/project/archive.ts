@@ -45,26 +45,28 @@ function dataView(bytes: Uint8Array) {
   return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
 }
 
-export function encodeArchive(entries: ReadonlyMap<string, Uint8Array>): Uint8Array {
+export function archiveLayout(entries: ReadonlyMap<string, { byteLength: number }>) {
   if (!entries.has('project.json') || entries.size > maxEntries) invalid('条目数量或清单无效')
-  const records = Array.from(entries, ([name, bytes]) => {
-    checkEntry(name, bytes.byteLength)
-    return { filename: encoder.encode(name), bytes }
-  })
   let directoryStart = 0
   let directorySize = 0
-  for (const { filename, bytes } of records) {
-    directoryStart += localSize + filename.length + bytes.byteLength
-    directorySize += centralSize + filename.length
+  for (const [name, bytes] of entries) {
+    checkEntry(name, bytes.byteLength)
+    directoryStart += localSize + name.length + bytes.byteLength
+    directorySize += centralSize + name.length
   }
   const total = directoryStart + directorySize + endSize
   if (total > MAX_ARCHIVE_BYTES) invalid('超过 256 MiB')
+  return { total, directoryStart, directorySize }
+}
 
+export function encodeArchive(entries: ReadonlyMap<string, Uint8Array>): Uint8Array<ArrayBuffer> {
+  const { total, directoryStart, directorySize } = archiveLayout(entries)
   const output = new Uint8Array(total)
   const metadata = dataView(output)
   let local = 0
   let central = directoryStart
-  for (const { filename, bytes } of records) {
+  for (const [name, bytes] of entries) {
+    const filename = encoder.encode(name)
     const size = bytes.byteLength
     const crc = crc32(bytes)
     metadata.setUint32(local, localSignature, true)
@@ -94,8 +96,8 @@ export function encodeArchive(entries: ReadonlyMap<string, Uint8Array>): Uint8Ar
     central += centralSize + filename.length
   }
   metadata.setUint32(central, endSignature, true)
-  metadata.setUint16(central + 8, records.length, true)
-  metadata.setUint16(central + 10, records.length, true)
+  metadata.setUint16(central + 8, entries.size, true)
+  metadata.setUint16(central + 10, entries.size, true)
   metadata.setUint32(central + 12, directorySize, true)
   metadata.setUint32(central + 16, directoryStart, true)
   return output

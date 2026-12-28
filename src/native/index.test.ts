@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { listenDrop, guardClose, pickImages, savePng } from './index'
 
+type CloseHandler = (event: { preventDefault(): void }) => Promise<void>
+
 const native = vi.hoisted(() => ({
   isTauri: vi.fn(() => true),
   invoke: vi.fn(),
   confirm: vi.fn(),
-  onCloseRequested: vi.fn(),
+  onCloseRequested: vi.fn<(handler: CloseHandler) => Promise<() => void>>(),
+  destroy: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
   onDragDropEvent: vi.fn(),
   open: vi.fn(),
   readFile: vi.fn(),
@@ -19,28 +22,131 @@ vi.mock('@tauri-apps/plugin-fs', () => native)
 
 beforeEach(() => vi.clearAllMocks())
 
+function requestClose() {
+  const callback = native.onCloseRequested.mock.calls[0][0]
+  const event = { preventDefault: vi.fn() }
+  const closing = callback(event)
+  expect(event.preventDefault).toHaveBeenCalledOnce()
+  return closing
+}
+
 describe('desktop boundary', () => {
   it('skips the window guard in browsers', async () => {
     native.isTauri.mockReturnValueOnce(false)
-    const cleanup = await guardClose(() => true)
+    const beforeClose = vi.fn()
+    const cleanup = await guardClose(() => true, beforeClose)
     cleanup()
     expect(native.onCloseRequested).not.toHaveBeenCalled()
+    expect(beforeClose).not.toHaveBeenCalled()
+    expect(native.destroy).not.toHaveBeenCalled()
   })
-  it('prompts on dirty close, suppresses repeated requests and respects the response', async () => {
-    let dirty = false
-    await guardClose(() => dirty)
-    const callback = native.onCloseRequested.mock.calls[0][0]
-    const event = { preventDefault: vi.fn() }
-    await callback(event)
+  it('destroys a clean window once without prompting', async () => {
+    await guardClose(() => false)
+    await requestClose()
     expect(native.confirm).not.toHaveBeenCalled()
-    dirty = true
+    expect(native.destroy).toHaveBeenCalledOnce()
+  })
+  it('suppresses repeated requests while prompting and allows retry after cancellation', async () => {
+    await guardClose(() => true)
     native.confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true)
-    await Promise.all([callback(event), callback(event)])
-    expect(native.confirm).toHaveBeenCalledTimes(1)
-    expect(event.preventDefault).toHaveBeenCalledTimes(2)
-    await callback(event)
+    await Promise.all([requestClose(), requestClose()])
+    expect(native.confirm).toHaveBeenCalledOnce()
+    expect(native.destroy).not.toHaveBeenCalled()
+    await requestClose()
     expect(native.confirm).toHaveBeenCalledTimes(2)
-    expect(event.preventDefault).toHaveBeenCalledTimes(2)
+    expect(native.destroy).toHaveBeenCalledOnce()
+  })
+  it('explains draft loss and skips the close hook when the user cancels', async () => {
+    const beforeClose = vi.fn()
+    const onError = vi.fn()
+    native.confirm.mockResolvedValueOnce(false)
+    await guardClose(() => true, beforeClose, onError)
+    await requestClose()
+    expect(native.confirm).toHaveBeenCalledWith(
+      expect.stringMatching(/丢弃.*修改.*本地草稿.*不影响已保存的项目/),
+      expect.objectContaining({ okLabel: '丢弃并退出', cancelLabel: '继续编辑' }),
+    )
+    expect(beforeClose).not.toHaveBeenCalled()
+    expect(native.destroy).not.toHaveBeenCalled()
+    expect(onError).not.toHaveBeenCalled()
+  })
+  it.each([false, true])('blocks reentry while waiting (dirty=%s)', async (dirty) => {
+    let finish!: (allowed: boolean) => void
+    const decision = new Promise<boolean>((resolve) => {
+      finish = resolve
+    })
+    const beforeClose = vi.fn().mockReturnValueOnce(decision).mockResolvedValueOnce(true)
+    const onError = vi.fn()
+    let currentDirty = dirty
+    native.confirm.mockResolvedValueOnce(true)
+    await guardClose(() => currentDirty, beforeClose, onError)
+    const closing = requestClose()
+    await vi.waitFor(() => expect(beforeClose).toHaveBeenCalledWith(dirty))
+    await requestClose()
+    expect(beforeClose).toHaveBeenCalledOnce()
+    expect(native.confirm).toHaveBeenCalledTimes(dirty ? 1 : 0)
+    expect(native.destroy).not.toHaveBeenCalled()
+    finish(false)
+    await closing
+    expect(native.destroy).not.toHaveBeenCalled()
+    expect(onError).not.toHaveBeenCalled()
+
+    currentDirty = !dirty
+    await requestClose()
+    expect(native.confirm).toHaveBeenCalledOnce()
+    expect(beforeClose).toHaveBeenNthCalledWith(2, currentDirty)
+    expect(native.destroy).toHaveBeenCalledOnce()
+  })
+  it('prevents closing on a rejected discard, reports the error and allows retry', async () => {
+    const error = new Error('草稿清理失败')
+    const beforeClose = vi.fn().mockRejectedValueOnce(error).mockResolvedValueOnce(true)
+    const onError = vi.fn()
+    native.confirm.mockResolvedValueOnce(true).mockResolvedValueOnce(true)
+    await guardClose(() => true, beforeClose, onError)
+    await requestClose()
+    expect(native.destroy).not.toHaveBeenCalled()
+    expect(onError).toHaveBeenCalledWith(error)
+    await requestClose()
+    expect(beforeClose).toHaveBeenNthCalledWith(2, true)
+    expect(native.destroy).toHaveBeenCalledOnce()
+    expect(onError).toHaveBeenCalledOnce()
+  })
+  it('blocks reentry through destroy and reports a failure so the caller can unlock and retry', async () => {
+    let failDestroy!: (error: Error) => void
+    const destroying = new Promise<void>((_resolve, reject) => {
+      failDestroy = reject
+    })
+    native.destroy.mockReturnValueOnce(destroying)
+    native.confirm.mockResolvedValueOnce(true).mockResolvedValueOnce(true)
+    let busy = false
+    const beforeClose = vi.fn(async () => {
+      if (busy) return false
+      busy = true
+      return true
+    })
+    const onError = vi.fn<(error: unknown) => void>(() => {
+      busy = false
+    })
+    await guardClose(() => true, beforeClose, onError)
+    const closing = requestClose()
+    await vi.waitFor(() => expect(native.destroy).toHaveBeenCalledOnce())
+    expect(busy).toBe(true)
+    await requestClose()
+    expect(native.confirm).toHaveBeenCalledOnce()
+    expect(beforeClose).toHaveBeenCalledOnce()
+    expect(native.destroy).toHaveBeenCalledOnce()
+    expect(onError).not.toHaveBeenCalled()
+
+    const error = new Error('窗口销毁失败')
+    failDestroy(error)
+    await closing
+    expect(onError).toHaveBeenCalledWith(error)
+    expect(busy).toBe(false)
+    await requestClose()
+    expect(native.confirm).toHaveBeenCalledTimes(2)
+    expect(beforeClose).toHaveBeenCalledTimes(2)
+    expect(native.destroy).toHaveBeenCalledTimes(2)
+    expect(onError).toHaveBeenCalledOnce()
   })
   it('checks the size before reading large native files', async () => {
     native.open.mockResolvedValueOnce(['photo.jpg'])
