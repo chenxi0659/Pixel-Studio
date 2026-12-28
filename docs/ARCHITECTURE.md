@@ -95,3 +95,9 @@ CollageOptions 描述布局、名义尺寸、间距、留白、适配画板及�
 src/project/archive.ts 读写 .pixproj V1 ZIP STORE。project.json 有单独容器版本与项目版本，素材以 assets/<内容 ID> 存放。只纳入当前文档引用的原始图片，同一内容只存一份。路径和条目长度、目录与本地头、CRC、实际素材标识、文档类型及解码预算均验证。预读素材以临时 Map 保存，全部成功后同步注册并换文档。
 
 src/native/project.ts 封装浏览器文件选择和下载、Tauri 读写。Rust 对话框获取 .pixproj 位置，保存同目录临时文件后换入。覆盖当前项目沿用授权凭据。store 使用内存中的已保存快照引用判断未保存状态，重开清历史。项目包保存原图，PNG 导出仍使用处理后的像素。
+
+## Phase 4 本地草稿（工作区实现，未验收）
+
+- `src/project/index.ts` 的 `captureProject` 抓取项目和引用素材文件，`pack.ts` 提供共用打包逻辑，`draft.worker.ts` 在后台编码完整项目。编码不依赖编辑器后续是否还持有这些素材。
+- `src/project/autosave.ts` 的 `createAutosave` 负责去抖、最大等待与单实例串行调度；`draftStorage.ts` 用 IndexedDB 存储版本、显示名、时间和项目 Blob，以事务完成为写入成功条件。跨窗口写入与清理的归属仍待验证。
+- `src/project/useRecovery.tsx` 协调启动读取、恢复和丢弃。`src/main.tsx` 连接编辑器和关闭保护。`RecoveryDialog` 与 `EditorShell` 的 `draftStatus` 展示尚未完成，详见[检查点](CHECKPOINT.md)。

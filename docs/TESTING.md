@@ -195,3 +195,19 @@ node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe
 - 独立 Edge 项目专项 5/5。仅凭下载的项目包重开，验证可编辑文字、打码副本、装饰及调整，PNG 像素一致，ZIP 只打包一次同源素材。覆盖坏包/取消、拒绝下载、已打开文档的撤销保存点及跨项目的同内容文件名。
 - Rust 测试覆盖目标扩展名、授权状态、失败原件保留、原子覆盖和超限拒绝。Python zipfile 与应用 ZIP STORE 双向读取验证通过。无新增依赖。
 - 最终 Edge 108/108、Vitest 131/131、Windows Rust 5/5。独立 WebView2 实测系统另存为、Ctrl+S 原址覆盖、新建后打开恢复两个可编辑图层、取消保存保留未保存并不创建文件。Windows 探针仅操作测试进程与隔离目录。
+
+## 2026-12-28 · Phase 4 自动保存与异常恢复（未验收）
+
+**本次实测**：`d22634b` 加[本机未提交改动](../HANDOFF.md)，不是上述项目存取验收版本。
+
+- `pnpm typecheck`：退出码 2。`src/main.tsx:210` TS2322（`EditorShell` 缺少 `draftStatus` 属性），`src/project/useRecovery.tsx:4` TS2307（找不到 `../ui/RecoveryDialog`）。
+- `pnpm exec vitest run src/project/autosave.test.ts src/project/draftStorage.test.ts tests/project-state.test.ts src/native/index.test.ts src/canvas/crop.test.ts`：5 个文件 45/45 通过，含裁剪单测。模拟存储事务不替代真实重启验证。
+
+**待验收**：使用合成素材和专用临时配置，仅结束测试进程，不接触用户项目或日常浏览器配置。
+
+1. 等待草稿事务完成，强制结束测试进程，复用同一配置重启。显式恢复后比对 PNG 像素及图层可编辑性，确认仍为未保存，保存时不沿用原文件授权。
+2. 模拟坏草稿、额度不足、事务中止和编码期间素材回收。坏草稿不得替换当前项目；写入失败须保留上一份有效草稿并能重试。
+3. 覆盖旧写晚到、跨窗口写入与清理、切换项目、保存成功、明确丢弃、浏览器下载、退出与取消关闭。确认不会误删或覆盖其他项目的新草稿。
+4. 复跑文首全套命令及 Windows 冒烟测试；单独核对裁剪改动的 Edge 回归。本次未执行全套验证。
+
+- 本轮最终代码类型、lint、Vitest 173/173、Rust 5/5、Tauri 及两种 WebView2 冒烟通过。Edge 恢复专项 10/10。全量首轮 118/120，标记与取色在定向复跑通过；取色已等待启动检查完成。
