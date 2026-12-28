@@ -1,5 +1,11 @@
 # Pixel Studio 接手检查点 · 2026-12-28
 
+## Phase 4 · 剪贴板隔离定位（14:52）
+
+- `main` 接手 `1d777f9`，未推送。暂存区已有 `main.tsx`、`model.ts`、`native/clipboard{,.test}.ts`、`style.css`、`ui/{ExportDialog,navigation}.tsx` 七个文件；另有未跟踪 `tests/export-retry.spec.ts` 和两个 `scripts/smoke-clipboard-windows.*`。本次只提交接手记录。
+- 已核实旧 Edge 三片的 `.last-run.json` 全是 passed，14:50 已启动新 Edge、Tauri，留意 `.tools/phase4-fixed-*`。不要重跑旧版。F 在 `.tools/phase4-resume-f` 独立验交互，G 只读检查异常及选择导出。会话工具提供 general/explore，无并发数查询，使用默认模型同时两人。
+- 运行本机 `.tools/phase4-e/desktop_probe.py`，非交互站私有桌面上枚举到编辑器及浏览器父子窗口，跨进程 `GetThreadDesktop` 报 5。未读写剪贴板。接下来脚本用显式桌面句柄核对真实窗口及进程归属，失败仍须终止；读回尺寸与三个像素后再验收。最终开发版、说明、审查仍待处理。
+
 ## Phase 4 · 三格式和恢复通过，剪贴板隔离验证中（14:46）
 
 - `main` 本次接手 `0ca8b69`，续接文档 `de85020`，未推送。保留旧工作树。在途文件 `scripts/smoke-clipboard-windows.py`、同名 `.mjs` 尚未提交。
