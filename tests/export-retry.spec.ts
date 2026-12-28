@@ -42,6 +42,7 @@ test('a previous download notice cannot cover export actions at 920 × 620', asy
   await expect(notice).toBeHidden({ timeout: 750 })
   await button(page, '取消').click()
   await expectClosed(page)
+  await expect(notice).toHaveCount(0, { timeout: 750 })
 })
 
 async function failWebP(page: Page) {
@@ -215,6 +216,28 @@ for (const [scope, format, invalid, endpoint, key] of [
     }
   })
 }
+
+test('dismissing a retry does not bring back a previous copy error', async ({ page }) => {
+  await settings(page)
+  await button(page, 'JPEG').click()
+  await button(page, '复制为 PNG').click()
+  await expect(page.locator('.notice')).toContainText('不支持复制图片')
+  await expectClosed(page)
+  await settings(page)
+  await expectPressed(page, 'JPEG')
+  await page.keyboard.press('Escape')
+  await expectClosed(page)
+  await expect(page.locator('.notice')).toHaveCount(0, { timeout: 750 })
+  await expectFreshSettings(page)
+})
+
+test('Ctrl+E exports the board independently of a pending custom retry', async ({ page }) => {
+  await failWebP(page)
+  await download(page, 320, 160, () => page.keyboard.press('Control+e'))
+  await settings(page)
+  await expectPressed(page, '选中对象', '2×', 'WebP')
+  await expect(field(page, '压缩质量')).toHaveValue('67')
+})
 
 test('editing the selected layer discards a pending export retry', async ({ page }) => {
   await failWebP(page)

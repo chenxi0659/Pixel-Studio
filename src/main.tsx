@@ -146,6 +146,7 @@ function App() {
     get busy() {
       return busyRef.current
     },
+    dismissNotice: () => notify(''),
     projectName,
     openProject: () =>
       projectAction('正在打开项目', async () => {
@@ -268,7 +269,7 @@ function App() {
         </div>
       )}
       {notice && (
-        <button className="notice" role="status" onClick={() => notify('')}>
+        <button className="notice" role="status" onClick={actions.dismissNotice}>
           {notice} ×
         </button>
       )}

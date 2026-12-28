@@ -42,6 +42,7 @@ interface Panels {
   help: () => void
 }
 export function TopBar({
+  dismissNotice,
   importImages,
   exportPng,
   exportImage,
@@ -115,7 +116,13 @@ export function TopBar({
             <Download />
             导出 PNG
           </Item>
-          <Item action={() => setExportOpen(true)} disabled={!!busy || cropping}>
+          <Item
+            action={() => {
+              dismissNotice()
+              setExportOpen(true)
+            }}
+            disabled={!!busy || cropping}
+          >
             <SlidersHorizontal />
             图片导出设置
           </Item>

@@ -264,6 +264,7 @@ export interface ExportOptions {
 }
 
 export interface Actions {
+  dismissNotice: () => void
   importImages: () => void
   exportPng: () => void
   /** False on cancellation or failure so the dialog can retain settings for a retry. */
