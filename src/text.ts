@@ -97,7 +97,7 @@ function fallbackWidth(line: string, text: TextData) {
     if (ch === '\t') units += 4 * 0.6
     else if (code >= 0x2e80) units += 1
     else if (ch === ' ') units += 0.33
-    else if ('ilI.,:;!|\''.includes(ch)) units += 0.28
+    else if ("ilI.,:;!|'".includes(ch)) units += 0.28
     else if ('mwMW'.includes(ch)) units += 0.9
     else units += 0.6
   }
@@ -158,10 +158,7 @@ export function textLayout(text: TextData): TextLayout {
     top = Math.max(top, -centre + ascent)
     bottom = Math.max(bottom, centre + descent)
     if (text.underline)
-      bottom = Math.max(
-        bottom,
-        centre + text.fontSize * 0.45 + Math.max(1, text.fontSize / 14) / 2,
-      )
+      bottom = Math.max(bottom, centre + text.fontSize * 0.45 + Math.max(1, text.fontSize / 14) / 2)
   }
   const inset = textPadding(text) + strokeInset(text)
   return {
@@ -191,8 +188,8 @@ export function createTextLayer(index: number, x: number, y: number): Layer & { 
 /** Canvas shadows ignore the current transform; scale their device-space values with the CTM. */
 export function textShadowScale(ctx: CanvasRenderingContext2D) {
   const { a, b, c, d } = ctx.getTransform()
-  const x = Math.hypot(a, b)
-  const y = Math.hypot(c, d)
+  const x = Math.hypot(a, c)
+  const y = Math.hypot(b, d)
   return {
     x: Number.isFinite(x) && x > 0 ? x : 1,
     y: Number.isFinite(y) && y > 0 ? y : 1,
@@ -200,7 +197,12 @@ export function textShadowScale(ctx: CanvasRenderingContext2D) {
 }
 
 /** Draw in layer-local space; the caller has already centred the origin and set opacity. */
-export function drawTextBody(ctx: CanvasRenderingContext2D, text: TextData, width: number, height: number) {
+export function drawTextBody(
+  ctx: CanvasRenderingContext2D,
+  text: TextData,
+  width: number,
+  height: number,
+) {
   ctx.save()
   const shadowScale = textShadowScale(ctx)
   // No hard clip: shadows may overflow the layer while glyph ink stays inside
@@ -215,11 +217,7 @@ export function drawTextBody(ctx: CanvasRenderingContext2D, text: TextData, widt
   const lineStep = text.fontSize * text.lineHeight
   const inset = textPadding(text) + strokeInset(text)
   const anchor =
-    text.align === 'left'
-      ? -width / 2 + inset
-      : text.align === 'right'
-        ? width / 2 - inset
-        : 0
+    text.align === 'left' ? -width / 2 + inset : text.align === 'right' ? width / 2 - inset : 0
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
   const lines = text.content.split('\n')
@@ -247,7 +245,11 @@ export function drawTextBody(ctx: CanvasRenderingContext2D, text: TextData, widt
     if (text.underline) {
       const lineWidth = ctx.measureText(line).width
       const left =
-        text.align === 'left' ? anchor : text.align === 'right' ? anchor - lineWidth : -lineWidth / 2
+        text.align === 'left'
+          ? anchor
+          : text.align === 'right'
+            ? anchor - lineWidth
+            : -lineWidth / 2
       ctx.strokeStyle = text.color
       ctx.lineWidth = Math.max(1, text.fontSize / 14)
       ctx.beginPath()

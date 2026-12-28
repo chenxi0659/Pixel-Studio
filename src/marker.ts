@@ -58,7 +58,9 @@ export function drawMarker(ctx: CanvasRenderingContext2D, marker: Marker, diamet
   // Apply layer opacity once to the combined glyph and circle. Reuse one
   // bounded surface rather than retaining a bitmap for each history item.
   const canvas = (scratch ??= document.createElement('canvas'))
-  const size = Math.max(128, Math.ceil(diameter * 2))
+  const { a, b, c, d } = ctx.getTransform()
+  const scale = Math.max(Math.hypot(a, c), Math.hypot(b, d))
+  const size = Math.min(4096, Math.max(128, Math.ceil(diameter * Math.max(2, scale))))
   if (canvas.width !== size) canvas.width = canvas.height = size
   const face = canvas.getContext('2d')
   if (!face) throw Error('无法创建序号标记缓冲')
