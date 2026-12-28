@@ -3,6 +3,8 @@
     windows_subsystem = "windows"
 )]
 
+mod project;
+
 use std::path::Path;
 use tauri::{
     ipc::{InvokeBody, Request},
@@ -63,10 +65,20 @@ fn main() {
                     .expect("inject check");
             }
         })
-        .invoke_handler(tauri::generate_handler![save_png, smoke_result]);
+        .invoke_handler(tauri::generate_handler![
+            save_png,
+            project::open_project,
+            project::save_project,
+            smoke_result
+        ]);
     #[cfg(not(feature = "ci-smoke"))]
-    let builder = builder.invoke_handler(tauri::generate_handler![save_png]);
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        save_png,
+        project::open_project,
+        project::save_project
+    ]);
     builder
+        .manage(project::ProjectAccess::default())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .on_window_event(|window, event| {
