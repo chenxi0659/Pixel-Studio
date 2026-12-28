@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
+import { decodeArchive } from '../src/project/archive'
 
 const title = 'Pixel Studio.pixproj'
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -9,14 +10,14 @@ const dirty = (page: Page) => page.locator('header').getByText('未保存', { ex
 const idle = (page: Page) => expect(page.locator('.operation')).toHaveCount(0)
 const layers = (page: Page) => page.locator('[data-layer]')
 
-async function seed(page: Page) {
+async function seed(page: Page, name = '样图.png') {
   await page.goto('/')
   const image = new PNG({ width: 240, height: 128 })
   for (let i = 0; i < image.data.length; i += 4) image.data.set([80, 120, 160, 255], i)
   const buffer = PNG.sync.write(image)
   const opening = page.waitForEvent('filechooser')
   await page.locator('header').getByText('导入图片').click()
-  await (await opening).setFiles({ name: '样图.png', mimeType: 'image/png', buffer })
+  await (await opening).setFiles({ name, mimeType: 'image/png', buffer })
   await expect(layers(page)).toHaveCount(1)
   await idle(page)
   await expect(dirty(page)).toBeVisible()
@@ -37,14 +38,17 @@ async function menu(page: Page, name: string) {
 }
 
 async function save(page: Page, shortcut?: string) {
+  const pending = await dirty(page).count()
+  const originalTitle = await page.locator('.ps-project bdi').innerText()
   const next = page.waitForEvent('download')
   if (shortcut) await page.keyboard.press(shortcut)
   else await menu(page, '保存项目')
   const download = await next
   expect(download.suggestedFilename()).toBe(title)
   await idle(page)
-  await expect(dirty(page)).toHaveCount(0)
-  await expect(page.locator('header').getByText(title, { exact: true })).toBeVisible()
+  await expect(page.locator('.notice')).toContainText('已发起项目下载，请确认文件已保存')
+  await expect(dirty(page)).toHaveCount(pending)
+  await expect(page.locator('.ps-project bdi')).toHaveText(originalTitle)
   return readFile(await download.path())
 }
 
@@ -129,11 +133,42 @@ test('a saved archive alone restores editable text, redacted copies, effects and
   expect((await png(fresh)).equals(before)).toBe(true)
 })
 
-test('save and save-as move the clean checkpoint without clearing undo or redo', async ({
+test('save-as keeps the opened project’s asset filename when image bytes are already cached', async ({
+  page,
+  context,
+}) => {
+  const donor = await context.newPage()
+  const shared = await seed(donor, 'B.png')
+  const buffer = await save(donor, 'Control+s')
+  await donor.close()
+  const cached = await seed(page, 'private-A.png')
+  expect(cached.equals(shared)).toBe(true)
+  await save(page, 'Control+s')
+  page.once('dialog', (d) => d.accept())
+  const opening = page.waitForEvent('filechooser')
+  await page.keyboard.press('Control+o')
+  await (await opening).setFiles({ name: 'B.pixproj', mimeType: 'application/zip', buffer })
+  await expect(layers(page).locator('.ps-name')).toHaveText('B.png')
+  await idle(page)
+  const saved = await save(page, 'Control+Shift+s')
+  const manifest = new TextDecoder().decode(decodeArchive(saved).get('project.json'))
+  expect(JSON.parse(manifest)).toMatchObject({ assets: [{ name: 'B.png' }] })
+  expect(manifest).not.toContain('private-A.png')
+})
+
+test('browser downloads keep edits dirty and preserve the opened checkpoint for undo', async ({
   page,
 }) => {
   await seed(page)
-  await save(page, 'Control+s')
+  const buffer = await save(page, 'Control+s')
+  await expect(dirty(page)).toBeVisible()
+  page.once('dialog', (d) => d.accept())
+  const opening = page.waitForEvent('filechooser')
+  await page.keyboard.press('Control+o')
+  await (await opening).setFiles({ name: '基准.pixproj', mimeType: 'application/zip', buffer })
+  await expect(dirty(page)).toHaveCount(0)
+  await idle(page)
+  await layers(page).first().locator('.ps-name').click()
   await number(page, '位置 X', 700)
   await expect(dirty(page)).toBeVisible()
   await page.keyboard.press('Control+z')
@@ -141,12 +176,28 @@ test('save and save-as move the clean checkpoint without clearing undo or redo',
   await page.keyboard.press('Control+y')
   await expect(dirty(page)).toBeVisible()
   await save(page, 'Control+Shift+s')
-  await page.keyboard.press('Control+z')
   await expect(dirty(page)).toBeVisible()
+  await page.keyboard.press('Control+z')
+  await expect(dirty(page)).toHaveCount(0)
   await expect(field(page, '位置 X')).toHaveValue('960')
   await page.keyboard.press('Control+y')
-  await expect(dirty(page)).toHaveCount(0)
+  await expect(dirty(page)).toBeVisible()
   await expect(field(page, '位置 X')).toHaveValue('700')
+})
+
+test.describe('browser refuses downloads', () => {
+  test.use({ acceptDownloads: false })
+  test('a blocked download cannot mark edits saved', async ({ page }) => {
+    await seed(page)
+    const next = page.waitForEvent('download')
+    await page.keyboard.press('Control+s')
+    const download = await next
+    await expect(download.path()).rejects.toThrow(/acceptDownloads/)
+    await idle(page)
+    await expect(page.locator('.notice')).toContainText('已发起项目下载，请确认文件已保存')
+    await expect(dirty(page)).toBeVisible()
+    await expect(layers(page)).toHaveCount(1)
+  })
 })
 
 test('declining replacement, cancelling the chooser and a corrupt archive keep edits and history', async ({
@@ -178,12 +229,12 @@ test('declining replacement, cancelling the chooser and a corrupt archive keep e
       await expect(page.locator('.notice')).toContainText('校验失败')
     }
     await idle(page)
-    await expect(page.locator('header').getByText(title, { exact: true })).toBeVisible()
+    await expect(page.locator('.ps-project bdi')).toHaveText('未命名项目')
     await expect(dirty(page)).toBeVisible()
     await expect(field(page, '位置 X')).toHaveValue('720')
     expect((await png(page)).equals(before)).toBe(true)
   }
   await page.keyboard.press('Control+z')
-  await expect(dirty(page)).toHaveCount(0)
+  await expect(dirty(page)).toBeVisible()
   await expect(field(page, '位置 X')).toHaveValue('960')
 })
