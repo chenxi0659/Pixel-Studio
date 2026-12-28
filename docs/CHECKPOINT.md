@@ -1,11 +1,12 @@
 # Pixel Studio 接手检查点 · 2026-12-28
 
-## Phase 4 · 多格式和剪贴板续接验收（14:41）
+## Phase 4 · 三格式和恢复通过，剪贴板隔离验证中（14:46）
 
-- `main` 本次接手 `0ca8b69`，工作区干净，领先跟踪分支 24 次提交，未推送。保留旧工作树。本次仅提交续接记录。
+- `main` 本次接手 `0ca8b69`，续接文档 `de85020`，未推送。保留旧工作树。在途文件 `scripts/smoke-clipboard-windows.py`、同名 `.mjs` 尚未提交。
 - 已本地提交 `654846e`（原生）和 `138ec6a`（功能、UI、测试与脚本），本次更新为文档提交。`src/export/image.ts`、`src/native/clipboard.ts` 与 `src/ui/ExportDialog.tsx` 复用 `drawProject`、原范围和预算。取消/失败无文档修改。
 - 上轮类型、lint、Vitest 197/197、Rust 11/11、前端构建、Edge 格式 5/5 与复制及失败 3/3 通过。旧后台任务已退出，`test-results` 无最终记录。`src-tauri/target/release/pixel-studio.exe` 更新于 14:37:23，23,094,617 字节，暂无上轮构建退出记录。
-- 本轮全量浏览器结果看 `.tools/phase4-edge.log` 和 `.tools/phase4-edge-results/.last-run.json`，六个原生文件看 `.tools/phase4-native.log`。已启动，缺最终总结且进程已结束才补跑。F/G 分别独立验证边界和审查。接着用 `scripts/smoke-windows.mjs`、`scripts/smoke-recovery.mjs` 及私有 Win32 窗口站验证桌面，补齐桌面构建记录。禁止写用户剪贴板。未验远端、签名、安装包及极限内存。
+- 单进程全量再次中断。改用 `pnpm.cmd e2e --workers=2 --shard=N/3 --reporter=list --output=.tools/phase4-edge-N`，三个 `.last-run.json` 均 passed，51+48+46=145。`.tools/phase4-native.log`、`phase4-4k.log`、`phase4-recovery.log` 记录六个桌面文件、4K 及强退恢复通过。F 额外验证真实 8K 与质量两端。`phase4-build.log` 显示成功生成 exe，合并 stderr 的 PowerShell 管道返回 1，最终构建用 cmd 记录原始退出码。
+- 下一项：普通用户创建自定义名称的窗口站失败（5），系统分配的非交互站可用。`GetThreadDesktop` 未能定位测试浏览器，脚本在写入前退出。保留隔离校验，验证 Win32 读回、G 审查及最终桌面程序。未验远端、签名、安装包及极限内存。
 
 ## Phase 4 · 区域与选中对象 PNG 已验收
 
