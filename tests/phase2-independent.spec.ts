@@ -196,6 +196,74 @@ test('rotated pointer crop keeps zoom-independent geometry through undo / redo',
   expect(shot.pixel(980, 400)).toEqual(EMPTY)
 })
 
+test('narrow crop at 25% grabs the nearer top-right corner and keeps the bottom-left fixed', async ({
+  page,
+}) => {
+  await openImages(page, solid('narrow.png', 512, 512, QUAD[0]))
+  const zoom = page.getByLabel('缩放比例')
+  await zoom.click()
+  await page.getByRole('menuitem', { name: '25%', exact: true }).click()
+  await expect(zoom).toHaveText('25%')
+  await page.getByRole('button', { name: '裁剪', exact: true }).click()
+  const applyCrop = page.getByRole('button', { name: '应用裁剪' })
+  await expect(applyCrop).toBeVisible()
+  const centre = await canvasCentre(page)
+  await page.mouse.move(centre.x - 32, centre.y - 32)
+  await page.mouse.down()
+  await page.mouse.move(centre.x - 23, centre.y + 32, { steps: 8 })
+  await page.mouse.up()
+  await page.mouse.move(centre.x - 23, centre.y - 32)
+  await page.mouse.down()
+  await page.mouse.move(centre.x + 32, centre.y - 32, { steps: 5 })
+  await page.mouse.up()
+  await applyCrop.click()
+
+  const cropped = { left: 832, top: 412, right: 1087, bottom: 667, count: 256 * 256 }
+  expect((await exportShot(page)).alphaBox()).toEqual(cropped)
+  await expect(page.getByLabel('图片宽度')).toHaveValue('256')
+  await expect(page.getByLabel('图片高度')).toHaveValue('256')
+  await expect(page.getByLabel('位置 X')).toHaveValue('960')
+  await expect(page.getByLabel('位置 Y')).toHaveValue('540')
+
+  await page.keyboard.press('Control+z')
+  const original = { left: 704, top: 284, right: 1215, bottom: 795, count: 512 * 512 }
+  expect((await exportShot(page)).alphaBox()).toEqual(original)
+  await page.keyboard.press('Control+y')
+  expect((await exportShot(page)).alphaBox()).toEqual(cropped)
+})
+
+test.describe('crop at fractional display scale', () => {
+  test.use({ viewport: { width: 1321, height: 861 }, deviceScaleFactor: 1.25 })
+
+  test('rotated crop keeps exact CSS distances on an odd-sized canvas', async ({ page }) => {
+    await openImages(page, quadImage())
+    await actualPixels(page)
+    await setNumber(page, '旋转角度', '90')
+    await page.keyboard.press('c')
+    const applyCrop = page.getByRole('button', { name: '应用裁剪' })
+    await expect(applyCrop).toBeVisible()
+    const centre = await canvasCentre(page)
+    await page.mouse.move(centre.x - 32, centre.y - 32)
+    await page.mouse.down()
+    await page.mouse.move(centre.x + 16, centre.y - 24, { steps: 4 })
+    await page.mouse.up()
+    await page.mouse.down()
+    await page.mouse.move(centre.x + 16, centre.y + 32, { steps: 4 })
+    await page.mouse.up()
+    await applyCrop.click()
+
+    await expect(page.getByLabel('图片宽度')).toHaveValue('64')
+    await expect(page.getByLabel('图片高度')).toHaveValue('48')
+    expect((await exportShot(page)).alphaBox()).toEqual({
+      left: 928,
+      top: 508,
+      right: 975,
+      bottom: 571,
+      count: 48 * 64,
+    })
+  })
+})
+
 test('diamond mask clips exported pixels and undo / redo toggle the mask', async ({ page }) => {
   const red = [220, 40, 70, 255]
   const green = [30, 180, 90, 255]

@@ -30,6 +30,7 @@ function frame() {
   }
 }
 type Frame = NonNullable<ReturnType<typeof frame>>
+type CropGeometry = Pick<Frame, 'width' | 'height' | 'crop'>
 type XY = { x: number; y: number }
 const corners = [
   [0, 0],
@@ -37,19 +38,38 @@ const corners = [
   [1, 1],
   [0, 1],
 ]
-function bounds({ crop: c, width: w, height: h }: Frame) {
-  return { x: (c.x - 0.5) * w, y: (c.y - 0.5) * h, width: c.width * w, height: c.height * h }
+function bounds({ crop, width, height }: CropGeometry) {
+  return {
+    x: (crop.x - 0.5) * width,
+    y: (crop.y - 0.5) * height,
+    width: crop.width * width,
+    height: crop.height * height,
+  }
 }
-function hit(f: Frame, p: XY, redraw: boolean) {
+export function hitCrop(frame: CropGeometry, point: XY, redraw: boolean): number {
   if (redraw) return -2
-  const b = bounds(f)
-  const i = corners.findIndex(
-    ([x, y]) => Math.hypot(p.x - b.x - x * b.width, p.y - b.y - y * b.height) < 10,
-  )
-  if (i !== -1) return i
+  const box = bounds(frame)
+  let nearest = -1
+  let bestDistance = 10
+  for (const [index, [cornerX, cornerY]] of corners.entries()) {
+    const distance = Math.hypot(
+      point.x - box.x - cornerX * box.width,
+      point.y - box.y - cornerY * box.height,
+    )
+    if (distance < bestDistance) {
+      nearest = index
+      bestDistance = distance
+    }
+  }
+  if (nearest !== -1) return nearest
   // The initial full-image region cannot be moved. Drag anywhere to draw a new one.
-  if (f.crop.width === 1 && f.crop.height === 1) return -2
-  return p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height ? -1 : -2
+  if (frame.crop.width === 1 && frame.crop.height === 1) return -2
+  const inside =
+    point.x >= box.x &&
+    point.x <= box.x + box.width &&
+    point.y >= box.y &&
+    point.y <= box.y + box.height
+  return inside ? -1 : -2
 }
 function paint(ctx: CanvasRenderingContext2D, f: Frame) {
   const { width: w, height: h, matrix, full } = f
@@ -121,8 +141,11 @@ export function attachCrop(canvas: Canvas) {
   const abort = new AbortController()
   const options = { capture: true, signal: abort.signal }
   let drag: { handle: number; start: XY; crop: Crop; id: number } | undefined
-  const local = (event: PointerEvent, f: Frame) =>
-    new Point(canvas.getViewportPoint(event)).transform(util.invertTransform(f.matrix))
+  const local = (event: PointerEvent, frame: Frame) => {
+    const { left, top } = target.getBoundingClientRect()
+    const viewport = new Point(event.clientX - left, event.clientY - top)
+    return viewport.transform(util.invertTransform(frame.matrix))
+  }
   canvas.on('after:render', ({ ctx }) => {
     const f = frame()
     if (f && ctx === canvas.getContext()) paint(ctx, f)
@@ -136,7 +159,7 @@ export function attachCrop(canvas: Canvas) {
       e.stopImmediatePropagation()
       const p = local(e, f)
       drag = {
-        handle: hit(f, p, e.shiftKey),
+        handle: hitCrop(f, p, e.shiftKey),
         start: normalized(p, f),
         crop: f.crop,
         id: e.pointerId,
@@ -152,7 +175,7 @@ export function attachCrop(canvas: Canvas) {
       if (!f) return
       e.stopImmediatePropagation()
       const p = local(e, f)
-      canvas.setCursor(hit(f, p, e.shiftKey) === -1 ? 'move' : 'crosshair')
+      canvas.setCursor(hitCrop(f, p, e.shiftKey) === -1 ? 'move' : 'crosshair')
       if (drag?.id !== e.pointerId) return
       // Convert the requested output aspect into normalized source coordinates.
       const c = dragCrop(

@@ -127,6 +127,25 @@ try {
   await page.getByRole('button', { name: '重置装饰', exact: true }).click()
   await expect.poll(marginPixel).toEqual(beforeDecoration)
   console.log('Native decoration, outer padding and reset passed')
+  await page.getByRole('button', { name: '裁剪', exact: true }).click()
+  const applyCrop = page.getByRole('button', { name: '应用裁剪' })
+  await expect(applyCrop).toBeVisible()
+  const bounds = await page.locator('canvas.upper-canvas').boundingBox()
+  const left = Math.floor(bounds.x + bounds.width / 2) - 32
+  const top = Math.floor(bounds.y + bounds.height / 2) - 32
+  await page.mouse.move(left, top)
+  await page.mouse.down()
+  await page.mouse.move(left + 64, top + 8, { steps: 4 })
+  await page.mouse.up()
+  await page.mouse.move(left, top + 8)
+  await page.mouse.down()
+  await page.mouse.move(left, top + 64, { steps: 4 })
+  await page.mouse.up()
+  await applyCrop.click()
+  await expect(page.getByLabel('图片高度')).toHaveValue('64')
+  await page.keyboard.press('Control+z')
+  await expect(page.getByLabel('图片高度')).toHaveValue('200')
+  console.log('Native overlapping crop handles and single-step undo passed')
   await page.evaluate(async () => {
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = 100
