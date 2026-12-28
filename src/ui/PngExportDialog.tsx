@@ -1,22 +1,76 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Dialog } from 'radix-ui'
-import { checkSize, useEditor } from '../core/store'
-import type { Actions } from '../model'
+import { useEditor } from '../core/store'
+import { exportError } from '../export/geometry'
+import { exportSelection } from '../export/selection'
+import type { Actions, ExportFit, ExportRegion, PngExportOptions } from '../model'
 import { Button } from './primitives'
+import { resolutions } from './resolutions'
 
 type Axis = 'width' | 'height'
+type Output = (
+  | { scale: number }
+  | { resolution: (typeof resolutions)[number] }
+  | { size: Record<Axis, string>; axis: Axis }
+) & { fit?: ExportFit }
 
-function pixels(value: number) {
-  return Math.max(1, Math.round(value))
+const fits = [
+  ['stretch', '拉伸'],
+  ['contain', '透明留边'],
+  ['cover', '居中裁切'],
+] as const
+
+function inputNumber(text: string) {
+  return text.trim() ? Number(text) : NaN
 }
 
-function sizeError(width: number, height: number) {
-  try {
-    checkSize(width, height)
-    return null
-  } catch (error) {
-    return error instanceof Error ? error.message : '请检查导出尺寸'
+function pixels(value: number) {
+  return Number.isFinite(value) && value > 0 ? String(Math.max(1, Math.round(value))) : ''
+}
+
+// Always derive linked dimensions from the source to avoid compounding rounding errors.
+function outputSize(source: Pick<ExportRegion, Axis>, output: Output) {
+  if ('scale' in output) {
+    return {
+      width: pixels(source.width * output.scale),
+      height: pixels(source.height * output.scale),
+    }
   }
+  if ('resolution' in output) {
+    const [, w, h] = output.resolution
+    return { width: String(w), height: String(h) }
+  }
+  const { size, axis, fit } = output
+  const value = inputNumber(size[axis])
+  if (fit || !Number.isInteger(value) || value <= 0) return size
+  const other = axis === 'width' ? 'height' : 'width'
+  return { ...size, [other]: pixels((value * source[other]) / source[axis]) }
+}
+
+function field(label: string, value: string, change: (text: string) => void, min = 1, max = 8192) {
+  return (
+    <label className="ps-field">
+      <span>{label}</span>
+      <input
+        type="number"
+        aria-label={label}
+        value={value}
+        min={min}
+        max={max}
+        step={1}
+        required
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            event.currentTarget.blur()
+          }
+        }}
+        onFocus={(event) => event.currentTarget.select()}
+        onChange={(event) => change(event.currentTarget.value)}
+      />
+      <small>px</small>
+    </label>
+  )
 }
 
 export function PngExportDialog({
@@ -28,50 +82,63 @@ export function PngExportDialog({
   close: () => void
 }) {
   const board = useEditor((s) => s.project)
-  const [locked, setLocked] = useState(true)
-  const [preset, setPreset] = useState<number | null>(1)
-  const [axis, setAxis] = useState<Axis>('width')
-  const [size, setSize] = useState({ width: String(board.width), height: String(board.height) })
-  const width = Number(size.width)
-  const height = Number(size.height)
-  const error = sizeError(width, height)
+  const ids = useEditor((s) => s.selectedIds)
+  const selection = useMemo(() => exportSelection(board, ids), [board, ids])
+  const [scope, setScope] = useState<'board' | 'area' | 'selection'>('board')
+  const partial = scope === 'area'
+  const selected = scope === 'selection'
+  const [area, setArea] = useState({
+    x: '0',
+    y: '0',
+    width: String(board.width),
+    height: String(board.height),
+  })
+  const [output, setOutput] = useState<Output>({ scale: 1 })
+  const region = partial
+    ? {
+        x: inputNumber(area.x),
+        y: inputNumber(area.y),
+        width: inputNumber(area.width),
+        height: inputNumber(area.height),
+      }
+    : undefined
+  const source = (selected ? selection?.region : region) ?? board
+  const size = outputSize(source, output)
+  const width = inputNumber(size.width)
+  const height = inputNumber(size.height)
+  const mismatch =
+    'resolution' in output &&
+    source.width > 0 &&
+    source.height > 0 &&
+    width * source.height !== height * source.width
+  const fit = output.fit ?? (mismatch ? 'contain' : undefined)
+  const options: PngExportOptions = {
+    width,
+    height,
+    region,
+    fit,
+    selectedIds: selected ? ids : undefined,
+  }
+  const error = selected && !selection ? '画板内没有可导出的选中对象' : exportError(board, options)
 
-  function edit(key: Axis, text: string, link = locked) {
-    const other = key === 'width' ? 'height' : 'width'
-    const value = Number(text)
-    const next = { ...size, [key]: text }
-    if (link && Number.isInteger(value) && value > 0) {
-      next[other] = String(pixels((value * board[other]) / board[key]))
-    }
-    setPreset(null)
-    setAxis(key)
-    setSize(next)
+  function areaField(key: keyof ExportRegion, label: string, min: number, max: number) {
+    return field(label, area[key], (text) => setArea({ ...area, [key]: text }), min, max)
   }
 
-  function dimension(key: Axis, label: string) {
-    return (
-      <label className="ps-field">
-        <span>{label}</span>
-        <input
-          type="number"
-          aria-label={'导出' + label}
-          value={size[key]}
-          min={1}
-          max={8192}
-          step={1}
-          required
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault()
-              event.currentTarget.blur()
-            }
-          }}
-          onFocus={(event) => event.currentTarget.select()}
-          onChange={(event) => edit(key, event.currentTarget.value)}
-        />
-        <small>px</small>
-      </label>
+  function dimension(axis: Axis, label: string) {
+    return field(label, size[axis], (text) =>
+      setOutput({ axis, size: { ...size, [axis]: text }, fit }),
     )
+  }
+
+  function lock(checked: boolean) {
+    if ('axis' in output) {
+      setOutput({ size, axis: output.axis, fit: checked ? undefined : 'stretch' })
+    } else if (checked && 'resolution' in output) {
+      setOutput({ size, axis: 'width' })
+    } else {
+      setOutput({ ...output, fit: checked ? undefined : 'stretch' })
+    }
   }
 
   return (
@@ -86,7 +153,8 @@ export function PngExportDialog({
         <Dialog.Content className="ps-png-export">
           <Dialog.Title>PNG 导出设置</Dialog.Title>
           <Dialog.Description>
-            画布 {board.width} × {board.height} px · 导出不改变画布尺寸
+            画板 {board.width} × {board.height} px ·{' '}
+            {partial ? '画板左上角坐标为 (0, 0)' : '导出不改变画板尺寸'}
           </Dialog.Description>
           <form
             noValidate
@@ -94,44 +162,104 @@ export function PngExportDialog({
               event.preventDefault()
               if (error || disabled) return
               close()
-              exportPngSized(width, height)
+              exportPngSized(options)
             }}
           >
+            <div className="ps-tabs" role="group" aria-label="导出范围">
+              <Button
+                size="small"
+                aria-pressed={scope === 'board'}
+                onClick={() => setScope('board')}
+              >
+                整个画板
+              </Button>
+              <Button size="small" aria-pressed={partial} onClick={() => setScope('area')}>
+                指定区域
+              </Button>
+              <Button
+                size="small"
+                aria-pressed={selected}
+                disabled={!selection}
+                title={selection ? '仅导出画板内的选中图层' : '请先选择画板内的可见图层'}
+                onClick={() => setScope('selection')}
+              >
+                选中对象
+              </Button>
+            </div>
+            {selected && selection && (
+              <p>
+                {selection.layers.length} 个图层 · 画板内 {selection.region.width} ×{' '}
+                {selection.region.height} px
+                <br />
+                只保留选中图层。请检查遮挡敏感信息的图层是否已选中。
+              </p>
+            )}
+            {partial && (
+              <>
+                <div className="ps-fields">
+                  {areaField('x', '区域 X', 0, board.width - 1)}
+                  {areaField('y', '区域 Y', 0, board.height - 1)}
+                </div>
+                <div className="ps-fields">
+                  {areaField('width', '区域宽度', 1, board.width)}
+                  {areaField('height', '区域高度', 1, board.height)}
+                </div>
+              </>
+            )}
+            <div className="ps-png-heading">
+              <strong>输出设置</strong>
+              <label className="ps-text-toggle">
+                <input
+                  type="checkbox"
+                  checked={!fit}
+                  onChange={(event) => lock(event.target.checked)}
+                />
+                保持比例
+              </label>
+            </div>
             <div className="ps-tabs" role="group" aria-label="导出倍率">
-              {[0.5, 1, 2, 4].map((scale) => {
-                const w = pixels(board.width * scale)
-                const h = pixels(board.height * scale)
-                return (
-                  <Button
-                    key={scale}
-                    size="small"
-                    aria-pressed={preset === scale}
-                    onClick={() => {
-                      setPreset(scale)
-                      setSize({ width: String(w), height: String(h) })
-                    }}
-                  >
-                    {scale}×
-                  </Button>
-                )
-              })}
+              {[0.5, 1, 2, 4].map((scale) => (
+                <Button
+                  key={scale}
+                  size="small"
+                  aria-pressed={'scale' in output && output.scale === scale}
+                  onClick={() => setOutput({ scale })}
+                >
+                  {scale}×
+                </Button>
+              ))}
+            </div>
+            <div className="ps-tabs" role="group" aria-label="常用分辨率">
+              {resolutions.map((resolution) => (
+                <Button
+                  key={resolution[0]}
+                  size="small"
+                  title={`${resolution[1]} × ${resolution[2]} px`}
+                  aria-pressed={'resolution' in output && output.resolution === resolution}
+                  onClick={() => setOutput({ resolution })}
+                >
+                  {resolution[0]}
+                </Button>
+              ))}
             </div>
             <div className="ps-fields">
-              {dimension('width', '宽度')}
-              {dimension('height', '高度')}
+              {dimension('width', '导出宽度')}
+              {dimension('height', '导出高度')}
             </div>
-            <label className="ps-text-toggle">
-              <input
-                type="checkbox"
-                checked={locked}
-                onChange={(event) => {
-                  const link = event.target.checked
-                  setLocked(link)
-                  if (link && preset === null) edit(axis, size[axis], true)
-                }}
-              />
-              保持比例
-            </label>
+            {fit && (
+              <div className="ps-tabs" role="group" aria-label="适配方式">
+                {fits.map(([mode, label]) => (
+                  <Button
+                    key={mode}
+                    size="small"
+                    aria-pressed={fit === mode}
+                    onClick={() => setOutput({ ...output, fit: mode })}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+            )}
             {error ? (
               <div className="ps-error" role="alert">
                 {error}

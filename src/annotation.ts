@@ -29,6 +29,22 @@ export function lineHeight(style: Annotation, length: number) {
   return Math.max(12, style.strokeWidth, head)
 }
 
+/** The same local outline defines both the painted arrow and its export bounds. */
+export function arrowOutline(width: number, stroke: number) {
+  const x = width / 2
+  const head = headLength(width, stroke)
+  const shaft = Math.min(stroke / 2, head / 4)
+  return [
+    [-x, -shaft],
+    [x - head, -shaft],
+    [x - head, -head / 2],
+    [x, 0],
+    [x - head, head / 2],
+    [x - head, shaft],
+    [-x, shaft],
+  ] as const
+}
+
 export function makeAnnotation(
   style: Annotation,
   start: UV,
@@ -95,15 +111,7 @@ export function drawAnnotation(
   }
   if (kind === 'arrow') {
     // One silhouette avoids a darker join at partial opacity.
-    const head = headLength(w, strokeWidth)
-    const shaft = Math.min(strokeWidth / 2, head / 4)
-    path.moveTo(-x, -shaft)
-    path.lineTo(x - head, -shaft)
-    path.lineTo(x - head, -head / 2)
-    path.lineTo(x, 0)
-    path.lineTo(x - head, head / 2)
-    path.lineTo(x - head, shaft)
-    path.lineTo(-x, shaft)
+    for (const [px, py] of arrowOutline(w, strokeWidth)) path.lineTo(px, py)
     path.closePath()
     ctx.fill(path)
     return

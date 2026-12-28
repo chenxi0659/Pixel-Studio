@@ -1339,19 +1339,36 @@ body {
 .ps-collage .ps-field:has(:invalid) {
   border-color: var(--danger);
 }
-.ps-png-export .ps-tabs {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.ps-png-export h2 {
+  margin-bottom: 6px;
 }
-.ps-png-export .ps-text-toggle {
-  margin-top: 10px;
+.ps-png-export form {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.ps-png-export :is(.ps-tabs, .ps-fields, .ps-error) {
+  margin: 0;
+}
+.ps-png-export .ps-tabs {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.ps-png-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.ps-png-export .ps-field:has(:invalid) {
+  border-color: var(--danger);
 }
 .ps-png-export p,
 .ps-png-export small {
   color: var(--sub);
   font-size: 12px;
-}
-.ps-png-export form p {
-  margin-top: 8px;
 }
 .ps-png-export strong {
   color: var(--fg);

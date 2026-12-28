@@ -27,16 +27,22 @@ it.each([
   ['stretch', 2, 4, 0, 0],
   ['contain', 2, 2, 0, 50],
   ['cover', 4, 4, -100, 0],
-] as const)(
-  'centres the %s mapping without rounding away subpixel offsets',
-  (fit, scaleX, scaleY, left, top) => {
-    const options = { region, width: 200, height: 200, fit }
-    expect(exportGeometry(board, options)).toEqual({ source: region, scaleX, scaleY, left, top })
-    expect(exportGeometry(board, { ...options, width: 201, height: 201 }).top).toBeCloseTo(
-      top * 1.005,
-    )
-  },
-)
+] as const)('centres the %s mapping', (fit, scaleX, scaleY, left, top) => {
+  const options = { region, width: 200, height: 200, fit }
+  expect(exportGeometry(board, options)).toEqual({ source: region, scaleX, scaleY, left, top })
+})
+
+it('aligns padded content to integer pixels but keeps fractional centred crop offsets', () => {
+  const options = { region, width: 201, height: 201 }
+  expect(exportGeometry(board, { ...options, fit: 'contain' })).toMatchObject({
+    scaleX: 2.01,
+    scaleY: 2.02,
+    top: 50,
+    left: 0,
+  })
+  expect(exportGeometry(board, { ...options, fit: 'cover' }).left).toBeCloseTo(-100.5)
+  expect(exportGeometry(board, { ...options, fit: 'contain', width: 1 }).scaleY).toBe(1 / 50)
+})
 
 it('rejects invalid region or output before accessing the DOM or allocating a surface', async () => {
   const size = { width: 160, height: 120 }

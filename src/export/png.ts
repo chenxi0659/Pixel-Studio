@@ -1,12 +1,19 @@
 import { drawProject } from '../composite'
 import type { PngExportOptions, Project } from '../model'
 import { exportGeometry } from './geometry'
+import { exportSelection } from './selection'
 
 // This renderer has no viewport, editor controls or screen-density multiplier.
 export async function renderPng(
   project: Project,
   options: PngExportOptions = project,
 ): Promise<Blob> {
+  if (options.selectedIds) {
+    const selection = exportSelection(project, options.selectedIds)
+    if (!selection) throw new Error('画板内没有可导出的选中对象')
+    project = { ...project, layers: selection.layers }
+    options = { ...options, region: selection.region }
+  }
   const { source, scaleX, scaleY, left, top } = exportGeometry(project, options)
   const canvas = document.createElement('canvas')
   try {

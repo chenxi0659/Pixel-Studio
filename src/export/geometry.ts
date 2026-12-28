@@ -22,10 +22,22 @@ export function exportGeometry(board: Board, options: PngExportOptions) {
   const source = options.region ?? { x: 0, y: 0, width: board.width, height: board.height }
   const sx = width / source.width
   const sy = height / source.height
-  const scale = fit === 'contain' ? Math.min(sx, sy) : Math.max(sx, sy)
-  const scaleX = fit === 'stretch' ? sx : scale
-  const scaleY = fit === 'stretch' ? sy : scale
-  const left = (width - source.width * scaleX) / 2
-  const top = (height - source.height * scaleY) / 2
-  return { source, scaleX, scaleY, left, top }
+  if (fit === 'stretch') return { source, scaleX: sx, scaleY: sy, left: 0, top: 0 }
+  if (fit === 'contain') {
+    // Clip and render onto the same whole pixels. Fractional clipping can leak
+    // an adjacent layer's already antialiased decoration into a blank margin.
+    const w = sx <= sy ? width : Math.max(1, Math.round((source.width * height) / source.height))
+    const h = sx >= sy ? height : Math.max(1, Math.round((source.height * width) / source.width))
+    return {
+      source,
+      scaleX: w / source.width,
+      scaleY: h / source.height,
+      left: Math.floor((width - w) / 2),
+      top: Math.floor((height - h) / 2),
+    }
+  }
+  const scale = Math.max(sx, sy)
+  const left = (width - source.width * scale) / 2
+  const top = (height - source.height * scale) / 2
+  return { source, scaleX: scale, scaleY: scale, left, top }
 }

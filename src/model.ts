@@ -254,6 +254,8 @@ export interface PngExportOptions {
   width: number
   height: number
   region?: ExportRegion
+  /** Limit drawing to selected, visible members in the document's original stacking order. */
+  selectedIds?: readonly string[]
   fit?: ExportFit
 }
 

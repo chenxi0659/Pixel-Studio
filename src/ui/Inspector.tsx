@@ -28,14 +28,10 @@ import { PickerPanel } from './PickerPanel'
 import { AnnotationPanel } from './AnnotationPanel'
 import { TextProperties } from './TextPanel'
 import { Alignment, CropProperties, MaskProperties, MultiProperties } from './tools'
-const presets = [
-  ['1080P', 1920, 1080],
-  ['1440P', 2560, 1440],
-  ['4K', 3840, 2160],
-  ['8K', 7680, 4320],
-  ['方形', 1080, 1080],
-  ['竖屏', 1080, 1920],
-] as const
+import { resolutions } from './resolutions'
+
+const presets = [...resolutions, ['方形', 1080, 1080], ['竖屏', 1080, 1920]] as const
+
 function BoardProperties() {
   const { width, height } = useEditor((s) => s.project)
   const current = presets.find(([, w, h]) => w === width && h === height)

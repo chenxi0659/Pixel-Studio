@@ -1,69 +1,6 @@
-import { readFile } from 'node:fs/promises'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { PNG } from 'pngjs'
-
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
-const field = (page: Page, name: string) => page.getByLabel(name, { exact: true })
-const clear = [0, 0, 0, 0]
-const green = [0, 255, 0, 128]
-
-async function number(page: Page, name: string, value: number) {
-  const input = field(page, name)
-  await input.fill(String(value))
-  await input.press('Enter')
-  await expect(input).toHaveValue(String(value))
-}
-
-async function seed(page: Page) {
-  await page.goto('/')
-  await expect(page.locator('.operation')).toHaveCount(0)
-  await number(page, '画布宽度', 320)
-  await number(page, '画布高度', 160)
-  const image = new PNG({ width: 128, height: 64 })
-  // At half-size on the board these single-pixel stripes cannot survive a 1× intermediate.
-  for (let y = 0; y < 64; y++)
-    for (let x = 0; x < 128; x++)
-      image.data.set(
-        x >= 64 ? green : x % 2 ? [0, 0, 255, 255] : [255, 0, 0, 255],
-        (y * 128 + x) * 4,
-      )
-  const opening = page.waitForEvent('filechooser')
-  await page.locator('header').getByText('导入图片').click()
-  await (
-    await opening
-  ).setFiles({ name: 'stripes.png', mimeType: 'image/png', buffer: PNG.sync.write(image) })
-  await expect(page.locator('[data-layer]')).toHaveCount(1)
-  await expect(page.locator('.operation')).toHaveCount(0)
-  await number(page, '图片宽度', 64)
-  await expect(field(page, '图片高度')).toHaveValue('32')
-}
-
-async function settings(page: Page) {
-  await button(page, '文件').click()
-  await page.getByRole('menuitem', { name: /PNG 导出设置/ }).click()
-  await expect(page.getByRole('dialog', { name: 'PNG 导出设置' })).toBeVisible()
-}
-
-async function download(
-  page: Page,
-  width: number,
-  height: number,
-  trigger = () => button(page, '确认导出').click(),
-) {
-  const next = page.waitForEvent('download')
-  await trigger()
-  const file = await next
-  expect(file.suggestedFilename()).toMatch(/\.png$/i)
-  const image = PNG.sync.read(await readFile(await file.path()))
-  expect([image.width, image.height]).toEqual([width, height])
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.locator('.operation')).toHaveCount(0)
-  const at = (x: number, y: number) => {
-    const i = (y * width + x) * 4
-    return [...image.data.subarray(i, i + 4)]
-  }
-  return { at, data: image.data }
-}
+import { button, clear, download, field, green, number, seed, settings } from './png-helpers'
 
 test('2× renders original pixels at different zooms and leaves both direct exports at 1×', async ({
   page,
@@ -118,6 +55,37 @@ test('custom dimensions respect the lock, then scale each axis independently', a
   expect(at(540, 191)).toEqual(green)
   expect(at(540, 192)).toEqual(clear)
   await expect(field(page, '图片宽度')).toHaveValue('64')
+})
+
+test('resolution presets keep exact dimensions and offer aspect fitting without resizing the board', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 920, height: 620 })
+  await seed(page)
+  await settings(page)
+  await button(page, '选中对象').click()
+  for (const [preset, width, height] of [
+    ['1080P', 1920, 1080],
+    ['1440P', 2560, 1440],
+    ['4K', 3840, 2160],
+    ['8K', 7680, 4320],
+  ] as const) {
+    await button(page, preset).click()
+    await expect(field(page, '导出宽度')).toHaveValue(String(width))
+    await expect(field(page, '导出高度')).toHaveValue(String(height))
+    await expect(button(page, '透明留边')).toHaveAttribute('aria-pressed', 'true')
+    await expect(button(page, '确认导出')).toBeEnabled()
+  }
+  await button(page, '1080P').click()
+  await field(page, '保持比例').check()
+  await expect(field(page, '导出高度')).toHaveValue('960')
+  await button(page, '指定区域').click()
+  await field(page, '区域宽度').fill('160')
+  await expect(field(page, '导出高度')).toHaveValue('1920')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(field(page, '图片宽度')).toHaveValue('64')
+  await download(page, 320, 160, () => page.keyboard.press('Control+e'))
 })
 
 test('preset downloads round odd dimensions and validation enforces both output budgets', async ({

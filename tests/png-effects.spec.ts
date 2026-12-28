@@ -14,6 +14,56 @@ function pixel(image: PNG, x: number, y: number) {
   return [...image.data.subarray(i, i + 4)]
 }
 
+test('odd margins never collect antialiased decoration from an adjacent frame', async ({
+  page,
+}) => {
+  const results = await page.evaluate(async () => {
+    const renderer = '/tests/renderer.ts'
+    const { renderPng, importLayer } = (await import(renderer)) as typeof import('./renderer')
+    const board = { version: 1 as const, width: 48, height: 48, layers: [] }
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 16
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = 'red'
+    ctx.fillRect(0, 0, 16, 16)
+    const blob = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!)))
+    const input = await importLayer(new File([blob], 'tile.png', { type: 'image/png' }), board, 0)
+    const tile = { ...input, decoration: { borderWidth: 2, borderColor: '#0000ff' } }
+    const output: number[][] = []
+    for (const horizontal of [true, false]) {
+      const width = horizontal ? 16 : 8
+      const height = horizontal ? 8 : 16
+      const area = { x: 16, y: 16, width, height }
+      for (const region of [undefined, area]) {
+        const { x, y } = region ?? { x: 0, y: 0 }
+        const layers = horizontal
+          ? [
+              { ...tile, x: x + 8, y: y - 8 },
+              { ...tile, x: x + 8, y: y + height + 8 },
+            ]
+          : [
+              { ...tile, x: x - 8, y: y + 8 },
+              { ...tile, x: x + width + 8, y: y + 8 },
+            ]
+        const doc = region ? board : { ...board, width, height }
+        const image = await renderPng(
+          { ...doc, layers },
+          {
+            width: horizontal ? 16 : 19,
+            height: horizontal ? 19 : 16,
+            fit: 'contain',
+            region,
+          },
+        )
+        output.push(Array.from(new Uint8Array(await image.arrayBuffer())))
+      }
+    }
+    return output
+  })
+  for (const bytes of results)
+    expect(PNG.sync.read(Buffer.from(bytes)).data.every((v) => v === 0)).toBe(true)
+})
+
 test('the first translucent 300 px marker has a round face and a centred label', async ({
   page,
 }) => {
