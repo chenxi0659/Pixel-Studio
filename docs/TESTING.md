@@ -2,6 +2,8 @@
 
 ## 2.0 阶段 1 · 2026-12-29
 
+- **最终桌面** `4202fac`：`pnpm.cmd tauri build --no-bundle` 通过，主 JS 835.45 kB 有大小提示。`node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe` 隔离 WebView2 通过 4K 调色、撤销、装饰、重叠裁剪柄、拼图、指定尺寸 PNG、文字落点和聚焦、创建与编辑分步撤销、七类绘制入口、画笔与序号切换、删除序号回选画笔和撤销重做。合成外部图片事件，未使用真实系统剪贴板。下方收口中的记录为历史。
+
 - **最终 Edge** `4202fac`：`pnpm.cmd e2e --list` 30 文件 194 项。`pnpm.cmd e2e --workers=2 --shard=N/6 --reporter=dot --output=.tools/phase1-qa-N` 前台串行，第 1、2、3、5、6 片通过 37、34、32、27、30。第 4 片 `4294967295`，不计部分输出；按 `--list --shard=4/6` 拆开，`pnpm.cmd e2e tests/<文件>.spec.ts --workers=1 --reporter=dot --output=.tools/phase1-qa-4-<后缀>`：`phase3-regressions` 10、`phase3-text` 12、`phase4-recovery` 12，后缀分别为 `regressions`、`text`、`recovery`。总计 194/194。
 
 - **1F**：补齐同组其他成员删除、锁定拒删与剪切静默拒写后，修前 1F 单测 3/10，修后 `pnpm.cmd test` 216/216。`pnpm.cmd e2e tests/phase3-regressions.spec.ts tests/phase2-independent.spec.ts --grep 1F --output=.tools/1f-final --workers=2 --reporter=dot` 5/5；包括标题、菜单、Delete、合成剪切和 Ctrl+X 连发（修前 `.tools/1f-key-before` 红）。仅使用合成事件和内存数据。F 独立小规模穷举 63,656、确定性随机 24,000，G 另验 5,000 组，未见回选差异。实际系统写入及物理长按未测。

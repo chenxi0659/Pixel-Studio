@@ -1,6 +1,8 @@
 # Pixel Studio 2.0 · 阶段 1 实施计划
 
-2026-12-28 · [需求矩阵](UPGRADE_MATRIX.md) · [路线](ROADMAP.md) · [验证记录](TESTING.md)
+2026-12-29 · **1A–F 均已验收** · [需求矩阵](UPGRADE_MATRIX.md) · [路线](ROADMAP.md) · [验证记录](TESTING.md)
+
+下表记录各节点初验。最终应用 `4202fac`：Vitest 216、Edge 194、Rust 11、Python 模拟 15、类型、Lint、两端构建和隔离 WebView2 冒烟通过。详见[报告 09](../速读报告/2026-12-29-09-桌面验收与新增超限复现.md)。
 
 目标是先修复现有操作中的误触、重复入口、状态丢失和创建时机。沿用 `Project` V1、Zustand 历史、Fabric 适配器、原图与离屏绘制；本阶段不引入新持久化对象、素材或原生权限。编号为实施顺序，可逐项提交和回退。
 
