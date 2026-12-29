@@ -1,6 +1,8 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 3D Edge 259/324
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 3D 验收结束，进入 3E
 
-[交接](../HANDOFF.md) · [报告 103](../速读报告/2026-12-29-103-图层菜单裁剪和文字通过.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+[交接](../HANDOFF.md) · [报告 104](../速读报告/2026-12-29-104-预设绘制全量通过.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+
+- `main` `818d548` 领先 3、干净未推送。`git diff --exit-code 7b311bb HEAD -- src src-tauri scripts tests package.json pnpm-lock.yaml playwright.config.ts` 无差异。Edge `pixels/privacy/files/ui` 后 324/324。3D 无待复跑项，3E 未动源码。两名只读 explore 已结束。下一步见[交接 D](../HANDOFF.md#d-下一步)。
 
 - `main` `a0d04c8` 干净未推送。应用和测试同 `7b311bb`。`menu/masks/text` 补齐中断项，33 文件 259/324。3E 采用父级白名单、等比缩放后重投影，单选与多选同步禁旋转；尚无开发改动。下一步见[交接 D](../HANDOFF.md#d-下一步)。
 

@@ -1,19 +1,19 @@
-# Pixel Studio 2.0 · 2026-12-29 · 3D Edge 259/324
+# Pixel Studio 2.0 · 2026-12-29 · 3D 验收结束，进入 3E
 
-[速读](QUICK_READ.md) · [报告 103](速读报告/2026-12-29-103-图层菜单裁剪和文字通过.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 104](速读报告/2026-12-29-104-预设绘制全量通过.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
-3D：共用预览、取色与导出，验证三种背景、窗口裁切、整体变换、隐藏打码拦截和放大 PNG。编辑器入口留到 3E。
+3E：创建、预览、应用和编辑。先验证父级只能平移和等比、禁入普通组，旧文件不被自动升降版。
 
 ## B. 已完成改动
-`main` 接手 `2b4affd`，本机 `origin/main` 指向 `a13f738`，工作区干净。自 `7b311bb` 后仅文档。两名 explore 只读分析 3E，尚未改源码。
+`main` `818d548`，自 `7b311bb` 后仅文档。两名 explore 完成 3E 变换与文件入口分析，方案见[3E](docs/PHASE3.md#3e-实施约定)。尚无在途源码。
 
 ## C. 实测结果
-`7b311bb` 历史类型、Lint、600 单测、Rust 24、Python 15 和双构建通过，EXE 未实跑。Edge `.tools/3d-7b311bb-list.json` 原 182，加 `menu/masks/text` 77，共 33 文件 259/324。见[实测](docs/TESTING.md)。
+`7b311bb` 类型、Lint、600 单测、Rust 24、Python 15 和双构建通过，EXE 未实跑。`node .tools/3d-check.cjs` 15 批 45 文件 324/324，无 pending。见[实测](docs/TESTING.md)。
 
 ## D. 下一步
-1. `node .tools/3d-check.cjs` 只补 pending。接 `node .tools/3d-batch.cjs pixels 2 picker png-area png-effects png-sized png`，再 `privacy 1 privacy`、`reopen 1 project` 和 `ui 2 sampler text-placement tone-composite tooltip transform-budget`。每批独立名称。
-2. 双构建已过。324/324 后进入 3E，编辑器仍拒绝 V3，接入前锁住父级旋转、非等比与组内变换。
+1. 不再重跑 3D。3E 先接入 `store.change` 父级白名单与投影，Fabric 单选与混选控制柄、禁组、保存授权匹配。检查撤销和批拒绝。
+2. 再做临时预览、一步应用、交互互斥和窗口编辑；就绪后开放 V3 文件与草稿，3F 前保持拒绝剪切与删除。
 
 ## E. 约束与排雷
 不重跑 `5e3c27f` 已过四组 Windows 测试。`Project` 唯一文档。`pnpm.cmd`、Python `-B`，Edge 前台分批，宿主中断不计。不碰系统剪贴板、用户进程、旧工作树、原 PDF、pyc；不推送、发布、主动压缩或换模型。每节点同步交接、速读、递增报告、检查点、路线和进度。当日 99 后按数值顺延，不覆盖旧报告。

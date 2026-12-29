@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 3 · 预设蒙版 · 2026-12-29
 
+- **报告 104** 双 worker `pixels` picker、四份 png 23，单 worker `privacy` 10、`files` project 14（`reopen` 中断无 JSON），双 worker `ui` sampler、text-placement、tone-composite、tooltip、transform-budget 18。`node .tools/3d-check.cjs` 15 批 45 文件 324/324，ID 无重复，旧失败批次不计，详见 100–103。自 `7b311bb` 后仅文档。
 - **报告 103** 单 worker `menu` layer-context 28，双 worker `masks` phase2-independent、phase2 22（`crop` 中断无 JSON），双 worker `text` phase3-regressions、phase3-text 27。沿用报告 100 核对脚本，33 文件 259/324。
 - **报告 102** 沿用报告 100 脚本，逐项补记历史 `export` 三 worker editor 和三份 export 共 28、`import-check` 双 worker import-budget、ink、layer-budget、layer-references、marker、opaque 35、`style-tree` 单 worker layer-style、layer-tree 13。`import` 的第 80 步与 `layer-check` 的折叠重开各超时 30 秒，两批均排除，失败项已由上述通过批次覆盖。`context` 退出 4294967295 无完整结果。合计 28 文件 182/324。
 - **报告 101** `7b311bb` `pnpm.cmd tauri build --no-bundle -- -j 3` 首次宿主退出 4294967295，独立重跑通过（默认 release 优化），`src-tauri/target/release/pixel-studio.exe` SHA-256 `53F587ACB05299C6921F92AD5537F3A5687524B736E255935FB5F0E364B98DA4`，未实跑。报告 100 的 Edge 命令：双 worker `recovery` 中断不计，改双 worker `migrate` migration、phase4-recovery 23，单 worker `modes` autosave-modes 23；三 worker `color` adjustments、annotations、collage、color-adjustments 25，`edits` decoration、detail-adjustments、drawing-tools、edit-budget 18。逐项核对 106/324，代码测试与 `7b311bb` 无差异。
