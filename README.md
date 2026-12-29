@@ -18,6 +18,8 @@ Windows 优先的离线桌面图片编辑器。当前开发版 0.1.0 支持在�
 
 旧项目的组合中只要有隐藏或锁定成员，画布和 Ctrl+A 就会跳过整组。仍可在图层列表选择该组、统一显示或解锁。列表混选后在画布上拖动，选择会跟随实际拖动的对象。拖动图层排序时可按 Esc 取消。
 
+点组合或有打码的图片旁的箭头可以收起和展开子层。聚焦箭头后按左右键收起、展开，空格或回车切换。折叠不会改变画面、选择或历史，重新打开项目时默认展开。交错组合按真实层序分段显示，各段同步折叠；拖到展开的标题上会放到该段上方，折叠后可拖到标题上半部或下半部。
+
 复制或粘贴会为副本分配新的图层、组合和打码区域标识，原图素材可共用。剪切前会检查这批图层能否单独粘贴到同尺寸空画板。若标识变长导致超限，图层会保留。粘贴到已有项目时还要检查目标项目的剩余容量。
 
 ## Phase 4 开发版
@@ -103,7 +105,7 @@ Windows 优先的离线桌面图片编辑器。当前开发版 0.1.0 支持在�
 
 ## 快速开始
 
-本机可双击 `src-tauri/target/release/pixel-studio.exe` 启动已通过阶段 2E 验收的开发版。移动时请连同同目录的 `WebView2Loader.dll` 一起复制。旧版保留在 `.tools/PixelStudio-Export-51fec7b/`。本机构建不进入 Git，新克隆请从源码构建。
+本机可双击 `src-tauri/target/release/pixel-studio.exe` 启动已通过阶段 2F 验收的开发版。移动时请连同同目录的 `WebView2Loader.dll` 一起复制。旧版保留在 `.tools/PixelStudio-Export-51fec7b/`。本机构建不进入 Git，新克隆请从源码构建。
 
 从源码开发需要 Node.js 24、pnpm 12.16.1、Rust 稳定版、Windows WebView2 和匹配的 C++ 链接工具链。常规 Windows 开发建议使用 MSVC、Windows SDK 和 Rust MSVC 目标。本机已使用系统 Rust GNU 1.100.1 和 MinGW 验证，另有 [Windows MSVC 自动验证](https://github.com/chenxi0659/Pixel-Studio/actions/workflows/windows.yml)。开发 PowerShell 可直接运行下列命令。
 

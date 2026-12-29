@@ -1,8 +1,10 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 阶段 2F
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 2F 已验收
 
-[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 51](../速读报告/2026-12-29-51-折叠历史与像素回归.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
+[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 52](../速读报告/2026-12-29-52-折叠桌面验收.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
 
 ## 现场
+
+- `main@fd3eb16` 干净，领先 20，未推送；应用 `922390b`，桌面脚本 `bfca354`，更新本次文档。折叠修后 13 批全量 Edge 252/252、单测 382、类型、Lint、前端、Rust fmt 和 11 项、Python 模拟 15 项、Tauri 和隔离 WebView2 均过。下一步 §6.3/6.4 画布列表共用菜单、组内属性、极端顺序与样式白名单；旧进度见下。
 
 - `main@922390b` 代码已提交、未推送，当前仅同步文档。Edge 修后 210/252，余下七份见交接单。编译和桌面仍待跑。
 

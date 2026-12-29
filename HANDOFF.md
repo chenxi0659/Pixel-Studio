@@ -1,19 +1,19 @@
-# Pixel Studio 2.0 · 2026-12-29 · 2F 修后 210/252
+# Pixel Studio 2.0 · 2026-12-29 · 2F 已验收，进入 2G/2H
 
-[速读](QUICK_READ.md) · [报告 51](速读报告/2026-12-29-51-折叠历史与像素回归.md) · [检查点](docs/CHECKPOINT.md) · [测试](docs/TESTING.md) · [路线](docs/ROADMAP.md)
+[速读](QUICK_READ.md) · [报告 52](速读报告/2026-12-29-52-折叠桌面验收.md) · [检查点](docs/CHECKPOINT.md) · [测试](docs/TESTING.md) · [路线](docs/ROADMAP.md)
 
 ## A. 目标与验收
-按[任务书 §6.1](PIXEL_STUDIO_DEVELOPMENT_PLAN.md)推进 2F：组合和图片的子层可展开折叠，保留原始层序、选择、拖排、锁定、警告和历史。折叠无文档副作用。
+2F 已完成。[任务书 §6.3、6.4](PIXEL_STUDIO_DEVELOPMENT_PLAN.md)：画布与列表右键同一组命令，支持置顶置底和组内属性编辑，按七类字段复制样式。批处理仅一步历史。
 
 ## B. 已完成改动
 `main` `0430c38` 与补测 `bfca354`，未推送。F/G 两份复核已收齐。修复展开组标题拖排、分段 Ctrl 选择、单文字组意外展开，补可见区跟随和三项测试。
 
 ## C. 实测结果
-修复 `922390b`，类型、Lint、Edge 专项 2+1，`.tools/2f-qa-` 后缀 `1/2a/2b/3tree/3b/3c/4a/4b/5a/5b` 完整通过 210 项。脚本语法已过。
+`922390b` 已验收。类型、Lint、382 单测、Edge 37 文件 252 项、前端、Rust 11、Python 模拟 15 和 Tauri `--no-bundle`、隔离 WebView2 通过。结果后缀和命令见 [TESTING](docs/TESTING.md)，不用再补 2F。
 
 ## D. 下一步
-1. 只剩 Edge `privacy`、`project`、`sampler`、`text-placement`、`tone-composite`、`tooltip`、`transform-budget`，再跑单测、前端与桌面。主线独占 Edge 和 Git。
-2. 接 §6.3 画布和列表右键、置顶置底与组内编辑，然后 §6.4 选择性复制样式。
+1. 2G：复用 `layerActions`、`moveTo`、组内文字属性和画布命中，覆盖多选、分段组、锁定、打码子层与输入保护。2H：本地样式快照、按字段合并、一次 `patchMany`，保留几何、裁剪和素材。
+2. 两入口共用菜单。主线独占 Edge 和 Git，分别记录专项、全量及 Windows 验收。
 
 ## E. 约束与排雷
 `Project` 唯一文档，保留列表挂载。旧程序不读 V2，请另存。项目与草稿含原图，选中导出排除未选遮挡。用 `pnpm.cmd`，Edge 前台逐批，`4294967295` 按文件重跑，部分输出不计。勿推送、发布、改旧工作树、暂存原 PDF 或 `scripts/__pycache__/`、用系统剪贴板、主动压缩或换模型。每个验收节点同步交接、速读、递增报告、检查点、路线和进度。
