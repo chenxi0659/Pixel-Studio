@@ -14,13 +14,14 @@ import { PNG } from 'pngjs'
 
 // Native saves are the default. Never silently downgrade a failed disk check to an IPC check.
 const payloadOnly = process.argv[3] === '--payload-only'
+const autosave = process.argv[3] === '--autosave'
 if (
   process.platform !== 'win32' ||
   basename(process.argv[2] ?? '') !== 'pixel-studio.exe' ||
-  process.argv.length !== (payloadOnly ? 4 : 3)
+  process.argv.length !== (payloadOnly || autosave ? 4 : 3)
 ) {
   throw Error(
-    'Usage: node scripts/smoke-export-windows.mjs path/to/pixel-studio.exe [--payload-only]',
+    'Usage: node scripts/smoke-export-windows.mjs path/to/pixel-studio.exe [--payload-only|--autosave]',
   )
 }
 const executable = await realpath(process.argv[2])
@@ -108,7 +109,7 @@ async function isolatedPage(browser) {
 
 // Separate synthetic paste events put both layers at the board center. No system clipboard I/O.
 async function addLayer(page, foreground) {
-  await page.evaluate(async (front) => {
+  const source = await page.evaluate(async (front) => {
     const { document, ClipboardEvent, DataTransfer, File } = globalThis
     const canvas = document.createElement('canvas')
     canvas.width = front ? 120 : 240
@@ -121,9 +122,11 @@ async function addLayer(page, foreground) {
     const data = new DataTransfer()
     data.items.add(new File([blob], front ? 'front.png' : 'back.png', { type: 'image/png' }))
     document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true }))
+    return Array.from(new Uint8Array(await blob.arrayBuffer()))
   }, foreground)
   await expect(page.locator('[data-layer]')).toHaveCount(foreground ? 2 : 1, { timeout })
   await expect(page.locator('.operation')).toHaveCount(0)
+  return Buffer.from(source)
 }
 
 function capturePayload() {
@@ -158,7 +161,12 @@ async function save(page, app, port, output, format) {
     })
     return Buffer.from(bytes)
   }
+  return readOutput(output)
+}
+
+async function readOutput(output) {
   await checkRoot()
+  if (basename(output) !== output) throw Error('Expected a test filename')
   const path = join(root, output)
   const file = await lstat(path)
   if (!file.isFile() || file.nlink !== 1 || (await realpath(path)) !== path) {
@@ -340,7 +348,16 @@ async function run() {
   try {
     await native(app, port)
     browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout })
-    await verifyExports(await isolatedPage(browser), app, port)
+    const page = await isolatedPage(browser)
+    if (autosave) {
+      const { verifyAutosave } = await import('./smoke-autosave.mjs')
+      await verifyAutosave(
+        page,
+        await addLayer(page, false),
+        (name) => native(app, port, name),
+        readOutput,
+      )
+    } else await verifyExports(page, app, port)
   } finally {
     process.off('SIGINT', stop)
     stop()
