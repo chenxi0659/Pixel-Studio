@@ -71,8 +71,8 @@ test('preset source mapping matches the editor and detached PNG preserves covere
         { x: 128, y: 80 },
       )
     let maxError = 0
-    for (const angle of [-31.7, 90, 207]) {
-      const draft = create({ ...source, rotation: angle, maskAngle: 61, flipY: true })
+    for (const angle of [-31.7, 90, 207, 999999990]) {
+      const draft = create({ ...source, rotation: angle, maskAngle: 61, flipY: true, innerZoom: 8 })
       const image = draft.windows[0].image
       const matrix = new DOMMatrix()
         .translate(draft.x, draft.y)

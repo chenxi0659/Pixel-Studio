@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 3 · 预设蒙版 · 2026-12-29
 
+- **报告 82** `pnpm.cmd e2e tests/preset.spec.ts --workers=1 --reporter=dot --output=.tools/preset82-angle`，加入合法角度 999999990° 和 8× 内容缩放后，Edge 0/1，最大误差 0.0000021113555529241154 px。`bounds.rotation` 先取余，原图框偏移和 Fabric 使用未取余角度。
 - **报告 81 · `23071fd`** 先写用例时 `presetFrames` 与 `preset` 模块尚未创建，两份套件均导入失败、0 项执行。整合后 `pnpm.cmd test tests/preset.test.ts tests/preset-frames.test.ts` 主线与 F 各 23/23，`pnpm.cmd test --reporter=dot` 48 文件 458 项通过。类型、Lint、Prettier 通过。`pnpm.cmd build` 首次退出 4294967295 不计，复跑成功，主 JS 894.47 kB 体积提示。
 - **Edge** `pnpm.cmd e2e tests/preset.spec.ts --workers=1 --reporter=dot --output=.tools/preset81-format` 1/1。独立渲染页，对照 `sourceToLocal` 和 `localToScene` 三角度九个原图点，误差小于 1e-6。使用父级和缩窄窗口裁切普通图片 `drawProject`，与拆分后 `renderPng` 解码结果比对：112×192 个可见像素全部一致，含纯色打码，窗外恢复显示，编辑器状态引用未变。此项验证几何与既有绘制，未操作预设 UI。`pnpm.cmd e2e --list` 41 文件 308 项；原 307 项沿用报告 74–76，不能算作本轮重跑。
 - **F 独立探针** Windows x64、Node 24.18.0 内存加载 TS。10×10 窗口，各 96×72、间距 8，图片 160×90。预热 1000 次后从同一草案反复 `editPresetWindow`，目标 `i%100`，移动及八柄 `i%9`，位移 `((i*73+13)%4093-2046)/4` 和 `((i*151+29)%4091-2045)/4`。一万次共 57.1306 ms，计时外检查零非法结果，原草案、邻窗和背景稳定。仅供本机纯几何参考，未计入绘制和界面耗时。
