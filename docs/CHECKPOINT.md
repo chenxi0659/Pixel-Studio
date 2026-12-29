@@ -1,6 +1,8 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 3D 固定背景和输出保护
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 3D 接缝修复
 
-[交接](../HANDOFF.md) · [报告 98](../速读报告/2026-12-29-98-固定背景与输出保护.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+[交接](../HANDOFF.md) · [报告 99](../速读报告/2026-12-29-99-小数接缝修复.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+
+- `main` 接手 `a676c8d` 领先 87，原唯一未跟踪的 `tests/preset-render.spec.ts` 与 `src/presetRender.ts` 已入 `2f7270c`，未推送。类型、两文件格式、ESLint 和 Edge 4/4。Windows，Node 24.18、pnpm.cmd、Cargo、Python；两款 Pirten 聊天模型，无公开并发上限。两名默认 general 按文件隔离：G 复核上轮探针及坐标，F 验背景极值、只可增 `tests/preset-background.test.ts`，主线负责业务、集成和验收。未跑本版全量及构建，接[交接 D](../HANDOFF.md#d-下一步)。
 
 - `main` `65da91f` 未推送。主线 `presetRender`、`compositeSurface`、`render`、`canvas` 和 `preset-canvas.spec.ts`，D 仅 `export/selection` 与 `presetSelection.test`。两个 explore 建议背景独立求交、透明度整体施加，已采纳。默认 general 按文件隔离：F 尚未提交 `tests/preset-render.spec.ts`，G 只读及本机 `.tools/3d-g`。类型、格式、局部 ESLint、54+15 单测、Edge 2 通过。F 和主线 `.tools/3d-seam-repro` 3/4，接 [交接 D](../HANDOFF.md#d-下一步) 修小数接缝及全量构建。
 

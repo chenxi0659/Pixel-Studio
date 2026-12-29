@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 3 · 预设蒙版 · 2026-12-29
 
+- **报告 99** `pnpm.cmd e2e tests/preset-render.spec.ts --workers=1 --reporter=dot --output=.tools/3d-99-seam` 只对齐图片裁切仍 3/4，(46,10) Alpha 165。`2f7270c` 图片框与窗口分别对齐设备边缘，改目录 `3d-99-frame` 4/4，四窗小数共边和交点 1× 与 4× 内部 95,625 像素 Alpha 全 255。取色比 1×，两档对照三种背景、父子透明度、裁剪装饰打码和 4× 逐列原图。类型、两文件 ESLint 和 Prettier 通过。
 - **报告 98** D `src/export/presetSelection.test.ts` 1/9 → 9/9，含三种格式分范围在分配画布前拦截。主线合跑 `selection` 和该套 15/15，`preset`、`preset-frames`、`preset-layouts` 54/54。`pnpm.cmd e2e tests/preset-canvas.spec.ts tests/preset.spec.ts --workers=1 --reporter=dot --output=.tools/3d-canvas-recovery` 2/2。首次重绘后棋盘混合蓝通道 123→124，改为仅预览容差 1；取色与选中 PNG 两角严格为红色、Alpha 128。注入缓冲丢失后预览告警、后续图层、取色与导出中止、释放与重试均通过。十文件格式、局部 ESLint 与类型通过（中间宿主中断和 F 文件编写时的 TS2339 均不计）。
 - **报告 97** `574d39f` 与 `6bd2a2a` 间仅文档。沿用 94 清单，`node .tools/3c-94-check.cjs` 逐项核实 13 批 43 文件 317/317。后五批双 worker `text` phase3-regressions、phase3-text 27，`png` picker 与四份 png 23；单 worker `privacy` 10、`reopen` project 14；双 worker `ui` sampler、text-placement、tone-composite、tooltip、transform-budget 18。无重复或待测项。
 - **报告 96** 同报告 94 命令前缀与双 worker。`export` 无输出退出，重开 `editor-export` editor、export-clipboard、export-formats、export-retry 28；`import` import-budget、ink、layer-budget、layer-references、marker、opaque 35；`layers` layer-context、layer-style、layer-tree 41；`crop` phase2-independent、phase2 22。29 文件累计 225/317。`git diff --exit-code 6bd2a2a HEAD -- src src-tauri scripts tests package.json pnpm-lock.yaml playwright.config.ts` 无差异。
