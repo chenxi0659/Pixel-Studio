@@ -1,8 +1,8 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 3C 图层与裁剪回归
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 3D 开工
 
-[交接](../HANDOFF.md) · [报告 96](../速读报告/2026-12-29-96-预设图层和裁剪回归.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+[交接](../HANDOFF.md) · [报告 97](../速读报告/2026-12-29-97-预设存档验收结束.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
 
-- `main` `33ccd50`，应用 `092b9c2`，与 `6bd2a2a` 对照仅文档，未推送。前四批 99 加 `editor-export`、`import`、`layers`、`crop` 126，Edge 累计 225/317。先用 `node .tools/3c-94-check.cjs` 核对 `text` 及余下 14 文件，详见[交接 D](../HANDOFF.md#d-下一步)。
+- `main` `574d39f` 接手时领先 84、无未提交文件，应用 `092b9c2`、测试 `6bd2a2a` 后仅文档，未推送。3C 逐项复核结束，Edge 317/317，勿重跑。Windows / Node 24.18 / pnpm.cmd / Cargo / Python 3.14，Pirten 两款聊天模型，未公开并发上限。两个默认 explore 分别只读分析预览和导出；3D 尚无开发文件。下一步及验收见[交接](../HANDOFF.md)。
 
 - `main` `489eef2` → `cbe8a36` 补交 91 → `2c575f4`，未推送。已审阅并集成上轮 A 的 `src/core/copyLayers.ts` 和 `src/core/copyPresets.test.ts`、F 的 `tests/preset-archive.test.ts`，两套 59/59，类型、局部 ESLint 和格式通过。旧工作区改动均已入库。桌面 `5e3c27f` 的四组 WebView2 见报告 73–79，无需重跑。
 - 本轮 Windows、Node 24.18、pnpm.cmd、Cargo、Python；两款 Pirten 聊天模型，未公开并发上限。并行两名默认 general，按文件隔离：F `tests/preset-history.test.ts` 修前 6/8，主线 `6b55950` 升版合入同一事务，F 复验 8/8；G 只读复核，`092b9c2` 补数组空位和角度限制，G 复验通过。`6bd2a2a` 仅补背景 ±360°。3F 前禁剪切、删除预设。
