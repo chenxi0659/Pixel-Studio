@@ -10,6 +10,7 @@ function photo(name: string, color: number[]) {
 
 const red = [255, 0, 0, 255]
 const blue = [0, 0, 255, 255]
+const longName = `蓝色风景${'家庭旅行'.repeat(10)}.png`
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 
 async function current(page: Page) {
@@ -56,7 +57,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
   const pending = page.waitForEvent('filechooser')
   await page.locator('header').getByText('导入图片').click()
-  await (await pending).setFiles([photo('红.png', red), photo('蓝.png', blue)])
+  await (await pending).setFiles([photo('红.png', red), photo(longName, blue)])
   await expect(page.locator('[data-layer]')).toHaveCount(2)
   await expect(page.locator('.operation')).toHaveCount(0)
   await page.evaluate(async () => {
@@ -195,4 +196,102 @@ test('父级角点在 Shift 下仍等比，移动和混选均保留窗口局部�
   }
   await page.keyboard.press('Control+z')
   expect((await current(page)).project).toEqual(mixed.project)
+})
+
+test('最小窗口与 260px 右栏下可选布局、切换子图、输入缩放和应用预设', async ({ page }) => {
+  await page.setViewportSize({ width: 920, height: 620 })
+  const separator = page.getByRole('separator', { name: '调整面板宽度' })
+  for (let i = 0; i < 3; i++) await separator.press('ArrowRight')
+  await expect(separator).toHaveAttribute('aria-valuenow', '260')
+  const editor = page.locator('.ps-preset-editor')
+  const overflow = () => editor.evaluate((el) => el.scrollWidth - el.clientWidth)
+  await button(page, '快速拼图').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('预设间距').fill('12')
+  await expect(dialog.getByRole('status')).toHaveText('10 / 10 款可用')
+  const card = dialog.locator('[data-preset-layout]').last()
+  await card.scrollIntoViewIfNeeded()
+  await expect(card).toBeInViewport({ ratio: 0.99 })
+  await card.click()
+  await expect(editor).toHaveAttribute('data-target', 'window')
+  expect.soft(await overflow()).toBe(0)
+  await button(page, '更换布局').click()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(button(page, '应用预设')).toBeInViewport()
+  const list = page.locator('.ps-preset-list .ps-list')
+  expect(await list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+  const child = button(page, `编辑子图 2 · ${longName}`)
+  await expect(child).toHaveAttribute('title', `子图 2 · ${longName}`)
+  await child.click()
+  await expect(editor).toHaveAttribute('data-target', 'image')
+  expect.soft(await overflow()).toBe(0)
+  const scale = editor.getByLabel('图片缩放')
+  expect.soft(await scale.evaluate((el) => el.clientWidth)).toBeGreaterThanOrEqual(40)
+  await scale.fill('125.5')
+  await scale.press('Enter')
+  await expect(scale).toHaveValue('125.5')
+  const preview = (await current(page)).presetEdit!.parent
+  await button(page, '应用预设').click()
+  expect((await current(page)).project.layers).toEqual([preview])
+  await button(page, '编辑预设').click()
+  await button(page, '退出编辑').click()
+  expect((await current(page)).presetEdit).toBeNull()
+})
+
+test('反向多选重叠的预设后双击，按实际层序编辑最上方副本', async ({ page }) => {
+  await preview(page)
+  await button(page, '应用预设').click()
+  await page.keyboard.press('Control+d')
+  const [original, copy] = (await current(page)).project.layers
+  await page.locator(`[data-layer="${original.id}"] .ps-name`).click({ modifiers: ['Control'] })
+  expect((await current(page)).selectedIds).toEqual([copy.id, original.id])
+  const point = await board(page)
+  await page.mouse.dblclick(...point(300, 125))
+  const { presetEdit } = await current(page)
+  expect(presetEdit?.parent.id).toBe(copy.id)
+  expect(presetEdit?.windowId).toBe(copy.preset!.windows[1].id)
+})
+
+test('连续滚轮以各次指针为锚点预览，停止后只提交一步，Esc 取消未完滚动', async ({ page }) => {
+  await preview(page)
+  await button(page, '应用预设').click()
+  await page.locator('[data-preset-window] button').last().click()
+  const initial = await current(page)
+  const point = await board(page)
+  const wheel = () =>
+    page.locator('canvas.upper-canvas').evaluate(
+      (canvas, points) => {
+        for (const [clientX, clientY] of points) {
+          canvas.dispatchEvent(
+            new WheelEvent('wheel', {
+              clientX,
+              clientY,
+              deltaY: -1,
+              bubbles: true,
+              cancelable: true,
+            }),
+          )
+        }
+      },
+      Array.from({ length: 90 }, (_, i) => (i < 45 ? point(250, 100) : point(350, 140))),
+    )
+  await wheel()
+  const pending = await current(page)
+  expect(pending.dragging).toBe(true)
+  expect(pending.project).toEqual(initial.project)
+  await page.keyboard.press('Escape')
+  expect(await current(page)).toEqual(initial)
+  await wheel()
+  await expect.poll(async () => (await current(page)).dragging).toBe(false)
+  const zoomed = await current(page)
+  const before = initial.project.layers[0].preset!.windows[1].image
+  const after = zoomed.project.layers[0].preset!.windows[1].image
+  const factor = Math.exp(45 * 0.0018)
+  expect(after.width).toBeCloseTo(before.width * factor ** 2, 6)
+  expect(after.x).toBeCloseTo(350 + (250 + (before.x - 250) * factor - 350) * factor, 0)
+  await page.keyboard.press('Control+z')
+  expect((await current(page)).project).toEqual(initial.project)
+  await page.keyboard.press('Control+z')
+  expect((await current(page)).project.version).toBe(2)
 })

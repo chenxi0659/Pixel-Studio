@@ -125,8 +125,7 @@ function cursor(handle: PresetHandle, target: PresetEdit['target']) {
   return `${handle}-resize`
 }
 
-// The store owns the temporary parent and its pointer-down snapshot. Only the
-// active pointer and the CSS-to-parent conversion live on the canvas side.
+// The store owns both the temporary parent and the gesture's starting snapshot.
 export function attachPresetControls(
   canvas: Pick<Canvas, 'upperCanvasEl' | 'setCursor' | 'defaultCursor' | 'on' | 'getContext'>,
 ) {
@@ -134,6 +133,8 @@ export function attachPresetControls(
   const abort = new AbortController()
   const capture = { capture: true, signal: abort.signal }
   let drag: Drag | undefined
+  let wheel:
+    { parent: PresetParent; anchor: UV; factor: number; delta: UV; timer?: number } | undefined
   const blocked = () =>
     el.closest('[inert]') || document.querySelector('[role=dialog],[role=alertdialog],[role=menu]')
   const viewport = (event: MouseEvent) => {
@@ -142,16 +143,36 @@ export function attachPresetControls(
   }
 
   function finish(cancel: boolean) {
-    if (!drag) return
-    const { pointer, parent } = drag
-    drag = undefined
-    if (el.hasPointerCapture(pointer)) el.releasePointerCapture(pointer)
-    canvas.setCursor(canvas.defaultCursor)
+    const parent = drag?.parent ?? wheel?.parent
+    if (!parent) return
+    if (wheel) {
+      window.clearTimeout(wheel.timer)
+      wheel = undefined
+    }
+    if (drag) {
+      const { pointer } = drag
+      drag = undefined
+      if (el.hasPointerCapture(pointer)) el.releasePointerCapture(pointer)
+      canvas.setCursor(canvas.defaultCursor)
+    }
     const s = useEditor.getState()
     // Esc may already have ended the gesture in the shortcut handler.
     if (s.presetGesture === parent) s.finishPresetGesture(cancel)
   }
   const cancel = () => finish(true)
+  const commitWheel = () => {
+    if (wheel) finish(false)
+  }
+
+  // Settle before navigation handles a new press or a shortcut reads history.
+  window.addEventListener('pointerdown', commitWheel, capture)
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (wheel && !['Escape', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) commitWheel()
+    },
+    capture,
+  )
 
   el.addEventListener(
     'pointerdown',
@@ -244,7 +265,8 @@ export function attachPresetControls(
   window.addEventListener('blur', cancel, { signal: abort.signal })
   document.addEventListener('focusin', cancel, capture)
   const unsubscribe = useEditor.subscribe((s, old) => {
-    if (drag && (s.presetGesture !== drag.parent || s.view !== old.view || !s.presetEdit)) cancel()
+    const parent = drag?.parent ?? wheel?.parent
+    if (parent && (s.presetGesture !== parent || s.view !== old.view || !s.presetEdit)) cancel()
     if (old.presetEdit && !s.presetEdit) canvas.setCursor(canvas.defaultCursor)
   })
   const off = canvas.on('after:render', ({ ctx }) => {
@@ -256,17 +278,39 @@ export function attachPresetControls(
     zoomContent(e: WheelEvent, factor: number) {
       const { presetEdit, view } = useEditor.getState()
       if (presetEdit?.target !== 'image') return false
+      if (drag || blocked()) return true
       const point = viewport(e)
       const box = activeBox(presetEdit, view)
-      if (!box || !inside(box, point)) return false
-      if (blocked()) return true
-      finishFieldEdit()
+      if (!box || !inside(box, point)) {
+        commitWheel()
+        return false
+      }
+      if (factor === 1) return true
+      if (!wheel) finishFieldEdit()
       const s = useEditor.getState()
       const edit = s.presetEdit
-      if (edit?.target === 'image' && edit.windowId === presetEdit.windowId && !blocked()) {
-        const anchor = local(edit.parent.preset, toProject(point, s.view))
-        s.updatePreset({ kind: 'image', anchor, factor })
+      if (edit?.target !== 'image' || edit.windowId !== presetEdit.windowId || blocked())
+        return true
+      const anchor = local(edit.parent.preset, toProject(point, s.view))
+      if (!wheel) {
+        if (!s.beginPresetGesture()) return true
+        wheel = { parent: edit.parent, anchor, factor: 1, delta: { x: 0, y: 0 } }
       }
+      // The store replays each preview from the start. Compose the new zoom
+      // about this event's pointer, keeping the first anchor as the origin.
+      wheel.delta = {
+        x: wheel.delta.x * factor + (wheel.anchor.x - anchor.x) * (factor - 1),
+        y: wheel.delta.y * factor + (wheel.anchor.y - anchor.y) * (factor - 1),
+      }
+      wheel.factor *= factor
+      window.clearTimeout(wheel.timer)
+      wheel.timer = window.setTimeout(commitWheel, 200)
+      s.previewPresetGesture({
+        kind: 'image',
+        anchor: wheel.anchor,
+        factor: wheel.factor,
+        delta: wheel.delta,
+      })
       return true
     },
     dispose() {

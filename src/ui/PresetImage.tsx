@@ -36,9 +36,9 @@ export function PresetImage({ item }: { item: PresetWindow }) {
         <Field prefix="X" label="图片水平偏移" value={x} commit={(v) => move(v - x, 0)} />
         <Field prefix="Y" label="图片垂直偏移" value={y} commit={(v) => move(0, v - y)} />
       </div>
-      <div className="ps-fields">
+      <div className="ps-fields ps-preset-scale">
         <Field
-          prefix="等比缩放"
+          prefix="缩放"
           label="图片缩放"
           unit="%"
           min={0.001}

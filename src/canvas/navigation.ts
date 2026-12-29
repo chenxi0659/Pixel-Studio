@@ -111,12 +111,13 @@ export function attachNavigation(
     (e) => {
       e.preventDefault()
       e.stopImmediatePropagation()
-      if (pan || e.buttons || useEditor.getState().presetGesture) return
+      if (pan || e.buttons) return
       const { view, setView } = useEditor.getState()
       const bounds = target.getBoundingClientRect()
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? bounds.height : 1
       const factor = Math.exp(-e.deltaY * unit * 0.0018)
       if (!hand() && zoomContent(e, factor)) return
+      if (useEditor.getState().presetGesture) return
       setView(
         zoomAt({ x: e.clientX - bounds.left, y: e.clientY - bounds.top }, view, view.zoom * factor),
       )

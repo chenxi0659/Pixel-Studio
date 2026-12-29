@@ -424,12 +424,10 @@ export function mountWorkspace(host: HTMLDivElement, setMissingLayer: (missing: 
     const s = useEditor.getState()
     if (s.tool !== 'select' || s.presetEdit || s.cropDraft || s.privacy || navigation.active())
       return
-    let picture = target instanceof Picture ? target : undefined
-    if (target instanceof ActiveSelection) {
-      const hit = canvas.searchPossibleTargets(target.getObjects(), canvas.getScenePoint(e)).target
-      if (hit instanceof Picture) picture = hit
-    }
-    if (!picture?.selectable) return
+    // Fabric's currentTarget is the canvas stack hit. ActiveSelection members
+    // can be in selection order, even when preserveObjectStacking is enabled.
+    const picture = target instanceof ActiveSelection ? canvas.findTarget(e).currentTarget : target
+    if (!(picture instanceof Picture) || !picture.selectable) return
     const layer = picture.layer
     if (layer.preset) {
       const id = presetWindowAt(layer.preset, canvas.getScenePoint(e))

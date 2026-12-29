@@ -116,6 +116,7 @@ function Background({ mask }: { mask: PresetMask }) {
           <Image />
           <select
             aria-label="背景图片来源"
+            title={background.kind === 'image' ? background.image.name : undefined}
             value=""
             onChange={(event) =>
               updatePreset({
@@ -187,6 +188,7 @@ export function PresetEditor({ edit }: { edit: PresetEdit }) {
           <label className="ps-field ps-text-select">
             <select
               aria-label="当前窗口"
+              title={item?.image.name}
               value={windowId}
               onChange={(event) => selectPresetWindow(event.currentTarget.value, target)}
             >

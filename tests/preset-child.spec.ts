@@ -1,0 +1,205 @@
+import { expect, test, type Page } from '@playwright/test'
+import { PNG } from 'pngjs'
+
+const blue = [0, 0, 255, 255]
+const cyan = [0, 255, 255, 255]
+const orange = [255, 128, 0, 255]
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const first = '编辑子图 1 · 蓝.png'
+const second = '编辑子图 2 · 双色.png'
+
+function picture(name: string, left: number[], right = left) {
+  const image = new PNG({ width: 80, height: 80 })
+  for (let i = 0; i < image.width * image.height; i++)
+    image.data.set(i % image.width < image.width / 2 ? left : right, i * 4)
+  return { name, mimeType: 'image/png', buffer: PNG.sync.write(image) }
+}
+
+async function enter(page: Page, name: string, value: number) {
+  const field = page.getByRole('spinbutton', { name, exact: true })
+  await field.fill(String(value))
+  await field.press('Enter')
+}
+
+async function current(page: Page) {
+  return page.evaluate(async () => {
+    const path = '/tests/renderer.ts'
+    const { useEditor }: typeof import('./renderer') = await import(path)
+    const { project, view, selectedIds } = useEditor.getState()
+    const [parent] = project.layers
+    if (!parent?.preset || project.layers.length !== 1) throw Error('应只有一个预设父层')
+    return { mask: parent.preset, view, selectedIds }
+  })
+}
+
+// Read the live Fabric surface halfway down the board, away from selection outlines.
+async function pixels(page: Page, xs: number[], expected: number[][]) {
+  const { view } = await current(page)
+  await expect
+    .poll(() =>
+      page.locator('canvas.lower-canvas').evaluate(
+        (canvas: HTMLCanvasElement, { xs, view }) => {
+          const ctx = canvas.getContext('2d')!
+          const y = (view.y + 120 * view.zoom) * devicePixelRatio
+          return xs.map((x) => {
+            const u = (view.x + x * view.zoom) * devicePixelRatio
+            return Array.from(ctx.getImageData(u, y, 1, 1).data)
+          })
+        },
+        { xs, view },
+      ),
+    )
+    .toEqual(expected)
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+  await enter(page, '画布宽度', 480)
+  await enter(page, '画布高度', 240)
+  const chooser = page.waitForEvent('filechooser')
+  await page.locator('header').getByText('导入图片').click()
+  await (await chooser).setFiles([picture('蓝.png', blue), picture('双色.png', cyan, orange)])
+  await expect(page.locator('[data-layer]')).toHaveCount(2)
+  await expect(page.locator('.operation')).toHaveCount(0)
+  await page.keyboard.press('Control+a')
+  await button(page, '快速拼图').click()
+  await page.getByRole('dialog').getByRole('button', { name: '左右等分' }).click()
+  await button(page, '应用预设').click()
+  await expect(button(page, '编辑预设')).toBeVisible()
+})
+
+test('点第二张子图后拖动和滚轮只改图片，逐步撤销重做并退出', async ({ page }) => {
+  await enter(page, '预设宽度', 360)
+  await button(page, '缩放比例').click()
+  await page.getByRole('menuitem', { name: '150%' }).click()
+  const initial = await current(page)
+  const [neighbor, right] = initial.mask.windows
+  await button(page, second).click()
+  await expect(button(page, second)).toHaveAttribute('aria-pressed', 'true')
+  await expect(button(page, '图片')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByLabel('当前窗口')).toHaveValue(right.id)
+  await expect(page.getByLabel('窗口宽度')).toHaveCount(0)
+  await pixels(page, [150, 340, 367], [blue, orange, orange])
+
+  // The parent is at 75% and the view at 150%. Drag 45, -18 CSS px = 40, -16 local px.
+  const board = (await page.locator('.ps-board-overlay').boundingBox())!
+  const x = board.x + 330 * 1.5
+  const y = board.y + 120 * 1.5
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 45, y - 18, { steps: 8 })
+  expect(await current(page)).toEqual(initial)
+  await page.mouse.up()
+  const moved = await current(page)
+  const image = { ...right.image, x: right.image.x + 40, y: right.image.y - 16 }
+  expect(moved).toEqual({
+    ...initial,
+    mask: { ...initial.mask, windows: [neighbor, { ...right, image }] },
+  })
+  await pixels(page, [150, 340, 367], [blue, cyan, orange])
+
+  // Off-centre anchor (300, 150) on the board = (320, 160) inside the parent.
+  await page.mouse.move(board.x + 300 * 1.5, board.y + 150 * 1.5)
+  await page.mouse.wheel(0, -120)
+  await pixels(page, [150, 367, 400], [blue, cyan, orange])
+  await expect
+    .poll(async () => (await current(page)).mask.windows[1].image.width)
+    .toBeGreaterThan(image.width)
+  const zoomed = await current(page)
+  const enlarged = zoomed.mask.windows[1].image
+  const factor = enlarged.width / image.width
+  expect(factor).toBeGreaterThan(1)
+  expect(enlarged.height / image.height).toBeCloseTo(factor, 8)
+  expect(enlarged.x).toBeCloseTo(320 + (image.x - 320) * factor, 0)
+  expect(enlarged.y).toBeCloseTo(160 + (image.y - 160) * factor, 0)
+  expect(zoomed).toEqual({
+    ...initial,
+    mask: { ...initial.mask, windows: [neighbor, { ...right, image: enlarged }] },
+  })
+  for (const [key, expected] of [
+    ['Control+z', moved],
+    ['Control+z', initial],
+    ['Control+y', moved],
+    ['Control+y', zoomed],
+  ] as const) {
+    await page.keyboard.press(key)
+    expect(await current(page)).toEqual(expected)
+    await expect(button(page, second)).toHaveAttribute('aria-pressed', 'true')
+    await expect(button(page, '图片')).toHaveAttribute('aria-pressed', 'true')
+  }
+  await page.keyboard.press('Escape')
+  await expect(button(page, '编辑预设')).toBeVisible()
+  expect(await current(page)).toEqual(zoomed)
+  await button(page, second).click()
+  await button(page, '重新铺满').click()
+  expect(await current(page)).toEqual(initial)
+  await page.keyboard.press('Control+z')
+  expect(await current(page)).toEqual(zoomed)
+})
+
+test('右栏更换透明、纯色和图片背景；缩窗或修改来源后背景副本保持原样', async ({ page }) => {
+  const { mask } = await current(page)
+  await button(page, '编辑预设').click()
+  await expect(button(page, '透明')).toHaveAttribute('aria-pressed', 'true')
+  await button(page, '纯色').click()
+  await page.getByLabel('预设背景颜色').fill('#ff00ff')
+  await page.getByLabel('当前窗口').selectOption(mask.windows[1].id)
+  await enter(page, '窗口宽度', 160)
+  await pixels(page, [120, 300, 440], [blue, cyan, [255, 0, 255, 255]])
+  const solid = await current(page)
+  await page.getByLabel('背景图片来源').selectOption({ label: '窗口 2 · 双色.png' })
+  const copied = await current(page)
+  const { background } = copied.mask
+  if (background.kind !== 'image') throw Error('预设未使用图片背景')
+  expect(background.image.id).not.toBe(mask.windows[1].image.id)
+  expect(background.image.assetId).toBe(mask.windows[1].image.assetId)
+  expect(copied.mask.backgroundFrame).toEqual(mask.backgroundFrame)
+  await pixels(page, [120, 300, 440], [blue, cyan, orange])
+  await button(page, second).click()
+  await enter(page, '图片不透明度', 0)
+  const hidden = await current(page)
+  expect(hidden.mask.background).toEqual(background)
+  expect(hidden.mask.windows[0]).toEqual(mask.windows[0])
+  await pixels(page, [120, 300, 440], [blue, orange, orange])
+  await page.keyboard.press('Control+z')
+  expect(await current(page)).toEqual(copied)
+  await page.keyboard.press('Control+z')
+  expect(await current(page)).toEqual(solid)
+  await button(page, '窗口').click()
+  await button(page, '透明').click()
+  expect((await current(page)).mask.background).toEqual({ kind: 'transparent' })
+  await button(page, '退出编辑').click()
+  await expect(button(page, '编辑预设')).toBeVisible()
+  await page.keyboard.press('Control+z')
+  expect(await current(page)).toEqual(solid)
+})
+
+test('窄窗折叠、锁定及隐藏限制子图入口，切换子图后属性和微移各自独立', async ({ page }) => {
+  await page.setViewportSize({ width: 920, height: 620 })
+  await page.getByRole('button', { name: /^折叠多图预设/ }).click()
+  await expect(button(page, second)).toHaveCount(0)
+  await page.getByRole('button', { name: /^展开多图预设/ }).click()
+  for (const [block, restore] of [
+    ['锁定图层', '解锁图层'],
+    ['隐藏图层', '显示图层'],
+  ]) {
+    await button(page, block).click()
+    await expect(button(page, first)).toBeDisabled()
+    await expect(button(page, second)).toBeDisabled()
+    await button(page, restore).click()
+  }
+  const initial = await current(page)
+  await button(page, first).click()
+  await enter(page, '曝光', 75)
+  await button(page, second).click()
+  await expect(page.getByLabel('曝光', { exact: true })).toHaveValue('0')
+  await page.keyboard.press('Shift+ArrowLeft')
+  await expect(page.getByLabel('图片水平偏移')).toHaveValue('-10')
+  await button(page, first).click()
+  await expect(page.getByLabel('图片水平偏移')).toHaveValue('0')
+  await expect(page.getByLabel('曝光', { exact: true })).toHaveValue('75')
+  await page.keyboard.press('Control+z')
+  expect((await current(page)).mask.windows[1]).toEqual(initial.mask.windows[1])
+  await page.keyboard.press('Control+z')
+  expect(await current(page)).toEqual(initial)
+})
