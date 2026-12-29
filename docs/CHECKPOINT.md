@@ -1,6 +1,8 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 3D 接缝修复
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 3D 复核通过
 
-[交接](../HANDOFF.md) · [报告 99](../速读报告/2026-12-29-99-小数接缝修复.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+[交接](../HANDOFF.md) · [报告 100](../速读报告/2026-12-29-100-远坐标和背景边界.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+
+- `main` `7b311bb` 领先 91、提交后干净，未推送。`0b05bef` schema 共用 `fitPresetBackground`，F 极值 2/7 → 7/7、独立往返 432；`7b311bb` `composite/render/presetRender/canvas/engine/export/image` 在 JS 合成画板变换后才交给 Canvas。G 复验无阻塞。类型、全量 Lint、15 文件格式、600 单测、前端、Rust fmt 和 24、Python 15 通过。全量 Edge `.tools/3d-7b311bb-` 17/324，接[交接 D](../HANDOFF.md#d-下一步)及桌面构建。无在途分工。报告超过两位时按数值顺延。
 
 - `main` 接手 `a676c8d` 领先 87，原唯一未跟踪的 `tests/preset-render.spec.ts` 与 `src/presetRender.ts` 已入 `2f7270c`，未推送。类型、两文件格式、ESLint 和 Edge 4/4。Windows，Node 24.18、pnpm.cmd、Cargo、Python；两款 Pirten 聊天模型，无公开并发上限。两名默认 general 按文件隔离：G 复核上轮探针及坐标，F 验背景极值、只可增 `tests/preset-background.test.ts`，主线负责业务、集成和验收。未跑本版全量及构建，接[交接 D](../HANDOFF.md#d-下一步)。
 
