@@ -1,5 +1,11 @@
 # 验收方法
 
+## 2.0 阶段 3 · 预设蒙版 · 2026-12-29
+
+- **报告 81 · `23071fd`** 先写用例时 `presetFrames` 与 `preset` 模块尚未创建，两份套件均导入失败、0 项执行。整合后 `pnpm.cmd test tests/preset.test.ts tests/preset-frames.test.ts` 主线与 F 各 23/23，`pnpm.cmd test --reporter=dot` 48 文件 458 项通过。类型、Lint、Prettier 通过。`pnpm.cmd build` 首次退出 4294967295 不计，复跑成功，主 JS 894.47 kB 体积提示。
+- **Edge** `pnpm.cmd e2e tests/preset.spec.ts --workers=1 --reporter=dot --output=.tools/preset81-format` 1/1。独立渲染页，对照 `sourceToLocal` 和 `localToScene` 三角度九个原图点，误差小于 1e-6。使用父级和缩窄窗口裁切普通图片 `drawProject`，与拆分后 `renderPng` 解码结果比对：112×192 个可见像素全部一致，含纯色打码，窗外恢复显示，编辑器状态引用未变。此项验证几何与既有绘制，未操作预设 UI。`pnpm.cmd e2e --list` 41 文件 308 项；原 307 项沿用报告 74–76，不能算作本轮重跑。
+- **F 独立探针** Windows x64、Node 24.18.0 内存加载 TS。10×10 窗口，各 96×72、间距 8，图片 160×90。预热 1000 次后从同一草案反复 `editPresetWindow`，目标 `i%100`，移动及八柄 `i%9`，位移 `((i*73+13)%4093-2046)/4` 和 `((i*151+29)%4091-2045)/4`。一万次共 57.1306 ms，计时外检查零非法结果，原草案、邻窗和背景稳定。仅供本机纯几何参考，未计入绘制和界面耗时。
+
 ## §12.2 与 §12.3 · 2026-12-29
 
 - **报告 79 · Windows 原生保存** `node scripts/smoke-export-windows.mjs src-tauri/target/release/pixel-studio.exe` 不加选项。系统保存窗口实际写出 `area`（120×100 留边）和 `selection`（240×160，2×）的 PNG、JPEG、WebP，六份均从磁盘读回并解码，尺寸及抽样像素通过。PNG 精确比 RGBA；JPEG 白底、WebP 透明度，质量 94，RGB 单通道误差 ≤8、Alpha 精确相等。选中层和未保存状态保持，画板仍为 1920×1080。完成后再次 `Get-FileHash` 与报告 77 完整值一致。四组共用同一 EXE，未重建。没有在本轮测试系统剪贴板、原生打开对话框、Unix 或大项目耗时。
