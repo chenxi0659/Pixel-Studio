@@ -1,0 +1,185 @@
+import { canCollage } from '../collageOptions'
+import type {
+  Layer,
+  PresetDraft,
+  PresetFrame,
+  PresetHandle,
+  PresetSlot,
+  PresetWindow,
+  UV,
+} from '../model'
+import { rotatedHalfExtents, rotation } from './bounds'
+import { fullFrame, validCrop } from './crop'
+import { dragFrame, frameBounds, validateSlots } from './presetFrames'
+import { isImageLayer } from './references'
+import { MAX_COORDINATE } from './size'
+
+const origin = { x: 0, y: 0 }
+const inRange = (n: number) => Number.isFinite(n) && Math.abs(n) <= MAX_COORDINATE
+
+function checkPicture({ x, y, width, height, rotation }: Layer) {
+  if (![x, y, width, height, rotation].every(inRange) || width <= 0 || height <= 0)
+    throw Error('图片位置、尺寸或角度超出预设范围')
+}
+
+/** Cover the slot with the existing picture frame, preserving its aspect and rotation. */
+function place(layer: Layer, { id, frame }: PresetSlot): PresetWindow {
+  if (!isImageLayer(layer) || !layer.id.trim() || (layer.crop && !validCrop(layer.crop)))
+    throw Error('预设图片或裁剪范围无效')
+  checkPicture(layer)
+  const { left, right, top, bottom } = frame
+  const half = rotatedHalfExtents(right - left, bottom - top, 0, rotation(layer.rotation))
+  const scale = 2 * Math.max(half.x / layer.width, half.y / layer.height)
+  const image = {
+    ...layer,
+    x: (left + right) / 2,
+    y: (top + bottom) / 2,
+    width: layer.width * scale,
+    height: layer.height * scale,
+  }
+  return { id, frame, image }
+}
+
+/** Inputs are validated project layers in stack order. A slot owns a picture, not an asset. */
+export function createPresetDraft(
+  layers: readonly Layer[],
+  slots: readonly PresetSlot[],
+): PresetDraft {
+  validateSlots(slots)
+  if (
+    layers.length !== slots.length ||
+    !canCollage(layers) ||
+    new Set(layers.map((l) => l.id)).size !== layers.length
+  )
+    throw Error('每个窗口需要一张不同的可见、未锁定且未成组的图片图层')
+  const windows = layers.map((layer, i) => place(layer, slots[i]))
+  return checked({ x: 0, y: 0, scale: 1, windows, backgroundFrame: frameBounds(windows) })
+}
+
+function findWindow(draft: PresetDraft, id: string) {
+  const item = draft.windows.find((w) => w.id === id)
+  if (!item) throw Error('未找到预设窗口')
+  return item
+}
+
+export function projectPresetFrame({ x, y, scale }: PresetDraft, frame: PresetFrame): PresetFrame {
+  const left = x + scale * frame.left,
+    top = y + scale * frame.top
+  const right = x + scale * frame.right,
+    bottom = y + scale * frame.bottom
+  if (![left, top, right, bottom].every(inRange) || left >= right || top >= bottom)
+    throw Error('预设窗口超出可变换范围')
+  return { left, top, right, bottom }
+}
+
+export function presetBounds(draft: PresetDraft) {
+  return projectPresetFrame(draft, frameBounds(draft.windows))
+}
+
+// Reject a preview that could not later be separated into valid picture layers.
+function checked(draft: PresetDraft, items = draft.windows) {
+  if (![draft.x, draft.y, draft.scale].every(inRange) || draft.scale <= 0)
+    throw Error('预设变换超出范围')
+  projectPresetFrame(draft, draft.backgroundFrame)
+  for (const { image, frame } of items) {
+    projectPresetFrame(draft, frame)
+    checkPicture(image)
+    checkPicture(sourceFrame(draft, image))
+  }
+  return draft
+}
+
+function replaceWindow(draft: PresetDraft, original: PresetWindow, next: PresetWindow) {
+  const windows = draft.windows.map((w) => (w === original ? next : w))
+  return checked({ ...draft, windows }, [next])
+}
+
+/** Delta is measured from pointer-down in parent-local pixels. Only moving carries the image. */
+export function editPresetWindow(draft: PresetDraft, id: string, handle: PresetHandle, delta: UV) {
+  const item = findWindow(draft, id)
+  const frame = dragFrame(draft.windows, id, handle, delta)
+  const dx = frame.left - item.frame.left,
+    dy = frame.top - item.frame.top
+  if (!dx && !dy && frame.right === item.frame.right && frame.bottom === item.frame.bottom)
+    return draft
+  const image =
+    handle === 'move' ? { ...item.image, x: item.image.x + dx, y: item.image.y + dy } : item.image
+  return replaceWindow(draft, item, { ...item, frame, image })
+}
+
+function transform(point: UV, anchor: UV, factor: number, delta: UV) {
+  if (![anchor.x, anchor.y, factor, delta.x, delta.y].every(inRange) || factor <= 0)
+    throw Error('缩放比例或平移量无效')
+  return {
+    x: point.x + (point.x - anchor.x) * (factor - 1) + delta.x,
+    y: point.y + (point.y - anchor.y) * (factor - 1) + delta.y,
+  }
+}
+
+/** Parent transform: both the fixed anchor and the subsequent translation use project pixels. */
+export function transformPreset(draft: PresetDraft, anchor: UV, factor: number, delta = origin) {
+  const point = transform(draft, anchor, factor, delta)
+  if (factor === 1 && !delta.x && !delta.y) return draft
+  return checked({ ...draft, ...point, scale: draft.scale * factor })
+}
+
+/** Picture-only transform: anchor and translation use parent-local pixels. */
+export function transformPresetImage(
+  draft: PresetDraft,
+  id: string,
+  anchor: UV,
+  factor: number,
+  delta = origin,
+) {
+  const item = findWindow(draft, id)
+  const point = transform(item.image, anchor, factor, delta)
+  if (factor === 1 && !delta.x && !delta.y) return draft
+  const { width, height } = item.image
+  const image = { ...item.image, ...point, width: width * factor, height: height * factor }
+  return replaceWindow(draft, item, { ...item, image })
+}
+
+/** Bake the mask's pan and zoom into the cropped picture before reconstructing the full source.
+ * maskAngle rotates only the clipping path; it must never rotate the underlying pixels. */
+function sourceFrame(draft: PresetDraft, image: PresetWindow['image']) {
+  const zoom = image.mask ? (image.innerZoom ?? 1) : 1
+  const dx = image.mask ? (image.innerX ?? 0) * image.width : 0
+  const dy = image.mask ? (image.innerY ?? 0) * image.height : 0
+  const { cos, sin } = rotation(image.rotation)
+  return fullFrame({
+    ...image,
+    x: draft.x + draft.scale * (image.x + dx * cos - dy * sin),
+    y: draft.y + draft.scale * (image.y + dx * sin + dy * cos),
+    width: image.width * zoom * draft.scale,
+    height: image.height * zoom * draft.scale,
+    mask: undefined,
+    maskAngle: undefined,
+    innerZoom: undefined,
+    innerX: undefined,
+    innerY: undefined,
+  })
+}
+
+export function detachPresetImage(draft: PresetDraft, id: string): Layer {
+  return sourceFrame(draft, findWindow(draft, id).image)
+}
+
+/** UV is relative to the unflipped source. Neither direction clamps or hit-tests a crop. */
+export function presetSourceToProject(draft: PresetDraft, id: string, uv: UV): UV {
+  const layer = detachPresetImage(draft, id)
+  const { cos, sin } = rotation(layer.rotation)
+  const dx = (uv.x - 0.5) * layer.width * (layer.flipX ? -1 : 1)
+  const dy = (uv.y - 0.5) * layer.height * (layer.flipY ? -1 : 1)
+  return { x: layer.x + dx * cos - dy * sin, y: layer.y + dx * sin + dy * cos }
+}
+
+export function projectToPresetSource(draft: PresetDraft, id: string, point: UV): UV {
+  const layer = detachPresetImage(draft, id)
+  const { cos, sin } = rotation(layer.rotation)
+  const dx = point.x - layer.x,
+    dy = point.y - layer.y
+  return {
+    x: 0.5 + ((dx * cos + dy * sin) * (layer.flipX ? -1 : 1)) / layer.width,
+    y: 0.5 + ((dy * cos - dx * sin) * (layer.flipY ? -1 : 1)) / layer.height,
+  }
+}
