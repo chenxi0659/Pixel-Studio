@@ -2,7 +2,7 @@ import { Buffer } from 'node:buffer'
 import { execFile, spawn } from 'node:child_process'
 import console from 'node:console'
 import { once } from 'node:events'
-import { lstat, mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
+import { lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative } from 'node:path'
@@ -173,6 +173,14 @@ async function readOutput(output) {
     throw Error('Unexpected native export destination')
   }
   return readFile(path)
+}
+
+async function replaceTestProject() {
+  const previous = await readOutput('autosave-a.pixproj')
+  const staged = join(root, 'external.pixproj')
+  await writeFile(staged, previous, { flag: 'wx' })
+  await readOutput('autosave-b.pixproj')
+  await rename(staged, join(root, 'autosave-b.pixproj'))
 }
 
 const clear = [0, 0, 0, 0]
@@ -356,6 +364,7 @@ async function run() {
         await addLayer(page, false),
         (name) => native(app, port, name),
         readOutput,
+        replaceTestProject,
       )
     } else await verifyExports(page, app, port)
   } finally {

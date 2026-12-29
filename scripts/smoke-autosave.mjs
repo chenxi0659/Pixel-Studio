@@ -5,7 +5,7 @@ import { decodeArchive } from '../src/project/archive.ts'
 import { snapshot } from '../tests/draft-record.ts'
 
 // Called only after the Windows harness verifies the child PID, profile and empty editor.
-export async function verifyAutosave(page, original, confirmSave, readOutput) {
+export async function verifyAutosave(page, original, confirmSave, readOutput, replaceTestProject) {
   const first = 'autosave-a.pixproj'
   const second = 'autosave-b.pixproj'
   const draft = '仅保存恢复数据'
@@ -96,6 +96,22 @@ export async function verifyAutosave(page, original, confirmSave, readOutput) {
   expect(frozen.equals(await readOutput(first))).toBe(true)
   console.log('Native disk: draft bytes, original image, undo, Save As and redo passed')
 
+  expect(latest.equals(frozen)).toBe(false)
+  await replaceTestProject()
+  await move('ArrowRight', 963)
+  await expect(status).toHaveAttribute('data-kind', /^(error|project)$/, { timeout })
+  expect(frozen.equals(await readOutput(second)), 'Overwrote an external replacement').toBe(true)
+  await expect(status).toContainText('另存为')
+  await expect(dirty).toBeVisible()
+  checkArchive(Buffer.from((await snapshot(page)).blob), 963)
+  await page.keyboard.press('Control+s')
+  await expect(page.locator('.notice')).toContainText('另存为')
+  await expect(page.locator('.operation')).toHaveCount(0, { timeout })
+  expect(frozen.equals(await readOutput(second))).toBe(true)
+  await page.keyboard.press('Control+z')
+  await expect(dirty).toHaveCount(0)
+  console.log('Native disk: external replacement protected, latest draft retained')
+
   await page.keyboard.press('Control+n')
   await expect(page.locator('[data-layer]')).toHaveCount(0)
   const width = page.getByLabel('画布宽度')
@@ -113,6 +129,6 @@ export async function verifyAutosave(page, original, confirmSave, readOutput) {
     layers: [],
   })
   expect(frozen.equals(await readOutput(first))).toBe(true)
-  expect(latest.equals(await readOutput(second))).toBe(true)
+  expect(frozen.equals(await readOutput(second))).toBe(true)
   console.log('Native disk: new document retained neither file target')
 }

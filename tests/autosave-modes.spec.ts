@@ -199,6 +199,36 @@ test('浏览器双写模式只更新恢复数据，不自动下载', async ({ pa
   expect(downloads).toEqual([])
 })
 
+test('恢复 V1 草稿后切换三档保留原记录，首次编辑才写 V2', async ({ page }) => {
+  const bytes = Buffer.from(openResponse(1).bytes)
+  const record = {
+    version: 1 as const,
+    name: '旧草稿.pixproj',
+    savedAt: 1234567,
+    blob: [...bytes.subarray(4 + bytes.readUInt32LE(0))],
+  }
+  await snapshot(page, record)
+  await page.reload()
+  await button(page, '恢复草稿').click()
+  await idle(page)
+  const workers: string[] = []
+  page.on('worker', (worker) => workers.push(worker.url()))
+  for (const [from, to] of [
+    [draft, both],
+    [both, off],
+    [off, draft],
+  ] as const) {
+    await mode(page, from, to)
+    await page.clock.fastForward(11000)
+    await expect(dirty(page)).toBeVisible()
+    expect(await snapshot(page)).toEqual(record)
+    expect(workers).toHaveLength(0)
+  }
+  await resize(page, 431)
+  await expectDraft(page, 431)
+  expect((await snapshot(page))?.version).toBe(2)
+})
+
 test('双写成功更新保存点并保留草稿，新建后不再写入原项目', async ({ page }) => {
   const native = await desktop(page)
   await mode(page, draft, both)
