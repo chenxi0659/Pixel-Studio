@@ -187,6 +187,33 @@ it('preserves the exact recovered record after close fails and editing resumes w
   expect(s.write).not.toHaveBeenCalled()
 })
 
+for (const missing of [true, false]) {
+  it(`rechecks a timed-out close deletion when the record is ${missing ? 'missing' : 'unreadable'}`, async () => {
+    const backup: storage.Draft = {
+      version: 1,
+      name: 'a.pixproj',
+      savedAt: 12,
+      blob: new Blob(['original']),
+    }
+    const read = vi.spyOn(storage, 'readDraft').mockResolvedValueOnce(backup)
+    if (missing) read.mockResolvedValueOnce(null)
+    else read.mockRejectedValueOnce(Error('offline'))
+    const s = session(board(420))
+    s.removeDraft.mockRejectedValueOnce(new storage.DraftTransactionTimeout())
+    await s.pause()
+    expect(await s.clear('close')).toBe(false)
+    s.resume()
+    s.sync()
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(read).toHaveBeenCalledTimes(2)
+    if (missing) expect(s.writeDraft).toHaveBeenCalledExactlyOnceWith(backup)
+    else {
+      expect(s.writeDraft).not.toHaveBeenCalled()
+      expect(s.report.mock.lastCall?.[0].kind).toBe('error')
+    }
+  })
+}
+
 it('switching to draft only during native IO saves later edits locally and tracks the disk revision', async () => {
   const s = session()
   const gate = hold()

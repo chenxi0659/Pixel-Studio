@@ -109,9 +109,17 @@ export async function verifyAutosave(page, original, confirmSave, readOutput, re
   await expect(page.locator('.operation')).toHaveCount(0, { timeout })
   expect(frozen.equals(await readOutput(second))).toBe(true)
   await page.keyboard.press('Control+z')
-  await expect(dirty).toHaveCount(0)
-  console.log('Native disk: external replacement protected, latest draft retained')
+  await expect(position).toHaveValue('962')
+  await expect(dirty).toBeVisible()
+  await expect(status).toHaveAttribute('data-kind', 'saved', { timeout })
+  checkArchive(Buffer.from((await snapshot(page)).blob), 962)
+  expect(frozen.equals(await readOutput(second))).toBe(true)
+  console.log('Native disk: external replacement protected, undo retained an unsaved draft')
 
+  // Accept only the editor's discard prompt, without interacting with a native dialog.
+  await page.evaluate(() => {
+    globalThis.confirm = (message) => message.startsWith('新建将丢弃')
+  })
   await page.keyboard.press('Control+n')
   await expect(page.locator('[data-layer]')).toHaveCount(0)
   const width = page.getByLabel('画布宽度')

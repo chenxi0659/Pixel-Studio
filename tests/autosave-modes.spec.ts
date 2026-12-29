@@ -66,7 +66,7 @@ function openResponse(version: 1 | 2) {
 }
 
 // 浏览器启动完成后只替换原生项目命令。记录所有尝试，另按实际完成顺序更新文件内容。
-async function desktop(page: Page, outcome: 'ok' | 'hold' | 'fail' | 'failAs' = 'ok') {
+async function desktop(page: Page, outcome: 'ok' | 'hold' | 'fail' | 'failAs' | 'conflict' = 'ok') {
   const state = await page.evaluateHandle(
     ({ outcome, files }) => {
       const targets = ['a', outcome === 'failAs' ? 'failed' : null, 'b']
@@ -108,6 +108,8 @@ async function desktop(page: Page, outcome: 'ok' | 'hold' | 'fail' | 'failAs' = 
             writes.push({ command, token, bytes })
             if (state.release) throw Error('上一次项目写入尚未完成')
             if (token !== null && token !== state.active) throw Error('项目凭据已失效')
+            if (token === 'a' && outcome === 'conflict')
+              throw '项目文件已在外部更改或移走，请另存为'
             if (command === 'save_project') {
               const selected = token ?? targets.shift()
               if (!selected) return null
@@ -339,6 +341,45 @@ test('打开 V2 即可双写，接着打开 V1 只写草稿并保护两个原件
     expect(await native.writes()).toEqual([auto(482, 'v2')])
   }
 })
+
+for (const automatic of [true, false]) {
+  test(`${automatic ? '自动' : '手动'}写入发现外部替换，撤销仍未保存，另存前只写草稿`, async ({ page }) => {
+    const native = await desktop(page, 'conflict')
+    if (automatic) await mode(page, draft, both)
+    await save(page)
+    await resize(page, 470)
+    if (automatic) {
+      await expectDraft(page, 470)
+      await expect(page.locator('.draft-status')).toContainText('另存为')
+    } else {
+      await page.keyboard.press('Control+s')
+      await expect(page.locator('.notice')).toContainText('另存为')
+      await idle(page)
+    }
+    const attempted = [manual(320), automatic ? auto(470) : manual(470, 'a')]
+    expect(await native.writes()).toEqual(attempted)
+    await page.keyboard.press('Control+z')
+    await expect(width(page)).toHaveValue('320')
+    await expect(dirty(page)).toBeVisible()
+    await expectDraft(page, 320)
+    await page.keyboard.press('Control+s')
+    await expect(page.locator('.notice')).toContainText('另存为')
+    await idle(page)
+    await page.clock.fastForward(11000)
+    expect(await native.writes()).toEqual(attempted)
+    for (const name of ['a', 'b']) {
+      await page.keyboard.press('Control+Shift+s')
+      await idle(page)
+      await expect(page.locator('header')).toContainText(name + '.pixproj')
+      await expect(dirty(page)).toHaveCount(name === 'b' ? 0 : 1)
+    }
+    if (!automatic) await mode(page, draft, both)
+    await resize(page, 471)
+    await expectDraft(page, 471)
+    await expect(dirty(page)).toHaveCount(0)
+    expect(await native.writes()).toEqual([...attempted, manual(320), manual(320), auto(471, 'b')])
+  })
+}
 
 test('另存失败保留未保存状态、原草稿和保存点，重做后仍能双写原项目', async ({ page }) => {
   const native = await desktop(page, 'failAs')
