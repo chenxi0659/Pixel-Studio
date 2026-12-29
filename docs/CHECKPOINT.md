@@ -1,8 +1,13 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 3E 审查收尾中
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 3E 独立复核与修复
 
-[交接](../HANDOFF.md) · [报告 109](../速读报告/2026-12-29-109-3E集成入库与单测.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+[交接](../HANDOFF.md) · [报告 110](../速读报告/2026-12-29-110-副本撤销与窄窗复现.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
 
-## 当前检查点 · 报告 109
+## 当前检查点 · 报告 110
+
+- `main` 接手 `567222d`，领先 11，工作区两份变动、一份未跟踪的测试。`1eaeb64` 已提交 `store.step` 与 `preset-edit`，剩余交互、子图测试及 B/C 修复在途，未推送。Windows、Node 24.18、pnpm.cmd、Cargo、Python，Pirten 两款聊天模型，未公布并发上限。四名默认 general 按目录隔离，分工见[交接 B](../HANDOFF.md#b-已完成改动)。
+- 按图片 ID 复原窗口，编辑与历史单测 28/28，相关四文件格式通过。Edge 三个修前失败已在 [TESTING](TESTING.md) 记录；接[交接 D](../HANDOFF.md#d-下一步)，不要重复修前检查。
+
+## 历史 · 报告 109
 
 - 2026-12-29，3E，`main`，`ef1e772` 接手领先 8；`40d8b50` 接 V3 归档、`writePolicy`、恢复和测试；`1ba3cc9` 画布、预设 UI 和事务验证。接手时所有源代码及测试已提交，未推送，本批补交文档 107–109。未进入 3F。
 - Windows、Node 24.18、pnpm.cmd、Cargo、Python；Pirten 两款聊天模型，工具未列并发上限。四名默认 general 在同一工作区按文件隔离。B/C/G 只读画布、界面、状态存档，F 新增 `tests/preset-child.spec.ts`，主线修复、窄窗、集成、文档与验收。
