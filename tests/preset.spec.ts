@@ -126,7 +126,35 @@ test('preset source mapping matches the editor and detached PNG preserves covere
       if (before[i] === 17 && before[i + 1] === 34 && before[i + 2] === 51) covered++
       if (before.subarray(i, i + 4).some((v, channel) => after[i + channel] !== v)) changed++
     }
+
+    // A 10 px border becomes 1 px after a 10:1 reduction. Keeping it at 10 would hide the image.
+    const decorated = preset.createPresetDraft(
+      [
+        {
+          ...original,
+          decoration: { borderWidth: 10, radius: 20, shadow: true, shadowBlur: 10, shadowY: 20 },
+        },
+        { ...original, id: 'second' },
+      ],
+      [
+        { id: 'a', frame: { left: 0, top: 0, right: 100, bottom: 100 } },
+        { id: 'b', frame: { left: 100, top: 0, right: 200, bottom: 100 } },
+      ],
+    )
+    const small = preset.transformPreset(decorated, { x: 0, y: 0 }, 0.1, { x: 20, y: 20 })
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    ctx.save()
+    ctx.translate(small.x, small.y)
+    ctx.scale(small.scale, small.scale)
+    drawProject(ctx, { ...project, layers: [small.windows[0].image] })
+    ctx.restore()
+    const reference = ctx.getImageData(15, 15, 20, 20).data
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    drawProject(ctx, { ...project, layers: [preset.detachPresetImage(small, 'a')] })
+    const actual = ctx.getImageData(15, 15, 20, 20).data
     return {
+      decorationDifference: Math.max(...actual.map((v, i) => Math.abs(v - reference[i]))),
+      innerPixel: Array.from(ctx.getImageData(22, 22, 1, 1).data),
       maxError,
       visible,
       changed,
@@ -140,5 +168,7 @@ test('preset source mapping matches the editor and detached PNG preserves covere
   expect(result.covered).toBeGreaterThan(1000)
   expect(result.revealed).toBeGreaterThan(1000)
   expect(result.changed).toBe(0)
+  expect(result.innerPixel).toEqual([221, 34, 68, 255])
+  expect(result.decorationDifference).toBeLessThanOrEqual(1)
   expect(result.unchanged).toBe(true)
 })

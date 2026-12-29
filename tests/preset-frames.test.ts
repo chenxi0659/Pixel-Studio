@@ -109,6 +109,24 @@ it('stops a corner resize that would overlap only mid-gesture before shrinking c
   checkDrag([a, slot('b', frame(30, 2, 35, 4))], 'se', { x: 100, y: -30 }, frame(0, 0, 30, 4))
 })
 
+it('allows a fractional corner graze even when division rounds the two times apart', () => {
+  const start = slot('a', frame(0, 25.6, 64, 100))
+  const neighbour = slot('b', frame(115.2, 0, 230, 102.4))
+  checkDrag([start, neighbour], 'move', { x: 160, y: 240 }, frame(160, 265.6, 224, 340))
+})
+
+it('blocks a real overlap even when entry and exit both round to half the gesture', () => {
+  const start = slot('a', frame(-400000010, -4e8, -4e8, -399999990))
+  const neighbour = slot('b', frame(-1e-8, -10, 10, 1e-8))
+  const stopped = checkDrag(
+    [start, neighbour],
+    'move',
+    { x: 8e8, y: 8e8 },
+    frame(-10, 0, -1e-8, 10),
+  )
+  expect(stopped.frame.right).toBe(neighbour.frame.left)
+})
+
 it('clamps each axis at one pixel while the other continues until contact', () => {
   checkDrag([a, distant], 'nw', { x: 100, y: 20 }, frame(9, 9, 10, 10))
   checkDrag([a, slot('b', frame(0, 30, 3, 32))], 'se', { x: -100, y: 40 }, frame(0, 0, 1, 30))

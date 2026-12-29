@@ -191,3 +191,50 @@ it('rejects invalid input atomically and ignores inactive mask parameters', () =
   }
   expect(initial).toEqual(draft())
 })
+
+it('rejects a scale if project coordinates would lose source precision', () => {
+  const initial = draft()
+  const centre = { x: 50, y: 50 }
+  for (const scale of [1e-12, 1e-18, Number.MIN_VALUE]) {
+    expect(() => transformPresetImage(initial, 'a', centre, scale)).toThrow()
+    expect(() => transformPreset(initial, centre, scale)).toThrow()
+  }
+  const tiny = transformPresetImage(initial, 'a', centre, 1e-7)
+  const uv = { x: 0.1, y: 0.2 }
+  const back = projectToPresetSource(tiny, 'a', presetSourceToProject(tiny, 'a', uv))
+  expect(back.x).toBeCloseTo(uv.x, 6)
+  expect(back.y).toBeCloseTo(uv.y, 6)
+  expect(() => transformPreset(tiny, centre, 1, { x: 1e8, y: 0 })).toThrow()
+  expect(() => projectToPresetSource(tiny, 'a', { x: Number.MAX_VALUE, y: 3 })).toThrow()
+  expect(() => presetSourceToProject(initial, 'a', { x: NaN, y: 0 })).toThrow()
+})
+
+it('scales pixel decorations on separation and preserves processing settings', () => {
+  const decoration = {
+    radius: 20,
+    borderWidth: 10,
+    padding: 10,
+    shadow: true,
+    shadowX: -20,
+    shadowY: 30,
+    shadowBlur: 10,
+    shadowOpacity: 50,
+  }
+  const image = { ...picture, width: 80, decoration, adjustments: { exposure: 100 } }
+  const preview = createPresetDraft([image, other], slots)
+  const scaled = transformPreset(preview, { x: 0, y: 0 }, 0.1)
+  const detached = detachPresetImage(scaled, 'a')
+  expect(detached.decoration).toMatchObject({
+    radius: 2,
+    borderWidth: 1,
+    padding: 1,
+    shadow: true,
+    shadowX: -2,
+    shadowY: 3,
+    shadowBlur: 1,
+    shadowOpacity: 50,
+  })
+  expect(detached.adjustments).toBe(image.adjustments)
+  expect(detachPresetImage(preview, 'a').decoration).toBe(decoration)
+  expect(() => transformPreset(preview, { x: 0, y: 0 }, 10)).toThrow()
+})

@@ -1,4 +1,5 @@
 import { canCollage } from '../collageOptions'
+import { normalizeDecoration } from '../decoration'
 import type {
   Layer,
   PresetDraft,
@@ -86,7 +87,12 @@ function checked(draft: PresetDraft, items = draft.windows) {
   for (const { image, frame } of items) {
     projectPresetFrame(draft, frame)
     checkPicture(image)
-    checkPicture(sourceFrame(draft, image))
+    const source = sourceFrame(draft, image)
+    checkPicture(source)
+    // Inverse rotation can put rounding noise from the long axis onto the short axis.
+    const extent = Math.max(1, Math.abs(source.x), Math.abs(source.y), source.width, source.height)
+    if (Math.min(source.width, source.height) * 1e-6 < 8 * Number.EPSILON * extent)
+      throw Error('图片缩放过小，无法准确还原原图坐标')
   }
   return draft
 }
@@ -141,6 +147,22 @@ export function transformPresetImage(
   return replaceWindow(draft, item, { ...item, image })
 }
 
+// Decorations are measured in frame pixels, outside the image's mask pan and zoom.
+function detachedDecoration({ decoration }: Layer, scale: number) {
+  if (!decoration || scale === 1) return decoration
+  const d = normalizeDecoration(decoration)
+  const result = { ...decoration }
+  const keys = ['radius', 'borderWidth', 'padding', 'shadowX', 'shadowY', 'shadowBlur'] as const
+  for (const key of keys) {
+    if (!d.shadow && key.startsWith('shadow')) continue
+    if (d[key]) result[key] = Math.round(d[key] * scale)
+  }
+  const normalized = normalizeDecoration(result)
+  if (keys.some((key) => result[key] !== undefined && normalized[key] !== Math.round(result[key])))
+    throw Error('整体缩放后图片装饰超出可拆分范围')
+  return result
+}
+
 /** Bake the mask's pan and zoom into the cropped picture before reconstructing the full source.
  * maskAngle rotates only the clipping path; it must never rotate the underlying pixels. */
 function sourceFrame(draft: PresetDraft, image: PresetWindow['image']) {
@@ -154,6 +176,7 @@ function sourceFrame(draft: PresetDraft, image: PresetWindow['image']) {
     y: draft.y + draft.scale * (image.y + dx * sin + dy * cos),
     width: image.width * zoom * draft.scale,
     height: image.height * zoom * draft.scale,
+    decoration: detachedDecoration(image, draft.scale),
     mask: undefined,
     maskAngle: undefined,
     innerZoom: undefined,
@@ -166,13 +189,18 @@ export function detachPresetImage(draft: PresetDraft, id: string): Layer {
   return sourceFrame(draft, findWindow(draft, id).image)
 }
 
+function finitePoint(x: number, y: number): UV {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) throw Error('预设坐标变换无效')
+  return { x, y }
+}
+
 /** UV is relative to the unflipped source. Neither direction clamps or hit-tests a crop. */
 export function presetSourceToProject(draft: PresetDraft, id: string, uv: UV): UV {
   const layer = detachPresetImage(draft, id)
   const { cos, sin } = rotation(layer.rotation)
   const dx = (uv.x - 0.5) * layer.width * (layer.flipX ? -1 : 1)
   const dy = (uv.y - 0.5) * layer.height * (layer.flipY ? -1 : 1)
-  return { x: layer.x + dx * cos - dy * sin, y: layer.y + dx * sin + dy * cos }
+  return finitePoint(layer.x + dx * cos - dy * sin, layer.y + dx * sin + dy * cos)
 }
 
 export function projectToPresetSource(draft: PresetDraft, id: string, point: UV): UV {
@@ -180,8 +208,8 @@ export function projectToPresetSource(draft: PresetDraft, id: string, point: UV)
   const { cos, sin } = rotation(layer.rotation)
   const dx = point.x - layer.x,
     dy = point.y - layer.y
-  return {
-    x: 0.5 + ((dx * cos + dy * sin) * (layer.flipX ? -1 : 1)) / layer.width,
-    y: 0.5 + ((dy * cos - dx * sin) * (layer.flipY ? -1 : 1)) / layer.height,
-  }
+  return finitePoint(
+    0.5 + ((dx * cos + dy * sin) * (layer.flipX ? -1 : 1)) / layer.width,
+    0.5 + ((dy * cos - dx * sin) * (layer.flipY ? -1 : 1)) / layer.height,
+  )
 }
