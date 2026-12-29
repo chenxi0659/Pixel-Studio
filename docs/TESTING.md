@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 3 · 预设蒙版 · 2026-12-29
 
+- **报告 98** D `src/export/presetSelection.test.ts` 1/9 → 9/9，含三种格式分范围在分配画布前拦截。主线合跑 `selection` 和该套 15/15，`preset`、`preset-frames`、`preset-layouts` 54/54。`pnpm.cmd e2e tests/preset-canvas.spec.ts tests/preset.spec.ts --workers=1 --reporter=dot --output=.tools/3d-canvas-recovery` 2/2。首次重绘后棋盘混合蓝通道 123→124，改为仅预览容差 1；取色与选中 PNG 两角严格为红色、Alpha 128。注入缓冲丢失后预览告警、后续图层、取色与导出中止、释放与重试均通过。十文件格式、局部 ESLint 与类型通过（中间宿主中断和 F 文件编写时的 TS2339 均不计）。
 - **报告 97** `574d39f` 与 `6bd2a2a` 间仅文档。沿用 94 清单，`node .tools/3c-94-check.cjs` 逐项核实 13 批 43 文件 317/317。后五批双 worker `text` phase3-regressions、phase3-text 27，`png` picker 与四份 png 23；单 worker `privacy` 10、`reopen` project 14；双 worker `ui` sampler、text-placement、tone-composite、tooltip、transform-budget 18。无重复或待测项。
 - **报告 96** 同报告 94 命令前缀与双 worker。`export` 无输出退出，重开 `editor-export` editor、export-clipboard、export-formats、export-retry 28；`import` import-budget、ink、layer-budget、layer-references、marker、opaque 35；`layers` layer-context、layer-style、layer-tree 41；`crop` phase2-independent、phase2 22。29 文件累计 225/317。`git diff --exit-code 6bd2a2a HEAD -- src src-tauri scripts tests package.json pnpm-lock.yaml playwright.config.ts` 无差异。
 - **报告 95** 同报告 94 的命令和前缀，双 worker `recovery` phase4-recovery、autosave-modes 35，`color` adjustments、annotations、collage、color-adjustments 25，`edits` decoration、detail-adjustments、drawing-tools、edit-budget 18。四 worker `art` 中断无 JSON，已拆成后两批。`node .tools/3c-94-check.cjs`（本机辅助，不入库）按测试 ID、标题、文件、实际 passed、批次与 `.last-run.json` 逐项对照 `3c-94-list.json`，14 文件 99 项无重复。

@@ -1,6 +1,8 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 3D 开工
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 3D 固定背景和输出保护
 
-[交接](../HANDOFF.md) · [报告 97](../速读报告/2026-12-29-97-预设存档验收结束.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+[交接](../HANDOFF.md) · [报告 98](../速读报告/2026-12-29-98-固定背景与输出保护.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+
+- `main` `65da91f` 未推送。主线 `presetRender`、`compositeSurface`、`render`、`canvas` 和 `preset-canvas.spec.ts`，D 仅 `export/selection` 与 `presetSelection.test`。两个 explore 建议背景独立求交、透明度整体施加，已采纳。默认 general 按文件隔离：F 尚未提交 `tests/preset-render.spec.ts`，G 只读及本机 `.tools/3d-g`。类型、格式、局部 ESLint、54+15 单测、Edge 2 通过。F 和主线 `.tools/3d-seam-repro` 3/4，接 [交接 D](../HANDOFF.md#d-下一步) 修小数接缝及全量构建。
 
 - `main` `574d39f` 接手时领先 84、无未提交文件，应用 `092b9c2`、测试 `6bd2a2a` 后仅文档，未推送。3C 逐项复核结束，Edge 317/317，勿重跑。Windows / Node 24.18 / pnpm.cmd / Cargo / Python 3.14，Pirten 两款聊天模型，未公开并发上限。两个默认 explore 分别只读分析预览和导出；3D 尚无开发文件。下一步及验收见[交接](../HANDOFF.md)。
 
