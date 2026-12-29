@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 2 · 2026-12-29
 
+- **2G/2H 全量 219/284** `169d923`，`.tools/2gh-final-` 双 worker `3layers` layer-budget、layer-references、marker、opaque 22；`4b` 和 `4c` 退出 4294967295 不计，拆为单 worker：`4migration` migration 11、`4reg` phase3-regressions 15、`4text` phase3-text 12、`4draft` phase4-recovery 12。新增 72 项全部通过。
 - **2G/2H 全量 147/284** `169d923`，沿用 `.tools/2gh-final-`。三 worker `1a` adjustments、annotations、collage、color-adjustments 25，`1b` decoration、detail-adjustments、drawing-tools、edit-budget 18。`2a` 三 worker 16/17，editor:232 Ctrl+I 等待 filechooser 30 s 超时，整批不计。单 worker `2editor` editor 9，另 `--grep 'busy import blocks' --repeat-each=3` 在 `.tools/2gh-repeat-import` 3/3（额外复验不计总数），原因未定。双 worker `2export` export-clipboard、export-formats、export-retry 19，`2b` import-budget、ink 13。累计 8 个完整批次，19 文件。
 - **2G/2H 修后** `ca4918c` 之后：前次两组 grep 以 `|` 合并，双 worker `.tools/2gh-guard-fix` 7/7。独立 F/C 初次使用旧记录暂定名 `layer-commands.test.ts` 无此文件，改 `pnpm.cmd exec vitest run tests/layer-style.test.ts src/canvas/contextMenu.test.ts --reporter=dot` 17/17；模拟 React 状态和素材，默认值与自定义各 128 组勾选，含空选、锁定批处理、跨类只传透明度，256/256。主线类型、Lint、10 文件 Prettier、Vitest 44 文件 399/399 和 `pnpm.cmd build` 通过，主 JS 886.76 kB，有体积提示。
 - **2G/2H 全量起点** `pnpm.cmd e2e --list` 39 文件 284 项。统一 `pnpm.cmd e2e tests/<文件>.spec.ts … --workers=2 --reporter=dot --output=.tools/2gh-final-<后缀>`，Edge 前台逐批，仅计完整结果。`4a` phase2-independent、phase2 22/22，另笔丢失捕获显式构造 PointerEvent（此后仅该构造语句换行）；`3menu` 中断，拆跑 `3ctx` layer-context 单 worker 28/28、`3style` layer-style、layer-tree 13/13。共 63 项。
