@@ -1,18 +1,18 @@
-# Pixel Studio 2.0 · 2026-12-29 · 2F 已验收，进入 2G/2H
+# Pixel Studio 2.0 · 2026-12-29 · 2G/2H 续接
 
-[速读](QUICK_READ.md) · [报告 52](速读报告/2026-12-29-52-折叠桌面验收.md) · [检查点](docs/CHECKPOINT.md) · [测试](docs/TESTING.md) · [路线](docs/ROADMAP.md)
+[速读](QUICK_READ.md) · [报告 53](速读报告/2026-12-29-53-右键与样式续接.md) · [检查点](docs/CHECKPOINT.md) · [测试](docs/TESTING.md) · [路线](docs/ROADMAP.md)
 
 ## A. 目标与验收
 2F 已完成。[任务书 §6.3、6.4](PIXEL_STUDIO_DEVELOPMENT_PLAN.md)：画布与列表右键同一组命令，支持置顶置底和组内属性编辑，按七类字段复制样式。批处理仅一步历史。
 
 ## B. 已完成改动
-`main` `0430c38` 与补测 `bfca354`，未推送。F/G 两份复核已收齐。修复展开组标题拖排、分段 Ctrl 选择、单文字组意外展开，补可见区跟随和三项测试。
+接手 `main@7552092`，未推送。已核实交接遗漏：`src/core/store.ts`、`src/model.ts`、`src/ui/{Inspector,TextPanel,layerActions,tools}` 已改，另有未跟踪 `src/core/layerContext.ts`。保留并续做，暂未验收。A/B/C/E 分析样式、画布、交互用例和 WebView2。
 
 ## C. 实测结果
-`922390b` 已验收。类型、Lint、382 单测、Edge 37 文件 252 项、前端、Rust 11、Python 模拟 15 和 Tauri `--no-bundle`、隔离 WebView2 通过。结果后缀和命令见 [TESTING](docs/TESTING.md)，不用再补 2F。
+本轮已核对 Git 差异、七个文件和 §6.3/6.4。2F `922390b` 的 382 单测、Edge 252 和桌面均为历史通过，见 [TESTING](docs/TESTING.md)。无需单独重验 2F。
 
 ## D. 下一步
-1. 2G：复用 `layerActions`、`moveTo`、组内文字属性和画布命中，覆盖多选、分段组、锁定、打码子层与输入保护。2H：本地样式快照、按字段合并、一次 `patchMany`，保留几何、裁剪和素材。
+1. 续接 `editGroupMember`、`contextActions`、`canvasContextTargets`。接入两处共用菜单、成员提示与返回。补多选、分段组、锁定、打码子层与输入保护。2H 本地样式快照、按字段合并、一次 `patchMany`，保留几何、裁剪和素材。
 2. 两入口共用菜单。主线独占 Edge 和 Git，分别记录专项、全量及 Windows 验收。
 
 ## E. 约束与排雷

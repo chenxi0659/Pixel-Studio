@@ -1,8 +1,10 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 2F 已验收
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 2G/2H 续接
 
-[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 52](../速读报告/2026-12-29-52-折叠桌面验收.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
+[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 53](../速读报告/2026-12-29-53-右键与样式续接.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
 
 ## 现场
+
+- 接手 `main@7552092` 领先 21，未推送。工作区 6 改 1 新详见交接单，已有 `editGroupMember`、`contextActions` 和 `canvasContextTargets`，尚无菜单及样式入口，未测试。Windows、Node 24.18、pnpm.cmd、Cargo、general/explore，两个 Pirten 聊天模型，无公开并发上限。四名默认 general 只读分析 A 样式、B 画布、C 用例、E 桌面，再按专属文件隔离；主线独占接口、共用菜单、Edge、桌面执行、文档和 Git。下一步覆盖 §6.3/6.4 两入口、七类字段、锁定、历史、输入与打码，再做独立复核、全量和桌面。以下均为历史。
 
 - `main@fd3eb16` 干净，领先 20，未推送；应用 `922390b`，桌面脚本 `bfca354`，更新本次文档。折叠修后 13 批全量 Edge 252/252、单测 382、类型、Lint、前端、Rust fmt 和 11 项、Python 模拟 15 项、Tauri 和隔离 WebView2 均过。下一步 §6.3/6.4 画布列表共用菜单、组内属性、极端顺序与样式白名单；旧进度见下。
 
