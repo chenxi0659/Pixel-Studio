@@ -1,10 +1,10 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 2E 旧图基准与选择复现
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 2E 独立选择通过
 
-[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 37](../速读报告/2026-12-29-37-旧图像素基准与选择复现.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
+[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 38](../速读报告/2026-12-29-38-组内打码独立选择通过.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
 
 `main` 接手 `646dd75` 与 `origin/main` 一致，源码同 `58091e8`；PDF 和 pyc 已跟踪，勿动。`904e03d` 开工，未推送。pnpm 12.16.1，general/explore 可用，Pirten 两个聊天模型，无公开并发上限。四个默认 general 先分析再共享目录隔离写入：A `tests/redaction-budget.test.ts`，B `src/canvas`，C `src/ui` 及其 CSS，E `src/native/clipboard.ts` 和独立单测。主线独占其余代码、Edge、桌面、文档、Git。
 
-`tests/migration.spec.ts` 修前 Edge 1/2，见报告 37，勿再复现。合同 `src/model.ts`、`core/references.ts` 未提交；`RedactionLayer` 使用复合身份，`selectedId` 只选该子层，不扩组。存档保持原紧凑结构，显隐锁定用可选 `layerState`。接 `store`、`keys`、`schema`、`privacy`、`export/image`；核实在途文件，按交接 D 复验。下列均为历史。
+本次从 `main` 的 `45fc470` 续接，已确认前轮代码实际落盘，均未提交。`RedactionLayer` 由 `redaction:来源ID:局部ID` 解析，`selectedId` 不扩组。存档沿用紧凑记录，显隐锁定用 `layerState` 和 V2 清单 `redactionLayers:1`。类型检查和 `tests/migration.spec.ts --grep 2E` 2/2 通过。两名默认 general 共享目录只读：F 独立测状态和预算，G 审查交互和导出。按交接 D 接画布引擎、旧测试、预算、交互、全量及桌面，勿重复复现。以下为历史。
 
 ## 代码与进度
 
