@@ -1,7 +1,7 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · §12.3 原生授权
+# Pixel Studio 2.0 检查点 · 2026-12-29 · §12.3 冲突与关闭专项
 
-[交接](../HANDOFF.md) · [报告 71](../速读报告/2026-12-29-71-冲突授权与迟到写入.md) · [进度](PROGRESS.md) · [路线](ROADMAP.md) · [测试](TESTING.md)
+[交接](../HANDOFF.md) · [报告 72](../速读报告/2026-12-29-72-迟到冲突与关闭专项.md) · [进度](PROGRESS.md) · [路线](ROADMAP.md) · [测试](TESTING.md)
 
-- `main bcf5433`，领先 44，未推送。EXE 仍为 `c0390f0`。原工作区两份测试和 `smoke-autosave.mjs` 已提交。报告 71 仅记录在途实现，前后端须一起提交。
-- Windows、Node 24.18.0、pnpm.cmd、Cargo、Python、Edge。general/explore、Pirten 两款聊天模型，无公开并发上限。本轮默认 general 共享目录分文件：A/F 专管 `autosave.ts` 关闭超时和独立补测，E/G 只读审查原生与脚本，主线处理冲突、整合、验收和文档。
-- E/G 复核后由 E 负责隔离 `smoke-windows.mjs`，主线修原生、保存点、UI 和手动入口，追加迟到冲突三例。Rust fmt、23 项和手动冲突 Edge 已通过。清单 305 项；仍需整合 `createAutosave` 及其测试夹具、复核关闭回滚、全量和桌面。未测 Unix 与大项目读回耗时，最终校验和系统替换仍有短暂竞争窗口。
+- `main` 接手 `03bdbb5`，20 份修改、2 份未跟踪。已提交应用 `0eab3a7`（Rust/TS 冲突码、撤销保存点、关闭超时校验）及 WebView2 脚本 `2125469`。仅 `tests/autosave-close.test.ts` 在途，未推送；本机 EXE 仍是 `c0390f0`。
+- Windows、Node 24.18.0、pnpm.cmd、Cargo、Python、Edge；general/explore、Pirten 两款聊天模型，无公开并发上限。两名默认 general 共享目录，F 仅允许补关闭测试，G 只读查冲突授权，主线负责整合、验收与文档。
+- 类型、Lint、格式及脚本语法通过，7 文件 92 单测、Edge `as72-modes` 21/305。接 F/G、全量与同一 EXE 四次桌面测试。未测 Unix 和大项目读回耗时；最终校验和系统替换间仍有短暂竞争窗口。
