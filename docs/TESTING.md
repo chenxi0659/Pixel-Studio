@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 3 · 预设蒙版 · 2026-12-29
 
+- **报告 111** `527cb13` 主线 `pnpm.cmd e2e tests/preset-interaction.spec.ts tests/preset-child.spec.ts --workers=1 --reporter=dot --output=.tools/3e-111-check` 9/9。`node .tools/3e-view.mjs after` 最小窗右栏 260px，属性区 259、列表 243、卡片网格 722px 均无横溢出，图片缩放 63px。G 与主线 `node .tools/3e-110-g/probe.mjs` V3 真实编解码、模拟图片解码和文件写入，V2/V3 双向切换只写同版授权，重开后隐藏打码阻断且普通显示命令无效。
 - **报告 110** `567222d` 加上轮未提交测试，`pnpm.cmd test tests/preset-edit.test.ts --reporter=dot` 19/20，`1eaeb64` 加 `tests/preset-history.test.ts` 28/28，含窗口 ID 调换。`pnpm.cmd e2e tests/preset-interaction.spec.ts:200 tests/preset-interaction.spec.ts:237 tests/preset-interaction.spec.ts:251 --workers=1 --reporter=dot --output=.tools/3e-110-repro` 修前 0/3，图片缩放宽 22<40、双击打开底层、滚轮结束前无手势。后增测长名，行号已变。更早一次选行不全且宿主中断未计。
 - **报告 104** 双 worker `pixels` picker、四份 png 23，单 worker `privacy` 10、`files` project 14（`reopen` 中断无 JSON），双 worker `ui` sampler、text-placement、tone-composite、tooltip、transform-budget 18。`node .tools/3d-check.cjs` 15 批 45 文件 324/324，ID 无重复，旧失败批次不计，详见 100–103。自 `7b311bb` 后仅文档。
 - **报告 103** 单 worker `menu` layer-context 28，双 worker `masks` phase2-independent、phase2 22（`crop` 中断无 JSON），双 worker `text` phase3-regressions、phase3-text 27。沿用报告 100 核对脚本，33 文件 259/324。
