@@ -1,18 +1,18 @@
-# Pixel Studio 2.0 · 2026-12-29 · 3C 版本与预算
+# Pixel Studio 2.0 · 2026-12-29 · 3C 复制与存档往返
 
-[速读](QUICK_READ.md) · [报告 91](速读报告/2026-12-29-91-预设版本与容量边界.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 92](速读报告/2026-12-29-92-预设复制与存档往返.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
 阶段 3 预设蒙版。3C 对项目、草稿、子图与背景原图、打码状态、复制和历史做往返与失败隔离。约定见 [3C](docs/PHASE3.md#3c-存档约定)。
 
 ## B. 已完成改动
-`main` `489eef2`，未推送。已有 V3 互斥载荷、背景与子图引用、打码标记、预算和打开/恢复前拦截。A 的 `src/core/copyLayers.ts`、`src/core/copyPresets.test.ts` 和 F 的 `tests/preset-archive.test.ts` 在工作区待集成。未开放预设编辑。
+`main` `489eef2` → `cbe8a36` 补交上轮报告 91 → `2c575f4` 已整合 A/F 三文件，未推送。复制重新分配窗口、父子、背景与打码标识，只移动父级。V3 仅供内部存档，未开放预设编辑。
 
 ## C. 实测结果
-3C 主线六套 81/81，F2 和主线预算 13/13，初版类型及局部 Lint 通过。Edge migration 10/11，开发服务器重载时错版项超时，单跑 1/1；需在稳定源码上全量验证。3A/3B 历史 314/314 见[实测](docs/TESTING.md)。
+本轮 3C 复制和存档两套 59/59，类型、三文件 ESLint 和格式通过。上轮 81+13，Edge migration 10/11，错版项单跑 1/1，留到 3C 全量复验。[实测](docs/TESTING.md)。
 
 ## D. 下一步
-1. 审阅整合 A/F 三文件。补历史、内部剪贴板、Edge Worker + IndexedDB 往返和编辑器打开/恢复拒绝后原件隔离，G 独立复核。再跑 3C 全量。
+1. 主线补 Edge Worker + IndexedDB 往返、打开/恢复拒绝后原件隔离；F 单独写 `tests/preset-history.test.ts`，G 只读独立复核。实现内部跨项目粘贴按需升版并回归；剪切、删除预设继续拦截到 3F。再跑 3C 全量。
 2. 不重做 `ee0abfc` 的模板、探针、构建和 314 项；后续新版本批次另起目录，保留逐项清单。
 
 ## E. 约束与排雷

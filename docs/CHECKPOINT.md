@@ -1,8 +1,9 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 3C 版本与预算
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 3C 复制与存档往返
 
-[交接](../HANDOFF.md) · [报告 91](../速读报告/2026-12-29-91-预设版本与容量边界.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+[交接](../HANDOFF.md) · [报告 92](../速读报告/2026-12-29-92-预设复制与存档往返.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
 
-- `main` `fcf51ac` → `489eef2`，未推送。A 负责 `src/core/copyLayers.ts` 和 `src/core/copyPresets.test.ts`，F 负责 `tests/preset-archive.test.ts`，三文件未提交。F2 的 `tests/preset-budget.test.ts` 已集成。桌面 `5e3c27f` 的四组 WebView2 见报告 73–79，无需重跑。
+- `main` `489eef2` → `cbe8a36` 补交 91 → `2c575f4`，未推送。已审阅并集成上轮 A 的 `src/core/copyLayers.ts` 和 `src/core/copyPresets.test.ts`、F 的 `tests/preset-archive.test.ts`，两套 59/59，类型、局部 ESLint 和格式通过。旧工作区改动均已入库。桌面 `5e3c27f` 的四组 WebView2 见报告 73–79，无需重跑。
+- 本轮 Windows、Node 24.18、pnpm.cmd、Cargo、Python；两款 Pirten 聊天模型，未公开并发上限。并行两名默认 general，按文件隔离：F 单独写 `tests/preset-history.test.ts`，G 只读复核，均在途。主线接 Edge 真实 Worker/草稿、失败隔离及跨项目粘贴，未验。不得绕过 §7.9 删父保图约定，3F 前禁止剪切、删除预设。
 - Windows，Node 24.18，pnpm.cmd 12.16.1，Cargo、Python、Edge。可用 general/explore、Pirten 两款聊天模型，无公开并发上限。默认模型，按文件隔离。本轮 G 只读复验 3A，F 容量探针后只写 `tests/preset-layouts.test.ts`。主线集成、像素、缩略图、文档及全套验收。
 - 3A `a5f31d3`、`23071fd`、`6c4b885`、`69a8ad3` 和 `c39e680`。取整修前 9/12、Edge 0/1，修后两套 32/32、Edge 1/1、局部 Lint 和格式通过。G 复验描边 6、6、4 px 与原四项均通过。未接入 UI 或存档。
 - 3B 上轮 C `src/core/presetCatalog.ts`、主线 `src/core/presetLayouts.ts`、F 布局单测、新增 `src/ui/PresetThumbnail.tsx` 和缩略图测试，补 `presetPartition.ts` 权重溢出和测试。22 张漏封面、78 张首项过窄均先红后绿，F/G 无阻塞。横竖方 270 款次和动态 6 组已看。类型、Lint、格式、494 单测、前端构建、Rust 24、Python 15 通过。
