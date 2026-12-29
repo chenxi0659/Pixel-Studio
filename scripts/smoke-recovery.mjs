@@ -123,7 +123,7 @@ async function runEditor(recovering, test, closeNormally = false) {
     page.setDefaultTimeout(timeout)
     await page.waitForURL(/^https?:\/\/tauri\.localhost\//)
     await page.evaluate(installSaveProbe, { recovering, grant })
-    const result = await test(page)
+    const result = await test(page, app)
     if (!running() || app.killed) throw Error('Editor exited before the end of the test')
     if (closeNormally) await verifyClose(page, app)
     else await forceStop()
@@ -223,7 +223,7 @@ function draftTime(page) {
       if (!records.length) return null
       const [draft] = records
       if (
-        draft?.version !== 1 ||
+        draft?.version !== 2 ||
         draft.name !== grant.name ||
         !Number.isSafeInteger(draft.savedAt) ||
         !(draft.blob instanceof Blob) ||
@@ -342,7 +342,60 @@ async function verifyEmpty(page) {
   expect(await draftTime(page)).toBeNull()
 }
 
-async function createDraft(page) {
+async function verifyRelaunch(page, app, stamp) {
+  const windowApi = `
+    Add-Type -Name Native -Namespace PixelSmoke -MemberDefinition @'
+      [System.Runtime.InteropServices.DllImport("user32.dll")]
+      public static extern bool ShowWindowAsync(System.IntPtr hwnd, int command);
+      [System.Runtime.InteropServices.DllImport("user32.dll")]
+      public static extern bool IsIconic(System.IntPtr hwnd);
+'@
+    $hwnd = $editor.MainWindowHandle
+    if (!$hwnd) { throw 'Missing editor window' }
+  `
+  await editorCommand(app, `${windowApi}
+    [void][PixelSmoke.Native]::ShowWindowAsync($hwnd, 6)
+    while (![PixelSmoke.Native]::IsIconic($hwnd)) { Start-Sleep -Milliseconds 50 }
+  `)
+  // A regression can open a real second editor. Only stop our own child handle.
+  const second = spawn(executable, [], {
+    cwd: profile,
+    windowsHide: true,
+    stdio: 'ignore',
+    env: { ...editorEnv, WEBVIEW2_USER_DATA_FOLDER: profile },
+  })
+  try {
+    await once(second, 'spawn')
+    try {
+      const [code] = await once(second, 'exit', { signal: globalThis.AbortSignal.timeout(8000) })
+      expect(code).toBe(0)
+    } catch (error) {
+      if (second.exitCode === null) {
+        await editorCommand(second, `if ($editor.MainWindowHandle) { throw 'Second editor window opened' }`)
+      }
+      throw error
+    }
+  } finally {
+    if (second.exitCode === null && second.signalCode === null && second.kill()) {
+      await once(second, 'exit', { signal: globalThis.AbortSignal.timeout(timeout) })
+    }
+  }
+  await editorCommand(app, `${windowApi}
+    while ([PixelSmoke.Native]::IsIconic($hwnd)) { Start-Sleep -Milliseconds 50 }
+  `)
+  await expect(dirty(page)).toBeVisible()
+  expect(await saved(page)).toBe(stamp)
+  await expect(page.getByLabel('亮度', { exact: true })).toHaveValue('-50')
+  await page.keyboard.press('Control+z')
+  await expect(page.getByLabel('亮度', { exact: true })).toHaveValue('-25')
+  await expect(dirty(page)).toHaveCount(0)
+  await page.keyboard.press('Control+y')
+  await expect(page.getByLabel('亮度', { exact: true })).toHaveValue('-50')
+  await expect(dirty(page)).toBeVisible()
+  console.log('Second launch restored the first editor, draft, dirty state and history intact')
+}
+
+async function createDraft(page, app) {
   await verifyEmpty(page)
   await expect(page.locator('canvas.upper-canvas')).toBeVisible({ timeout })
   await page.evaluate(async () => {
@@ -372,6 +425,7 @@ async function createDraft(page) {
   expect(await draftTime(page)).toBeNull()
   await brightness(page, '-25', '-50')
   const reference = await exportPng(page, 0.5)
+  await verifyRelaunch(page, app, await saved(page))
   const stamp = await saved(page)
   await expect(dirty(page)).toBeVisible()
   console.log('Committed draft verified after a simulated project save; forcing editor exit')
