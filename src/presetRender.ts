@@ -1,6 +1,6 @@
 import { compositeSurface } from './compositeSurface'
 import { rotation } from './core/bounds'
-import { fitPresetPicture } from './core/preset'
+import { fitPresetBackground } from './core/preset'
 import type { Layer, PresetFrame, PresetMask, PresetWindow } from './model'
 
 type Picture = PresetWindow['image']
@@ -71,7 +71,7 @@ export function drawPreset(
 
   if (background.kind === 'solid') add(backgroundFrame, background.color)
   if (background.kind === 'image' && background.image.visible && background.image.opacity)
-    add(backgroundFrame, fitPresetPicture(background.image, backgroundFrame))
+    add(backgroundFrame, fitPresetBackground(preset, background.image))
   for (const { frame, image } of windows) add(frame, image)
   if (!parts.length) return
 

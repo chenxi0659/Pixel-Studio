@@ -43,6 +43,16 @@ export function fitPresetPicture(layer: Layer, frame: PresetFrame): PresetWindow
   }
 }
 
+/** Validate the dimensions Canvas receives, even for currently hidden backgrounds. */
+export function fitPresetBackground(draft: PresetDraft, image: PresetWindow['image']) {
+  const fitted = fitPresetPicture(image, draft.backgroundFrame)
+  checkPicture(fitted)
+  checkPicture(fullFrame(fitted))
+  // Backgrounds never detach. Their decoration need not fit a standalone layer.
+  checkPicture(sourceFrame(draft, { ...fitted, decoration: undefined }))
+  return fitted
+}
+
 /** Inputs are validated project layers in stack order. A slot owns a picture, not an asset. */
 export function createPresetDraft(
   layers: readonly Layer[],

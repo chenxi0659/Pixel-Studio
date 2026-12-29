@@ -1,5 +1,5 @@
 import { validCrop } from '../core/crop'
-import { presetGeometry } from '../core/preset'
+import { fitPresetBackground, presetGeometry } from '../core/preset'
 import { imageOwners, layerKind } from '../core/references'
 import { MAX_COORDINATE } from '../core/size'
 import type { Crop, Layer, PresetMask, Project, ProjectV2, ProjectV3 } from '../model'
@@ -220,6 +220,8 @@ function layer(v: unknown, allowPreset = false): v is Layer {
     if (!allowPreset || v.groupId !== undefined || v.ink !== undefined || !preset(v.preset))
       return false
     const bounds = presetGeometry(v.preset)
+    const { background } = v.preset
+    if (background.kind === 'image') fitPresetBackground(v.preset, background.image)
     return (
       v.rotation === 0 &&
       v.x === bounds.x &&
