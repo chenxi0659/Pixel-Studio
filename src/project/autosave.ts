@@ -1,6 +1,12 @@
 import type { DraftStatus, Project } from '../model'
 import { captureProject } from './index'
-import { readDraft, removeDraft, writeDraft, type Draft } from './draftStorage'
+import {
+  CURRENT_DRAFT_VERSION,
+  readDraft,
+  removeDraft,
+  writeDraft,
+  type Draft,
+} from './draftStorage'
 
 async function encodeDraft(project: Project, signal: AbortSignal) {
   const snapshot = captureProject(project)
@@ -118,7 +124,7 @@ export function createAutosave(
         const blob = await io.encodeDraft(project, signal)
         if (signal.aborted || project !== current) return true
         mayHaveDraft = true
-        await io.writeDraft({ version: 2, name: snapshotName, savedAt, blob })
+        await io.writeDraft({ version: CURRENT_DRAFT_VERSION, name: snapshotName, savedAt, blob })
         if (!signal.aborted && project === current) report({ kind: 'saved', savedAt })
         return true
       } catch (error) {

@@ -41,6 +41,7 @@ function App() {
   const [projectName, setProjectName] = useState<string | null>(null)
   const projectToken = useRef<string | undefined>(undefined)
   const running = useRef(true)
+  const collectionPending = useRef(false)
   const busyRef = useRef(busy)
   const { autosave, status, dialog } = useRecovery(projectName, (draft) => {
     if (draft) {
@@ -52,6 +53,11 @@ function App() {
     busyRef.current = null
     setBusy(null)
   })
+  function collectPending() {
+    if (!collectionPending.current) return
+    collectionPending.current = false
+    collectUnused()
+  }
   async function run(label: string, job: () => Promise<void | boolean>) {
     if (running.current) return false
     if (useEditor.getState().cropDraft) {
@@ -62,19 +68,17 @@ function App() {
     busyRef.current = label
     setBusy(label)
     notify('')
-    let succeeded = false
     try {
-      succeeded = (await job()) !== false
-      return succeeded
+      return (await job()) !== false
     } catch (e) {
       notify(message(e))
       return false
     } finally {
       running.current = false
       busyRef.current = null
-      // Imports may publish decoded images before a later item fails. Opening a project must
-      // leave the current asset registry untouched when validation or migration rejects it.
-      if (succeeded || label === '正在导入图片') collectUnused()
+      // Drain deferred history changes even if a save failed. A rejected open stages its
+      // images privately and, without a reference change, needs no global collection.
+      collectPending()
       setBusy(null)
     }
   }
@@ -91,6 +95,8 @@ function App() {
       checkLayerCount(useEditor.getState().project.layers.length + inputs.length)
       checkImportSize(inputs)
       prepareForDecode()
+      // A partial import can publish images even when it never commits a layer.
+      collectionPending.current = true
       const { project, add } = useEditor.getState()
       const items: Layer[] = []
       for (const file of inputs) {
@@ -168,6 +174,8 @@ function App() {
           return
         const selected = await pickProject(projectToken.current)
         if (!selected) return
+        // Focus loss while choosing a file may already have pruned undo/redo history.
+        collectPending()
         const { project, publishAssets } = await prepareProject(selected.bytes)
         publishAssets()
         useEditor.getState().loadProject(project)
@@ -208,7 +216,8 @@ function App() {
   useEffect(() => onEditError(notify), [])
   useEffect(() => {
     const unsub = onAssetReferencesChanged(() => {
-      if (!running.current) collectUnused()
+      if (running.current) collectionPending.current = true
+      else collectUnused()
     })
     const detach = attachClipboard(
       (files) => load(async () => files),

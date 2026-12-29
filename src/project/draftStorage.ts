@@ -108,7 +108,8 @@ export async function readDraft(): Promise<Draft | 'invalid' | null> {
 export async function writeDraft(draft: Draft): Promise<void> {
   const record = parseDraft(draft)
   if (record === 'invalid') throw new Error('本地草稿数据无效')
-  await transact('readwrite', (store) => store.put({ ...record, version: CURRENT_DRAFT_VERSION }, draftKey))
+  // A failed window close must restore the previous record, including its storage version.
+  await transact('readwrite', (store) => store.put(record, draftKey))
 }
 
 export async function removeDraft(): Promise<void> {

@@ -1,7 +1,7 @@
 import type { Project } from '../model'
 import { collectAssetIds } from '../core/references'
 import { getAsset, prepareProjectAssets } from '../assets'
-import { decodeArchive, MAX_ARCHIVE_BYTES, MAX_MANIFEST_BYTES } from './archive'
+import { checkProjectSize, decodeArchive, exceedsProjectSize } from './archive'
 import { checkEdit, warmProject } from './budget'
 import { parseManifest, LEGACY_FORMAT_VERSION } from './manifest'
 import { packProject, type ProjectSnapshot } from './pack'
@@ -34,9 +34,7 @@ export function checkProjectEdit(previous: Project, candidate: Project): void {
 }
 
 export async function encodeProject(project: Project) {
-  // A direct caller may still hold a V1 fixture. New writes always use the current contract.
-  const current = project.version === 2 ? project : { ...project, version: 2 as const }
-  return packProject(captureProject(current))
+  return packProject(captureProject(project))
 }
 
 export async function prepareProject(bytes: Uint8Array) {
@@ -56,12 +54,12 @@ export async function prepareProject(bytes: Uint8Array) {
     throw Error('项目包含未登记素材')
   // Assets are still staged. A loaded file can have the same content ID but different metadata.
   const size = warmProject({ project, files: Array.from(files, ([id, file]) => ({ id, file })) })
-  if (
-    formatVersion === LEGACY_FORMAT_VERSION &&
-    (size.manifestBytes > MAX_MANIFEST_BYTES || size.archiveBytes > MAX_ARCHIVE_BYTES)
-  ) {
+  if (formatVersion === LEGACY_FORMAT_VERSION && exceedsProjectSize(size)) {
     // decodeArchive returns views of the entire ZIP. Copy only the verified manifest.
     compactManifests.set(project, Uint8Array.from(json))
+  } else {
+    // A compact number can expand on the next save even if the ZIP itself fits.
+    checkProjectSize(size)
   }
   const publishAssets = await prepareProjectAssets(files)
   return { project, publishAssets }

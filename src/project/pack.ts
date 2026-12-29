@@ -1,8 +1,8 @@
 import type { Project } from '../model'
 import { assetContentId, validAssetMime, validAssetName } from '../assets/fileInfo'
 import { collectAssetIds } from '../core/references'
-import { checkProjectSize, encodeArchive, measureArchive } from './archive'
-import { parseManifest, CURRENT_FORMAT_VERSION } from './manifest'
+import { checkProjectSize, encodeArchive, exceedsProjectSize, measureArchive } from './archive'
+import { parseManifest, CURRENT_FORMAT_VERSION, LEGACY_FORMAT_VERSION } from './manifest'
 import { migrateProject } from './schema'
 
 export interface ProjectSnapshot {
@@ -28,13 +28,20 @@ function checkSnapshotFiles({ project, files }: ProjectSnapshot) {
 }
 
 /** A legacy compact file may retain its old JSON bytes only when its metadata still matches. */
-function checkOriginalManifest(snapshot: ProjectSnapshot, manifest: Uint8Array) {
-  const current = migrateProject(snapshot.project)
-  const sizes = checkSnapshotFiles(snapshot)
-  sizes.set('project.json', manifest)
-  checkProjectSize(measureArchive(sizes).size)
-  const { project, assets } = parseManifest(manifest)
-  if (JSON.stringify(project) !== JSON.stringify(current)) throw Error('项目原始清单与当前项目不符')
+function checkOriginalManifest(
+  snapshot: ProjectSnapshot,
+  manifest: Uint8Array,
+  current: ReturnType<typeof measureManifest>,
+) {
+  // STORE headers, entry paths and validated files are identical for both representations.
+  checkProjectSize({
+    manifestBytes: manifest.byteLength,
+    archiveBytes: current.size.archiveBytes - current.size.manifestBytes + manifest.byteLength,
+  })
+  const { project, assets, formatVersion } = parseManifest(manifest)
+  if (formatVersion !== LEGACY_FORMAT_VERSION) throw Error('项目原始清单版本无效')
+  if (JSON.stringify(project) !== JSON.stringify(current.document))
+    throw Error('项目原始清单与当前项目不符')
   for (const { id, file } of snapshot.files) {
     const entry = assets.get(id)!
     // Match the File constructor used on open (e.g. IMAGE/PNG becomes image/png).
@@ -55,22 +62,27 @@ export function measureManifest(snapshot: ProjectSnapshot) {
     size: file.size,
   }))
   const manifest = new TextEncoder().encode(
-    JSON.stringify({ format: 'pixel-studio', formatVersion: CURRENT_FORMAT_VERSION, project: document, assets }),
+    JSON.stringify({
+      format: 'pixel-studio',
+      formatVersion: CURRENT_FORMAT_VERSION,
+      project: document,
+      assets,
+    }),
   )
   sizes.set('project.json', manifest)
-  return { manifest, size: measureArchive(sizes).size }
+  return { manifest, size: measureArchive(sizes).size, document }
 }
 
 export function prepareManifest(snapshot: ProjectSnapshot) {
   // Undo may restore the exact V1 document after a later revision has been saved. All new
   // revisions, including edits to such documents, are measured and written canonically.
+  const current = measureManifest(snapshot)
   if (snapshot.original?.project === snapshot.project) {
-    checkOriginalManifest(snapshot, snapshot.original.manifest)
-    return Uint8Array.from(snapshot.original.manifest)
+    checkOriginalManifest(snapshot, snapshot.original.manifest, current)
+    if (exceedsProjectSize(current.size)) return Uint8Array.from(snapshot.original.manifest)
   }
-  const { manifest, size } = measureManifest(snapshot)
-  checkProjectSize(size)
-  return manifest
+  checkProjectSize(current.size)
+  return current.manifest
 }
 
 export async function packProject(snapshot: ProjectSnapshot) {

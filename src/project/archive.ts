@@ -1,4 +1,4 @@
-/** The .pixproj V1 ZIP profile uses only contiguous, uncompressed regular files. */
+/** Both .pixproj versions use contiguous, uncompressed regular files. */
 export const MAX_ARCHIVE_BYTES = 256 * 1024 * 1024
 export const MAX_MANIFEST_BYTES = 4 * 1024 * 1024
 
@@ -52,6 +52,10 @@ type EntrySizes = ReadonlyMap<string, { byteLength: number }>
 export interface ProjectSize {
   manifestBytes: number
   archiveBytes: number
+}
+
+export function exceedsProjectSize({ manifestBytes, archiveBytes }: ProjectSize) {
+  return manifestBytes > MAX_MANIFEST_BYTES || archiveBytes > MAX_ARCHIVE_BYTES
 }
 
 export function checkProjectSize({ manifestBytes, archiveBytes }: ProjectSize) {

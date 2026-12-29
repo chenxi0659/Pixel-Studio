@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { collect, getAsset, importLayer } from '../assets'
 import type { Project } from '../model'
 import { decodeArchive, encodeArchive, MAX_MANIFEST_BYTES } from './archive'
-import { captureProject, prepareProject } from './index'
+import { captureProject, encodeProject, prepareProject } from './index'
 import { packProject, prepareManifest, type ProjectSnapshot } from './pack'
 
 afterEach(() => {
@@ -67,7 +67,13 @@ describe.each([false, true])('snapshot files (compact V1: %s)', (compact) => {
     })
     const project = pictures([files[0].id, files[1].id, files[0].id])
     if (!compact) return { project, files }
-    const json = new TextDecoder().decode(prepareManifest({ project, files }))
+    const assets = files.map(({ id, file }) => ({
+      id,
+      name: file.name,
+      mime: file.type,
+      size: file.size,
+    }))
+    const json = JSON.stringify({ format: 'pixel-studio', formatVersion: 1, project, assets })
     const manifest = new TextEncoder().encode(json.replace('"width":1000', '"width":1e3'))
     return { project, files, original: { project, manifest } }
   }
@@ -96,7 +102,10 @@ describe.each([false, true])('snapshot files (compact V1: %s)', (compact) => {
     const entries = decodeArchive(packed)
     expect(entries.size).toBe(3)
     for (const { id } of snapshot.files) expect(entries.has('assets/' + id)).toBe(true)
-    if (compact) expect(entries.get('project.json')).toEqual(snapshot.original?.manifest)
+    // The compact fixture fits in the current format, so it must upgrade even with original bytes.
+    expect(entries.get('project.json')).toEqual(
+      prepareManifest({ ...snapshot, original: undefined }),
+    )
     const opened = await prepareProject(packed)
     opened.publishAssets()
     expect(opened.project).toEqual({ ...snapshot.project, version: 2 })
@@ -119,16 +128,22 @@ describe.each([false, true])('snapshot files (compact V1: %s)', (compact) => {
   it('pins the file list before the first asynchronous image read', async () => {
     const snapshot = fixture()
     const expected = snapshot.files.map(({ id }) => 'assets/' + id)
-    const original = snapshot.original?.manifest.slice()
+    const expectedManifest = prepareManifest(snapshot)
     const packing = packProject(snapshot)
     snapshot.files.pop()
     snapshot.original?.manifest.fill(0)
     const entries = decodeArchive(await packing)
     expect([...entries.keys()]).toEqual([...expected, 'project.json'])
-    if (original) expect(entries.get('project.json')).toEqual(original)
+    expect(entries.get('project.json')).toEqual(expectedManifest)
   })
 
   if (!compact) return
+
+  it('rejects a V2 manifest supplied as the compact V1 fallback', () => {
+    const snapshot = fixture()
+    snapshot.original!.manifest = prepareManifest({ ...snapshot, original: undefined })
+    expect(() => prepareManifest(snapshot)).toThrow('原始清单版本')
+  })
 
   it.each([
     ['"width":1e3', '"width":999', '项目原始清单与当前项目不符'],
@@ -200,6 +215,14 @@ it.each(['合成.png', '', '../路径.png'])(
     expect(original.name).toBe(name === '合成.png' ? name : '未命名图片')
     expect(layer.name).toBe(original.name)
     expect(new Uint8Array(await original.arrayBuffer())).toEqual(bytes)
+  },
+)
+
+it.each([undefined, 0, 3, '2', null])(
+  'rejects unsupported version %s on direct encode',
+  async (version) => {
+    const project = Object.assign(pictures([]), { version })
+    await expect(encodeProject(project)).rejects.toThrow('不支持此项目文档版本')
   },
 )
 

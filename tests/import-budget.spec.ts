@@ -121,6 +121,31 @@ test('2C 撤销导入后，文字失焦才清空重做并释放仅由重做保�
   expect(await liveImages(page)).toBe(0)
 })
 
+test('2D 保存结算文字后下载失败，清理失效的重做素材且输入可撤销', async ({ page }) => {
+  const text = await importAboveText(page)
+  await page.keyboard.press('Control+z')
+  await text.fill('等待保存')
+  await expect(text).toBeFocused()
+  expect(await liveImages(page)).toBe(1)
+  // Dispatch at the window to start the file task before a pointer click blurs the textarea.
+  await page.evaluate(() => {
+    const create = URL.createObjectURL
+    URL.createObjectURL = (blob) => {
+      if (blob instanceof Blob && blob.type === 'application/zip') {
+        URL.createObjectURL = create
+        throw Error('测试拒绝下载')
+      }
+      return create(blob)
+    }
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, cancelable: true }))
+  })
+  await expect(page.locator('.notice')).toContainText('测试拒绝下载')
+  await expect(page.getByRole('button', { name: '重做 (Ctrl+Y)' })).toBeDisabled()
+  expect(await liveImages(page)).toBe(0)
+  await page.getByRole('button', { name: '撤销 (Ctrl+Z)' }).click()
+  await expect(text).toHaveValue('输入文字')
+})
+
 test('2C 输入中拖入新图片，解码前释放已截断重做分支的素材', async ({ page }) => {
   const text = await importAboveText(page)
   await page.keyboard.press('Control+z')

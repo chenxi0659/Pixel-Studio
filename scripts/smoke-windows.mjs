@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium, expect } from '@playwright/test'
+import { decodeArchive, encodeArchive } from '../src/project/archive.ts'
 
 // Use a fresh WebView2 profile and a port allocated to this test instance.
 const profile = await mkdtemp(join(tmpdir(), 'pixel-webview-'))
@@ -282,7 +283,11 @@ try {
   const originalIds = await layerIds()
   const reference = await page.evaluate(() => {
     const data = new DataTransfer()
-    const event = new ClipboardEvent('cut', { clipboardData: data, bubbles: true, cancelable: true })
+    const event = new ClipboardEvent('cut', {
+      clipboardData: data,
+      bubbles: true,
+      cancelable: true,
+    })
     document.dispatchEvent(event)
     return event.defaultPrevented ? data.getData('text/plain') : ''
   })
@@ -311,6 +316,69 @@ try {
   await expect(active).toHaveCount(3)
   expect(await layerIds()).toEqual(pastedIds)
   console.log('Native grouped synthetic cut, plain-text paste, reselection and undo/redo passed')
+
+  // Only replace this test profile's draft after verifying the freshly pasted layer IDs.
+  const draft = (replacement) =>
+    page.evaluate(async (bytes) => {
+      const record = await new Promise((resolve, reject) => {
+        const opening = indexedDB.open('pixel-studio')
+        opening.onerror = () => reject(opening.error)
+        opening.onsuccess = () => {
+          const db = opening.result
+          const tx = db.transaction('drafts', bytes ? 'readwrite' : 'readonly')
+          db.close()
+          const store = tx.objectStore('drafts')
+          if (bytes)
+            store.put(
+              {
+                version: 1,
+                name: '旧稿.pixproj',
+                savedAt: Date.now(),
+                blob: new Blob([Uint8Array.from(bytes)]),
+              },
+              'current',
+            )
+          const request = store.get('current')
+          tx.onabort = () => reject(tx.error)
+          tx.oncomplete = () => resolve(request.result)
+        }
+      })
+      return {
+        version: record.version,
+        bytes: [...new Uint8Array(await record.blob.arrayBuffer())],
+      }
+    }, replacement)
+  const readV2 = async () => {
+    await expect(page.locator('.draft-status')).toContainText('草稿已保存', { timeout: 15000 })
+    const record = await draft()
+    expect(record.version).toBe(2)
+    const entries = decodeArchive(Uint8Array.from(record.bytes))
+    const manifest = JSON.parse(new TextDecoder().decode(entries.get('project.json')))
+    expect(manifest).toMatchObject({ formatVersion: 2, project: { version: 2 } })
+    expect(manifest.project.layers.map((l) => l.id).reverse()).toEqual(pastedIds)
+    return { entries, manifest }
+  }
+  const { entries, manifest } = await readV2()
+  const legacy = { ...manifest, formatVersion: 1, project: { ...manifest.project, version: 1 } }
+  entries.set('project.json', new TextEncoder().encode(JSON.stringify(legacy)))
+  const original = await draft([...encodeArchive(entries)])
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.reload()
+  await button('恢复草稿').click()
+  await expect(members).toHaveCount(3)
+  await expect(button('撤销 (Ctrl+Z)')).toBeDisabled()
+  expect(await layerIds()).toEqual(pastedIds)
+  expect(await draft()).toEqual(original)
+  await layers.last().locator('.ps-name').click()
+  await expect(active).toHaveCount(3)
+  await page.keyboard.press('ArrowRight')
+  await expect(button('撤销 (Ctrl+Z)')).toBeEnabled()
+  const edited = await readV2()
+  expect(edited.manifest.project.layers).toEqual(
+    manifest.project.layers.map((l) => ({ ...l, x: l.x + 1 })),
+  )
+  expect(edited.manifest.assets).toEqual(manifest.assets)
+  console.log('WebView2 preserved the V1 draft on recovery and autosaved the moved group as V2')
 } finally {
   app.kill()
   await browser?.close()

@@ -143,6 +143,22 @@ it.each([1, 2])(
   },
 )
 
+it('accepts the exact canonical V2 limit but rejects one extra byte before replacing a project', async () => {
+  const layer = { ...createTextLayer(1, 10, 10), name: '' }
+  const project: Project = { version: 2, width: 1000, height: 30, layers: [layer] }
+  const json = JSON.stringify({ format: 'pixel-studio', formatVersion: 2, project, assets: [] })
+  const compact = json.replace('"width":1000', '"width":1e3')
+  function archive(extra: number) {
+    const padding = 'x'.repeat(MAX_MANIFEST_BYTES - Buffer.byteLength(json) + extra)
+    const raw = Buffer.from(compact.replace('"name":""', `"name":"${padding}"`))
+    expect(raw.length).toBe(MAX_MANIFEST_BYTES - 1 + extra)
+    return encodeArchive(new Map([['project.json', raw]]))
+  }
+  const current = await prepareProject(archive(0))
+  expect(prepareManifest(captureProject(current.project))).toHaveLength(MAX_MANIFEST_BYTES)
+  await expect(prepareProject(archive(1))).rejects.toThrow('4 MiB')
+})
+
 it('requires a three-byte saving after a V1 exponent expands and negative zero contracts', async () => {
   const project: Project = {
     version: 1,

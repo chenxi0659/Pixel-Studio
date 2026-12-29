@@ -101,7 +101,7 @@ test('a saved archive alone restores editable text, redacted copies, effects and
   expect(at(1320)).toEqual([40, 60, 80, 255])
   expect(at(1377)).toEqual([255, 255, 255, 255])
   const buffer = await save(page)
-  // V1 uses uncompressed ZIP entries. Copies reference the same embedded original.
+  // Uncompressed ZIP entries let us verify that copies share the same embedded original.
   expect(buffer.indexOf(source)).toBeGreaterThan(0)
   expect(buffer.indexOf(source)).toBe(buffer.lastIndexOf(source))
   await page.close()

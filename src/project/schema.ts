@@ -190,7 +190,10 @@ function layer(v: unknown): v is Layer {
 }
 
 export function validateProject(value: unknown): Project {
-  if (!row(value) || (value.version !== LEGACY_DOCUMENT_VERSION && value.version !== CURRENT_DOCUMENT_VERSION))
+  if (
+    !row(value) ||
+    (value.version !== LEGACY_DOCUMENT_VERSION && value.version !== CURRENT_DOCUMENT_VERSION)
+  )
     throw Error('不支持此项目文档版本')
   const { width, height, layers } = value
   if (
@@ -212,10 +215,11 @@ export function validateProject(value: unknown): Project {
 }
 
 /** Convert a fully validated legacy document without changing any layer payload. */
-export function migrateProject(value: unknown): ProjectV2 {
+export function migrateProject(value: unknown, expectedVersion?: Project['version']): ProjectV2 {
   const project = validateProject(value)
-  const migrated = { ...project, version: CURRENT_DOCUMENT_VERSION } as ProjectV2
-  const validated = validateProject(migrated)
-  if (validated.version !== CURRENT_DOCUMENT_VERSION) throw Error('项目迁移结果版本无效')
-  return validated as ProjectV2
+  if (expectedVersion !== undefined && project.version !== expectedVersion)
+    throw Error('项目文档版本与清单版本不匹配')
+  const migrated: ProjectV2 = { ...project, version: CURRENT_DOCUMENT_VERSION }
+  if (project.version === LEGACY_DOCUMENT_VERSION) validateProject(migrated)
+  return migrated
 }

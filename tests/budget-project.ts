@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test'
 import { packProject, prepareManifest, type ProjectSnapshot } from '../src/project/pack'
 import { createTextLayer } from '../src/text'
 
-/** Pad a V1 archive without making the inspector or layer list lay out a huge string. */
+/** Pad an archive without making the inspector or layer list lay out a huge string. */
 export async function openAtLimit(page: Page, { project, files }: ProjectSnapshot, spareBytes = 0) {
   const hidden = createTextLayer(0, 100, 100)
   hidden.visible = false

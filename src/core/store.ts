@@ -21,6 +21,7 @@ import { collageLayout } from './collage'
 import { createTextLayer, normalizeText, textLayout } from '../text'
 import { expandGroupSelection, selectionAfterRemoval } from './selection'
 import { checkProjectEdit, checkTextContent } from '../project'
+import { CURRENT_DOCUMENT_VERSION } from '../project/schema'
 import { checkSize } from './size'
 import type {
   Adjustments,
@@ -37,7 +38,7 @@ import type {
 
 const drawing = (tool: Tool) => tool === 'annotate' || tool === 'marker'
 
-const blank = (): Project => ({ version: 2, width: 1920, height: 1080, layers: [] })
+const blank = (): Project => ({ version: CURRENT_DOCUMENT_VERSION, width: 1920, height: 1080, layers: [] })
 type Snapshot = Pick<Editor, 'project' | 'selectedIds'>
 const before: Snapshot[] = [],
   after: Snapshot[] = []

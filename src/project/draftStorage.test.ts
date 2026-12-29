@@ -60,11 +60,20 @@ describe('draft storage', () => {
     expect(read).toMatchObject({ version: 1 })
     expect(open).toHaveBeenCalledWith('pixel-studio', 1)
     expect(store.getAll).toHaveBeenCalledWith('current', 1)
-    const extended = { ...draft, extra: true }
+    const extended = { ...draft, version: 2 as const, extra: true }
     await writeDraft(extended)
     expect(store.put).toHaveBeenCalledWith({ ...draft, version: 2 }, 'current')
     expect(store.delete).not.toHaveBeenCalled()
     expect(database.close).toHaveBeenCalledTimes(2)
+  })
+
+  it('restores the exact V1 record when closing a recovered draft fails', async () => {
+    const { store } = mockDatabase([draft])
+    const session = createAutosave(vi.fn(), { version: 2, width: 10, height: 10, layers: [] })
+    expect(await session.clear('close')).toBe(true)
+    expect(store.delete).toHaveBeenCalledWith('current')
+    expect(await session.restoreAfterCloseFailure()).toBe(true)
+    expect(store.put).toHaveBeenCalledExactlyOnceWith(draft, 'current')
   })
 
   it.each([
