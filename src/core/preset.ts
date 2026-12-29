@@ -161,14 +161,19 @@ function detachedDecoration(image: Layer, full: Layer, parentScale: number) {
     if (!d.shadow && key.startsWith('shadow')) continue
     if (d[key]) result[key] = Math.round(d[key] * scale)
   }
-  const originalHalf = Math.min(image.width, image.height) / 2 + d.padding
-  if (result.borderWidth && d.borderWidth < originalHalf) {
-    const half = Math.min(full.width, full.height) / 2 + (result.padding ?? 0)
-    result.borderWidth = Math.min(result.borderWidth, Math.ceil(half) - 1)
-  }
   const normalized = normalizeDecoration(result)
   if (keys.some((key) => result[key] !== undefined && normalized[key] !== Math.round(result[key])))
     throw Error('整体缩放后图片装饰超出可拆分范围')
+  // A fractional opening can disappear when Canvas rasterizes the ring. Reserve a
+  // full pixel using the same rounded padding as the renderer, or omit the border.
+  const originalHalf = Math.min(image.width, image.height) / 2 + d.padding
+  if (normalized.borderWidth && d.borderWidth < originalHalf) {
+    const outside = Math.min(full.width, full.height) + 2 * normalized.padding
+    result.borderWidth = Math.min(
+      normalized.borderWidth,
+      Math.max(0, Math.floor((outside - 1) / 2)),
+    )
+  }
   return result
 }
 

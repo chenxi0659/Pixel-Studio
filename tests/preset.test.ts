@@ -253,3 +253,23 @@ it('keeps a visible opening when removal of an inner zoom shrinks the decorated 
   const thick = createPresetDraft([{ ...image, decoration: border, innerZoom: 0.02 }, other], slots)
   expect(detachPresetImage(thick, 'a').decoration?.borderWidth).toBe(0)
 })
+
+it.each([
+  [0.14, 1, 0, 6],
+  [1, 0.14, 0, 6],
+  [0.1, 1, 0.1, 4],
+])(
+  'leaves room for photo pixels at zoom %f, scale %f, padding %f',
+  (innerZoom, scale, padding, border) => {
+    const image: Layer = {
+      ...picture,
+      width: 80,
+      mask: 'rect',
+      innerZoom,
+      decoration: { borderWidth: 49, padding },
+    }
+    const preview = createPresetDraft([image, other], slots)
+    const small = transformPreset(preview, { x: 0, y: 0 }, scale)
+    expect(detachPresetImage(small, 'a').decoration?.borderWidth).toBe(border)
+  },
+)

@@ -153,19 +153,25 @@ test('preset source mapping matches the editor and detached PNG preserves covere
     drawProject(ctx, { ...project, layers: [preset.detachPresetImage(small, 'a')] })
     const actual = ctx.getImageData(15, 15, 20, 20).data
     const innerPixel = Array.from(ctx.getImageData(22, 22, 1, 1).data)
-    const unmasked = preset.createPresetDraft(
-      [
-        { ...original, mask: 'rect', innerZoom: 0.1, decoration: { borderWidth: 10 } },
-        { ...original, id: 'second' },
-      ],
-      decorated.windows,
-    )
-    ctx.clearRect(0, 0, canvas.width, canvas.height)
-    drawProject(ctx, { ...project, layers: [preset.detachPresetImage(unmasked, 'a')] })
+    function unmaskedPixel(innerZoom: number, borderWidth: number, padding = 0, point = 49) {
+      const unmasked = preset.createPresetDraft(
+        [
+          { ...original, mask: 'rect', innerZoom, decoration: { borderWidth, padding } },
+          { ...original, id: 'second' },
+        ],
+        decorated.windows,
+      )
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      drawProject(ctx, { ...project, layers: [preset.detachPresetImage(unmasked, 'a')] })
+      return Array.from(ctx.getImageData(point, point, 1, 1).data)
+    }
     return {
       decorationDifference: Math.max(...actual.map((v, i) => Math.abs(v - reference[i]))),
       innerPixel,
-      unmaskedPixel: Array.from(ctx.getImageData(47, 47, 1, 1).data),
+      unmaskedPixel: unmaskedPixel(0.1, 10, 0, 47),
+      // Keep the same resampling of the four-colour source in the borderless control.
+      centres: [unmaskedPixel(0.14, 49), unmaskedPixel(0.1, 49, 0.1)],
+      controls: [unmaskedPixel(0.14, 0), unmaskedPixel(0.1, 0, 0.1)],
       maxError,
       visible,
       changed,
@@ -181,6 +187,7 @@ test('preset source mapping matches the editor and detached PNG preserves covere
   expect(result.changed).toBe(0)
   expect(result.innerPixel).toEqual([221, 34, 68, 255])
   expect(result.unmaskedPixel).toEqual(result.innerPixel)
+  expect(result.centres).toEqual(result.controls)
   expect(result.decorationDifference).toBeLessThanOrEqual(1)
   expect(result.unchanged).toBe(true)
 })
