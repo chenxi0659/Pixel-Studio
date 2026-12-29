@@ -37,7 +37,15 @@ src/native 另提供 guardClose，在 Tauri 关闭请求中判断未保存状态
 - 忙时互斥：src/ui/index.tsx 的 EditorShell 在 actions.busy 为真时给根节点加 inert 和 aria-busy，文件任务（导入、导出）期间由浏览器阻断 shell 的指针、焦点与修改；键盘仍由 src/core/keys.ts 的 actions.busy 门控。Radix 菜单 portal 挂到 body，不在 inert 子树内，所以 TopBar 的四个编辑菜单项和帮助项还显式按 busy 禁用，并有 portal+drop e2e。
 - 蒙版内移的指针归属：src/canvas/innerMove.ts 只在单选、带 mask 且 findTarget 命中该对象的 Ctrl+Alt pointerdown 上 preventDefault/stopImmediatePropagation；其余点击交给 src/canvas/engine.ts 的 Ctrl/Shift 选择切换。
 
-## Phase 3 首批 · 单图打码
+## 2.0 阶段 2E · 关联打码层
+
+- 文档按来源图保存 `Layer.redactions`，顺序从底到顶。`core/references.ts` 由来源 ID 和图片内唯一的局部 ID 派生 `RedactionLayer`；`redaction:来源ID:局部ID` 只用于编辑器选择，持久 ID 不允许冒号。`resolveRedaction` 用当前快照解析，不把来源副本、派生键或 Fabric 对象写入项目。普通选择扩组，单选打码层不扩组。绘制工具的 `privacy.activeId` 是当前图片的局部 ID。
+- `core/redactionEdits.ts` 负责修改、复制与按逆变换微移。`store.ts` 单独处理子层的删除、排序、锁定、剪切预检和历史，通用 `patch` 与 `patchMany` 拒绝替换 `id`、`assetId`、`redactions`。复制来源会重新分配层和局部 ID；只复制子层时 `native/clipboard.ts` 保留参数快照，目标由粘贴时的单选来源或子层确定。剪切后整组选中时允许一次原位回贴，订阅项目和选择的首次变化使目标失效，视口不影响回贴。
+- `project/manifest.ts` 仅在 V2 清单明确标记 `redactionLayers:1` 时读取局部 `layerState`（`hidden`、`locked` 只存 true）。无标记时剔除同名扩展，防止隐藏旧遮挡。`pack.ts` 在有状态时写入标记；`budget.ts` 检测图片从无到有或从有到无的状态变化并重算清单。保留每图 10,000 区域和全项目 10,000 顶层对象两个上限。两处区域列表由 `RedactionRows` 每页挂载 100 项，跟随选择与重排。
+- `canvas/privacy.ts` 处理绘制；`redactionControls.ts` 处理选择、移动和四角缩放。`redactionGeometry.ts` 在未翻转原图坐标下计算，矩形独立缩放两轴，画笔沿原图像素对角线等比缩放中心线，笔径取整并受固定端与图边距离约束。`redactionShape.ts` 为命中和绘制提供同一外扩边界。组内双击进入；重叠区优先当前明确选中的子层。预览只写临时 Picture 或叠加画面，主指针释放时提交一次，Esc、失焦或主指针丢失取消。`redactionGesture` 只存在于编辑器，顶栏和 `main.tsx::run` 在此期间阻断导出。
+- `privacy.ts::protectedSource` 从原图生成受保护缓冲，先遮挡再做空间滤镜，局部滤镜后再覆盖纯色，预览、裁剪、取色与输出共用。`export/image.ts` 在编码前检查实际输出图层集；可见且有透明度贡献的来源存在隐藏打码时停止输出。画板和区域范围保守检查所有可见来源，选中范围检查实际选中的来源。单独的子层没有脱离来源的输出像素。
+
+## Phase 3 首批 · 单图打码（历史，现行规则见 2E）
 
 公共模型见 src/model.ts。仅对单选、可见、未锁图片开启 privacy 状态，独立于 tool（进入时 select）。区域附着原图，坐标归一化 0..1，未翻转。矩形用 Crop，笔迹用 points，brushSize 为原图像素直径 2..300，strength 为模糊半径或马赛克格宽 2..80 原图像素，color 为 #rrggbb。默认 solid、rect、#111111、16、40。activeId 非空时 configurePrivacy 调整已有区域，每次确认一步历史；选 null 或切换 kind 开始新区域。画完自动选中新区域，继续画则追加。删除、撤销、重做可用。Esc 退出，R 开启，Delete 删除选中区域。
 

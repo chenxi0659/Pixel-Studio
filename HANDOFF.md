@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-29 · 2E 交互修复完成，Edge 43/239
+# Pixel Studio 2.0 · 2026-12-29 · 2E Edge 129/239
 
-[速读](QUICK_READ.md) · [报告 42](速读报告/2026-12-29-42-打码导出保护与全量首片.md) · [检查点](docs/CHECKPOINT.md) · [测试](docs/TESTING.md) · [路线](docs/ROADMAP.md)
+[速读](QUICK_READ.md) · [报告 43](速读报告/2026-12-29-43-打码全量前三片.md) · [检查点](docs/CHECKPOINT.md) · [测试](docs/TESTING.md) · [路线](docs/ROADMAP.md)
 
 ## A. 目标与验收
 按[任务书 §4](PIXEL_STUDIO_DEVELOPMENT_PLAN.md)完成阶段 2E 独立打码层：每笔独立操作，跟随来源图片，旧图迁移与重开像素不变，导出防误露，完成全量和 Windows 验收。
@@ -9,10 +9,10 @@
 `main` 从 `794e902` 续接，未推送。`acbfbe0` 核心、清单与容量，`960d8b7` 剪贴板，`9ddaee1` 画布、几何与输出，`312e95b` 界面及 Edge、桌面用例。F/G 结束，反馈均已处理，代码已提交。
 
 ## C. 实测结果
-单测 376/376、2E Edge 11/11、类型、Lint、前端构建、Rust fmt 和 11 项、Python 模拟 15 项通过。最终 Edge 36 文件 239 项，首片拆跑 `.tools/2e-final-1a` 25/25 和 `1b` 18/18。旧 `.tools/2e-qa-1` 与中断的 `2e-final-1` 不计。
+单测 376/376、2E Edge 11/11、类型、Lint、前端构建、Rust fmt 和 11 项、Python 模拟 15 项通过。最终 Edge 36 文件 239 项，1–3 片 43+41+45=129，`.tools/2e-final-` 后缀 `1a/1b/2/3a/3c/3d`。其他旧输出及中断项不计。
 
 ## D. 下一步
-1. `pnpm.cmd e2e --workers=2 --shard=2/6 --reporter=dot --output=.tools/2e-final-2`，接第 3 至 6 片。源码同 `312e95b` 时不用重做首片和专项，按实际 `.last-run.json` 续。
+1. 从第 4 片 `phase2`、`phase3-regressions`、`phase3-text` 34 项开始，接 5、6 片 44 和 32 项。`pnpm.cmd e2e --workers=2 --shard=N/6 --reporter=dot --output=.tools/2e-final-N`，长批可按同分片 `--list` 提前拆跑。源码同 `312e95b` 无需重做前三片或专项。
 2. `pnpm.cmd tauri build --no-bundle` 和 `node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe`。后续再做通用树、右键与样式。
 
 ## E. 约束与排雷
