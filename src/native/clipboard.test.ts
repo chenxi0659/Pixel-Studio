@@ -156,6 +156,16 @@ it('never cuts locked layers or deletes after a clipboard write error', () => {
   expect(editor.remove).not.toHaveBeenCalled()
   expect(notify).toHaveBeenCalledTimes(2)
 })
+
+it('1F keeps the original snapshot when the event silently ignores a write', () => {
+  dispatch('copy')
+  editor.project.layers = [layer('a')]
+  expect(dispatch('cut', [], () => fields)).toBe(true)
+  expect(editor.remove).not.toHaveBeenCalled()
+  expect(notify).toHaveBeenLastCalledWith('无法写入剪贴板，图层已保留')
+  expect(dispatch('paste')).toBe(true)
+  expect(editor.add.mock.calls[0][0]).toHaveLength(2)
+})
 it('leaves clipboard events alone while busy, cropping, editing input or after detach', () => {
   busy.mockReturnValueOnce(true)
   expect(dispatch('copy')).toBe(false)

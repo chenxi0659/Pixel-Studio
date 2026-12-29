@@ -443,6 +443,122 @@ test('组内编辑 blur 后 Ctrl+Shift+G 解组成功，重组编辑后 Delete �
   await expect(page.locator('[data-layer][data-active="true"]')).toHaveCount(1)
 })
 
+test('1F 编辑组内低层文字后从菜单删除整组，回选两成员之间的图层并可撤销重做', async ({ page }) => {
+  await gotoReady(page)
+  const low = await addPositionedText(page, '低层成员', '700', '420')
+  const middle = await addPositionedText(page, '中间保留', '960', '540')
+  const high = await addPositionedText(page, '高层成员', '1220', '650')
+  const active = page.locator('[data-layer][data-active=true]')
+  await page.locator(`[data-layer="${low}"] .ps-name`).click({ modifiers: ['Control'] })
+  await page.keyboard.press('Control+g')
+  await expect(page.getByLabel('组合成员')).toHaveCount(2)
+  await actualPixels(page)
+  await dblclickLayer(page, { x: 700, y: 420 })
+  await page.getByLabel('文字内容').fill('低层已改')
+  await blurTextPanel(page)
+  const before = await editorState(page)
+  expect(before.layers.map((layer) => layer.id)).toEqual([low, middle, high])
+  expect(before.selectedIds).toEqual([low])
+  expect(layerOf(before, low).groupId).toBe(layerOf(before, high).groupId)
+
+  await page.getByRole('button', { name: '编辑', exact: true }).click()
+  await page.getByRole('menuitem', { name: /删除图层/ }).click()
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await expect(page.locator('[data-layer]')).toHaveCount(1)
+  await expect(active).toHaveAttribute('data-layer', middle)
+  await expect(page.getByLabel('文字内容')).toHaveValue('中间保留')
+  await page.keyboard.press('Control+z')
+  await expect(active).toHaveAttribute('data-layer', low)
+  await expect(page.getByLabel('文字内容')).toHaveValue('低层已改')
+  expect((await editorState(page)).layers).toEqual(before.layers)
+  await page.keyboard.press('Control+y')
+  await expect(page.locator('[data-layer]')).toHaveCount(1)
+  await expect(active).toHaveAttribute('data-layer', middle)
+})
+
+test('1F 绘图区拦截重复 Ctrl+X，保留首次剪切和文本框的原生行为', async ({ page }) => {
+  await gotoReady(page)
+  await addPositionedText(page, '保留下层', '800', '460')
+  await addPositionedText(page, '剪切上层', '1120', '620')
+  // Untrusted keydown events only check cancellation; they cannot write to the OS clipboard.
+  const cutKey = (repeat: boolean, target = page.locator('body')) =>
+    target.evaluate((element, repeat) => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'x',
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+        repeat,
+      })
+      element.dispatchEvent(event)
+      return event.defaultPrevented
+    }, repeat)
+  expect(await cutKey(false)).toBe(false)
+  const data = await page.evaluateHandle(() => new DataTransfer())
+  expect((await dispatchClipboard(data, 'cut')).prevented).toBe(true)
+  await data.dispose()
+  await expect(page.getByLabel('文字内容')).toHaveValue('保留下层')
+  expect(await cutKey(true)).toBe(true)
+  expect(await cutKey(true, page.getByLabel('文字内容'))).toBe(false)
+})
+
+test('1F 合成剪切回选下层，撤销后写入失败保留选择、重做历史和原剪切内容', async ({ page }) => {
+  await gotoReady(page)
+  const bottom = await addPositionedText(page, '保留下层', '800', '460')
+  const top = await addPositionedText(page, '剪切上层', '1120', '620')
+  const rows = page.locator('[data-layer]')
+  const active = page.locator('[data-layer][data-active=true]')
+  const data = await page.evaluateHandle(() => new DataTransfer())
+  const select = page.getByRole('button', { name: '选择 (V)', exact: true })
+  await page.keyboard.press('t')
+  await page.keyboard.press('Delete')
+  await expect(rows).toHaveCount(2)
+  await expect(page.getByRole('button', { name: '添加文字 (T)' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  const cut = await dispatchClipboard(data, 'cut')
+  expect(cut.prevented).toBe(true)
+  expect(cut.text).toMatch(/^Pixel Studio · /)
+  await expect(select).toHaveAttribute('aria-pressed', 'true')
+  await expect(rows).toHaveCount(1)
+  await expect(active).toHaveAttribute('data-layer', bottom)
+  await page.keyboard.press('Control+z')
+  await expect(rows).toHaveCount(2)
+  await expect(active).toHaveAttribute('data-layer', top)
+
+  await page.keyboard.press('i')
+  await page.keyboard.press('Delete')
+  await expect(rows).toHaveCount(2)
+  const blocked = await page.evaluateHandle(() => {
+    const transfer = new DataTransfer()
+    transfer.setData = () => {
+      throw new DOMException('模拟写入失败', 'NotAllowedError')
+    }
+    return transfer
+  })
+  expect(await dispatchClipboard(blocked, 'cut')).toEqual({ prevented: true, text: '', format: '' })
+  await blocked.dispose()
+  await expect(page.locator('.notice')).toContainText('无法写入剪贴板，图层已保留')
+  await expect(page.getByRole('button', { name: '取色器 (I)' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(rows).toHaveCount(2)
+  await expect(active).toHaveAttribute('data-layer', top)
+  await page.keyboard.press('Control+y')
+  await expect(rows).toHaveCount(1)
+  await expect(active).toHaveAttribute('data-layer', bottom)
+  expect((await dispatchClipboard(data, 'paste')).prevented).toBe(true)
+  await data.dispose()
+  await expect(rows).toHaveCount(2)
+  await expect(page.getByLabel('文字内容')).toHaveValue('剪切上层')
+  await page.keyboard.press('i')
+  await page.getByRole('button', { name: '删除图层 (Delete)' }).click()
+  await expect(select).toHaveAttribute('aria-pressed', 'true')
+  await expect(active).toHaveAttribute('data-layer', bottom)
+})
+
 test('组内编辑后合成 Ctrl+C/V 复制整组，Ctrl+X 剪切整组，均可撤销', async ({ page }) => {
   await gotoReady(page)
   await addTextByButton(page)

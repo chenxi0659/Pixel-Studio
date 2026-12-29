@@ -2,6 +2,9 @@
 
 ## 2.0 阶段 1 · 2026-12-29
 
+- **1F**：补齐同组其他成员删除、锁定拒删与剪切静默拒写后，修前 1F 单测 3/10，修后 `pnpm.cmd test` 216/216。`pnpm.cmd e2e tests/phase3-regressions.spec.ts tests/phase2-independent.spec.ts --grep 1F --output=.tools/1f-final --workers=2 --reporter=dot` 5/5；包括标题、菜单、Delete、合成剪切和 Ctrl+X 连发（修前 `.tools/1f-key-before` 红）。仅使用合成事件和内存数据。F 独立小规模穷举 63,656、确定性随机 24,000，G 另验 5,000 组，未见回选差异。实际系统写入及物理长按未测。
+- **阶段收口中**：类型、Lint、前端构建通过，主 JS 835.45 kB。Rust fmt、测试 11 项、Python 模拟 15 项通过。第一次 Edge 第一片及同时运行的 Tauri 均中断，单独重建和 WebView2 冒烟通过；此后增加 Ctrl+X 防连发，须再构建。第一片复跑 36/37，窄栏首键落在启动期，`4964901` 统一等 `aria-busy=false` 并逐次验证宽度，`drawing-tools` 双跑 10/10。全量以最终测试清单为准。
+
 - **1D**：`pnpm.cmd e2e tests/text-placement.spec.ts` 修前 5/8，`.tools/v2-1d-edges-before`。修后与 `tests/project.spec.ts` 合跑 22/22，全新配置打开项目、编辑并逐像素验证。又补关闭帮助/退出文字先于松手，`tests/text-placement.spec.ts tests/phase3-text.spec.ts tests/phase3-regressions.spec.ts --workers=2 --output=.tools/1d-fix2 --reporter=dot` 27/27。首次三文件混跑中断 `4294967295` 不计。`pnpm.cmd typecheck`、`lint`、`test` 205/205、`build` 通过，主 JS 834.82 kB，保留大小提示。F 独立 Vitest 34 项及内存事件检查，G 只读审查。未测真实中文 IME。
 - **1E 旧版**：`pnpm.cmd e2e tests/drawing-tools.spec.ts --workers=1 --output=.tools/1e-before --reporter=dot` 两项均失败：左栏仍有三个独立按钮，统一入口不存在。
 - **1E 整合**：等「绘制标注」启用再发首个快捷键。G 提示的笔宽 13 变 6 和框选松手退出绘制在 Edge 同时复现（`.tools/1e-edges-red` 3/5）。修复后 `drawing-tools` + `picker` 11/11；进一步加窄窗参数验证，`drawing-tools` + `marker` 13/13，`annotations` 6/6，`ink` 6/6，共 31 个不同用例。`pnpm.cmd e2e tests/<文件>.spec.ts --output=.tools/1e-final-<分组> --reporter=dot`，双文件用 `--workers=2`；只计完整通过的运行。四份同名单测（除 drawing-tools）29/29；类型、Lint、前端构建通过。G 内存复验笔参数、重开和光标。1F 旧版 `transactions` 与 `project-state` 18/23，5 项回选失败。

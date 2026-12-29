@@ -72,6 +72,12 @@ src/native 另提供 guardClose，在 Tauri 关闭请求中判断未保存状态
 - `ui/DrawingTools.tsx` 只显示在新建标注或放置序号面板内。激活项来自 `tool` 和 `annotationStyle.kind`，既有图层仍只编辑自身属性。左栏入口沿用 A 的规则，B/J/N 保留。`EditorShell` 沿用临时展开逻辑。
 - `store.configureAnnotation` 离开某种笔时缓存该笔样式，返回时恢复。`replaceDocument` 清空缓存。样式不进入项目、草稿或历史。`engine.sync` 进入文字、取色或绘制时停掉之前的框选，`navigation` 在旧手势结束时复位光标。
 
+## 阶段 1F · 删除后的选择
+
+- `selection.ts::expandGroupSelection` 按层 ID 和组 ID 建索引，保留显式选择顺序，主选放末尾。`store.remove` 对实际目标整批判锁，过滤已删 ID，并将 `selectionAfterRemoval` 的结果送进同一次 `commit`，不额外触发 `selectMany`。选择计算的时间和额外空间随图层数与选择数线性增长。
+- 如果删除不涉及原选择，保留原顺序（包括空选、组内文字单选）。否则以删除前最高被删成员为界，向下找可见、解锁、组内无隐藏或锁定成员的候选。候选所在组可以跨越删除位置，扩组后仍以命中者为主选。
+- `native/clipboard.ts` 在同一事件中回读 `text/plain` 图层引用，成功后先保留素材引用，再调用同一 `remove`；无法确认时保留图层和上一份内部快照。`keys.ts` 让首次 Ctrl+X 触发原生事件，拦截编辑区自动连发，输入框仍按原生行为处理。
+
 ## Phase 3 基础标注合同
 
 主智能体维护 model、store、keys、绘制与导出。B 在 src/canvas 处理手势，C 在 src/ui 实现面板，F 独立验证 tests/annotations.spec.ts，G 只读。src/annotation.ts 导出 makeAnnotation(style: Annotation, start: UV, end: UV, shift: boolean): Layer | null，UV 在此为项目像素。无效短拖返回 null。直线/箭头为中心原点、本地从左到右、rotation 表示方向，width 为长度，height 为命中高度；矩形/椭圆按包围盒。Shift 约束正方形、圆、45°。drawLayer(ctx,layer) 在图层局部中心绘制，预览须自行平移旋转。annotationStyle 为新绘制默认值，configureAnnotation 更新默认值，已有对象用 patch(id,{annotation:{...}}) 更新。描边 1..64，颜色 #rrggbb，fill 为 null 或颜色，仅矩形/椭圆使用。A 进入 setTool('annotate')，拖动一次 addAnnotation(layer) 自动选中并回 select。验收包含四种形状的实际拖动、编辑、取消、历史、缩放与 PNG 像素。禁止提交构建产物。

@@ -135,6 +135,8 @@ export function attachClipboard(
     const token = 'Pixel Studio · ' + crypto.randomUUID()
     try {
       data.setData('text/plain', token)
+      // A read-only DataTransfer may ignore setData without throwing.
+      if (data.getData('text/plain') !== token) throw new Error('剪贴板未接受图层引用')
     } catch {
       notify('无法写入剪贴板，图层已保留')
       return

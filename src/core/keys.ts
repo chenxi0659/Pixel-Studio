@@ -17,6 +17,11 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
     mod = event.ctrlKey || event.metaKey
   const e = useEditor.getState(),
     id = e.selectedId
+  // Keep the first native cut, but don't cut the next selected layer on key repeat.
+  if (mod && key === 'x' && event.repeat) {
+    event.preventDefault()
+    return
+  }
   // Both modes preserve the previous selection while its handles are hidden.
   const preserveSelection = e.tool === 'picker' || e.tool === 'text'
   if (preserveSelection && !mod && (key === 'delete' || key.startsWith('arrow'))) {

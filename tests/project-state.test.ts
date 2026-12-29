@@ -33,6 +33,54 @@ it('recognizes the saved revision through undo and redo', () => {
   expect(get().dirty).toBe(true)
 })
 
+it('1F restores selection, draft and save point across one noncontiguous deletion', () => {
+  const e = get()
+  const layers = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ ...image, id }))
+  const saved = { ...e.project, layers }
+  e.loadProject(saved)
+  e.selectMany(['d', 'b'])
+  e.remove('b')
+  const deleted = get().project
+  expect(deleted.layers.map((l) => l.id)).toEqual(['a', 'c', 'e'])
+  expect(draftProject()).toBe(deleted)
+  expect.soft(get()).toMatchObject({ selectedIds: ['c'], selectedId: 'c', dirty: true })
+  e.undo()
+  expect(get().project).toBe(saved)
+  expect(get()).toMatchObject({
+    selectedIds: ['d', 'b'],
+    selectedId: 'b',
+    dirty: false,
+    canUndo: false,
+  })
+  expect(draftProject()).toBeNull()
+  e.redo()
+  expect(get().project).toBe(deleted)
+  expect(draftProject()).toBe(deleted)
+  e.markSaved(deleted)
+  e.undo()
+  expect(draftProject()).toBe(saved)
+  expect(get().dirty).toBe(true)
+  e.redo()
+  expect(get()).toMatchObject({ selectedIds: ['c'], selectedId: 'c', dirty: false, canRedo: false })
+  expect(draftProject()).toBeNull()
+})
+
+it('1F a locked selection cannot change the save point, draft or redo branch', () => {
+  const e = get()
+  const saved = { ...e.project, layers: [image, { ...image, id: 'b', locked: true }] }
+  e.loadProject(saved)
+  e.selectMany(['b', 'a'])
+  e.patch('a', { rotation: 30 })
+  e.undo()
+  const before = get()
+  e.remove('a')
+  expect(get()).toBe(before)
+  expect(get()).toMatchObject({ selectedIds: ['b', 'a'], dirty: false, canRedo: true })
+  expect(draftProject()).toBeNull()
+  e.redo()
+  expect(get().project.layers[0].rotation).toBe(30)
+})
+
 it('restores a draft without a saved revision, even after undoing a new edit', () => {
   get().add([image])
   const original = get().project

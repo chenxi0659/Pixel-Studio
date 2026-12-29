@@ -17,7 +17,7 @@ import { cropFrame, fitRatio, fullFrame, validCrop, whole } from './crop'
 import { keyOf, layout } from './layout'
 import { collageLayout } from './collage'
 import { createTextLayer, normalizeText, textLayout } from '../text'
-import { expandGroupSelection } from './selection'
+import { expandGroupSelection, selectionAfterRemoval } from './selection'
 import { checkSize } from './size'
 import type { Annotation, Editor, Project, View, Layer, Change, TextData, Tool } from '../model'
 
@@ -635,11 +635,9 @@ export const useEditor = create<Editor>((set, get) => {
       const { project, selectedIds } = get(),
         items = selected(id)
       if (!items.length || items.some((l) => l.locked)) return
-      const layers = project.layers.filter((l) => !items.includes(l))
-      commit(
-        { ...project, layers },
-        selectedIds.filter((id) => layers.some((l) => l.id === id)),
-      )
+      const removed = new Set(items.map((layer) => layer.id))
+      const layers = project.layers.filter((layer) => !removed.has(layer.id))
+      commit({ ...project, layers }, selectionAfterRemoval(project.layers, selectedIds, removed))
     },
     duplicate: (id) => {
       if (selected(id).some((l) => l.locked)) return

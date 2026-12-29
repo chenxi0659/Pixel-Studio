@@ -1,6 +1,7 @@
 import { beforeEach, expect, it } from 'vitest'
 import { useEditor } from '../src/core/store'
 import { cropFrame, fullFrame, fitRatio, whole } from '../src/core/crop'
+import { DEFAULT_TEXT } from '../src/text'
 import type { Layer } from '../src/model'
 const state = useEditor.getState
 function layer(id: string, x = 100): Layer {
@@ -118,4 +119,74 @@ it('does not reveal hidden content when grouping and treats group visibility and
   expect(state().project.layers.every((l) => !l.visible)).toBe(true)
   e.undo()
   expect(state().project.layers.every((l) => l.visible)).toBe(true)
+})
+
+it.each(['text', 'high'])(
+  '1F removing %s targets the entire inline group and keeps the next candidate primary',
+  (id) => {
+    const e = state()
+    e.add([
+      layer('base'),
+      { ...layer('text'), assetId: undefined, text: DEFAULT_TEXT, groupId: 'removed' },
+      { ...layer('near'), groupId: 'next' },
+      { ...layer('high'), groupId: 'removed' },
+      { ...layer('above'), groupId: 'next' },
+    ])
+    e.requestTextEdit('text')
+    e.remove('base')
+    expect(state().selectedIds).toEqual(['text'])
+    e.remove(id)
+    expect(state().project.layers.map((l) => l.id)).toEqual(['near', 'above'])
+    expect(state()).toMatchObject({ selectedIds: ['above', 'near'], selectedId: 'near' })
+    e.undo()
+    expect(state().selectedIds).toEqual(['text'])
+    e.redo()
+    expect(state()).toMatchObject({ selectedIds: ['above', 'near'], selectedId: 'near' })
+  },
+)
+
+it.each([{ locked: true }, { visible: false }])(
+  '1F skips a layer and any group containing a member with %o',
+  (flag) => {
+    const e = state()
+    e.add([
+      layer('base'),
+      { ...layer('member'), groupId: 'mixed' },
+      { ...layer('blocked'), ...flag },
+      layer('target'),
+      { ...layer('above'), groupId: 'mixed', ...flag },
+    ])
+    e.select('target')
+    e.remove('target')
+    expect(state().selectedIds).toEqual(['base'])
+  },
+)
+
+it('1F allows explicit deletion of a hidden layer', () => {
+  const e = state()
+  e.add([layer('bottom'), { ...layer('hidden'), visible: false }, layer('above')])
+  e.select('hidden')
+  e.remove('hidden')
+  expect(state().project.layers.map((l) => l.id)).toEqual(['bottom', 'above'])
+  expect(state().selectedIds).toEqual(['bottom'])
+})
+
+it('1F clears selection at the bottom even when there are layers above', () => {
+  const e = state()
+  e.add([layer('bottom'), layer('above')])
+  e.select('bottom')
+  e.remove('bottom')
+  expect(state()).toMatchObject({ selectedIds: [], selectedId: null })
+})
+
+it('1F preserves an unrelated selection in order, including an empty selection', () => {
+  const e = state()
+  e.add([layer('a'), layer('b'), layer('c'), layer('d')])
+  e.selectMany(['c', 'a'])
+  e.remove('d')
+  expect(state()).toMatchObject({ selectedIds: ['c', 'a'], selectedId: 'a' })
+  e.select(null)
+  e.remove('b')
+  expect(state().project.layers.map((l) => l.id)).toEqual(['a', 'c'])
+  expect(state()).toMatchObject({ selectedIds: [], selectedId: null })
 })

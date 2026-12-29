@@ -460,6 +460,74 @@ test('mixed visibility cannot be grouped and hidden layers escape Ctrl+A and Del
   await expect(rows).toHaveCount(3)
 })
 
+test('1F 图层标题删除后选中下层，继续删除到底时清空选择并保留上层', async ({ page }) => {
+  await openImages(
+    page,
+    solid('bottom.png', 80, 60, QUAD[0]),
+    solid('middle.png', 100, 60, QUAD[1]),
+    solid('top.png', 120, 60, QUAD[2]),
+  )
+  const rows = page.locator('[data-layer]')
+  const active = page.locator('[data-layer][data-active=true] .ps-name')
+  const remove = page.locator('.ps-layers h2').getByRole('button', { name: /^删除图层/ })
+  await rows.getByText('middle.png', { exact: true }).click()
+  await remove.click()
+  await expect(rows.locator('.ps-name')).toHaveText(['top.png', 'bottom.png'])
+  await expect(active).toHaveText(['bottom.png'])
+  await expect(page.getByLabel('图片宽度')).toHaveValue('80')
+  await remove.click()
+  await expect(rows.locator('.ps-name')).toHaveText(['top.png'])
+  await expect(active).toHaveCount(0)
+  await expect(remove).toBeDisabled()
+  await page.keyboard.press('Control+z')
+  await expect(active).toHaveText(['bottom.png'])
+  await page.keyboard.press('Control+y')
+  await expect(rows.locator('.ps-name')).toHaveText(['top.png'])
+  await expect(active).toHaveCount(0)
+})
+
+test('1F Delete 逆序多选从最高被删层向下跳过锁定和隐藏层，回选整组', async ({ page }) => {
+  const names = ['low', 'group-a', 'group-b', 'hidden', 'locked', 'high', 'above']
+  await openImages(page, ...names.map((name, i) => solid(`${name}.png`, 64 + i, 48, QUAD[i % 4])))
+  const rows = page.locator('[data-layer]')
+  const active = page.locator('[data-layer][data-active=true] .ps-name')
+  const row = (name: string) => rows.filter({ hasText: `${name}.png` })
+  await row('group-a').locator('.ps-name').click()
+  await row('group-b')
+    .locator('.ps-name')
+    .click({ modifiers: ['Control'] })
+  await page.keyboard.press('Control+g')
+  await expect(rows.getByLabel('组合成员')).toHaveCount(2)
+  await row('hidden').getByLabel('隐藏图层').click()
+  await row('locked').getByLabel('锁定图层').click()
+  await expect(row('hidden')).toHaveAttribute('data-hidden', 'true')
+  await expect(row('locked').getByLabel('解锁图层')).toBeVisible()
+  await row('locked').locator('.ps-name').click()
+  await row('high')
+    .locator('.ps-name')
+    .click({ modifiers: ['Control'] })
+  await page.keyboard.press('Delete')
+  await expect(rows).toHaveCount(names.length)
+  await expect(active).toHaveText(['high.png', 'locked.png'])
+
+  // 最后点击的是最底层，只有从最高被删层向下扫描才能找到组合。
+  await row('high').locator('.ps-name').click()
+  await row('low')
+    .locator('.ps-name')
+    .click({ modifiers: ['Control'] })
+  await expect(active).toHaveText(['high.png', 'low.png'])
+  await page.keyboard.press('Delete')
+  const survivors = ['above.png', 'locked.png', 'hidden.png', 'group-b.png', 'group-a.png']
+  await expect(rows.locator('.ps-name')).toHaveText(survivors)
+  await expect(active).toHaveText(['group-b.png', 'group-a.png'])
+  await page.keyboard.press('Control+z')
+  await expect(rows).toHaveCount(names.length)
+  await expect(active).toHaveText(['high.png', 'low.png'])
+  await page.keyboard.press('Control+y')
+  await expect(rows.locator('.ps-name')).toHaveText(survivors)
+  await expect(active).toHaveText(['group-b.png', 'group-a.png'])
+})
+
 test('snap to board centre, Alt bypass, and layer reorder with undo', async ({ page }) => {
   const slate = [230, 120, 70, 255]
   const aqua = [40, 150, 220, 255]
