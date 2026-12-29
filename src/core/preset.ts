@@ -32,6 +32,8 @@ function place(layer: Layer, { id, frame }: PresetSlot): PresetWindow {
   const scale = 2 * Math.max(half.x / layer.width, half.y / layer.height)
   const image = {
     ...layer,
+    // Give Fabric, fullFrame and the window transform the same reduced angle.
+    rotation: layer.rotation % 360 || 0,
     x: (left + right) / 2,
     y: (top + bottom) / 2,
     width: layer.width * scale,

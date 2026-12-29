@@ -50,6 +50,14 @@ it('places shared assets in stack order and covers each slot in the rotated pict
   expect(picture).toMatchObject({ x: -30, y: 50, width: 160, height: 80 })
 })
 
+it('removes full turns only in the draft, including during separation', () => {
+  const source = Object.freeze({ ...picture, rotation: -999999990 })
+  const preview = createPresetDraft([source, other], slots)
+  expect(preview.windows[0].image.rotation).toBe(-270)
+  expect(detachPresetImage(preview, 'a').rotation).toBe(-270)
+  expect(source.rotation).toBe(-999999990)
+})
+
 it('moves the picture only by actual travel, then crops without disturbing it or the background', () => {
   const initial = draft()
   const moved = editPresetWindow(initial, 'a', 'move', { x: 500, y: 0 })
