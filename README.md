@@ -113,7 +113,7 @@ Windows 优先的离线桌面图片编辑器。当前开发版 0.1.0 支持在�
 
 ## 快速开始
 
-本机可双击 `src-tauri/target/release/pixel-studio.exe` 启动已通过阶段 2G/2H 验收的开发版（应用提交 `169d923`）。移动时请连同同目录的 `WebView2Loader.dll` 一起复制。旧版保留在 `.tools/PixelStudio-Export-51fec7b/`。本机构建不进入 Git，新克隆请从源码构建。
+本机可双击 `src-tauri/target/release/pixel-studio.exe` 启动开发版。Windows 同一会话和配置下重复启动会唤回原窗口，已有项目和撤销记录保持不变。开发调试和测试使用独立配置。移动时请连同同目录的 `WebView2Loader.dll` 一起复制。旧版保留在 `.tools/PixelStudio-Export-51fec7b/`。本机构建不进入 Git，新克隆请从源码构建。
 
 从源码开发需要 Node.js 24、pnpm 12.16.1、Rust 稳定版、Windows WebView2 和匹配的 C++ 链接工具链。常规 Windows 开发建议使用 MSVC、Windows SDK 和 Rust MSVC 目标。本机已使用系统 Rust GNU 1.100.1 和 MinGW 验证，另有 [Windows MSVC 自动验证](https://github.com/chenxi0659/Pixel-Studio/actions/workflows/windows.yml)。开发 PowerShell 可直接运行下列命令。
 

@@ -1,5 +1,10 @@
 # 验收方法
 
+## §12.2 与 §12.3 · 2026-12-29
+
+- `7d16faa` 在旧版 `169d923` 确认两进程各有主窗口。`6a358b7` 修后 Rust fmt、`cargo test --offline --manifest-path src-tauri/Cargo.toml -j 2` 12/12。默认构建及并跑测试数次 `4294967295` 不计，先单独 Cargo 再 `pnpm.cmd tauri build --no-bundle -- -j 1 --config 'profile.release.package.pixel-studio.opt-level=1'` 成功，仓库构建配置未降级。`node scripts/smoke-recovery.mjs src-tauri/target/release/pixel-studio.exe` 完整通过：独立目录同时冷启动两进程只留一窗，原窗口仍最小化；同目录重启唤回，核验原 HWND 所属 PID、亮度、未保存标志、草稿时间和撤销重做。强退后恢复、关闭取消与两种失败、正常退出后重启通过。`.MainWindowHandle` 在最小化后会变化，脚本固定初始句柄并复核 PID。`node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe` 另过 4K、图层和草稿。未验证系统允许抢前台或原生模态框聚焦。
+- §12.3 A/F 在旧实现跑 `pnpm.cmd test src/project/autosave.test.ts src/project/draftStorage.test.ts src/native/project.test.ts src/native/index.test.ts tests/project-state.test.ts --reporter=dot` 61/61。F 新增 `tests/autosave-modes.spec.ts` 8 例，主线 `--grep 默认仅保存 --timeout=8000` 在旧版找不到自动保存设置，修前 0/1。
+
 ## 2.0 阶段 2 · 2026-12-29
 
 - **2G/2H 桌面验收** 应用 `169d923`，记录 `a9ce415`。`pnpm.cmd tauri build --no-bundle` 通过，主 JS 886.76 kB（体积提示），生成 `src-tauri/target/release/pixel-studio.exe`。`node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe` 隔离 WebView2 通过。画布和列表菜单分别置底、置顶序号。V1 草稿原样恢复，组移动后自动保存 V2。画布进入三层组的图片成员，透明度 100%→60%；列表复制样式确认图片有七项、清空后仅选透明度，返回整组粘贴，三层均为 60%；两次撤销依次恢复仅首层变化、原始三个图层。每步轮询真实 Worker 写入的清单并比较完整内容。另验 4K 调整、装饰、重叠裁剪柄、遮挡移动及隐藏阻断与 4 张 PNG 像素、拼图、1920×1080 输出、文字超限与撤销、画笔、删除回选、折叠及整组合成剪切粘贴。未访问系统剪贴板或原生保存对话框，未测试安装包。构建后复核代码、用例、脚本与 `169d923` 一致。
