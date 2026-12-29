@@ -134,7 +134,11 @@ export function LayerPanel({
   const [editing, setEditing] = useState<{ id: string; epoch: number } | null>(null)
   const [target, setTarget] = useState<ReturnType<typeof dragTarget>>()
   const list = useRef<HTMLDivElement>(null)
-  const drag = useRef<{ grip: HTMLButtonElement; pointerId: number } | null>(null)
+  const drag = useRef<{
+    grip: HTMLButtonElement
+    pointerId: number
+    interrupted?: boolean
+  } | null>(null)
   function cancel() {
     if (!drag.current) return
     const { grip, pointerId } = drag.current
@@ -286,6 +290,14 @@ export function LayerPanel({
                   }}
                   onPointerMove={(e) => {
                     if (drag.current?.pointerId !== e.pointerId) return
+                    if (drag.current.interrupted) return
+                    if (e.buttons !== 1) {
+                      // Keep capture until the last button is up so the trailing
+                      // contextmenu cannot target a different row.
+                      drag.current.interrupted = true
+                      setTarget(undefined)
+                      return
+                    }
                     const pane = list.current
                     if (pane) {
                       const b = pane.getBoundingClientRect()
@@ -297,6 +309,7 @@ export function LayerPanel({
                   }}
                   onPointerUp={(e) => {
                     if (drag.current?.pointerId !== e.pointerId) return
+                    if (drag.current.interrupted || e.button !== 0) return cancel()
                     drag.current = null
                     const dest = dragTarget(e)
                     if (dest && !moving.has(dest.id)) moveTo(id, dest.id, dest.above)

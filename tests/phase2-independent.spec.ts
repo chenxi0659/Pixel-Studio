@@ -83,6 +83,14 @@ async function actualPixels(page: Page) {
   await expect(page.getByLabel('缩放比例')).toHaveText('100%')
 }
 
+async function loseOtherPointer(page: Page) {
+  await page.locator('canvas.upper-canvas').evaluate((canvas) => {
+    canvas.dispatchEvent(
+      new PointerEvent('lostpointercapture', { pointerId: 17, pointerType: 'pen' }),
+    )
+  })
+}
+
 async function setNumber(page: Page, label: string, value: string) {
   const field = page.getByLabel(label)
   await field.fill(value)
@@ -245,7 +253,7 @@ test.describe('crop at fractional display scale', () => {
     const centre = await canvasCentre(page)
     await page.mouse.move(centre.x - 32, centre.y - 32)
     await page.mouse.down()
-    await page.locator('canvas.upper-canvas').dispatchEvent('lostpointercapture', { pointerId: 17 })
+    await loseOtherPointer(page)
     await page.mouse.move(centre.x + 16, centre.y - 24, { steps: 4 })
     await page.mouse.up()
     await page.mouse.down()
@@ -299,7 +307,9 @@ test('Ctrl+Alt inner drag on an ellipse mask is one undo step and mask removal r
   const red = [210, 50, 60, 255]
   const green = [40, 170, 90, 255]
   const blue = [50, 100, 230, 255]
-  const band = makeImage('ellipse-band.png', 200, 240, (_x, y) => (y < 80 ? red : y < 160 ? green : blue))
+  const band = makeImage('ellipse-band.png', 200, 240, (_x, y) =>
+    y < 80 ? red : y < 160 ? green : blue,
+  )
   await openImages(page, band)
   await page.getByText('形状蒙版', { exact: true }).click()
   await page.getByRole('button', { name: '椭圆形', exact: true }).click()
@@ -318,7 +328,7 @@ test('Ctrl+Alt inner drag on an ellipse mask is one undo step and mask removal r
   await page.keyboard.down('Control')
   await page.keyboard.down('Alt')
   await page.mouse.down()
-  await page.locator('canvas.upper-canvas').dispatchEvent('lostpointercapture', { pointerId: 17 })
+  await loseOtherPointer(page)
   await page.mouse.move(centre.x, centre.y + 30, { steps: 6 })
   await page.mouse.up()
   await page.keyboard.up('Alt')
@@ -343,7 +353,9 @@ test('Ctrl+Alt inner drag on an ellipse mask is one undo step and mask removal r
   await expect(page.getByLabel('内部垂直偏移')).toHaveValue('12.5')
   await page.getByRole('button', { name: '移除蒙版并重置内容' }).click()
   await expect(page.getByLabel('内部垂直偏移')).toHaveCount(0)
-  await expect(page.getByText('当前无蒙版。选择上方形状后，可独立调整蒙版和内部图片。')).toBeVisible()
+  await expect(
+    page.getByText('当前无蒙版。选择上方形状后，可独立调整蒙版和内部图片。'),
+  ).toBeVisible()
   shot = await exportShot(page)
   expect(shot.pixel(900, 430)).toEqual(red)
   expect(shot.pixel(1040, 650)).toEqual(blue)
@@ -664,7 +676,10 @@ test('keyboard 1 fires immediately when the import operation leaves the DOM', as
     const observer = new MutationObserver((records) => {
       for (const record of records) {
         for (const node of record.addedNodes) {
-          if (node instanceof Element && (node.matches('.operation') || node.querySelector('.operation'))) {
+          if (
+            node instanceof Element &&
+            (node.matches('.operation') || node.querySelector('.operation'))
+          ) {
             state.seen = true
           }
         }
@@ -686,7 +701,8 @@ test('keyboard 1 fires immediately when the import operation leaves the DOM', as
   await expect(page.locator('.operation')).toHaveCount(0)
   const race = await page.evaluate(
     () =>
-      (window as typeof window & { __qaImportRace?: { seen: boolean; fired: boolean } }).__qaImportRace,
+      (window as typeof window & { __qaImportRace?: { seen: boolean; fired: boolean } })
+        .__qaImportRace,
   )
   expect(race).toEqual({ seen: true, fired: true })
   await expect(page.getByLabel('缩放比例')).toHaveText('100%')

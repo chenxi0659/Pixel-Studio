@@ -37,6 +37,12 @@ src/native 另提供 guardClose，在 Tauri 关闭请求中判断未保存状态
 - 忙时互斥：src/ui/index.tsx 的 EditorShell 在 actions.busy 为真时给根节点加 inert 和 aria-busy，文件任务（导入、导出）期间由浏览器阻断 shell 的指针、焦点与修改；键盘仍由 src/core/keys.ts 的 actions.busy 门控。Radix 菜单 portal 挂到 body，不在 inert 子树内，所以 TopBar 的四个编辑菜单项和帮助项还显式按 busy 禁用，并有 portal+drop e2e。
 - 蒙版内移的指针归属：src/canvas/innerMove.ts 只在单选、带 mask 且 findTarget 命中该对象的 Ctrl+Alt pointerdown 上 preventDefault/stopImmediatePropagation；其余点击交给 src/canvas/engine.ts 的 Ctrl/Shift 选择切换。
 
+## 2.0 阶段 2G/2H · 右键菜单与样式
+
+- `canvas/contextMenu.ts` 按真实层栈从上到下查找命中对象，锁定对象挡住下层，打码命中复用画布选择几何。`canvasContextTargets` 用原生事件作弱键传给 `ui/LayerMenu.tsx`；列表从当前行取命中 ID。菜单校验项目引用、选择引用、工具与忙碌状态。`layerActions.ts` 区分成员级属性、扩组后的结构操作与同来源打码子层，命令仍交给 store。`editGroupMember` 不改变文档，文字复用聚焦请求。输入框保留原生右键行为。
+- `core/layerContext.ts` 记录活动指针，跨入口阻止拖动中换选。`WorkspaceCanvas` 对 Fabric 7 的文档监听按指针分流，在窗口捕获阶段完成归属指针释放；失焦、取消、交叠按键或 Esc 时在 `syncing` 下恢复几何并清理框选。普通点击和右键命中前先提交属性输入。顶栏与图层菜单共用 `guardMenuRelease`，避免 Radix 把非主键释放转成命令。列表取消排序保留捕获至交叠按键全部释放。
+- `core/layerStyle.ts` 只捕获可复用的数值、开关和颜色，`StylePicker` 选择字段，`documentEpoch` 变化清空。`compatibleFields` 限定每种目标，`styleChanges` 仅生成有实际差异的更新；`patchMany` 统一校验、保存预算和历史。文字描边外扩变化时重测，笔迹沿用原中心线，旧项目尺寸小于笔径时取零跨度。项目存档格式不变。
+
 ## 2.0 阶段 2F · 图层面板
 
 `ui/layerTree.ts` 逆序扫描真实层栈，为同组的每个连续段生成标题，段间共享计数、选择、锁定、隐藏与打码风险。`useLayerFolds` 在 EditorShell 保存带类型前缀的折叠键；提交替换文档后 `documentEpoch` 递增，清空折叠并重置列表。组内单选或打码目标变化时只展开所需分支，`LayerPanel` 滚动到目标并保留焦点。展开标题只接收段首落点，折叠标题按上下半部映射到段首或段尾；仍由 `moveTo` 提交。

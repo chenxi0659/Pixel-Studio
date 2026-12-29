@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { DropdownMenu as Menu } from 'radix-ui'
 import {
   AlignLeft,
@@ -22,7 +22,7 @@ import { captureStyle, compatibleFields, styleChanges } from '../core/layerStyle
 import { redactionKey } from '../core/references'
 import { useEditor } from '../core/store'
 import { contextActions } from './layerActions'
-import { Divider } from './primitives'
+import { Divider, guardMenuRelease } from './primitives'
 import { StylePicker, type CopiedStyle } from './StylePicker'
 import { alignModes } from './tools'
 
@@ -44,11 +44,6 @@ function current(state: Editor, ctx: Context) {
 }
 
 const inputSelector = 'input,textarea,select,[contenteditable],[role=slider]'
-
-// Radix otherwise turns a release over a different item into a click, even for button 2.
-function guardRelease(event: PointerEvent) {
-  if (event.button !== 0 || !event.isPrimary) event.stopPropagation()
-}
 
 function layerContext(event: MouseEvent): Context | undefined {
   const target = event.target
@@ -209,7 +204,7 @@ function LayerMenu({
           align="start"
           collisionPadding={8}
           sideOffset={2}
-          onPointerUpCapture={guardRelease}
+          onPointerUpCapture={guardMenuRelease}
           onContextMenu={(e) => e.preventDefault()}
           onCloseAutoFocus={(e) => {
             e.preventDefault()

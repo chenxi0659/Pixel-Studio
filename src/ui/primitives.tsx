@@ -6,6 +6,7 @@ import {
   useEffect,
   useState,
   type ComponentProps,
+  type PointerEvent,
   type ReactNode,
 } from 'react'
 
@@ -126,6 +127,11 @@ export function Button({
   return hint ? <Hint label={hint}>{control}</Hint> : control
 }
 
+// Radix synthesizes a click when a press ends over a different menu item.
+export function guardMenuRelease(event: PointerEvent) {
+  if (event.button !== 0 || !event.isPrimary) event.stopPropagation()
+}
+
 export function Menu({
   trigger,
   children,
@@ -139,7 +145,13 @@ export function Menu({
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className="ps-menu" sideOffset={6} align={align} collisionPadding={8}>
+        <DropdownMenu.Content
+          className="ps-menu"
+          sideOffset={6}
+          align={align}
+          collisionPadding={8}
+          onPointerUpCapture={guardMenuRelease}
+        >
           {children}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>

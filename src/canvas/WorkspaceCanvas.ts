@@ -17,6 +17,7 @@ export class WorkspaceCanvas extends Canvas {
     el.addEventListener(
       'pointerdown',
       (e) => {
+        if (this.owner === e.pointerId) this.cancelGesture()
         if (this.owner !== undefined || !e.isPrimary) {
           e.preventDefault()
           e.stopImmediatePropagation()
@@ -27,6 +28,15 @@ export class WorkspaceCanvas extends Canvas {
     const lost = (e: PointerEvent) => {
       if (this.owner === e.pointerId) this.cancelGesture()
     }
+    // The release target may stop propagation before Fabric's document listener.
+    // Completing here also removes that listener, so the gesture ends only once.
+    window.addEventListener(
+      'pointerup',
+      (e) => {
+        if (this.owner === e.pointerId) this._onMouseUp(e)
+      },
+      capture,
+    )
     window.addEventListener('pointercancel', lost, capture)
     el.addEventListener('lostpointercapture', lost, capture)
     window.addEventListener('blur', () => this.cancelGesture(), { signal: controller.signal })
@@ -37,7 +47,7 @@ export class WorkspaceCanvas extends Canvas {
     }
   }
 
-  private cancelGesture() {
+  cancelGesture() {
     if (this.owner === undefined) return
     const pointerId = this.owner
     this.owner = undefined
@@ -60,7 +70,7 @@ export class WorkspaceCanvas extends Canvas {
   override _onMouseUp(e: TPointerEvent) {
     if (this.owner !== undefined && e instanceof PointerEvent) {
       if (e.pointerId !== this.owner) return
-      if (e.button !== 0) return this.cancelGesture()
+      if (!e.isPrimary || e.button !== 0) return this.cancelGesture()
     }
     this.owner = undefined
     super._onMouseUp(e)

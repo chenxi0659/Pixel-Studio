@@ -3,7 +3,7 @@ import { getAsset } from '../assets'
 import { redactionLayers, resolveRedaction } from '../core/references'
 import { useEditor } from '../core/store'
 import type { Layer, RedactionLayer, UV } from '../model'
-import { finishFieldEdit, hitSource, localToScene, sourcePoint, sourceToLocal } from './privacy'
+import { hitSource, localToScene, sourcePoint, sourceToLocal } from './privacy'
 import {
   editRedaction,
   hitRedaction,
@@ -128,24 +128,14 @@ export function attachRedactionControls(canvas: Canvas, objects: ReadonlyMap<str
   }
 
   function press(e: PointerEvent, target?: Layer) {
-    const previous = useEditor.getState()
-    if (
-      previous.tool !== 'select' ||
-      previous.privacy ||
-      previous.cropDraft ||
-      previous.selectedIds.length > 1
-    )
-      return false
+    const s = useEditor.getState()
+    if (s.tool !== 'select' || s.privacy || s.cropDraft || s.selectedIds.length > 1) return false
     if (drag) {
       guard(e)
       return true
     }
-    if (!selected() && (!target?.redactions?.length || target.groupId)) return false
-    if (e.isPrimary) finishFieldEdit()
-    const s = useEditor.getState()
-    if (s.tool !== 'select' || s.privacy || s.cropDraft || s.selectedIds.length > 1) return false
     const active = selected()
-    if (target) target = objects.get(target.id)?.layer
+    if (!active && (!target?.redactions?.length || target.groupId)) return false
     const scene = canvas.getScenePoint(e)
     const corner = active && handleAt(active, scene, e.pointerType === 'touch')
     const child = corner ? active : target && pick(target, scene, active)

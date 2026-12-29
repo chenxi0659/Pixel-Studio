@@ -13,6 +13,11 @@ export function attachInnerMove(canvas: Canvas, selected: () => Picture | undefi
   target.addEventListener(
     'pointerdown',
     (e) => {
+      if (cancel) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        return
+      }
       if (!e.isPrimary || e.button !== 0 || !e.altKey || !(e.ctrlKey || e.metaKey)) return
       const obj = selected()
       if (!obj || !obj.layer.mask || canvas.findTarget(e).target !== obj) return
@@ -52,7 +57,13 @@ export function attachInnerMove(canvas: Canvas, selected: () => Picture | undefi
           finish()
       })
       window.addEventListener('blur', cancel, listener)
-      target.addEventListener('lostpointercapture', cancel, listener)
+      target.addEventListener(
+        'lostpointercapture',
+        (ev) => {
+          if (ev.pointerId === e.pointerId) finish()
+        },
+        listener,
+      )
       window.addEventListener(
         'keydown',
         (event) => {

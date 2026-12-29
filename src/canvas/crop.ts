@@ -158,6 +158,7 @@ export function attachCrop(canvas: Canvas) {
       if (!f || e.button !== 0) return
       e.preventDefault()
       e.stopImmediatePropagation()
+      if (drag) return
       const p = local(e, f)
       drag = {
         handle: hitCrop(f, p, e.shiftKey),
@@ -193,8 +194,8 @@ export function attachCrop(canvas: Canvas) {
   )
   target.addEventListener(
     'lostpointercapture',
-    () => {
-      drag = undefined
+    (e) => {
+      if (drag?.id === e.pointerId) drag = undefined
     },
     options,
   )

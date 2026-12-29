@@ -7,7 +7,7 @@ import { blockedGroupIds } from '../core/selection'
 import { useEditor, setViewportSize } from '../core/store'
 import type { Editor, Layer } from '../model'
 import { drawLayer } from '../render'
-import { attachPrivacy } from './privacy'
+import { attachPrivacy, finishFieldEdit } from './privacy'
 import { attachRedactionControls } from './redactionControls'
 import { attachInnerMove } from './innerMove'
 import { attachSnap } from './snap'
@@ -225,6 +225,8 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
     transforming = false
   })
   function interrupt(event: KeyboardEvent) {
+    // A marquee has no before:transform event but can still change selection on release.
+    if (event.key === 'Escape') return canvas.cancelGesture()
     if (!transforming || ['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return
     sync(useEditor.getState())
   }
@@ -399,6 +401,8 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
   })
   function choose(e: PointerEvent) {
     if (e.button !== 0) return
+    // Settle inspector input before resolving the object and its control handles.
+    finishFieldEdit()
     const state = useEditor.getState()
     const active = canvas.getActiveObject()
     const handle = active?.findControl(canvas.getViewportPoint(e), e.pointerType === 'touch')
