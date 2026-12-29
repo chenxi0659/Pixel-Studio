@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
-import type { PresetWindow, ProjectV2, ProjectV3 } from '../src/model'
+import type { PresetWindow, Project, ProjectV2, ProjectV3 } from '../src/model'
 import { decodeArchive, encodeArchive } from '../src/project/archive'
 import { snapshot } from './draft-record'
 import { button, field, number } from './png-helpers'
@@ -96,10 +96,12 @@ const preset: ProjectV3 = {
 }
 const ordinary: ProjectV2 = { version: 2, width: 320, height: 160, layers: [picture] }
 const original = { ...photo, meta: { ...photo.meta, name: '当前项目的原图.png' } }
+// The parent illegally reuses the first nested image's ID. ZIP, PNGs and versions are valid.
+const invalid: ProjectV3 = { ...preset, layers: [{ ...preset.layers[0], id: picture.id }] }
 
 // Construct both archives without the production manifest writer. The existing V2
 // document uses the same pixels as the V3 windows, under a different file name.
-function makeArchive(project: ProjectV2 | ProjectV3) {
+function makeArchive(project: Project) {
   const files = project.version === 3 ? [background, photo] : [original]
   const manifest = {
     format: 'pixel-studio',
@@ -113,8 +115,35 @@ function makeArchive(project: ProjectV2 | ProjectV3) {
   return encodeArchive(entries)
 }
 
-const refused = '暂不支持编辑多图预设项目，请保留原件'
+const refused = '项目包含无效或重复图层'
 const idle = (page: Page) => expect(page.locator('.ps-shell')).toHaveAttribute('aria-busy', 'false')
+const dirty = (page: Page) => page.locator('header').getByText('未保存', { exact: true })
+const projectName = (page: Page) => page.locator('.ps-project bdi')
+
+async function startBoth(page: Page) {
+  await page.clock.install()
+  await page.addInitScript(() => localStorage.setItem('pixel-studio:autosave-mode', 'both'))
+  await page.goto('/')
+  await idle(page)
+}
+
+async function savedDraft(page: Page, token: string, project: Project, paired: boolean) {
+  await page.clock.fastForward(2000)
+  await expect(page.locator('.draft-status')).toHaveAttribute(
+    'data-kind',
+    paired ? 'project' : 'saved',
+  )
+  await expect(dirty(page)).toHaveCount(paired ? 0 : 1)
+  const record = await snapshot(page)
+  expect(record).toMatchObject({ name: token + '.pixproj', version: 2 })
+  const entries = decodeArchive(Uint8Array.from(record!.blob))
+  expect(JSON.parse(new TextDecoder().decode(entries.get('project.json')))).toMatchObject({
+    formatVersion: project.version,
+    ...(project.version === 3 && { redactionLayers: 1 }),
+    project,
+  })
+  return record!.blob
+}
 
 async function decodeCount(page: Page) {
   const count = await page.evaluateHandle(() => {
@@ -192,18 +221,22 @@ test('3C Worker 写入 V3 草稿，重新解码后两份原图、姿态与打码
   })
 })
 
-test('3C 拒绝恢复 V3 后可保留草稿，新编辑不覆盖原记录', async ({ page }) => {
-  await page.clock.install()
-  await page.goto('/')
-  await idle(page)
+async function seedDraft(page: Page, project: ProjectV3) {
+  await startBoth(page)
   const record = {
     version: 2 as const,
     savedAt: Date.now(),
     name: '双窗.pixproj',
-    blob: [...makeArchive(preset)],
+    blob: [...makeArchive(project)],
   }
   await snapshot(page, record)
   await page.reload()
+  await expect(button(page, '恢复草稿')).toBeVisible()
+  return record
+}
+
+test('3E 非法 V3 恢复失败后可保留草稿，新编辑不覆盖原记录', async ({ page }) => {
+  const record = await seedDraft(page, invalid)
   const calls = await decodeCount(page)
   await button(page, '恢复草稿').click()
   await expect(page.getByRole('dialog')).toContainText(refused)
@@ -218,41 +251,44 @@ test('3C 拒绝恢复 V3 后可保留草稿，新编辑不覆盖原记录', asyn
   expect(await snapshot(page)).toEqual(record)
 })
 
-function response(token: string, project: ProjectV2 | ProjectV3) {
+function response(token: string, project: Project) {
   const header = Buffer.from(JSON.stringify({ name: token + '.pixproj', token }))
   const size = Buffer.alloc(4)
   size.writeUInt32LE(header.length)
   return [...size, ...header, ...makeArchive(project)]
 }
 
-test('3C 拒绝打开 V3 后保留原授权、同源文件名、选择、历史与草稿', async ({ page }) => {
-  await page.goto('/')
-  await idle(page)
-  const calls = await decodeCount(page)
-  // Only the native file dialog/IPC is replaced. Exercise the real open and save commands.
-  const native = await page.evaluateHandle(
-    (files) => {
+// Replace only native project IPC. Record every attempted write, even a cancelled Save As.
+async function desktop(page: Page, files: number[][], choices: (string | null)[] = []) {
+  return page.evaluateHandle(
+    ({ files, choices }) => {
       const state = {
-        activated: [] as string[],
-        writes: [] as { token?: string; bytes: number[] }[],
+        activated: [] as { token: string; writable: boolean }[],
+        writes: [] as { command: string; token: string | null; bytes: number[] }[],
       }
       Object.assign(window, {
         isTauri: true,
         __TAURI_INTERNALS__: {
           async invoke(
             command: string,
-            args: Uint8Array | ArrayBuffer | { token: string },
+            args: Uint8Array | ArrayBuffer | { token: string; writable: boolean },
             options?: { headers: Record<string, string> },
           ) {
             if (command === 'open_project') return Uint8Array.from(files.shift()!).buffer
             if (command === 'activate_project' && 'token' in args) {
-              state.activated.push(args.token)
+              state.activated.push(args)
               return
             }
-            if (command === 'save_project' && !('token' in args)) {
-              const token = options?.headers['x-pixel-project-token']
-              state.writes.push({ token, bytes: [...new Uint8Array(args)] })
-              return { name: token + '.pixproj', token }
+            if (
+              (command === 'save_project' || command === 'autosave_project') &&
+              !('token' in args)
+            ) {
+              const token = options?.headers['x-pixel-project-token'] ?? null
+              state.writes.push({ command, token, bytes: [...new Uint8Array(args)] })
+              if (command === 'autosave_project') return
+              const selected = token ?? choices.shift()
+              if (selected === undefined) throw Error('意外的另存为请求')
+              return selected && { name: selected + '.pixproj', token: selected }
             }
             throw Error(command)
           },
@@ -260,8 +296,22 @@ test('3C 拒绝打开 V3 后保留原授权、同源文件名、选择、历史�
       })
       return state
     },
-    [response('active', ordinary), response('candidate', preset)],
+    { files, choices },
   )
+}
+
+const manual = (token: string | null, bytes: number[]) => ({
+  command: 'save_project',
+  token,
+  bytes,
+})
+const auto = (token: string, bytes: number[]) => ({ command: 'autosave_project', token, bytes })
+
+test('3E 拒绝非法 V3 后保留原授权、同源文件名、选择、历史与草稿', async ({ page }) => {
+  await page.goto('/')
+  await idle(page)
+  const calls = await decodeCount(page)
+  const native = await desktop(page, [response('active', ordinary), response('candidate', invalid)])
   await page.keyboard.press('Control+o')
   const row = page.locator('[data-layer=first]')
   await row.locator('.ps-name').click()
@@ -277,9 +327,12 @@ test('3C 拒绝打开 V3 后保留原授权、同源文件名、选择、历史�
   await expect(page.locator('.notice')).toContainText(refused)
   await idle(page)
   expect(await calls()).toBe(1)
-  expect(await native.jsonValue()).toEqual({ activated: ['active'], writes: [] })
+  expect(await native.jsonValue()).toEqual({
+    activated: [{ token: 'active', writable: true }],
+    writes: [],
+  })
   expect(await snapshot(page)).toEqual(previous)
-  await expect(page.locator('.ps-project bdi')).toHaveText('active.pixproj')
+  await expect(projectName(page)).toHaveText('active.pixproj')
   await expect(row).toHaveAttribute('data-active', 'true')
   await expect(field(page, '位置 X')).toHaveValue('33')
   await page.keyboard.press('Control+y')
@@ -288,11 +341,181 @@ test('3C 拒绝打开 V3 后保留原授权、同源文件名、选择、历史�
   await page.keyboard.press('Control+s')
   await expect(page.locator('.notice')).toContainText('项目已保存')
   const { writes } = await native.jsonValue()
-  expect(writes).toEqual([{ token: 'active', bytes: previous!.blob }])
+  expect(writes).toEqual([manual('active', previous!.blob)])
   const saved = decodeArchive(Uint8Array.from(writes[0].bytes))
   expect(JSON.parse(new TextDecoder().decode(saved.get('project.json')))).toMatchObject({
     formatVersion: 2,
     assets: [original.meta],
     project: { ...ordinary, layers: [{ ...picture, x: 33 }] },
   })
+})
+
+const movedParent = {
+  ...preset.layers[0],
+  x: 106,
+  preset: { ...preset.layers[0].preset!, x: 7 },
+}
+const moved = { ...preset, layers: [movedParent] }
+
+async function open(page: Page, token: string) {
+  await page.keyboard.press('Control+o')
+  await expect(projectName(page)).toHaveText(token + '.pixproj')
+  await idle(page)
+  await expect(dirty(page)).toHaveCount(0)
+  await expect(button(page, '撤销 (Ctrl+Z)')).toBeDisabled()
+}
+
+async function save(page: Page, token: string) {
+  await page.keyboard.press('Control+s')
+  await expect(page.locator('.notice')).toContainText('项目已保存')
+  await idle(page)
+  await expect(projectName(page)).toHaveText(token + '.pixproj')
+  await expect(dirty(page)).toHaveCount(0)
+  expect(await snapshot(page)).toBeNull()
+}
+
+test('3E 打开 V3 后自动与手动保存共用原授权，撤销重做同步同版项目和草稿', async ({ page }) => {
+  await startBoth(page)
+  const calls = await decodeCount(page)
+  const native = await desktop(page, [response('v3', preset)])
+  await open(page, 'v3')
+  expect(await calls()).toBe(2)
+  expect(await native.jsonValue()).toEqual({
+    activated: [{ token: 'v3', writable: true }],
+    writes: [],
+  })
+  expect(await snapshot(page)).toBeNull()
+  await page.locator('[data-layer=parent] .ps-name').click()
+  await page.keyboard.press('ArrowRight')
+  const changed = await savedDraft(page, 'v3', moved, true)
+  await save(page, 'v3')
+  await page.keyboard.press('Control+z')
+  const initial = await savedDraft(page, 'v3', preset, true)
+  await page.keyboard.press('Control+y')
+  expect(await savedDraft(page, 'v3', moved, true)).toEqual(changed)
+  expect((await native.jsonValue()).writes).toEqual([
+    auto('v3', changed),
+    manual('v3', changed),
+    auto('v3', initial),
+    auto('v3', changed),
+  ])
+})
+
+test('3E 恢复 V3 不改原记录、不继承同名授权，手动另存后只双写新目标', async ({ page }) => {
+  const record = await seedDraft(page, preset)
+  const calls = await decodeCount(page)
+  const native = await desktop(page, [], ['restored'])
+  await button(page, '恢复草稿').click()
+  await idle(page)
+  await expect(dirty(page)).toBeVisible()
+  await expect(projectName(page)).toHaveText(record.name)
+  await expect(button(page, '撤销 (Ctrl+Z)')).toBeDisabled()
+  expect(await calls()).toBe(2)
+  await page.clock.fastForward(11000)
+  expect(await snapshot(page)).toEqual(record)
+  await page.locator('[data-layer=parent] .ps-name').click()
+  await page.keyboard.press('ArrowRight')
+  const changed = await savedDraft(page, '双窗', moved, false)
+  expect(await native.jsonValue()).toEqual({ activated: [], writes: [] })
+  await save(page, 'restored')
+  await page.keyboard.press('Control+z')
+  const initial = await savedDraft(page, 'restored', preset, true)
+  expect((await native.jsonValue()).writes).toEqual([
+    manual(null, changed),
+    auto('restored', initial),
+  ])
+})
+
+test('3E 已授权 V2 与 V3 跨版只写草稿，取消另存保留目标，撤销重做按磁盘版本重算', async ({
+  page,
+}) => {
+  await startBoth(page)
+  const source = { ...ordinary, layers: [{ ...picture, id: 'solo' }] }
+  const edited = { ...source, width: 400 }
+  // Reuse the existing image twice, with independent child IDs and no extra asset import.
+  const parent = {
+    ...preset.layers[0],
+    preset: { ...preset.layers[0].preset!, background: { kind: 'transparent' as const } },
+  }
+  const upgraded: ProjectV3 = { ...edited, version: 3, layers: [...edited.layers, parent] }
+  const native = await desktop(page, [response('v2', source)], [null, 'copy3', null])
+  await open(page, 'v2')
+  // Commit both changes before the debounce. Undo of just the preset must save the resized V2.
+  await page.evaluate(async (parent) => {
+    const modulePath = '/src/core/store.ts'
+    const { useEditor } = (await import(
+      /* @vite-ignore */ modulePath
+    )) as typeof import('../src/core/store')
+    const get = useEditor.getState
+    get().resize(400, 160)
+    if (!get().add([parent])) throw Error('未能添加预设')
+  }, parent)
+  const v3 = await savedDraft(page, 'v2', upgraded, false)
+  await expect(page.locator('.draft-status')).toContainText('未获写入授权')
+  expect((await native.jsonValue()).writes).toEqual([])
+  await page.keyboard.press('Control+s')
+  await idle(page)
+  await expect(projectName(page)).toHaveText('v2.pixproj')
+  await expect(dirty(page)).toBeVisible()
+  expect((await snapshot(page))?.blob).toEqual(v3)
+  expect((await native.jsonValue()).writes).toEqual([manual(null, v3)])
+
+  await page.keyboard.press('Control+z')
+  const v2 = await savedDraft(page, 'v2', edited, true)
+  await page.keyboard.press('Control+y')
+  expect(await savedDraft(page, 'v2', upgraded, false)).toEqual(v3)
+  await save(page, 'copy3')
+  const writes = [manual(null, v3), auto('v2', v2), manual(null, v3)]
+  expect((await native.jsonValue()).writes).toEqual(writes)
+
+  await page.keyboard.press('Control+z')
+  expect(await savedDraft(page, 'copy3', edited, false)).toEqual(v2)
+  await expect(page.locator('.draft-status')).toContainText('未获写入授权')
+  await page.keyboard.press('Control+s')
+  await idle(page)
+  await expect(projectName(page)).toHaveText('copy3.pixproj')
+  await expect(dirty(page)).toBeVisible()
+  expect((await native.jsonValue()).writes).toEqual([...writes, manual(null, v2)])
+
+  await page.keyboard.press('Control+y')
+  await expect(dirty(page)).toHaveCount(0)
+  await expect(page.locator('.draft-status')).toContainText('自动保存草稿和项目')
+  await page.keyboard.press('ArrowRight')
+  const next = { ...parent, x: 106, preset: { ...parent.preset, x: 7 } }
+  const latest = await savedDraft(
+    page,
+    'copy3',
+    { ...upgraded, layers: [...edited.layers, next] },
+    true,
+  )
+  expect((await native.jsonValue()).writes).toEqual([
+    ...writes,
+    manual(null, v2),
+    auto('copy3', latest),
+  ])
+})
+
+test('3E V1 仍需手动保存为 V2 才能双写原文件', async ({ page }) => {
+  await startBoth(page)
+  const native = await desktop(page, [response('legacy', { ...ordinary, version: 1 })])
+  await open(page, 'legacy')
+  await page.locator('[data-layer=first] .ps-name').click()
+  await page.keyboard.press('ArrowRight')
+  const changed = await savedDraft(
+    page,
+    'legacy',
+    { ...ordinary, layers: [{ ...picture, x: 33 }] },
+    false,
+  )
+  expect(await native.jsonValue()).toEqual({
+    activated: [{ token: 'legacy', writable: false }],
+    writes: [],
+  })
+  await save(page, 'legacy')
+  await page.keyboard.press('Control+z')
+  const initial = await savedDraft(page, 'legacy', ordinary, true)
+  expect((await native.jsonValue()).writes).toEqual([
+    manual('legacy', changed),
+    auto('legacy', initial),
+  ])
 })

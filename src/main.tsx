@@ -9,8 +9,8 @@ import { shortcut } from './core/keys'
 import { attachClipboard, clipboardAssetIds, copyPng } from './native/clipboard'
 import { collect, importLayer } from './assets'
 import { activateProject, pickProject } from './native/project'
-import { checkLayerCount, prepareProject, usesLegacyManifest } from './project'
-import { CURRENT_FORMAT_VERSION } from './project/manifest'
+import { checkLayerCount, prepareProject } from './project'
+import { autosaveToken } from './project/writePolicy'
 import { useRecovery } from './project/useRecovery'
 import { renderImage } from './export/image'
 import { exportFormats } from './export/formats'
@@ -58,6 +58,10 @@ function App() {
   async function run(label: string, job: () => Promise<void | boolean>) {
     if (running.current) return false
     // Check the live gesture before capturing a project or requesting clipboard access.
+    if (useEditor.getState().presetEdit) {
+      notify('请先应用或取消预览，或按 Esc 退出预设编辑')
+      return false
+    }
     if (useEditor.getState().redactionGesture) {
       notify('请先松手提交打码，或按 Esc 取消当前操作')
       return false
@@ -136,7 +140,7 @@ function App() {
         notify('已发起项目下载，请确认文件已保存。项目包含原始素材。')
         return
       }
-      setFile({ ...target, writable: !usesLegacyManifest(project) })
+      setFile(target)
       useEditor.getState().markSaved(project)
       if (!useEditor.getState().dirty) await autosave.current?.clear()
       notify('项目已保存。项目包含原始素材，分享打码结果请使用导出的 PNG。')
@@ -163,6 +167,7 @@ function App() {
       else notify(`${name} 已导出`)
     })
   }
+  const projectWritable = useEditor(({ project }) => !!autosaveToken(file, project))
   const actions: Actions = {
     // 读取同一次事件循环里的实时忙碌状态，避免长任务刚结束时旧闭包仍吞掉快捷键。
     get busy() {
@@ -171,7 +176,7 @@ function App() {
     dismissNotice: () => notify(''),
     projectName: file.name,
     autosaveMode: mode,
-    projectWritable: file.writable,
+    projectWritable,
     projectConflict: !!file.conflicted,
     setAutosaveMode: (next) => {
       if (running.current) return
@@ -192,15 +197,15 @@ function App() {
           selected.bytes,
           'editor',
         )
-        const writable = !!selected.token && formatVersion === CURRENT_FORMAT_VERSION
+        const opened = { name: selected.name, token: selected.token, formatVersion }
         try {
-          await activateProject(selected.token, writable)
+          await activateProject(opened.token, !!autosaveToken(opened, project))
         } catch (error) {
           publishAssets.discard()
           throw error
         }
         publishAssets()
-        setFile({ name: selected.name, token: selected.token, writable })
+        setFile(opened)
         useEditor.getState().loadProject(project)
         await autosave.current?.clear()
         notify('项目已打开')
@@ -221,7 +226,7 @@ function App() {
         )
           return
         await activateProject()
-        setFile({ name: null, writable: false })
+        setFile({ name: null })
         useEditor.getState().reset()
         void autosave.current?.clear()
       }),
@@ -246,7 +251,8 @@ function App() {
     const drop = listenDrop(load).catch((e) => notify(message(e)))
     const close = guardClose(
       () => {
-        const { dirty, project } = useEditor.getState()
+        const { dirty, project, presetEdit, presetGesture } = useEditor.getState()
+        if (presetEdit?.mode === 'create' || presetGesture) return presetEdit
         return dirty ? project : null
       },
       async (discard) => {
@@ -285,7 +291,8 @@ function App() {
       },
     ).catch((error) => notify(message(error)))
     const guard = (e: BeforeUnloadEvent) => {
-      if (useEditor.getState().dirty) {
+      const { dirty, presetEdit, presetGesture } = useEditor.getState()
+      if (dirty || presetEdit?.mode === 'create' || presetGesture) {
         e.preventDefault()
         e.returnValue = true
       }
