@@ -16,6 +16,8 @@ import {
 import { cropFrame, fitRatio, fullFrame, validCrop, whole } from './crop'
 import { layout } from './layout'
 import { changePresetParent } from './presetParent'
+import { idlePreset, presetCommands } from './presetCommands'
+import { resumePreset } from './presetEdit'
 import {
   collectAssetIds,
   isImageLayer,
@@ -38,6 +40,7 @@ import type {
   Editor,
   ImageDecoration,
   Layer,
+  PresetEdit,
   Project,
   RedactionLayer,
   TextData,
@@ -71,7 +74,7 @@ export function onEditError(listener: (message: string) => void) {
     errorListeners.delete(listener)
   }
 }
-function rejectEdit(action: string, error: unknown) {
+function rejectEdit(action: string, error: unknown): false {
   const detail = error instanceof Error ? error.message : String(error)
   for (const notify of errorListeners) notify(`无法${action}：${detail}`)
   return false
@@ -144,7 +147,11 @@ export const useEditor = create<Editor>((set, get) => {
     selectedId: selectedIds.at(-1) ?? null,
   })
   const idle = { cropDraft: null, cropRatio: null }
-  function restore({ project, selectedIds }: Snapshot, keepDrawing = false) {
+  function restore(
+    { project, selectedIds }: Snapshot,
+    keepDrawing = false,
+    presetEdit: PresetEdit | null = null,
+  ) {
     const { tool } = get()
     set({
       ...(tool === 'picker' ? emptyPicker : {}),
@@ -161,6 +168,8 @@ export const useEditor = create<Editor>((set, get) => {
             )
           : null,
       ...idle,
+      presetEdit,
+      presetGesture: null,
       dirty: project !== initial,
       canUndo: before.length > 0,
       canRedo: after.length > 0,
@@ -205,15 +214,17 @@ export const useEditor = create<Editor>((set, get) => {
       action = '修改项目',
       finishCrop = false,
       prepareCut,
+      preset,
     }: {
       selectedIds?: string[]
       keepDrawing?: boolean
       action?: string
       finishCrop?: boolean
       prepareCut?: () => boolean
+      preset?: PresetEdit
     } = {},
   ) {
-    if (get().cropDraft && !finishCrop) return false
+    if ((get().cropDraft && !finishCrop) || (get().presetEdit && !preset)) return false
     // Refusal must also leave the active typing or slider session intact.
     if (!canPublish(project, action)) return false
     if (prepareCut && !prepareCut()) return false
@@ -221,7 +232,7 @@ export const useEditor = create<Editor>((set, get) => {
     before.push(snapshot(get()))
     if (before.length > 80) before.shift()
     after.length = 0
-    restore({ project, selectedIds }, keepDrawing)
+    restore({ project, selectedIds }, keepDrawing, preset?.mode === 'edit' ? preset : null)
     return true
   }
   function append(items: Layer[], mode: 'last' | 'paste' | 'duplicate' | 'draw' = 'last') {
@@ -247,6 +258,7 @@ export const useEditor = create<Editor>((set, get) => {
     )
   }
   function preview(kind: SessionKind, layer: Layer) {
+    if (get().presetEdit) return false
     const project = replaceLayer(get().project, layer)
     if (!canPublish(project, '修改图层')) return false
     if (editSession?.kind !== kind || editSession.id !== layer.id) {
@@ -273,6 +285,8 @@ export const useEditor = create<Editor>((set, get) => {
     return live ? preview('text', next) : commit(replaceLayer(project, next))
   }
   function step(source: Snapshot[], dest: Snapshot[]) {
+    const { presetEdit, presetGesture } = get()
+    if (presetGesture || presetEdit?.mode === 'create') return
     if (get().cropDraft) {
       set(idle)
       return
@@ -282,9 +296,20 @@ export const useEditor = create<Editor>((set, get) => {
     if (!next) return
     const { width, height } = get().project
     dest.push(snapshot(get()))
+    let resumed: PresetEdit | null = null
+    if (
+      presetEdit &&
+      next.selectedIds.length === 1 &&
+      next.selectedIds[0] === presetEdit.parent.id
+    ) {
+      const layer = next.project.layers.find((l) => l.id === presetEdit.parent.id)
+      const edit = resumePreset(layer, presetEdit.windowId) ?? resumePreset(layer)
+      if (edit) resumed = { ...edit, target: presetEdit.target }
+    }
     restore(
       next,
       get().tool === 'marker' || (get().tool === 'annotate' && isInk(get().annotationStyle.kind)),
+      resumed,
     )
     if (next.project.width !== width || next.project.height !== height) get().zoomTo('fit')
   }
@@ -454,7 +479,7 @@ export const useEditor = create<Editor>((set, get) => {
   }
   function current(): Layer | undefined {
     const s = get()
-    return s.selectedIds.length === 1
+    return !s.presetEdit && s.selectedIds.length === 1
       ? s.project.layers.find(
           (l) => l.id === s.selectedId && !l.locked && l.visible && isImageLayer(l),
         )
@@ -548,6 +573,7 @@ export const useEditor = create<Editor>((set, get) => {
       privacy: null,
       ...selection([]),
       ...idle,
+      ...idlePreset,
       canUndo: false,
       canRedo: false,
       dirty: source === 'draft',
@@ -562,6 +588,19 @@ export const useEditor = create<Editor>((set, get) => {
     setRedactionGesture: (redactionGesture) => set({ redactionGesture }),
     ...selection([]),
     ...idle,
+    ...idlePreset,
+    ...presetCommands(
+      get,
+      set,
+      () => !!editSession,
+      rejectEdit,
+      (project, preset) =>
+        commit(project, {
+          preset,
+          selectedIds: [preset.parent.id],
+          action: preset.mode === 'create' ? '应用预设' : '修改预设',
+        }),
+    ),
     ...privacyCommands(get, set, current, rejectEdit, (source, item) =>
       commit(
         replaceLayer(get().project, {
@@ -659,7 +698,13 @@ export const useEditor = create<Editor>((set, get) => {
     select: (id) => get().selectMany(id ? [id] : []),
     editGroupMember: (id) => {
       const state = get()
-      if (state.tool !== 'select' || state.cropDraft || state.privacy || state.redactionGesture)
+      if (
+        state.tool !== 'select' ||
+        state.cropDraft ||
+        state.privacy ||
+        state.redactionGesture ||
+        state.presetEdit
+      )
         return
       const { layers } = state.project
       const member = layers.find((l) => l.id === id)
@@ -669,7 +714,7 @@ export const useEditor = create<Editor>((set, get) => {
       set({ ...selection([id]), textFocus: null })
     },
     selectMany: (ids) => {
-      if (get().cropDraft) return
+      if (get().cropDraft || get().presetEdit) return
       settleEdit()
       const child = ids.length === 1 && resolveRedaction(get().project.layers, ids[0])
       const next = child ? [child.id] : expand(ids)
@@ -713,6 +758,7 @@ export const useEditor = create<Editor>((set, get) => {
     },
     setText: (id, text) => editText(id, text, false),
     beginTextEdit: (id) => {
+      if (get().presetEdit) return
       const target = get().project.layers.find((l) => l.id === id)
       if (!target?.text || target.locked || editSession?.id === id) return
       settleEdit()
@@ -724,7 +770,7 @@ export const useEditor = create<Editor>((set, get) => {
     },
     requestTextEdit: (id) => {
       const state = get()
-      if (state.cropDraft || state.privacy) return
+      if (state.cropDraft || state.privacy || state.presetEdit) return
       const layer = state.project.layers.find((l) => l.id === id)
       if (!layer?.text || layer.locked || !layer.visible) return
       // A grouped text is edited on its own without dissolving its membership.
@@ -739,6 +785,7 @@ export const useEditor = create<Editor>((set, get) => {
       if (get().textFocus?.seq === seq) set({ textFocus: null })
     },
     setTool: (tool) => {
+      if (get().presetEdit) return
       if (editSession && editSession.kind !== 'text') settleEdit()
       if (tool === 'picker' || tool === 'text') {
         if (get().cropDraft || get().privacy || get().tool === tool) return

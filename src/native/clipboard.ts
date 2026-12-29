@@ -83,6 +83,7 @@ export function attachClipboard(
       event.defaultPrevented ||
       busy() ||
       editor.cropDraft ||
+      editor.presetEdit ||
       editor.privacy ||
       document.querySelector('[role="dialog"],[role="menu"],[role="alertdialog"]') ||
       (event.target instanceof HTMLElement &&

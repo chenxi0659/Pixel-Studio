@@ -1,0 +1,181 @@
+import { normalizeAdjustments, sameAdjustments } from '../adjustments'
+import type {
+  Layer,
+  PresetBackground,
+  PresetChange,
+  PresetEdit,
+  PresetMask,
+  PresetParent,
+  PresetSlot,
+  PresetWindow,
+} from '../model'
+import { copyLayers, objectIdAllocator } from './copyLayers'
+import {
+  createPresetDraft,
+  editPresetWindow,
+  fitPresetBackground,
+  fitPresetPicture,
+  presetGeometry,
+  transformPresetImage,
+} from './preset'
+import { isImageLayer } from './references'
+
+/** The preview and the eventual transaction replace exactly the same stack entries. */
+export function presetLayers(layers: Layer[], { mode, parent }: PresetEdit): Layer[] {
+  if (mode === 'edit') return layers.map((layer) => (layer.id === parent.id ? parent : layer))
+  const ids = new Set(parent.preset.windows.map(({ image }) => image.id))
+  const result: Layer[] = []
+  for (const layer of layers) {
+    if (!ids.delete(layer.id)) result.push(layer)
+    else if (!ids.size) result.push(parent)
+  }
+  if (ids.size) throw Error('预设来源已变化，请重新选择图片')
+  return result
+}
+
+export function startPreset(
+  layers: Layer[],
+  selected: string[],
+  slots: readonly PresetSlot[],
+): PresetEdit {
+  const ids = new Set(selected)
+  const sources = layers.filter((layer) => ids.has(layer.id))
+  if (sources.length !== selected.length) throw Error('请重新选择图片')
+  const preset: PresetMask = {
+    ...createPresetDraft(sources, structuredClone(slots)),
+    background: { kind: 'transparent' },
+  }
+  const parent = {
+    id: objectIdAllocator(layers)(),
+    name: `多图预设 · ${sources.length} 张`,
+    opacity: 1,
+    visible: true,
+    preset,
+    ...presetGeometry(preset),
+  }
+  return { mode: 'create', parent, windowId: preset.windows[0].id, target: 'window' }
+}
+
+export function resumePreset(layer: Layer | undefined, windowId?: string): PresetEdit | null {
+  if (!layer?.preset || layer.locked || !layer.visible) return null
+  const { preset } = layer
+  if (windowId !== undefined && !preset.windows.some((item) => item.id === windowId)) return null
+  return {
+    mode: 'edit',
+    parent: { ...layer, preset },
+    windowId: windowId ?? preset.windows[0].id,
+    target: windowId === undefined ? 'window' : 'image',
+  }
+}
+
+function backgroundFor(
+  layers: Layer[],
+  parent: PresetParent,
+  change: Extract<PresetChange, { kind: 'background' }>,
+): PresetBackground {
+  const { preset } = parent
+  const current = preset.background
+  if (change.value === 'transparent')
+    return current.kind === 'transparent' ? current : { kind: 'transparent' }
+  if (change.value === 'solid') {
+    const color = change.color
+    if (!color || !/^#[0-9a-f]{6}$/i.test(color)) throw Error('请选择有效的背景颜色')
+    return current.kind === 'solid' && current.color === color ? current : { kind: 'solid', color }
+  }
+  const source =
+    preset.windows.find((w) => w.image.id === change.sourceId)?.image ??
+    layers.find((l) => l.id === change.sourceId)
+  if (!isImageLayer(source) || !source.visible || source.locked) throw Error('请选择可用的背景图片')
+  // Own a separate copy, including its redactions, while sharing the decoded asset.
+  const [copy] = copyLayers([source], [...layers, parent], 'paste')
+  const image = {
+    ...copy,
+    assetId: source.assetId,
+    groupId: undefined,
+    rotation: source.rotation % 360,
+  }
+  fitPresetBackground(preset, image)
+  return { kind: 'image', image }
+}
+
+function pictureFor(
+  item: PresetWindow,
+  change: Extract<PresetChange, { kind: 'picture' | 'fit' }>,
+) {
+  const { image } = item
+  if (change.kind === 'fit') {
+    const fit = fitPresetPicture(image, item.frame)
+    return fit.x === image.x &&
+      fit.y === image.y &&
+      fit.width === image.width &&
+      fit.height === image.height
+      ? image
+      : fit
+  }
+  const { opacity = image.opacity, flipX = image.flipX, flipY = image.flipY } = change
+  if (
+    !Number.isFinite(opacity) ||
+    opacity < 0 ||
+    opacity > 1 ||
+    [flipX, flipY].some((flag) => flag !== undefined && typeof flag !== 'boolean') ||
+    Object.entries(change.adjustments ?? {}).some(([key, value]) =>
+      key === 'monochrome' ? typeof value !== 'boolean' : !Number.isFinite(value),
+    )
+  )
+    throw Error('图片属性无效')
+  const values = normalizeAdjustments({ ...image.adjustments, ...change.adjustments })
+  const same = sameAdjustments(image.adjustments, values)
+  if (same && image.opacity === opacity && !!image.flipX === !!flipX && !!image.flipY === !!flipY)
+    return image
+  const adjustments = same ? image.adjustments : sameAdjustments(values) ? undefined : values
+  return { ...image, opacity, flipX, flipY, adjustments }
+}
+
+function changeMask(layers: Layer[], edit: PresetEdit, change: PresetChange): PresetMask {
+  const { parent, windowId } = edit
+  const { preset } = parent
+  if (change.kind === 'background') {
+    const background = backgroundFor(layers, parent, change)
+    return background === preset.background ? preset : { ...preset, background }
+  }
+  if (change.kind === 'layout') {
+    // Layouts use the original background size, never the moving window union.
+    const { left, top, right, bottom } = preset.backgroundFrame
+    const x = (right - left) / Math.round(right - left)
+    const y = (bottom - top) / Math.round(bottom - top)
+    const slots = change.slots.map(({ id, frame }) => ({
+      id,
+      frame: {
+        left: left + frame.left * x,
+        right: left + frame.right * x,
+        top: top + frame.top * y,
+        bottom: top + frame.bottom * y,
+      },
+    }))
+    const { windows } = createPresetDraft(
+      preset.windows.map((w) => w.image),
+      slots,
+    )
+    return { ...preset, windows }
+  }
+  const item = preset.windows.find((w) => w.id === windowId)
+  if (!item || item.image.locked || !item.image.visible) throw Error('无法编辑隐藏或锁定的图片')
+  if (change.kind === 'window' || change.kind === 'image') {
+    const draft =
+      change.kind === 'window'
+        ? editPresetWindow(preset, windowId, change.handle, change.delta)
+        : transformPresetImage(preset, windowId, change.anchor, change.factor, change.delta)
+    return draft === preset ? preset : { ...draft, background: preset.background }
+  }
+  const image = pictureFor(item, change)
+  if (image === item.image) return preset
+  return { ...preset, windows: preset.windows.map((w) => (w === item ? { ...w, image } : w)) }
+}
+
+export function changePreset(layers: Layer[], edit: PresetEdit, change: PresetChange): PresetEdit {
+  const preset = changeMask(layers, edit, change)
+  if (preset === edit.parent.preset) return edit
+  const index = edit.parent.preset.windows.findIndex((w) => w.id === edit.windowId)
+  const parent = { ...edit.parent, preset, ...presetGeometry(preset) }
+  return { ...edit, parent, windowId: preset.windows[index].id }
+}

@@ -85,7 +85,10 @@ export function TopBar({
     })
   }, [retry])
   const redactionGesture = useEditor((s) => s.redactionGesture)
-  const exportBlocked = !!busy || cropping || redactionGesture
+  const presetMode = useEditor((s) => s.presetEdit?.mode)
+  const presetGesture = useEditor((s) => !!s.presetGesture)
+  const historyBlocked = cropping || presetMode === 'create' || presetGesture
+  const exportBlocked = !!busy || cropping || redactionGesture || !!presetMode
   const projectBlocked = exportBlocked || privacy
   const title = projectName || '未命名项目'
   const dirty = useEditor((s) => s.dirty)
@@ -153,24 +156,24 @@ export function TopBar({
           <p className="ps-project-note">.pixproj 项目包含原图。分享打码图片时，请导出 PNG。</p>
         </Menu>
         <Menu trigger={<Button size="small">编辑</Button>}>
-          <Item shortcut="Ctrl+Z" action={undo} disabled={!!busy || !canUndo || cropping}>
+          <Item shortcut="Ctrl+Z" action={undo} disabled={!!busy || !canUndo || historyBlocked}>
             撤销
           </Item>
-          <Item shortcut="Ctrl+Y" action={redo} disabled={!!busy || !canRedo || cropping}>
+          <Item shortcut="Ctrl+Y" action={redo} disabled={!!busy || !canRedo || historyBlocked}>
             重做
           </Item>
           <Divider />
           <Item
             shortcut="Ctrl+D"
             action={() => selected && duplicate(selected)}
-            disabled={!!busy || !selected || duplicateBlocked || cropping || privacy}
+            disabled={projectBlocked || !selected || duplicateBlocked}
           >
             复制图层
           </Item>
           <Item
             shortcut="Delete"
             action={() => selected && remove(selected)}
-            disabled={!!busy || !selected || deleteBlocked || cropping || privacy}
+            disabled={projectBlocked || !selected || deleteBlocked}
           >
             删除图层
           </Item>
@@ -182,7 +185,7 @@ export function TopBar({
           <Item shortcut="1" action={() => zoomTo(1)}>
             实际像素
           </Item>
-          <Item disabled={cropping || privacy || drawing} action={toggle}>
+          <Item disabled={cropping || privacy || drawing || !!presetMode} action={toggle}>
             {collapsed ? '展开' : '收起'}右侧面板
           </Item>
           <Divider />
@@ -222,10 +225,10 @@ export function TopBar({
         {dirty && <span title="有未保存的修改，请按 Ctrl+S 保存项目">未保存</span>}
       </div>
       <div className="ps-actions">
-        <Button hint="撤销 (Ctrl+Z)" onClick={undo} disabled={!canUndo || cropping}>
+        <Button hint="撤销 (Ctrl+Z)" onClick={undo} disabled={!canUndo || historyBlocked}>
           <Undo2 />
         </Button>
-        <Button hint="重做 (Ctrl+Y)" onClick={redo} disabled={!canRedo || cropping}>
+        <Button hint="重做 (Ctrl+Y)" onClick={redo} disabled={!canRedo || historyBlocked}>
           <Redo2 />
         </Button>
         <i />
@@ -250,7 +253,7 @@ export function TopBar({
           导出 PNG
         </Button>
         <Button
-          disabled={cropping || privacy || drawing}
+          disabled={cropping || privacy || drawing || !!presetMode}
           hint={collapsed ? '展开右侧面板' : '收起右侧面板'}
           onClick={toggle}
         >
@@ -305,6 +308,7 @@ function ThemeMenu() {
 export function Rail({ help, busy }: Pick<Panels, 'help'> & Pick<Actions, 'busy'>) {
   const tool = useEditor((s) => s.tool)
   const cropping = useEditor((s) => !!s.cropDraft)
+  const locked = useEditor((s) => !!s.cropDraft || !!s.presetEdit)
   const privacy = useEditor((s) => !!s.privacy)
   const canCrop = useEditor(
     (s) =>
@@ -322,7 +326,7 @@ export function Rail({ help, busy }: Pick<Panels, 'help'> & Pick<Actions, 'busy'
   return (
     <aside aria-label="工具栏" className="ps-rail">
       <Button
-        disabled={cropping}
+        disabled={locked}
         hint="选择 (V)"
         aria-pressed={!privacy && tool === 'select'}
         onClick={() => setTool('select')}
@@ -330,7 +334,7 @@ export function Rail({ help, busy }: Pick<Panels, 'help'> & Pick<Actions, 'busy'
         <MousePointer2 fill="currentColor" />
       </Button>
       <Button
-        disabled={cropping}
+        disabled={locked}
         hint="平移 (H)"
         aria-pressed={!privacy && tool === 'hand'}
         onClick={() => setTool('hand')}
@@ -341,7 +345,7 @@ export function Rail({ help, busy }: Pick<Panels, 'help'> & Pick<Actions, 'busy'
       <Button
         hint="裁剪 (C)"
         aria-pressed={cropping}
-        disabled={!canCrop || cropping || privacy}
+        disabled={!canCrop || locked || privacy}
         onClick={beginCrop}
       >
         <Crop />
@@ -349,7 +353,7 @@ export function Rail({ help, busy }: Pick<Panels, 'help'> & Pick<Actions, 'busy'
       <Button
         hint="打码 (R)"
         aria-pressed={privacy}
-        disabled={!canCrop || cropping}
+        disabled={!canCrop || locked}
         onClick={privacy ? useEditor.getState().endPrivacy : useEditor.getState().beginPrivacy}
       >
         <Shield />
@@ -357,7 +361,7 @@ export function Rail({ help, busy }: Pick<Panels, 'help'> & Pick<Actions, 'busy'
       <Button
         hint="智能吸附 (Alt 暂停)"
         aria-pressed={snap}
-        disabled={cropping || privacy}
+        disabled={locked || privacy}
         onClick={() => setSnap(!snap)}
       >
         <Magnet />
@@ -366,7 +370,7 @@ export function Rail({ help, busy }: Pick<Panels, 'help'> & Pick<Actions, 'busy'
       <Button
         hint="绘制标注 (A)"
         aria-pressed={tool === 'annotate' || tool === 'marker'}
-        disabled={!!busy || cropping || privacy}
+        disabled={!!busy || locked || privacy}
         onClick={startDrawing}
       >
         <MoveUpRight />
@@ -375,14 +379,14 @@ export function Rail({ help, busy }: Pick<Panels, 'help'> & Pick<Actions, 'busy'
         hint="添加文字 (T)"
         aria-pressed={tool === 'text'}
         onClick={() => setTool('text')}
-        disabled={!!busy || cropping || privacy}
+        disabled={!!busy || locked || privacy}
       >
         <Type />
       </Button>
       <Button
         hint="取色器 (I)"
         aria-pressed={tool === 'picker'}
-        disabled={!!busy || cropping || privacy}
+        disabled={!!busy || locked || privacy}
         onClick={() => setTool('picker')}
       >
         <Pipette />
@@ -426,6 +430,7 @@ const keys = [
   ['裁剪 / 应用 / 取消', 'C / Enter / Esc'],
   ['重画裁剪框', 'Shift + 拖动'],
   ['移动蒙版内部图片', 'Ctrl + Alt + 拖动'],
+  ['进入 / 退出多图预设编辑', '双击预设 / Esc'],
   ['暂停吸附', 'Alt + 拖动'],
   ['添加文字', 'T 后单击画布'],
   ['编辑文字', '双击文字'],

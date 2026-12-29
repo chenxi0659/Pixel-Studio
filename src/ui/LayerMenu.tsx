@@ -36,7 +36,13 @@ interface Context {
 }
 
 function available(state: Editor) {
-  return state.tool === 'select' && !state.cropDraft && !state.privacy && !state.redactionGesture
+  return (
+    state.tool === 'select' &&
+    !state.cropDraft &&
+    !state.privacy &&
+    !state.redactionGesture &&
+    !state.presetEdit
+  )
 }
 
 function current(state: Editor, ctx: Context) {

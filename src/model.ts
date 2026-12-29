@@ -187,6 +187,34 @@ export type PresetBackground =
 export interface PresetMask extends PresetDraft {
   readonly background: PresetBackground
 }
+export type PresetParent = Layer & { preset: PresetMask }
+/** Only the parent is selected in the document. This session never enters a snapshot. */
+export interface PresetEdit {
+  mode: 'create' | 'edit'
+  parent: PresetParent
+  windowId: string
+  target: 'window' | 'image'
+}
+export type PresetMotion =
+  | { kind: 'window'; handle: PresetHandle; delta: UV }
+  | { kind: 'image'; anchor: UV; factor: number; delta?: UV }
+export type PresetChange =
+  | PresetMotion
+  | {
+      kind: 'background'
+      value: 'transparent' | 'solid' | 'image'
+      color?: string
+      sourceId?: string
+    }
+  | {
+      kind: 'picture'
+      opacity?: number
+      adjustments?: Partial<Adjustments>
+      flipX?: boolean
+      flipY?: boolean
+    }
+  | { kind: 'fit' }
+  | { kind: 'layout'; slots: readonly PresetSlot[] }
 export interface Project {
   /** Document schema version. V1 is accepted only while reading legacy data. */
   version: 1 | 2 | 3
@@ -212,6 +240,17 @@ export interface PixelSample {
 export type ColorTarget = 'selected' | 'fill' | 'annotation' | 'marker'
 export type Change = Partial<Omit<Layer, 'id' | 'assetId' | 'redactions' | 'preset'>>
 export interface Editor {
+  presetEdit: PresetEdit | null
+  presetGesture: PresetParent | null
+  beginPreset: (slots: readonly PresetSlot[]) => boolean
+  editPreset: (parentId: string, imageWindowId?: string) => boolean
+  selectPresetWindow: (id: string, target: PresetEdit['target']) => void
+  updatePreset: (change: PresetChange) => boolean
+  beginPresetGesture: () => boolean
+  previewPresetGesture: (motion: PresetMotion) => void
+  finishPresetGesture: (cancel?: boolean) => void
+  applyPreset: () => boolean
+  exitPreset: () => void
   setAdjustments: (id: string, changes: Partial<Adjustments>) => void
   previewAdjustments: (id: string, changes: Partial<Adjustments>) => void
   finishAdjustments: (cancel?: boolean) => void

@@ -90,6 +90,7 @@ function StatusBar({
   const id = useEditor((s) => s.selectedId)
   const count = useEditor((s) => s.selectedIds.length)
   const placingText = useEditor((s) => s.tool === 'text')
+  const presetMode = useEditor((s) => s.presetEdit?.mode)
   const selected = layers.find((layer) => layer.id === id)
   const child = resolveRedaction(layers, id)
   const zoom = useEditor((s) => s.view.zoom)
@@ -103,7 +104,11 @@ function StatusBar({
         <i />
         <Layers />
         {layers.length} 个图层
-        {placingText ? (
+        {presetMode ? (
+          <span role="status">
+            {presetMode === 'create' ? '预设预览 · 尚未应用' : '预设编辑 · Esc 退出'}
+          </span>
+        ) : placingText ? (
           <>
             <i />
             <span role="status">单击画布添加文字，按 Esc 取消</span>
@@ -207,9 +212,10 @@ export function EditorShell({
   const busy = !!actions.busy
   const layerMenu = useLayerMenu(busy, () => setCollapsed(false))
   const cropping = useEditor((s) => !!s.cropDraft)
+  const inPreset = useEditor((s) => !!s.presetEdit)
   const privacy = useEditor((s) => !!s.privacy)
   const drawing = useEditor((s) => ['annotate', 'marker', 'picker'].includes(s.tool))
-  const collapsed = hidden && !cropping && !privacy && !drawing
+  const collapsed = hidden && !cropping && !privacy && !drawing && !inPreset
   const [width, setWidth] = useState(288)
   const [helpOpen, setHelpOpen] = useState(false)
   const help = () => setHelpOpen(true)
@@ -221,6 +227,7 @@ export function EditorShell({
         event.metaKey ||
         event.altKey ||
         event.key !== '?' ||
+        useEditor.getState().presetGesture ||
         document.querySelector('.ps-shell[inert]') ||
         document.querySelector('[role=menu], [role=dialog]')
       )

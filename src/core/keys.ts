@@ -19,6 +19,40 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
     mod = event.ctrlKey || event.metaKey
   const e = useEditor.getState(),
     id = e.selectedId
+  const step = event.shiftKey ? 10 : 1
+  const shift: Record<string, number[]> = {
+    arrowleft: [-step, 0],
+    arrowright: [step, 0],
+    arrowup: [0, -step],
+    arrowdown: [0, step],
+  }
+  if (e.presetEdit) {
+    const { mode, target, parent } = e.presetEdit
+    if (mod) {
+      if (['a', 'c', 'd', 'e', 'g', 'i', 'n', 'o', 's', 'v', 'x', 'y', 'z'].includes(key))
+        event.preventDefault()
+      if (!actions.busy && !e.presetGesture && mode === 'edit' && !event.repeat) {
+        if (key === 'z') (event.shiftKey ? e.redo : e.undo)()
+        if (key === 'y') e.redo()
+      }
+    } else if (key === 'escape') {
+      event.preventDefault()
+      if (!actions.busy && !event.repeat) e.exitPreset()
+    } else if (!actions.busy && !e.presetGesture && Object.hasOwn(shift, key)) {
+      event.preventDefault()
+      const [x, y] = shift[key]
+      const delta = { x: x / parent.preset.scale, y: y / parent.preset.scale }
+      e.updatePreset(
+        target === 'window'
+          ? { kind: 'window', handle: 'move', delta }
+          : { kind: 'image', anchor: { x: 0, y: 0 }, factor: 1, delta },
+      )
+    } else if (!actions.busy && !e.presetGesture && (key === '0' || key === '1')) {
+      event.preventDefault()
+      e.zoomTo(key === '0' ? 'fit' : 1)
+    }
+    return
+  }
   // Keep the first native cut, but don't cut the next selected layer on key repeat.
   if (mod && key === 'x' && event.repeat) {
     event.preventDefault()
@@ -98,13 +132,6 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
         },
         delete: () => id && e.remove(id),
       }
-  const step = event.shiftKey ? 10 : 1
-  const shift: Record<string, number[]> = {
-    arrowleft: [-step, 0],
-    arrowright: [step, 0],
-    arrowup: [0, -step],
-    arrowdown: [0, step],
-  }
   if (!mod && id && Object.hasOwn(shift, key)) {
     event.preventDefault()
     const [dx, dy] = shift[key]
