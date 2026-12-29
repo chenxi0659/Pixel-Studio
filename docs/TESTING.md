@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 3 · 预设蒙版 · 2026-12-29
 
+- **报告 96** 同报告 94 命令前缀与双 worker。`export` 无输出退出，重开 `editor-export` editor、export-clipboard、export-formats、export-retry 28；`import` import-budget、ink、layer-budget、layer-references、marker、opaque 35；`layers` layer-context、layer-style、layer-tree 41；`crop` phase2-independent、phase2 22。29 文件累计 225/317。`git diff --exit-code 6bd2a2a HEAD -- src src-tauri scripts tests package.json pnpm-lock.yaml playwright.config.ts` 无差异。
 - **报告 95** 同报告 94 的命令和前缀，双 worker `recovery` phase4-recovery、autosave-modes 35，`color` adjustments、annotations、collage、color-adjustments 25，`edits` decoration、detail-adjustments、drawing-tools、edit-budget 18。四 worker `art` 中断无 JSON，已拆成后两批。`node .tools/3c-94-check.cjs`（本机辅助，不入库）按测试 ID、标题、文件、实际 passed、批次与 `.last-run.json` 逐项对照 `3c-94-list.json`，14 文件 99 项无重复。
 - **报告 94** F 与主线 `pnpm.cmd test tests/preset-history.test.ts --reporter=dot` 6/8 → `6b55950` 8/8，含超一层拒绝、腾空间后重试、粘贴升版撤销和最后引用释放。`tests/preset-archive.test.ts` 49/55 → `092b9c2` 与复制、历史、预算合跑 86/86。G 的 `check.mjs` 和 `verify.mjs` 复验稀疏数组 15、角度拒绝 16 和接受 10、顶层兼容 12 项，4 MiB 混合粘贴与四类异常隔离均通过。`6bd2a2a` 加两项背景整圈回归。
 - `pnpm.cmd typecheck`、`pnpm.cmd lint`、八个相关文件 Prettier、`pnpm.cmd test --reporter=dot` 54 文件 582 → 584/584、`pnpm.cmd build`（主块 900.54 kB，仍有体积提示）、Rust fmt、`cargo test --locked --offline --manifest-path src-tauri/Cargo.toml -j 1` 24、`python -B scripts/test_smoke_clipboard_windows.py` 15 通过。`092b9c2` 的 `pnpm.cmd tauri build --no-bundle -- -j 3` 后台宿主退出 4294967295，前台默认优化成功，EXE SHA-256 `97F758FDC6C5628AE271FB6608394BA9B1807E48587BD6A21B0F95F02ADDB61F`，未实跑。

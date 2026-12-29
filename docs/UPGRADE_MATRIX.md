@@ -1,6 +1,6 @@
 # Pixel Studio 2.0 需求完成度矩阵
 
-2026-12-28 首次审查，需求基线为[任务书 v1.0](../PIXEL_STUDIO_DEVELOPMENT_PLAN.md)。2026-12-29 更新至 `main` `ee0abfc`，程序版本仍为 0.1.0。阶段 1、2A–2H、Windows §12.2、§12.3 已验收；3A/3B 通过专项验证，桌面入口待开发。详见 [TESTING](TESTING.md)。
+2026-12-28 首次审查，需求基线为[任务书 v1.0](../PIXEL_STUDIO_DEVELOPMENT_PLAN.md)。2026-12-29 更新至 `main` `092b9c2`（测试 `6bd2a2a`），程序版本仍为 0.1.0。阶段 1、2A–2H、Windows §12.2、§12.3 已验收；3A–C 通过专项验证，多图预设桌面入口待开发。详见 [TESTING](TESTING.md)。
 
 **读法**：已实现＝该行限定范围有实现与验证；部分实现＝存在可用子集；未实现＝缺目标行为，即便已有相似能力；风险＝已有冲突、复现故障或缺关键可靠性证据。状态按能力分开，不将阶段数量折算为产品完成百分比。证据中的 `.spec.ts` 位于 `tests/`，`.test.ts` 为 Vitest；代码核对、独立探针和正式回归分别标注。后续阶段列为排期建议。
 
@@ -61,15 +61,15 @@
 
 |需求|状态|证据与下一步|
 |---|---|---|
-|7.1 父级、背景、窗口及各自图片|部分实现|`PresetDraft` 临时保存父变换、背景框、窗口及图片，正式父级、背景数据、引用和持久化待 3C。|
+|7.1 父级、背景、窗口及各自图片|部分实现|`PresetMask` 及 V3 归档支持父变换、背景框、图片、打码与窗口，`preset-archive`、`preset-budget`、`preset-storage` 已验证。3D–E 接入绘制与编辑器。|
 |7.2 合格多选、选择预设、预览、自动分配、调整、应用一步|部分实现|`createPresetDraft` 按输入顺序分配 2–100 张可见、解锁、未成组图，保持原件；布局选择、预览、应用和取消待 3E。|
 |7.3 2–10 张各 10 个手工模板，11+ 动态候选|部分实现|`ee0abfc`：90 款手工布局、11–100 张动态候选和几何缩略图已有专项验证。`preset-layouts.test.ts`、`preset-thumbnails.spec.ts` 覆盖边界、唯一性和三种画板。选择界面待 3E。|
 |7.4 窗口八柄、独立移动缩放、无重叠穿越、缩小留空、内部调图|部分实现|`presetFrames.ts`、`preset.ts` 完成连续碰撞检测、八柄与独立图像变换，含擦角与邻窗稳定回归。实际裁切与手势待 3D/3E。|
 |7.5 外接边界随窗口更新、外延四角、等比联动|部分实现|`presetBounds` 按当前窗口并集计算，`transformPreset` 处理父级等比变换。外延控制柄、真实预览和导出待做。|
-|7.6 透明/纯色/等比裁切图片背景|未实现|单图装饰背景不能承担父级背景。应记录稳定背景框，跟随父变换和删除，改窗不重裁背景。|
+|7.6 透明/纯色/等比裁切图片背景|部分实现|V3 记录三种背景与稳定背景框，跟随父变换。3D 验证图片等比铺满、改窗不重裁背景与输出保护。|
 |7.7 单击整体、双击/右侧进入、Esc 退出、子图属性|未实现|需区分父选中、窗口编辑和子图属性，面板与控制框按状态切换。|
 |7.8 增减数量、移除选择、降为普通层、重选模板与分配|未实现|禁止直接增删窗口；减少需保证图像不丢，增加时明确新图片来源，取消整批回退。|
-|7.9 替换、交换、复用、分离、解散、复制预设与删除保图|部分实现|`42619d1` 及此前修复完成 `detachPresetImage` 几何及独立像素对照，正式命令、图层顺序、子引用重映射及历史待做。|
+|7.9 替换、交换、复用、分离、解散、复制预设与删除保图|部分实现|`detachPresetImage` 拆分几何、`copyLayers` 编号隔离、跨项目粘贴及历史已通过专项验证。3F 接入正式变更与拆分命令，验证层序和删父保图。|
 
 ### §8–10 快速创作与素材 · 阶段 4 / 5 / 7
 
@@ -113,7 +113,7 @@
 
 1. **目录和版本**：`package.json`、`pnpm-lock.yaml`、`pnpm.cmd list --depth 0`、`tsconfig.json`、`src-tauri/{Cargo.toml,Cargo.lock}` 核实 Node 24.18.0 / pnpm 12.16.1、React 19.3.1、严格 TS 5.9.3、Vite 8.4.5、Tailwind 4.3.5、Radix 1.9.1、Fabric 7.4.0、Zustand 5.1.1、Tauri API 2.13.0 / CLI 与 Rust crate 2.13.1、dialog 2.9.0、fs 2.8.0、Rust 1.100.1 GNU。Vitest 4.1.12、Playwright 1.66.1；未更换框架或依赖。
 2. **现有数据流**：`main.tsx` 组织文件任务，`ui/index.tsx` 装配 `navigation`、`Inspector`、`LayerPanel`。`model.ts` 的 `Project.layers` 从底到顶；`core/store.ts` 的 `commit/settleEdit/restore/step` 保留最多 80 步项目和选择快照，脏状态按保存点引用判定。`selectedId` 为最后一个选中 ID，未必是层级最高。工具、视图、交互草案不独立写历史。`canvas/engine.ts` 用 `Picture` 映射对象，`object:modified` 解矩阵后一次 `patchMany`；`render.ts::drawLayer` 供 Fabric、`composite.ts::drawProject`、取色与导出共用。CSS 视口按 `(位置−平移)/缩放` 还原到项目，DPR 仅影响显示。沿用这些边界。
-3. **版本与引用**：`project/schema.ts` 接收 V1/V2，`assetId/text/annotation/marker` 恰好一种。2C 的 `core/references.ts`、`core/copyLayers.ts` 已统一类型判别、素材遍历和副本 ID 重映射。2D 旧项目与草稿读取迁移到 V2，清单和文档须匹配，草稿记录单独校验。`migration.spec.ts` 验证另存、重开、关系、导出像素与失败隔离，见[架构](ARCHITECTURE.md)。后续引入父子关系时还须校验悬挂引用、循环、层级及容量。
+3. **版本与引用**：`project/schema.ts` 校验 V1/V2 的 `assetId/text/annotation/marker` 互斥载荷，V3 另允许 `preset`。`core/references.ts`、`core/copyLayers.ts` 统一类型判别、素材遍历和副本 ID 重映射。旧项目与草稿读取迁移到 V2，清单和文档须匹配，草稿记录单独校验。V3 子图及图片背景只能是独立图片，检查全局唯一所有权与容量；实际打开及恢复在编辑器入口处暂拒 V3，见[架构](ARCHITECTURE.md)。
 4. **保存上限**：V1/V2 最多 10,000 层、每个图片层 10,000 个打码区、4 MiB 清单、256 MiB 包、1026 项，图片单张 64 MiB/4800 万像素、含历史总计 1.28 亿像素。初审复现 10,000 层再复制使项目不可保存。2A/B 经 `checkProjectEdit` 统一保护提交与预览，超限不改选择、草稿或历史；结构不变只重新序列化变化层。`layer-budget`、`edit-budget`、`budget-size`、`transform-budget`，详见[测试](TESTING.md)。
 5. **打码关联，2E 已实施**：按原图局部坐标独立编辑，来源标识与局部标识组成选择键。持久化复用紧凑记录，V2 显隐和锁定用显式标记。删除来源会一并删除其子层，可一步撤销。具体排序、剪贴板与输出限制见[架构](ARCHITECTURE.md)与[用户说明](../README.md)。
 6. **几何与艺术分离**：保留普通 `groupId` 和已有快速排版。新增 `PresetMask` 管理窗口、背景与图像引用；分开存窗框、内容变换、背景初始框及父变换，控制框从窗口并集推导。B 的矩阵探针证实仅 `fullFrame` 不能保留内移/缩放。拆分需合成全链变换；变更数量与分离统一走重排预览，移除图保留普通层，应用才写一次历史。艺术配方可共用素材与排版基础，不套用窗口碰撞约束。

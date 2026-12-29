@@ -1,8 +1,8 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 3C 恢复与编辑回归
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 3C 图层与裁剪回归
 
-[交接](../HANDOFF.md) · [报告 95](../速读报告/2026-12-29-95-预设恢复和编辑回归.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+[交接](../HANDOFF.md) · [报告 96](../速读报告/2026-12-29-96-预设图层和裁剪回归.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
 
-- `main` `44e743b`，应用 `092b9c2`，仅文档更新，未推送。`node .tools/3c-94-check.cjs` 核对四批 99/317，覆盖预设、迁移恢复、自动保存、绘制调色、拼图和修改预算。`art` 中断已分别跑 `color`、`edits`。仅接剩余文件，先查 `editor-export`，详见[交接 D](../HANDOFF.md#d-下一步)。
+- `main` `33ccd50`，应用 `092b9c2`，与 `6bd2a2a` 对照仅文档，未推送。前四批 99 加 `editor-export`、`import`、`layers`、`crop` 126，Edge 累计 225/317。先用 `node .tools/3c-94-check.cjs` 核对 `text` 及余下 14 文件，详见[交接 D](../HANDOFF.md#d-下一步)。
 
 - `main` `489eef2` → `cbe8a36` 补交 91 → `2c575f4`，未推送。已审阅并集成上轮 A 的 `src/core/copyLayers.ts` 和 `src/core/copyPresets.test.ts`、F 的 `tests/preset-archive.test.ts`，两套 59/59，类型、局部 ESLint 和格式通过。旧工作区改动均已入库。桌面 `5e3c27f` 的四组 WebView2 见报告 73–79，无需重跑。
 - 本轮 Windows、Node 24.18、pnpm.cmd、Cargo、Python；两款 Pirten 聊天模型，未公开并发上限。并行两名默认 general，按文件隔离：F `tests/preset-history.test.ts` 修前 6/8，主线 `6b55950` 升版合入同一事务，F 复验 8/8；G 只读复核，`092b9c2` 补数组空位和角度限制，G 复验通过。`6bd2a2a` 仅补背景 ±360°。3F 前禁剪切、删除预设。
