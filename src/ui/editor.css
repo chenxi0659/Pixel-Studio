@@ -133,7 +133,7 @@ body {
 .ps-primary:active:enabled {
   background: #594bd7;
 }
-:is(.ps-button, .ps-name, .ps-split):focus-visible {
+:is(.ps-button, .ps-name, .ps-group-name, .ps-split):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
@@ -865,6 +865,70 @@ body {
 .ps-row svg.lucide {
   width: 14px;
   height: 14px;
+}
+.ps-row.ps-group-row {
+  height: 32px;
+  padding-right: 8px;
+  color: var(--sub);
+  background: color-mix(in srgb, var(--surface) 64%, transparent);
+}
+.ps-group-row[data-selected='true'] {
+  color: var(--on);
+  background: var(--tint);
+}
+.ps-group-name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+  gap: 6px;
+  height: 100%;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ps-group-name:hover {
+  color: var(--fg);
+}
+.ps-group-name span,
+.ps-group-name small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ps-group-name small {
+  font-size: 11px;
+  color: var(--sub);
+}
+.ps-group-count {
+  margin-left: auto;
+}
+.ps-group-name .ps-partial {
+  opacity: 0.65;
+}
+.ps-group-name .ps-risk {
+  color: var(--danger);
+}
+.ps-row[data-member='true'] {
+  margin-left: 12px;
+  border-left: 1px solid var(--line);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.ps-row .ps-fold {
+  position: relative;
+  width: 22px;
+}
+.ps-fold[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.ps-row[data-contains='true'] .ps-fold::after {
+  content: '';
+  position: absolute;
+  right: 1px;
+  bottom: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--on);
 }
 .ps-grip {
   color: var(--muted);

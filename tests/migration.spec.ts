@@ -178,6 +178,29 @@ test('2E 旧图的非对称遮挡经裁剪、翻转、旋转、整组移动和�
   }
 })
 
+test('2F 旧图折叠不改变存档，双击组内遮挡只展开它的祖先', async ({ page }) => {
+  await openArchive(page, archive(), 4)
+  const group = page.locator('[data-group=stamp] button[aria-expanded]')
+  const branch = (id: string) => page.locator(`[data-layer=${id}] button[aria-expanded]`)
+  await branch('a').click()
+  await branch('b').click()
+  await group.click()
+  await expect(page.locator('[data-layer]')).toHaveCount(2)
+  await expect(dirty(page)).toHaveCount(0)
+  checkV2(await download(page, 'Control+Shift+s'))
+  await expect(group).toHaveAttribute('aria-expanded', 'false')
+  await page.keyboard.press('1')
+  const box = (await page.locator('.upper-canvas').boundingBox())!
+  await page.mouse.dblclick(box.x + box.width / 2 - 80, box.y + box.height / 2)
+  await expect(group).toHaveAttribute('aria-expanded', 'true')
+  await expect(branch('a')).toHaveAttribute('aria-expanded', 'true')
+  await expect(branch('b')).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('[data-redaction]')).toHaveAttribute('data-source-id', 'a')
+  await expect(page.locator('[data-redaction]')).toHaveAttribute('data-active', 'true')
+  await expect(undo(page)).toBeDisabled()
+  await expect(dirty(page)).toHaveCount(0)
+})
+
 test('2E 组内同素材同区域 ID 可独立选择、移动、删除与撤销', async ({ page }) => {
   await openArchive(page, archive(), 4)
   const row = page.locator('[data-source-id=a][data-redaction=r]')

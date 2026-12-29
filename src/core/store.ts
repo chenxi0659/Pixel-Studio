@@ -509,6 +509,7 @@ export const useEditor = create<Editor>((set, get) => {
     initial = source === 'file' ? project : null
     set({
       project,
+      documentEpoch: get().documentEpoch + 1,
       ...emptyPicker,
       annotationStyle: defaultAnnotation,
       markerStyle: defaultMarker,
@@ -525,6 +526,7 @@ export const useEditor = create<Editor>((set, get) => {
   }
   return {
     project: firstProject,
+    documentEpoch: 0,
     redactionGesture: false,
     setRedactionGesture: (redactionGesture) => set({ redactionGesture }),
     ...selection([]),

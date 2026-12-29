@@ -192,6 +192,39 @@ test('2E 松手即新增；画布拖动和缩放各一步，取消不改像素�
   await expect(page.locator('[data-layer]')).toHaveCount(1)
 })
 
+test('2F 收起打码层后继续绘制和画布重新选中会显示对应子层', async ({ page }) => {
+  await setup(page)
+  await page.keyboard.press('r')
+  await draw(page, -80, -20, -40, 20)
+  const fold = page.locator('[data-layer] button[aria-expanded]')
+  const rows = page.locator('[data-redaction]')
+  const first = await rows.getAttribute('data-redaction')
+  await fold.click()
+  await expect(rows).toHaveCount(0)
+  await expect(button(page, '纯色遮挡')).toBeVisible()
+  await draw(page, 40, -20, 80, 20)
+  await expect(rows).toHaveCount(2)
+  await expect(rows.first()).toHaveAttribute('data-active', 'true')
+  await page.keyboard.press('Escape')
+  await fold.click()
+  await expect(rows).toHaveCount(0)
+  const at = await pixels(page)
+  expect(at(-60, 0)).toEqual(solid)
+  expect(at(60, 0)).toEqual(solid)
+  await draw(page, -60, 0, -60, 0)
+  await expect(page.locator('[data-redaction][data-active=true]')).toHaveAttribute(
+    'data-redaction',
+    first!,
+  )
+  await fold.click()
+  await expect(page.locator('[data-layer]')).toHaveAttribute('data-contains', 'true')
+  await page.keyboard.press('Delete')
+  await expect(rows).toHaveCount(0)
+  await page.keyboard.press('Control+z')
+  await expect(rows).toHaveCount(2)
+  await expect(rows.last()).toHaveAttribute('data-active', 'true')
+})
+
 test('2E 绘制中副指针退出不解除导出保护，未失焦的笔宽直接用于绘制和首次拖动', async ({ page }) => {
   await setup(page)
   await page.keyboard.press('r')

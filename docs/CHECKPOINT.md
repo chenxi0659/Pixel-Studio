@@ -1,8 +1,11 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 阶段 2E 验收 → 2F
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 阶段 2F
 
-[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 47](../速读报告/2026-12-29-47-打码桌面验收.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
+[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 48](../速读报告/2026-12-29-48-图层折叠与跟随.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
 
 ## 现场
+
+- `main@89600b6` 进入 2F，未推送。两名默认 general 先分析，按新增文件隔离：A `src/ui/layerTree.ts` 和 `tests/layer-tree.test.ts`，C `tests/layer-tree.spec.ts`。主线审阅、集成 `LayerPanel`、`LayerBranch`、`useLayerFolds`、`EditorShell` 和 `Inspector`，维护公共 `Editor.documentEpoch`，另写迁移和绘制用例。一起提交本批改动。独立 F（内存验证）、G（只读审查）在途。
+- 主线已验 2F Edge 8/8、类型、Lint 和单测 382/382。只在文档替换时重置 UI；折叠不改图层或历史，交错组按段共享状态，分开组 ID 和来源 ID。接窄栏、组内文字、F/G 反馈、全量与桌面。以下为已完成的 2E 基线。
 
 - `main@32634f0` 续接时干净，领先 14，未推送。`git diff --name-status 312e95b..HEAD` 仅文档。应用 `312e95b`、桌面脚本 `9809940` 已验收并提交，当前同步文档。Windows、Node 24.18、`pnpm.cmd`、general/explore、Pirten 两个聊天模型，无公开并发上限。两名默认 general 共享目录只读分析下一项树结构（A/E 核心与存档、B/C 面板与交互），主线独占应用、桌面、Edge、文档和 Git。
 

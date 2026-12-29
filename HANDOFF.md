@@ -1,18 +1,18 @@
-# Pixel Studio 2.0 · 2026-12-29 · 2E 桌面通过，接 2F 图层树
+# Pixel Studio 2.0 · 2026-12-29 · 2F 折叠首批 8 项通过
 
-[速读](QUICK_READ.md) · [报告 47](速读报告/2026-12-29-47-打码桌面验收.md) · [检查点](docs/CHECKPOINT.md) · [测试](docs/TESTING.md) · [路线](docs/ROADMAP.md)
+[速读](QUICK_READ.md) · [报告 48](速读报告/2026-12-29-48-图层折叠与跟随.md) · [检查点](docs/CHECKPOINT.md) · [测试](docs/TESTING.md) · [路线](docs/ROADMAP.md)
 
 ## A. 目标与验收
 按[任务书 §6.1](PIXEL_STUDIO_DEVELOPMENT_PLAN.md)推进 2F：组合和图片的子层可展开折叠，保留原始层序、选择、拖排、锁定、警告和历史。折叠无文档副作用。
 
 ## B. 已完成改动
-`main@32634f0` 续接，未推送。应用 `312e95b`、桌面脚本 `9809940` 已验收。A/E 与 B/C 两名只读助手分析 §6.1。2F 尚未写入应用代码。
+`main`，2E 已验收 `89600b6`，未推送。2F 新增 `layerTree.ts`、`LayerBranch.tsx`、`useLayerFolds.ts` 和两份 layer-tree 测试；改动编辑器 `documentEpoch`、右栏、样式、迁移和绘制用例。组合按原层序分段，各段共用折叠和统计；新选中子层展开对应祖先。
 
 ## C. 实测结果
-2E 已有单测 376/376、Edge 239/239、类型、Lint、前端构建、Rust fmt 和 11 项、Python 模拟 15 项通过。本轮 Tauri 构建和隔离 WebView2 通过，4 次 4K 导出像素、隐藏打码阻断及旧草稿恢复均符合预期。不必重跑 2E。
+2E 历史结果见报告 47。2F 单测 382/382，主线类型、Lint、Edge 专项 2+6 通过。F/G 独立复核中，尚未跑 2F Edge 全量和桌面。
 
 ## D. 下一步
-1. 2F 从 `src/ui/LayerPanel.tsx` 与 `RedactionRows.tsx` 继续，先固定非连续组合、同 ID 重开、子层选择和拖排用例，再做展开折叠与回归。
+1. 2F 核对独立复核结果，补窄栏、组内文字及 `scripts/smoke-windows.mjs`，再跑全量、构建和桌面。主线独占 Edge 与 Git，避免工具并发导致 `4294967295`。
 2. 接 §6.3 画布和列表右键、置顶置底与组内编辑，然后 §6.4 选择性复制样式。
 
 ## E. 约束与排雷

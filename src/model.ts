@@ -231,6 +231,8 @@ export interface Editor {
   cancelCrop: () => void
   resetCrop: () => void
   project: Project
+  /** Changes only on new/open/recovery, including reopening the same layer IDs. */
+  documentEpoch: number
   selectedId: string | null
   view: View
   tool: Tool

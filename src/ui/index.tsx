@@ -18,6 +18,7 @@ import { useEditor } from '../core/store'
 import { Button, HintProvider, Item, Menu } from './primitives'
 import { TopBar, Rail, Help } from './navigation'
 import { Inspector, type ImageTab } from './Inspector'
+import { useLayerFolds } from './useLayerFolds'
 import './editor.css'
 
 function BoardOverlay({ busy, importImages }: Pick<Actions, 'busy' | 'importImages'>) {
@@ -158,6 +159,7 @@ export function EditorShell({
   ...actions
 }: Actions & { children: ReactNode; draftStatus: DraftStatus }) {
   const [hidden, setCollapsed] = useState(false)
+  const folds = useLayerFolds()
   const textFocus = useEditor((s) => s.textFocus)
   useLayoutEffect(() => {
     // Mount the input before the next keystroke and keep it open after focus is consumed.
@@ -255,7 +257,7 @@ export function EditorShell({
                 }}
                 onDoubleClick={() => setWidth(288)}
               />
-              <Inspector {...actions} imageTab={imageTab} setImageTab={setImageTab} />
+              <Inspector {...actions} imageTab={imageTab} setImageTab={setImageTab} folds={folds} />
             </div>
           )}
         </div>

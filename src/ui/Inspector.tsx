@@ -24,6 +24,7 @@ import { AdjustmentPanel } from './AdjustmentPanel'
 import { PrivacyPanel, RedactionProperties, RedactionWarning } from './PrivacyPanel'
 import { Field } from './Field'
 import { LayerPanel } from './LayerPanel'
+import type { LayerFolds } from './useLayerFolds'
 import { MarkerPanel } from './MarkerPanel'
 import { PickerPanel } from './PickerPanel'
 import { AnnotationPanel } from './AnnotationPanel'
@@ -262,9 +263,11 @@ function LayerProperties({
 export function Inspector({
   importImages,
   busy,
+  folds,
   imageTab,
   setImageTab,
 }: Pick<Actions, 'importImages' | 'busy'> & {
+  folds: LayerFolds
   imageTab: { id: string | null; tab: ImageTab }
   setImageTab: (tab: ImageTab) => void
 }) {
@@ -313,6 +316,7 @@ export function Inspector({
         <MultiProperties selected={selected} />
       )}
       <LayerPanel
+        folds={folds}
         importImages={importImages}
         busy={busy}
         layers={layers}

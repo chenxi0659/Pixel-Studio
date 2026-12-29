@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import {
   ArrowDown,
   ArrowUp,
@@ -23,22 +23,30 @@ import { getAsset } from '../assets'
 import { layerContent, redactionLayers } from '../core/references'
 import { useEditor } from '../core/store'
 import { effectNames, hasHiddenRedactions, layerActions } from './layerActions'
+import { layerTree } from './layerTree'
+import { BranchToggle, GroupRow } from './LayerBranch'
+import type { LayerFolds } from './useLayerFolds'
 import { RedactionRows } from './RedactionRows'
 import { MarkerDot } from './MarkerPanel'
 import { AnnotationIcon } from './AnnotationPanel'
 import { Button } from './primitives'
 
 interface PanelProps extends Pick<Actions, 'importImages' | 'busy'> {
+  folds: LayerFolds
   layers: Layer[]
   ids: string[]
   cropping: boolean
   privacy: Privacy | null
 }
 function dragTarget(e: PointerEvent) {
-  const row = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-layer]')
-  if (!row?.dataset.layer) return
+  const row = document
+    .elementFromPoint(e.clientX, e.clientY)
+    ?.closest<HTMLElement>('[data-layer],[data-group]')
+  if (!row) return
   const bounds = row.getBoundingClientRect()
-  return { id: row.dataset.layer, above: e.clientY < bounds.top + bounds.height / 2 }
+  const above = e.clientY < bounds.top + bounds.height / 2
+  const id = row.dataset.layer ?? (above ? row.dataset.top : row.dataset.bottom)
+  if (id) return { id, above, header: !!row.dataset.group }
 }
 
 function thumbnail(layer: Layer) {
@@ -101,21 +109,30 @@ function RedactionRow({ child, active }: { child: RedactionLayer; active: boolea
   )
 }
 
-export function LayerPanel({ layers, ids, cropping, privacy, busy, importImages }: PanelProps) {
+export function LayerPanel({
+  layers,
+  ids,
+  cropping,
+  privacy,
+  busy,
+  importImages,
+  folds,
+}: PanelProps) {
   const { toggle, select, selectMany, patch, moveTo, duplicate, remove, reorder, endPrivacy } =
     useEditor.getState()
-  const [editing, setEditing] = useState<string | null>(null)
+  const epoch = useEditor((s) => s.documentEpoch)
+  const [editing, setEditing] = useState<{ id: string; epoch: number } | null>(null)
   const [target, setTarget] = useState<ReturnType<typeof dragTarget>>()
   const list = useRef<HTMLDivElement>(null)
   const drag = useRef<{ grip: HTMLButtonElement; pointerId: number } | null>(null)
+  function cancel() {
+    if (!drag.current) return
+    const { grip, pointerId } = drag.current
+    drag.current = null
+    if (grip.hasPointerCapture(pointerId)) grip.releasePointerCapture(pointerId)
+    setTarget(undefined)
+  }
   useEffect(() => {
-    function cancel() {
-      if (!drag.current) return
-      const { grip, pointerId } = drag.current
-      drag.current = null
-      if (grip.hasPointerCapture(pointerId)) grip.releasePointerCapture(pointerId)
-      setTarget(undefined)
-    }
     function keydown(event: KeyboardEvent) {
       if (!drag.current || ['Control', 'Shift', 'Meta', 'Alt'].includes(event.key)) return
       if (event.key === 'Escape') event.preventDefault()
@@ -140,11 +157,26 @@ export function LayerPanel({ layers, ids, cropping, privacy, busy, importImages 
   const active = ids.at(-1)
   const picked = new Set(ids)
   const { child, moving, blocked, deleteBlocked, duplicateBlocked } = layerActions(layers, ids)
+  const activeSource = child?.sourceId ?? (privacy?.activeId ? active : undefined)
+  const rows = layerTree(layers, folds.collapsed, picked, activeSource)
   // A grip can start a new selection before the row has been selected.
   const lockedGroups = new Set<string>()
   for (const l of layers) if (l.locked && l.groupId) lockedGroups.add(l.groupId)
   const selected = layers.filter((l) => picked.has(l.id))
   const anchor = layers.findIndex((l) => l.id === active)
+  function fold(key: string) {
+    cancel()
+    folds.toggle(key)
+  }
+  function pick(event: MouseEvent, id: string, index: number) {
+    if (privacy) endPrivacy()
+    if (child) select(id)
+    else if (event.ctrlKey || event.metaKey) toggle(id)
+    else if (event.shiftKey && anchor >= 0) {
+      const range = layers.slice(Math.min(anchor, index), Math.max(anchor, index) + 1)
+      selectMany((index < anchor ? range.reverse() : range).map((l) => l.id))
+    } else select(id)
+  }
   function canMove(direction: number) {
     if (!active || blocked || privacy) return false
     if (child) return !!child.source.redactions?.[child.index + direction]
@@ -172,15 +204,35 @@ export function LayerPanel({ layers, ids, cropping, privacy, busy, importImages 
         </Button>
       </h2>
       {layers.length ? (
-        <div className="ps-list" ref={list}>
-          {[...layers].reverse().flatMap((layer, index) => {
+        <div className="ps-list" key={epoch} ref={list}>
+          {rows.flatMap((row) => {
+            if (row.kind === 'group') {
+              const key = `group:${row.group.id}`
+              const over =
+                target?.header && target.id === (target.above ? row.top.id : row.bottom.id)
+              return [
+                <GroupRow
+                  key={`${key}:${row.top.id}`}
+                  row={row}
+                  expanded={!folds.collapsed.has(key)}
+                  toggle={() => fold(key)}
+                  select={(event) => pick(event, row.top.id, layers.indexOf(row.top))}
+                  drop={over ? (target.above ? 'above' : 'below') : undefined}
+                />,
+              ]
+            }
+            const { layer, index } = row
             const { id, name, visible, locked, groupId } = layer
-            const over = target?.id === id
+            const over = target?.id === id && !target.header
+            const key = `source:${id}`
+            const expanded = !folds.collapsed.has(key)
             return [
               <div
                 key={id}
                 className="ps-row"
                 data-layer={id}
+                data-member={!!groupId}
+                data-contains={!expanded && activeSource === id}
                 data-active={picked.has(id)}
                 data-hidden={!visible}
                 data-drop={over ? (target.above ? 'above' : 'below') : undefined}
@@ -222,13 +274,22 @@ export function LayerPanel({ layers, ids, cropping, privacy, busy, importImages 
                   }}
                   onLostPointerCapture={(e) => {
                     if (drag.current?.pointerId !== e.pointerId) return
-                    drag.current = null
-                    setTarget(undefined)
+                    cancel()
+                  }}
+                  onPointerCancel={(e) => {
+                    if (drag.current?.pointerId === e.pointerId) cancel()
                   }}
                 >
                   <GripVertical />
                 </button>
-                {editing === id ? (
+                {!!layer.redactions?.length && (
+                  <BranchToggle
+                    label={`${name} 的打码层（${layer.redactions.length}）`}
+                    expanded={expanded}
+                    toggle={() => fold(key)}
+                  />
+                )}
+                {editing?.epoch === epoch && editing.id === id ? (
                   <input
                     autoFocus
                     className="ps-rename"
@@ -255,22 +316,10 @@ export function LayerPanel({ layers, ids, cropping, privacy, busy, importImages 
                     className="ps-name"
                     aria-pressed={picked.has(id)}
                     title={name + ' · 双击重命名'}
-                    onClick={(e) => {
-                      if (privacy) endPrivacy()
-                      if (child) select(id)
-                      else if (e.ctrlKey || e.metaKey) toggle(id)
-                      else if (e.shiftKey && anchor >= 0) {
-                        const position = layers.length - 1 - index
-                        const range = layers.slice(
-                          Math.min(anchor, position),
-                          Math.max(anchor, position) + 1,
-                        )
-                        selectMany((position < anchor ? range.reverse() : range).map((l) => l.id))
-                      } else select(id)
-                    }}
-                    onDoubleClick={() => setEditing(id)}
+                    onClick={(e) => pick(e, id, index)}
+                    onDoubleClick={() => setEditing({ id, epoch })}
                     onKeyDown={(e) => {
-                      if (e.key === 'F2') setEditing(id)
+                      if (e.key === 'F2') setEditing({ id, epoch })
                     }}
                   >
                     {thumbnail(layer)}
@@ -303,7 +352,7 @@ export function LayerPanel({ layers, ids, cropping, privacy, busy, importImages 
                   {visible ? <Eye /> : <EyeOff />}
                 </Button>
               </div>,
-              layer.redactions?.length ? (
+              expanded && layer.redactions?.length ? (
                 <RedactionRows
                   key={`${id}:rows`}
                   rows={redactionLayers(layer)}
