@@ -18,6 +18,12 @@ React 组件读取 src/core/store.ts 的 useEditor（Zustand create<Editor>）�
 - `model.ts::PresetDraft` 保存父局部窗口、独立图片变换和初始背景框。`core/preset.ts` 按传入顺序等比覆盖旋转后的窗口，父级只接受平移和等比缩放。`presetFrames.ts` 沿手势路径判断各轴交叠时间，接触时贴齐，极近的事件用双精度浮点数的整数系数比较。移窗带图，缩窗只改边界。拆分先合成内移、内部缩放与父变换，再用 `fullFrame` 还原未裁剪图片。当前只处理临时对象，未写入项目。
 - `core/presetCatalog.ts` 包含 2–10 张的 90 棵行列分区树。`presetLayouts.ts` 对 11–100 张枚举可行行列数，按最短边降序、最坏长宽比上界升序选均衡网格；封面先留约 2/5，再按实际剩余区域选网格。`presetPartition.ts` 递归计算子树下限，按权重分配像素，余数相同时按声明顺序。去重对四边坐标副本排序，保留首个候选的装配顺序。`ui/PresetThumbnail.tsx` 只画几何，不读素材。
 
+## 2.0 阶段 3C · 预设引用、复制与存档
+
+- `Layer.preset` 是 V3 独有的互斥内容。`PresetMask` 在 `PresetDraft` 的局部几何外保存背景。顶层几何由 `presetGeometry` 从窗口并集投影，读入时要求数值一致。`schema.ts` 在向下验证前限定子图和图片背景为无组的普通图片，旋转绝对值小于 360°；顶层沿用旧限制。按索引顺序遍历点列、打码与窗口，拒绝序列化后会变成 `null` 的空位。顶层、子图和背景图片全局唯一且合计不超过 10,000 层。
+- `core/references.ts::imageOwners` 先列图片背景，再按窗口顺序列子图，包含不可见项。素材按内容 ID 去重，历史、剪贴板、归档与打码标记都覆盖这些图片。`copyLayers` 逐图深拷贝、重分配标识，整批尝试平移 24 px；父级重新投影失败时依次尝试单轴、原位。`store.append` 按新增内容选择 V3，版本与图层经同一次预算检查并进入同一条历史。普通文档仍写 V2，紧凑 V1 例外保留。
+- `manifest.ts` 对 V1/V2 丢弃同名 `preset` 扩展，无打码标记时移除所有 `layerState`。V3 内容发生变化时，`budget.ts` 完整校验引用、清单、素材与 ZIP 大小。草稿仍是版本 2 的 IndexedDB 记录，内部可承载 V3 包。`prepareProject(bytes, 'editor')` 在解码、激活文件授权和换文档之前拒绝 V3；直接归档读写供专项验证。自动写入项目仍要求 V2。预设绘制、交互与最后一个预设拆除时的存档策略留到 3D–F。
+
 ## 原生与测试边界
 
 src/native 另提供 guardClose，在 Tauri 关闭请求中判断未保存状态及文件任务。浏览器关闭通过 beforeunload 提示。src-tauri/src/image_export.rs 的 save_png、save_jpeg、save_webp 接收二进制请求，保存目标由系统对话框决定。没有开放 shell、通用写入或全盘静态路径权限。tests/renderer.ts 将渲染器与素材模块通过同一模块图加载，避免开发服务器热更新生成两份缓存。
