@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-29 · §12.3 复核通过，Edge 89/307
+# Pixel Studio 2.0 · 2026-12-29 · §12.3 Edge 193/307，接裁剪与蒙版
 
-[速读](QUICK_READ.md) · [报告 74](速读报告/2026-12-29-74-暂存失败与外部修改.md) · [检查点](docs/CHECKPOINT.md) · [路线](docs/ROADMAP.md)
+[速读](QUICK_READ.md) · [报告 75](速读报告/2026-12-29-75-编辑导出和图层回归.md) · [检查点](docs/CHECKPOINT.md) · [路线](docs/ROADMAP.md)
 
 ## A. 目标与验收
 §12.3 默认仅草稿，补关闭和双写，用户明确授权后才可写项目。同一目标按顺序写入，旧项目与草稿恢复不继承覆盖权。
@@ -9,10 +9,10 @@
 `main 5e3c27f`：F 退出重试 `75608eb`，G 暂存失败同时原件变化 `5e3c27f`，两项均已修复复核。隔离脚本 `2125469`。无在途代码，未推送。
 
 ## C. 实测结果
-Vitest 435、类型、Lint、前端构建、Rust fmt/24、Python 模拟 15 通过。Edge 40 文件 307 项，`.tools/as74-` 的 `modes/recovery/art1/art2` 完整通过 11 文件 89 项，`art` 中断不计。EXE 仍为 `c0390f0`。批次见 [测试](docs/TESTING.md)。
+Vitest 435、类型、Lint、前端构建、Rust fmt/24、Python 模拟 15 通过。Edge `.tools/as74-` 的 `modes/recovery/art1/art2/editor/export/import/context/style/refs` 完整通过 24 文件 193/307，`art/layers` 中断已拆跑。EXE 仍为 `c0390f0`。批次见 [测试](docs/TESTING.md)。
 
 ## D. 下一步
-1. `pnpm.cmd e2e tests/editor.spec.ts --workers=1 --reporter=dot --output=.tools/as74-editor`。按文件名字母序从 editor 起接剩下 29 文件，跳过已验 migration 和 phase4-recovery。每批约 20 项。
+1. `pnpm.cmd e2e tests/phase2-independent.spec.ts tests/phase2.spec.ts --workers=2 --reporter=dot --output=.tools/as74-phase2`。其后 phase3 两文件，再从 picker 至 transform-budget。共余 16 文件 114 项，跳过已验 phase4-recovery。
 2. 重建同一 EXE 依次跑 `smoke-export-windows.mjs --autosave`、`smoke-recovery.mjs`、`smoke-windows.mjs` 和原生图片写入；参数为 `src-tauri/target/release/pixel-studio.exe`，放在选项前。更新说明及矩阵。
 
 ## E. 约束与排雷
