@@ -447,6 +447,24 @@ it('nudges only the active image by one project pixel and restores it through in
   expect(get().presetEdit).toMatchObject({ mode: 'edit', windowId: 'east', target: 'image' })
 })
 
+it('keeps the active picture of a duplicate across relayout, undo and redo', () => {
+  loadPreset()
+  get().select('mask')
+  get().duplicate('mask')
+  const copy = get().project.layers.find((l) => l.id === get().selectedId)!
+  const east = copy.preset!.windows[1]
+  expect(get().editPreset(copy.id, east.id)).toBe(true)
+  expect(get().updatePreset({ kind: 'layout', slots: rows })).toBe(true)
+  const reassigned = rows.map((slot, i) => ({ ...slot, id: rows[1 - i].id }))
+  expect(get().updatePreset({ kind: 'layout', slots: reassigned })).toBe(true)
+  for (const step of [get().undo, get().undo, get().redo, get().redo]) {
+    step()
+    const active = parent().preset.windows.find((w) => w.id === get().presetEdit?.windowId)
+    expect(active?.image.id).toBe(east.image.id)
+    expect(get().presetEdit?.target).toBe('image')
+  }
+})
+
 it('resolves background sources by picture ID and preserves both the original and its cover', () => {
   const before = loadPreset()
   expect(get().editPreset('mask')).toBe(true)

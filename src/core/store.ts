@@ -303,7 +303,10 @@ export const useEditor = create<Editor>((set, get) => {
       next.selectedIds[0] === presetEdit.parent.id
     ) {
       const layer = next.project.layers.find((l) => l.id === presetEdit.parent.id)
-      const edit = resumePreset(layer, presetEdit.windowId) ?? resumePreset(layer)
+      // A new layout can replace or reassign every window ID, including a copy's UUIDs.
+      const active = presetEdit.parent.preset.windows.find((w) => w.id === presetEdit.windowId)
+      const slot = layer?.preset?.windows.find((w) => w.image.id === active?.image.id)
+      const edit = resumePreset(layer, slot?.id ?? presetEdit.windowId) ?? resumePreset(layer)
       if (edit) resumed = { ...edit, target: presetEdit.target }
     }
     restore(
