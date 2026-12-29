@@ -75,6 +75,11 @@ async function decodeAsset(
 /** Validate all inputs before publishing the assets together. The editor serializes file jobs. */
 export async function prepareProjectAssets(files: ReadonlyMap<string, File>) {
   const staged = new Map<string, Asset>()
+  function discard() {
+    for (const [id, { image }] of staged)
+      if (assets.get(id)?.image !== image) URL.revokeObjectURL(image.src)
+    staged.clear()
+  }
   let pixels = totalPixels()
   try {
     for (const [expected, file] of files) {
@@ -91,13 +96,14 @@ export async function prepareProjectAssets(files: ReadonlyMap<string, File>) {
       staged.set(id, asset)
     }
   } catch (error) {
-    for (const [id, { image }] of staged)
-      if (assets.get(id)?.image !== image) URL.revokeObjectURL(image.src)
+    discard()
     throw error
   }
-  return () => {
+  function publish() {
     for (const [id, asset] of staged) assets.set(id, asset)
+    staged.clear()
   }
+  return Object.assign(publish, { discard })
 }
 
 export async function importLayer(file: File, project: Project, index: number): Promise<Layer> {

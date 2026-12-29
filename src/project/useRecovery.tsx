@@ -1,19 +1,83 @@
 import { useEffect, useRef, useState } from 'react'
 import { draftProject, useEditor } from '../core/store'
-import type { DraftStatus } from '../model'
+import type { AutosaveMode, DraftStatus, Project } from '../model'
+import { autosaveProject } from '../native/project'
 import { RecoveryDialog } from '../ui/RecoveryDialog'
 import { createAutosave } from './autosave'
 import { readDraft, removeDraft, type Draft } from './draftStorage'
-import { prepareProject } from './index'
+import { prepareProject, usesLegacyManifest } from './index'
 
-export function useRecovery(projectName: string | null, ready: (restored?: Draft) => void) {
+const preference = 'pixel-studio:autosave-mode'
+
+function readMode(): AutosaveMode {
+  try {
+    const value = localStorage.getItem(preference)
+    if (value === 'off' || value === 'both') return value
+  } catch {
+    // Storage can be disabled independently of IndexedDB.
+  }
+  return 'draft'
+}
+
+interface ProjectFile {
+  name: string | null
+  token?: string
+  writable: boolean
+}
+
+const projectWriter = {
+  write: autosaveProject,
+  saved: (project: Project) => useEditor.getState().markSaved(project),
+}
+
+export function useRecovery(ready: (restored?: Draft) => void) {
   const autosave = useRef<ReturnType<typeof createAutosave> | null>(null)
+  const [mode, setMode] = useState(readMode)
+  const modeRef = useRef(mode)
+  const [file, showFile] = useState<ProjectFile>({ name: null, writable: false })
+  const target = useRef(file)
   const [status, report] = useState<DraftStatus>({ kind: 'idle' })
   const [candidate, setCandidate] = useState<Draft | 'invalid' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const deciding = useRef(false)
   const lease = useRef<AbortController | null>(null)
+
+  function setFile(next: ProjectFile) {
+    target.current = next
+    showFile(next)
+  }
+
+  function sync() {
+    if (!autosave.current || modeRef.current === 'off') return
+    const { name, token, writable } = target.current
+    const project = draftProject()
+    const both = modeRef.current === 'both' && writable && project && !usesLegacyManifest(project)
+    autosave.current.update(project, name, both ? token : undefined)
+  }
+
+  function changeMode(next: AutosaveMode) {
+    if (next !== modeRef.current) {
+      modeRef.current = next
+      setMode(next)
+      if (autosave.current) {
+        autosave.current.cancel()
+        report({ kind: 'idle' })
+        sync()
+      }
+    }
+    try {
+      localStorage.setItem(preference, next)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  function resume() {
+    autosave.current?.resume()
+    sync()
+  }
 
   function skip(message: string) {
     lease.current?.abort()
@@ -47,7 +111,7 @@ export function useRecovery(projectName: string | null, ready: (restored?: Draft
           clearTimeout(timeout)
           if (draft) setCandidate(draft)
           else {
-            autosave.current = createAutosave(report)
+            autosave.current = createAutosave(report, null, undefined, projectWriter)
             ready()
           }
           await released
@@ -69,9 +133,7 @@ export function useRecovery(projectName: string | null, ready: (restored?: Draft
     }
   }, [])
 
-  useEffect(() => {
-    return useEditor.subscribe(() => autosave.current?.update(draftProject(), projectName))
-  }, [projectName])
+  useEffect(() => useEditor.subscribe(sync), [])
 
   async function decide(action: 'recover' | 'discard' | 'skip') {
     if (!candidate || deciding.current) return
@@ -82,7 +144,7 @@ export function useRecovery(projectName: string | null, ready: (restored?: Draft
       if (action === 'skip') return skip('已保留原草稿，本次请手动保存')
       if (action === 'discard') {
         await removeDraft()
-        autosave.current = createAutosave(report)
+        autosave.current = createAutosave(report, null, undefined, projectWriter)
         ready()
       } else {
         if (candidate === 'invalid') return
@@ -90,7 +152,8 @@ export function useRecovery(projectName: string | null, ready: (restored?: Draft
         const { project, publishAssets } = await prepareProject(bytes)
         publishAssets()
         useEditor.getState().loadProject(project, 'draft')
-        autosave.current = createAutosave(report, project)
+        setFile({ name: candidate.name, writable: false })
+        autosave.current = createAutosave(report, project, undefined, projectWriter)
         report({ kind: 'saved', savedAt: candidate.savedAt })
         ready(candidate)
       }
@@ -115,5 +178,5 @@ export function useRecovery(projectName: string | null, ready: (restored?: Draft
       onSkip={() => void decide('skip')}
     />
   )
-  return { autosave, status, dialog }
+  return { autosave, status, dialog, file, setFile, mode, changeMode, resume }
 }

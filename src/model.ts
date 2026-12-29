@@ -272,8 +272,10 @@ export interface Asset {
   file: File
   image: HTMLImageElement
 }
+export type AutosaveMode = 'off' | 'draft' | 'both'
 export type DraftStatus =
-  | { kind: 'idle' | 'pending' | 'saving' }
+  | { kind: 'idle' | 'pending' | 'saving' | 'writing' }
+  | { kind: 'project'; savedAt: number }
   | { kind: 'saved'; savedAt: number }
   | { kind: 'error'; message: string }
 
@@ -299,6 +301,9 @@ export interface ExportOptions {
 }
 
 export interface Actions {
+  autosaveMode: AutosaveMode
+  setAutosaveMode: (mode: AutosaveMode) => void
+  projectWritable: boolean
   dismissNotice: () => void
   importImages: () => void
   exportPng: () => void

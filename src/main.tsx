@@ -4,12 +4,13 @@ import './style.css'
 import { EditorShell } from './ui'
 import { Workspace } from './canvas'
 import { checkImportSize, pickImages, saveImage, listenDrop, guardClose } from './native'
-import { draftProject, onAssetReferencesChanged, onEditError, retainedIds, useEditor } from './core/store'
+import { onAssetReferencesChanged, onEditError, retainedIds, useEditor } from './core/store'
 import { shortcut } from './core/keys'
 import { attachClipboard, clipboardAssetIds, copyPng } from './native/clipboard'
 import { collect, importLayer } from './assets'
-import { pickProject, writeProject } from './native/project'
-import { checkLayerCount, encodeProject, prepareProject } from './project'
+import { activateProject, pickProject, writeProject } from './native/project'
+import { checkLayerCount, encodeProject, prepareProject, usesLegacyManifest } from './project'
+import { CURRENT_FORMAT_VERSION } from './project/manifest'
 import { useRecovery } from './project/useRecovery'
 import { renderImage } from './export/image'
 import { exportFormats } from './export/formats'
@@ -38,21 +39,17 @@ function prepareForDecode() {
 function App() {
   const [busy, setBusy] = useState<string | null>('正在检查本地草稿')
   const [notice, notify] = useState('')
-  const [projectName, setProjectName] = useState<string | null>(null)
-  const projectToken = useRef<string | undefined>(undefined)
   const running = useRef(true)
   const collectionPending = useRef(false)
   const busyRef = useRef(busy)
-  const { autosave, status, dialog } = useRecovery(projectName, (draft) => {
-    if (draft) {
-      projectToken.current = undefined
-      setProjectName(draft.name)
-      notify('已恢复本地草稿，请保存为项目文件。')
-    }
-    running.current = false
-    busyRef.current = null
-    setBusy(null)
-  })
+  const { autosave, status, dialog, file, setFile, mode, changeMode, resume } = useRecovery(
+    (draft) => {
+      if (draft) notify('已恢复本地草稿，请保存为项目文件。')
+      running.current = false
+      busyRef.current = null
+      setBusy(null)
+    },
+  )
   function collectPending() {
     if (!collectionPending.current) return
     collectionPending.current = false
@@ -120,7 +117,14 @@ function App() {
       notify('请先按 Esc 退出打码')
       return
     }
-    run(label, job)
+    run(label, async () => {
+      await autosave.current?.pause()
+      try {
+        await job()
+      } finally {
+        resume()
+      }
+    })
   }
   function saveProject(asNew = false) {
     projectAction('正在保存项目', async () => {
@@ -128,15 +132,14 @@ function App() {
       const project = useEditor.getState().project
       const target = await writeProject(
         await encodeProject(project),
-        asNew ? undefined : projectToken.current,
+        asNew ? undefined : file.token,
       )
       if (!target) return
       if (target.token === undefined) {
         notify('已发起项目下载，请确认文件已保存。项目包含原始素材。')
         return
       }
-      projectToken.current = target.token
-      setProjectName(target.name)
+      setFile({ ...target, writable: !usesLegacyManifest(project) })
       useEditor.getState().markSaved(project)
       if (!useEditor.getState().dirty) await autosave.current?.clear()
       notify('项目已保存。项目包含原始素材，分享打码结果请使用导出的 PNG。')
@@ -169,7 +172,13 @@ function App() {
       return busyRef.current
     },
     dismissNotice: () => notify(''),
-    projectName,
+    projectName: file.name,
+    autosaveMode: mode,
+    projectWritable: file.writable,
+    setAutosaveMode: (next) => {
+      if (running.current) return
+      if (!changeMode(next)) notify('自动保存设置仅本次生效，重启后请重新检查设置。')
+    },
     openProject: () =>
       projectAction('正在打开项目', async () => {
         if (
@@ -177,15 +186,21 @@ function App() {
           !window.confirm('成功打开项目后，将丢弃当前未保存的编辑及其本地草稿。继续吗？')
         )
           return
-        const selected = await pickProject(projectToken.current)
+        const selected = await pickProject(file.token)
         if (!selected) return
         // Focus loss while choosing a file may already have pruned undo/redo history.
         collectPending()
-        const { project, publishAssets } = await prepareProject(selected.bytes)
+        const { project, publishAssets, formatVersion } = await prepareProject(selected.bytes)
+        const writable = !!selected.token && formatVersion === CURRENT_FORMAT_VERSION
+        try {
+          await activateProject(selected.token, writable)
+        } catch (error) {
+          publishAssets.discard()
+          throw error
+        }
         publishAssets()
+        setFile({ name: selected.name, token: selected.token, writable })
         useEditor.getState().loadProject(project)
-        projectToken.current = selected.token
-        setProjectName(selected.name)
         await autosave.current?.clear()
         notify('项目已打开')
       }),
@@ -195,24 +210,21 @@ function App() {
     exportPng: () => exportImage(),
     exportImage,
     copyImage: (options) => exportImage(options, true),
-    newProject: () => {
-      if (
-        !running.current &&
-        (!useEditor.getState().dirty ||
-          window.confirm(
+    newProject: () =>
+      projectAction('正在新建项目', async () => {
+        if (
+          useEditor.getState().dirty &&
+          !window.confirm(
             '新建将丢弃当前图层、历史记录及其本地草稿。已保存的文件不受影响。继续吗？',
-          ))
-      ) {
+          )
+        )
+          return
+        await activateProject()
+        setFile({ name: null, writable: false })
         useEditor.getState().reset()
         void autosave.current?.clear()
-        projectToken.current = undefined
-        setProjectName(null)
-      }
-    },
+      }),
   }
-  useEffect(() => {
-    if (!busy) autosave.current?.update(draftProject(), projectName)
-  }, [autosave, busy, projectName])
   useEffect(() => {
     const keys = (event: KeyboardEvent) => shortcut(event, actions)
     window.addEventListener('keydown', keys)
@@ -237,19 +249,11 @@ function App() {
         return dirty ? project : null
       },
       async (discard) => {
-        if (running.current) return busyRef.current === '正在检查本地草稿'
-        if (!autosave.current) return true
+        if (busyRef.current !== '正在关闭项目') return busyRef.current === '正在检查本地草稿'
         if (!discard && useEditor.getState().dirty) return false
-        running.current = true
-        busyRef.current = '正在关闭项目'
-        setBusy(busyRef.current)
+        if (!autosave.current) return true
         const cleared = await autosave.current.clear('close')
-        if (!cleared) {
-          running.current = false
-          busyRef.current = null
-          setBusy(null)
-          notify('未能清除本地草稿，已取消关闭。请重试。')
-        }
+        if (!cleared) notify('未能清除本地草稿，已取消关闭。请重试。')
         return cleared
       },
       async (error) => {
@@ -257,13 +261,27 @@ function App() {
         if (busyRef.current === '正在关闭项目') {
           if ((await autosave.current?.restoreAfterCloseFailure()) === false)
             detail += '。原草稿未能恢复，请立即手动保存项目。'
-          running.current = false
-          busyRef.current = null
-          setBusy(null)
         }
         notify('关闭失败：' + detail)
       },
       () => !running.current || busyRef.current === '正在检查本地草稿',
+      {
+        async prepare() {
+          if (running.current) return
+          running.current = true
+          busyRef.current = '正在关闭项目'
+          setBusy(busyRef.current)
+          if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+          await autosave.current?.pause()
+        },
+        resume() {
+          if (busyRef.current !== '正在关闭项目') return
+          running.current = false
+          busyRef.current = null
+          setBusy(null)
+          resume()
+        },
+      },
     ).catch((error) => notify(message(error)))
     const guard = (e: BeforeUnloadEvent) => {
       if (useEditor.getState().dirty) {

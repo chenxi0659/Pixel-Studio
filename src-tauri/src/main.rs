@@ -54,6 +54,8 @@ fn main() {
             image_export::save_jpeg,
             image_export::save_webp,
             project::open_project,
+            project::activate_project,
+            project::autosave_project,
             project::save_project,
             smoke_result
         ]);
@@ -63,6 +65,8 @@ fn main() {
         image_export::save_jpeg,
         image_export::save_webp,
         project::open_project,
+        project::activate_project,
+        project::autosave_project,
         project::save_project
     ]);
     builder

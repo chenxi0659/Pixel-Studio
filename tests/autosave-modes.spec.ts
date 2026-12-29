@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { PNG } from 'pngjs'
 import { decodeArchive, encodeArchive } from '../src/project/archive'
 import { parseManifest } from '../src/project/manifest'
 import { snapshot } from './draft-record'
@@ -12,8 +13,8 @@ const dirty = (page: Page) => page.locator('header').getByText('未保存', { ex
 const idle = (page: Page) => expect(page.locator('.ps-shell')).toHaveAttribute('aria-busy', 'false')
 const width = (page: Page) => field(page, '画布宽度')
 
-test.beforeEach(async ({ page }) => {
-  await page.clock.install()
+test.beforeEach(async ({ page }, info) => {
+  if (!info.tags.includes('@realtime')) await page.clock.install()
   await page.goto('/')
   await idle(page)
 })
@@ -57,51 +58,75 @@ function openResponse(version: 1 | 2) {
   const project = { version, width: 600 + version, height: 480, layers: [] }
   const manifest = { format: 'pixel-studio', formatVersion: version, project, assets: [] }
   const zip = encodeArchive(new Map([['project.json', Buffer.from(JSON.stringify(manifest))]]))
-  const header = Buffer.from(
-    JSON.stringify({ name: `原件${version}.pixproj`, token: `v${version}` }),
-  )
+  const token = `v${version}`
+  const header = Buffer.from(JSON.stringify({ name: `原件${version}.pixproj`, token }))
   const size = Buffer.alloc(4)
   size.writeUInt32LE(header.length)
-  return [...size, ...header, ...zip]
+  return { token, bytes: [...size, ...header, ...zip] }
 }
 
-// 浏览器启动完成后只替换原生项目命令。三次无凭据保存依次选择 A、取消、选择 B。
-async function desktop(page: Page, outcome: 'ok' | 'hold' | 'fail' = 'ok') {
+// 浏览器启动完成后只替换原生项目命令。记录所有尝试，另按实际完成顺序更新文件内容。
+async function desktop(page: Page, outcome: 'ok' | 'hold' | 'fail' | 'failAs' = 'ok') {
   const state = await page.evaluateHandle(
     ({ outcome, files }) => {
-      const targets = ['a', null, 'b']
-      let active: string | undefined
+      const targets = ['a', outcome === 'failAs' ? 'failed' : null, 'b']
+      let candidate: string | undefined
+      let writable = false
       const writes: { command: string; token: string | null; bytes: number[] }[] = []
-      const state = { writes, release: null as (() => void) | null }
+      const saved: Record<string, number[]> = {}
+      const state = {
+        writes,
+        saved,
+        active: null as string | null,
+        release: null as (() => void) | null,
+      }
       Object.assign(window, {
         isTauri: true,
         __TAURI_INTERNALS__: {
           async invoke(
             command: string,
-            args: Uint8Array | ArrayBuffer | { token?: string },
+            args?: Uint8Array | ArrayBuffer | { token?: string; writable?: boolean },
             options?: { headers: Record<string, string> },
           ) {
-            if (command === 'open_project') return Uint8Array.from(files.shift()!).buffer
+            if (command === 'open_project') {
+              const file = files.shift()!
+              candidate = file.token
+              return Uint8Array.from(file.bytes).buffer
+            }
             if (command === 'activate_project') {
-              active = 'token' in args ? args.token : undefined
+              const token = args && 'token' in args ? (args.token ?? null) : null
+              if (token !== null && token !== candidate) throw Error('项目凭据已失效')
+              state.active = token
+              writable = !!args && 'writable' in args && args.writable === true
+              candidate = undefined
               return
             }
             if (args instanceof ArrayBuffer) args = new Uint8Array(args)
             if (!(args instanceof Uint8Array)) throw Error(command)
             const token = options?.headers['x-pixel-project-token'] ?? null
-            writes.push({ command, token, bytes: [...args] })
+            const bytes = [...args]
+            writes.push({ command, token, bytes })
+            if (state.release) throw Error('上一次项目写入尚未完成')
+            if (token !== null && token !== state.active) throw Error('项目凭据已失效')
             if (command === 'save_project') {
               const selected = token ?? targets.shift()
               if (!selected) return null
-              active = selected
+              if (selected === 'failed') throw Error('另存失败：目标文件被占用')
+              state.active = selected
+              writable = true
+              candidate = undefined
+              saved[selected] = bytes
               return { name: selected + '.pixproj', token: selected }
             }
-            if (command !== 'autosave_project' || token !== active) throw Error('无有效授权')
+            if (command !== 'autosave_project' || !token || !writable) throw Error('无有效授权')
             if (outcome === 'fail') throw Error('目标文件被占用')
-            if (outcome === 'hold')
+            if (outcome === 'hold') {
               await new Promise<void>((resolve) => {
                 state.release = resolve
               })
+              state.release = null
+            }
+            saved[token] = bytes
           },
         },
       })
@@ -116,11 +141,13 @@ async function desktop(page: Page, outcome: 'ok' | 'hold' | 'fail' = 'ok') {
         token,
         archivedWidth(bytes),
       ]),
+    active: () => state.evaluate((s) => s.active),
+    saved: (token = 'a') => state.evaluate((s, key) => s.saved[key], token),
     release: () => state.evaluate((s) => s.release!()),
   }
 }
 
-const manual = (value: number) => ['save_project', null, value]
+const manual = (value: number, token: string | null = null) => ['save_project', token, value]
 const auto = (value: number, token = 'a') => ['autosave_project', token, value]
 
 async function save(page: Page) {
@@ -280,3 +307,187 @@ test('打开 V2 即可双写，接着打开 V1 只写草稿并保护两个原件
     expect(await native.writes()).toEqual([auto(482, 'v2')])
   }
 })
+
+test('另存失败保留未保存状态、原草稿和保存点，重做后仍能双写原项目', async ({ page }) => {
+  const native = await desktop(page, 'failAs')
+  await save(page)
+  await resize(page, 490)
+  await expectDraft(page, 490)
+  const before = await snapshot(page)
+  await page.keyboard.press('Control+Shift+s')
+  await expect(page.locator('.notice')).toContainText('目标文件被占用')
+  await idle(page)
+  await expect(page.locator('header')).toContainText('a.pixproj')
+  await expect(dirty(page)).toBeVisible()
+  expect(await native.active()).toBe('a')
+  expect(archivedWidth(await native.saved())).toBe(320)
+  expect(await snapshot(page)).toEqual(before)
+
+  await page.keyboard.press('Control+z')
+  await expect(width(page)).toHaveValue('320')
+  await expect(dirty(page)).toHaveCount(0)
+  await mode(page, draft, both)
+  await page.keyboard.press('Control+y')
+  await expect(width(page)).toHaveValue('490')
+  await expectDraft(page, 490)
+  await expect(dirty(page)).toHaveCount(0)
+  expect(await native.writes()).toEqual([manual(320), manual(490), auto(490)])
+  expect((await snapshot(page))?.blob).toEqual(await native.saved())
+})
+
+test('双写在途时 Ctrl+S 等待旧写入，最终文件和保存点属于手动保存的新版本', async ({ page }) => {
+  const native = await desktop(page, 'hold')
+  await mode(page, draft, both)
+  await save(page)
+  await resize(page, 500)
+  await page.clock.fastForward(2000)
+  const pending = [manual(320), auto(500)]
+  await expect.poll(native.writes).toEqual(pending)
+  await resize(page, 501)
+  await page.keyboard.press('Control+s')
+  await expect(page.locator('.ps-shell')).toHaveAttribute('aria-busy', 'true')
+  await page.keyboard.press('Control+z')
+  await page.clock.fastForward(2000)
+  await expect(width(page)).toHaveValue('501')
+  await expect(dirty(page)).toBeVisible()
+  expect(await native.writes()).toEqual(pending)
+  await native.release()
+  await idle(page)
+  await expect(dirty(page)).toHaveCount(0)
+  await page.clock.fastForward(11000)
+  expect(await native.writes()).toEqual([...pending, manual(501, 'a')])
+  expect(archivedWidth(await native.saved())).toBe(501)
+  const record = await snapshot(page)
+  if (record) expect(record.blob).toEqual(await native.saved())
+  await page.keyboard.press('Control+z')
+  await expect(width(page)).toHaveValue('500')
+  await expect(dirty(page)).toBeVisible()
+  await page.keyboard.press('Control+y')
+  await expect(width(page)).toHaveValue('501')
+  await expect(dirty(page)).toHaveCount(0)
+})
+
+// 让真实事务先提交，只暂缓通知保存调度器，精确卡在草稿完成和原生写入之间。
+async function holdDraftCommit(page: Page, value: number) {
+  const gate = await page.evaluateHandle(() => {
+    const gate = { release: null as (() => void) | null }
+    const put = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = function (value: unknown, key?: IDBValidKey) {
+      const request = put.call(this, value, key)
+      if (this.name === 'drafts' && key === 'current') {
+        IDBObjectStore.prototype.put = put
+        const tx = this.transaction
+        tx.addEventListener('complete', (event) => {
+          event.stopImmediatePropagation()
+          gate.release = () => tx.oncomplete?.(event)
+        })
+      }
+      return request
+    }
+    return gate
+  })
+  await resize(page, value)
+  await page.clock.fastForward(2000)
+  await expect.poll(() => gate.evaluate((g) => !!g.release)).toBe(true)
+  return () => gate.evaluate((g) => g.release!())
+}
+
+for (const [action, key, nextWidth, token] of [
+  ['新建', 'Control+n', '1920', null],
+  ['打开', 'Control+o', '602', 'v2'],
+] as const) {
+  test(`草稿在途时确认${action}，放弃的编辑不再写原项目，旧令牌失效`, async ({ page }) => {
+    const native = await desktop(page)
+    await mode(page, draft, both)
+    await save(page)
+    const release = await holdDraftCommit(page, 510)
+    expect(await native.writes()).toEqual([manual(320)])
+    const confirmation = page.waitForEvent('dialog', { timeout: 5000 }).then(async (dialog) => {
+      await dialog.accept()
+      return dialog.type()
+    })
+    await page.keyboard.press(key)
+    expect(await confirmation).toBe('confirm')
+    await release()
+    await expect(width(page)).toHaveValue(nextWidth)
+    await idle(page)
+    await expect(dirty(page)).toHaveCount(0)
+    await expect.poll(() => snapshot(page)).toBeNull()
+    expect(await native.active()).toBe(token)
+    await resize(page, 511)
+    await expectDraft(page, 511)
+    await expect(dirty(page)).toHaveCount(token ? 0 : 1)
+    expect((await snapshot(page))?.name).toBe(token ? '原件2.pixproj' : null)
+    expect(await native.writes()).toEqual(token ? [manual(320), auto(511, token)] : [manual(320)])
+    expect(archivedWidth(await native.saved())).toBe(320)
+  })
+}
+
+test('草稿已提交时切到关闭，保留该草稿并取消尚未发出的原生写入', async ({ page }) => {
+  const native = await desktop(page)
+  await mode(page, draft, both)
+  await save(page)
+  const release = await holdDraftCommit(page, 515)
+  const before = await snapshot(page)
+  expect(before && archivedWidth(before.blob)).toBe(515)
+  await mode(page, both, off)
+  await release()
+  await page.clock.fastForward(11000)
+  await expect(dirty(page)).toBeVisible()
+  expect(await native.writes()).toEqual([manual(320)])
+  expect(await snapshot(page)).toEqual(before)
+})
+
+test('原生写入在途时关闭自动保存，已排队和后续编辑均不再写入', async ({ page }) => {
+  const native = await desktop(page, 'hold')
+  await mode(page, draft, both)
+  await save(page)
+  await resize(page, 520)
+  await expectDraft(page, 520)
+  const before = await snapshot(page)
+  const pending = [manual(320), auto(520)]
+  await expect.poll(native.writes).toEqual(pending)
+  await resize(page, 521)
+  await page.clock.fastForward(2000)
+  await mode(page, both, off)
+  await native.release()
+  await expect.poll(async () => archivedWidth(await native.saved())).toBe(520)
+  await expect(width(page)).toHaveValue('521')
+  await expect(dirty(page)).toBeVisible()
+  await resize(page, 522)
+  await page.clock.fastForward(11000)
+  await expect(dirty(page)).toBeVisible()
+  expect(await native.writes()).toEqual(pending)
+  expect(await snapshot(page)).toEqual(before)
+})
+
+test(
+  '正常计时双写时草稿与项目逐字节相同，保留原图和键盘移动后的图层位置',
+  { tag: '@realtime' },
+  async ({ page }) => {
+    await mode(page, draft, both)
+    const image = new PNG({ width: 32, height: 16 })
+    image.data.fill(Buffer.from([64, 128, 192, 255]))
+    const buffer = PNG.sync.write(image)
+    const choosing = page.waitForEvent('filechooser')
+    await page.keyboard.press('Control+i')
+    await (await choosing).setFiles({ name: '原图.png', mimeType: 'image/png', buffer })
+    await expect(field(page, '位置 X')).toHaveValue('960')
+    await idle(page)
+    const native = await desktop(page)
+    await page.keyboard.press('Control+s')
+    await expect(page.locator('header')).toContainText('a.pixproj')
+    await idle(page)
+    await page.keyboard.press('ArrowRight')
+    await expect(field(page, '位置 X')).toHaveValue('961')
+    await expect(dirty(page)).toBeVisible()
+    await expect(dirty(page)).toHaveCount(0, { timeout: 10000 })
+    expect(await native.writes()).toEqual([manual(1920), auto(1920)])
+    const bytes = await native.saved()
+    expect(await snapshot(page)).toMatchObject({ name: 'a.pixproj', version: 2, blob: bytes })
+    const entries = decodeArchive(Uint8Array.from(bytes))
+    const { project } = parseManifest(entries.get('project.json')!)
+    expect(project.layers).toMatchObject([{ name: '原图.png', x: 961 }])
+    expect(entries.get('assets/' + project.layers[0].assetId)).toEqual(Uint8Array.from(buffer))
+  },
+)

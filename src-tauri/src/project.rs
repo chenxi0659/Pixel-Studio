@@ -8,7 +8,7 @@ use std::{
     },
 };
 use tauri::ipc::{InvokeBody, Request, Response};
-use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_dialog::{DialogExt, FilePath};
 
 use crate::{atomic_write::atomic_write, has_extension};
 
@@ -20,6 +20,12 @@ static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 struct Grant {
     token: String,
     path: PathBuf,
+    allow_autosave: bool,
+}
+
+enum SaveTarget<'a> {
+    Current(&'a str),
+    SaveAs(Option<FilePath>),
 }
 
 #[derive(Default)]
@@ -29,23 +35,76 @@ struct Grants {
 }
 
 impl Grants {
-    fn get(&self, token: &str) -> Option<&Grant> {
-        [&self.active, &self.candidate]
-            .into_iter()
-            .flatten()
-            .find(|grant| grant.token == token)
-    }
-
-    fn choose(&mut self, path: PathBuf) -> Grant {
-        let grant = new_grant(path);
-        self.candidate = Some(grant.clone());
-        grant
-    }
-
-    fn keep_active(&mut self, token: Option<&str>) {
-        // A canceled or malformed open must leave the frontend's current project writable.
-        self.active = token.and_then(|token| self.get(token)).cloned();
+    fn open(&mut self, selection: Option<FilePath>) -> Result<Vec<u8>, String> {
         self.candidate = None;
+        let Some(file) = selection else {
+            return Ok(Vec::new());
+        };
+        let path = file.into_path().map_err(|e| e.to_string())?;
+        check_path(&path)?;
+        let (file, len) = read_project(&path)?;
+        let grant = new_grant(path);
+        let header = serde_json::to_vec(&metadata(&grant)).map_err(|e| e.to_string())?;
+        let offset = 4 + header.len();
+        let mut response = Vec::with_capacity(offset + len as usize);
+        response.extend_from_slice(&(header.len() as u32).to_le_bytes());
+        response.extend_from_slice(&header);
+        file.take(MAX_PROJECT_BYTES + 1)
+            .read_to_end(&mut response)
+            .map_err(|e| format!("读取项目失败：{e}"))?;
+        check_size((response.len() - offset) as u64)?;
+        self.candidate = Some(grant);
+        Ok(response)
+    }
+
+    fn activate(&mut self, token: Option<&str>, writable: Option<bool>) -> Result<(), String> {
+        let Some(token) = token else {
+            *self = Self::default();
+            return Ok(());
+        };
+        // Only the latest open, after frontend validation, can become current.
+        let mut grant = self
+            .candidate
+            .take_if(|grant| grant.token == token)
+            .ok_or("项目打开凭据已失效，请重新打开")?;
+        grant.allow_autosave = writable == Some(true);
+        self.active = Some(grant);
+        Ok(())
+    }
+
+    fn current(&self, token: &str) -> Result<&Grant, String> {
+        self.active
+            .as_ref()
+            .filter(|grant| grant.token == token)
+            .ok_or_else(|| "项目保存凭据已失效，请使用另存为".into())
+    }
+
+    fn autosave(&self, token: Option<&str>, bytes: &[u8]) -> Result<(), String> {
+        let grant = self.current(token.ok_or("缺少项目保存凭据")?)?;
+        if !grant.allow_autosave {
+            return Err("请先手动保存此项目".into());
+        }
+        write_project(&grant.path, bytes)
+    }
+
+    fn save(
+        &mut self,
+        target: SaveTarget<'_>,
+        bytes: &[u8],
+    ) -> Result<Option<serde_json::Value>, String> {
+        let mut grant = match target {
+            SaveTarget::Current(token) => self.current(token)?.clone(),
+            SaveTarget::SaveAs(Some(file)) => {
+                new_grant(file.into_path().map_err(|e| e.to_string())?)
+            }
+            SaveTarget::SaveAs(None) => return Ok(None),
+        };
+        write_project(&grant.path, bytes)?;
+        grant.allow_autosave = true;
+        let result = metadata(&grant);
+        self.active = Some(grant);
+        self.candidate = None;
+        Ok(Some(result))
     }
 }
 
@@ -62,6 +121,7 @@ fn new_grant(path: PathBuf) -> Grant {
     Grant {
         token: NEXT_ID.fetch_add(1, Ordering::Relaxed).to_string(),
         path,
+        allow_autosave: false,
     }
 }
 
@@ -96,54 +156,89 @@ fn read_project(path: &Path) -> Result<(File, u64), String> {
     if !info.is_file() {
         return Err("请选择普通项目文件".into());
     }
-    if info.len() == 0 {
-        return Err("项目文件为空".into());
-    }
-    if info.len() > MAX_PROJECT_BYTES {
-        return Err("项目文件不能超过 256 MiB".into());
-    }
+    check_size(info.len())?;
     Ok((file, info.len()))
 }
 
-#[tauri::command(rename_all = "camelCase")]
+fn check_size(len: u64) -> Result<(), String> {
+    if len == 0 {
+        return Err("项目文件为空".into());
+    }
+    if len > MAX_PROJECT_BYTES {
+        return Err("项目文件不能超过 256 MiB".into());
+    }
+    Ok(())
+}
+
+fn project_bytes(body: &InvokeBody) -> Result<&[u8], String> {
+    let InvokeBody::Raw(bytes) = body else {
+        return Err("无效的项目数据".into());
+    };
+    check_size(bytes.len() as u64)?;
+    // archive.ts emits single-volume ZIPs without a comment. Reject a truncated
+    // transfer before replacing the original, without parsing the manifest twice.
+    if !bytes.starts_with(b"PK\x03\x04")
+        || !bytes
+            .last_chunk::<22>()
+            .is_some_and(|end| end.starts_with(b"PK\x05\x06"))
+    {
+        return Err("项目 ZIP 文件头或结束记录无效".into());
+    }
+    Ok(bytes)
+}
+
+fn project_token<'a>(request: &'a Request<'_>) -> Result<Option<&'a str>, String> {
+    request
+        .headers()
+        .get(PROJECT_TOKEN)
+        .map(|value| value.to_str().map_err(|_| "项目保存凭据无效".into()))
+        .transpose()
+}
+
+fn write_project(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    check_path(path)?;
+    atomic_write(path, bytes, "项目").map_err(|e| format!("保存项目失败：{e}"))
+}
+
+#[tauri::command]
 pub async fn open_project(
     window: tauri::Window,
     access: tauri::State<'_, ProjectAccess>,
-    current_token: Option<String>,
 ) -> Result<Response, String> {
     check_window(&window)?;
-    access.lock()?.keep_active(current_token.as_deref());
-    let Some(file) = window
+    // Ignore the legacy currentToken argument. Opening cannot change the active grant.
+    let file = window
         .dialog()
         .file()
         .set_parent(&window)
         .set_title("打开 Pixel Studio 项目")
         .add_filter("Pixel Studio 项目", &["pixproj"])
-        .blocking_pick_file()
-    else {
-        return Ok(Response::new(Vec::<u8>::new()));
-    };
-    let path = file.into_path().map_err(|e| e.to_string())?;
-    check_path(&path)?;
-    let (file, len) = read_project(&path)?;
-    let grant = new_grant(path);
-    let header = serde_json::to_vec(&metadata(&grant)).map_err(|e| e.to_string())?;
-    let offset = 4 + header.len();
-    let mut response = Vec::with_capacity(offset + len as usize);
-    response.extend_from_slice(&(header.len() as u32).to_le_bytes());
-    response.extend_from_slice(&header);
-    file.take(MAX_PROJECT_BYTES + 1)
-        .read_to_end(&mut response)
-        .map_err(|e| format!("读取项目失败：{e}"))?;
-    let actual = response.len() - offset;
-    if actual == 0 {
-        return Err("项目文件为空".into());
-    }
-    if actual as u64 > MAX_PROJECT_BYTES {
-        return Err("项目文件不能超过 256 MiB".into());
-    }
-    access.lock()?.candidate = Some(grant);
-    Ok(Response::new(response))
+        .blocking_pick_file();
+    access.lock()?.open(file).map(Response::new)
+}
+
+#[tauri::command]
+pub async fn activate_project(
+    window: tauri::Window,
+    access: tauri::State<'_, ProjectAccess>,
+    token: Option<String>,
+    writable: Option<bool>,
+) -> Result<(), String> {
+    check_window(&window)?;
+    access.lock()?.activate(token.as_deref(), writable)
+}
+
+#[tauri::command]
+pub async fn autosave_project(
+    window: tauri::Window,
+    access: tauri::State<'_, ProjectAccess>,
+    request: Request<'_>,
+) -> Result<(), String> {
+    check_window(&window)?;
+    let bytes = project_bytes(request.body())?;
+    let token = project_token(&request)?;
+    // Hold the same lock as manual save and activation through the atomic rename.
+    access.lock()?.autosave(token, bytes)
 }
 
 #[tauri::command]
@@ -153,62 +248,47 @@ pub async fn save_project(
     request: Request<'_>,
 ) -> Result<Option<serde_json::Value>, String> {
     check_window(&window)?;
-    let InvokeBody::Raw(bytes) = request.body() else {
-        return Err("无效的项目数据".into());
+    let bytes = project_bytes(request.body())?;
+    let target = match project_token(&request)? {
+        Some(token) => SaveTarget::Current(token),
+        None => SaveTarget::SaveAs(
+            window
+                .dialog()
+                .file()
+                .set_parent(&window)
+                .set_title("保存 Pixel Studio 项目")
+                .set_file_name("Pixel Studio.pixproj")
+                .add_filter("Pixel Studio 项目", &["pixproj"])
+                .blocking_save_file(),
+        ),
     };
-    if !bytes.starts_with(b"PK\x03\x04") {
-        return Err("项目数据缺少 ZIP 文件头".into());
-    }
-    if bytes.len() as u64 > MAX_PROJECT_BYTES {
-        return Err("项目文件不能超过 256 MiB".into());
-    }
-    let selected = request
-        .headers()
-        .get(PROJECT_TOKEN)
-        .map(|value| {
-            let token = value.to_str().map_err(|_| "项目保存凭据无效")?;
-            access
-                .lock()?
-                .get(token)
-                .cloned()
-                .ok_or_else(|| "项目保存凭据已失效，请使用另存为".to_string())
-        })
-        .transpose()?;
-
-    let grant = if let Some(grant) = selected {
-        check_path(&grant.path)?;
-        atomic_write(&grant.path, bytes, "项目").map_err(|e| format!("保存项目失败：{e}"))?;
-        grant
-    } else {
-        let Some(file) = window
-            .dialog()
-            .file()
-            .set_parent(&window)
-            .set_title("保存 Pixel Studio 项目")
-            .set_file_name("Pixel Studio.pixproj")
-            .add_filter("Pixel Studio 项目", &["pixproj"])
-            .blocking_save_file()
-        else {
-            return Ok(None);
-        };
-        let path = file.into_path().map_err(|e| e.to_string())?;
-        check_path(&path)?;
-        atomic_write(&path, bytes, "项目").map_err(|e| format!("保存项目失败：{e}"))?;
-        access.lock()?.choose(path)
-    };
-
-    let result = metadata(&grant);
-    let mut grants = access.lock()?;
-    grants.active = Some(grant);
-    grants.candidate = None;
-    Ok(Some(result))
+    access.lock()?.save(target, bytes)
 }
 
 #[cfg(test)]
 mod tests {
+    use super::SaveTarget::{Current, SaveAs};
     use super::*;
     use crate::atomic_write::test_support::TestDirectory;
     use std::fs;
+
+    // ZIP STORE containing project.json = {}. Manifest validation belongs to the frontend.
+    const ZIP: &[u8] = b"PK\x03\x04\x14\0\0\0\0\0\0\0!\0C\xbf\xa6\xa3\x02\0\0\0\x02\0\0\0\x0c\0\0\0project.json{}\
+        PK\x01\x02\x14\0\x14\0\0\0\0\0\0\0!\0C\xbf\xa6\xa3\x02\0\0\0\x02\0\0\0\x0c\0\0\0\0\0\0\0\0\0\0\0\x80\x01\0\0\0\0project.json\
+        PK\x05\x06\0\0\0\0\x01\0\x01\0:\0\0\0,\0\0\0\0\0";
+
+    fn open(grants: &mut Grants, path: &Path) -> String {
+        let response = grants.open(Some(FilePath::Path(path.to_owned()))).unwrap();
+        let len = u32::from_le_bytes(response[..4].try_into().unwrap()) as usize;
+        let header: serde_json::Value = serde_json::from_slice(&response[4..4 + len]).unwrap();
+        assert_eq!(&response[4 + len..], fs::read(path).unwrap());
+        header["token"].as_str().unwrap().into()
+    }
+
+    fn deny_writes(grants: &mut Grants, token: &str) {
+        assert!(grants.autosave(Some(token), ZIP).is_err());
+        assert!(grants.save(Current(token), ZIP).is_err());
+    }
 
     #[test]
     fn replacement_overwrites_bytes_without_a_leftover_temporary_file() {
@@ -234,16 +314,136 @@ mod tests {
     }
 
     #[test]
-    fn failed_or_canceled_open_does_not_revoke_current_project_grant() {
+    fn opening_only_stages_a_candidate_and_failure_or_cancel_preserves_current() {
+        let dir = TestDirectory::create();
+        let path = dir.0.join("当前.pixproj");
+        let invalid = dir.0.join("invalid.pixproj");
+        fs::write(&path, b"original").unwrap();
+        fs::write(&invalid, b"malformed").unwrap();
         let mut grants = Grants::default();
-        let current = grants.choose(PathBuf::from("current.pixproj"));
-        for i in 0..4 {
-            grants.keep_active(Some(&current.token));
-            grants.choose(PathBuf::from(format!("invalid-{i}.pixproj")));
+        let current = open(&mut grants, &path);
+        deny_writes(&mut grants, &current);
+        grants.activate(Some(&current), Some(true)).unwrap();
+        let rejected = open(&mut grants, &invalid);
+        deny_writes(&mut grants, &rejected);
+        deny_writes(&mut grants, "wrong");
+        assert!(grants.activate(Some("wrong"), Some(true)).is_err());
+        assert!(grants.open(None).unwrap().is_empty());
+        assert!(grants.activate(Some(&rejected), Some(true)).is_err());
+        assert!(grants
+            .open(Some(FilePath::Path(dir.0.join("missing.pixproj"))))
+            .is_err());
+        assert_eq!(fs::read(&path).unwrap(), b"original");
+        assert_eq!(fs::read(&invalid).unwrap(), b"malformed");
+        grants.autosave(Some(&current), ZIP).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), ZIP);
+    }
+
+    #[test]
+    fn only_explicitly_writable_opens_or_successful_manual_saves_allow_autosave() {
+        let dir = TestDirectory::create();
+        let path = dir.0.join("legacy.pixproj");
+        let mut grants = Grants::default();
+        for writable in [None, Some(false)] {
+            fs::write(&path, b"legacy").unwrap();
+            let token = open(&mut grants, &path);
+            grants.activate(Some(&token), writable).unwrap();
+            assert!(grants.activate(Some(&token), Some(true)).is_err());
+            assert!(grants.autosave(Some(&token), ZIP).is_err());
+            assert_eq!(fs::read(&path).unwrap(), b"legacy");
+            let saved = grants.save(Current(&token), ZIP).unwrap().unwrap();
+            assert_eq!(saved["token"], token);
+            assert_eq!(fs::read(&path).unwrap(), ZIP);
+            grants.autosave(Some(&token), ZIP).unwrap();
         }
-        grants.keep_active(Some(&current.token));
-        assert_eq!(grants.get(&current.token).unwrap().path, current.path);
-        assert!(grants.candidate.is_none());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn failed_replacement_keeps_the_original_and_preserves_autosave_permissions() {
+        use std::os::windows::fs::OpenOptionsExt;
+
+        let dir = TestDirectory::create();
+        let path = dir.0.join("locked.pixproj");
+        let mut grants = Grants::default();
+        for writable in [false, true] {
+            fs::write(&path, b"original").unwrap();
+            let token = open(&mut grants, &path);
+            grants.activate(Some(&token), Some(writable)).unwrap();
+            // Withhold FILE_SHARE_DELETE to block only replacement.
+            let lock = fs::OpenOptions::new()
+                .read(true)
+                .share_mode(0x01 | 0x02)
+                .open(&path)
+                .unwrap();
+            assert!(grants.save(Current(&token), ZIP).is_err());
+            assert!(grants.autosave(Some(&token), ZIP).is_err());
+            drop(lock);
+            assert_eq!(fs::read(&path).unwrap(), b"original");
+            assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 1);
+            assert_eq!(grants.autosave(Some(&token), ZIP).is_ok(), writable);
+            assert_eq!(
+                fs::read(&path).unwrap(),
+                if writable { ZIP } else { b"original" }
+            );
+        }
+    }
+
+    #[test]
+    fn switching_and_revoking_invalidate_stale_active_and_candidate_tokens() {
+        let dir = TestDirectory::create();
+        let path = dir.0.join("same.pixproj");
+        fs::write(&path, b"untouched").unwrap();
+        let mut grants = Grants::default();
+        let old = open(&mut grants, &path);
+        grants.activate(Some(&old), Some(true)).unwrap();
+        let current = open(&mut grants, &path);
+        grants.activate(Some(&current), Some(true)).unwrap();
+        deny_writes(&mut grants, &old);
+        let pending = open(&mut grants, &path);
+        grants.activate(None, Some(true)).unwrap();
+        for token in [&old, &current, &pending] {
+            assert!(grants.activate(Some(token), Some(true)).is_err());
+            deny_writes(&mut grants, token);
+        }
+        assert_eq!(fs::read(&path).unwrap(), b"untouched");
+    }
+
+    #[test]
+    fn save_as_switches_only_after_success_and_autosave_requires_a_token() {
+        let dir = TestDirectory::create();
+        let original = dir.0.join("a.pixproj");
+        let next = dir.0.join("b.pixproj");
+        let blocked = dir.0.join("directory.pixproj");
+        fs::create_dir(&blocked).unwrap();
+        let mut grants = Grants::default();
+        let save_as = |path: &Path| SaveAs(Some(FilePath::Path(path.to_owned())));
+        let saved = grants.save(save_as(&original), ZIP).unwrap().unwrap();
+        let token = saved["token"].as_str().unwrap();
+        assert!(grants.save(SaveAs(None), ZIP).unwrap().is_none());
+        assert!(grants.save(save_as(&blocked), ZIP).is_err());
+        assert!(grants.save(save_as(&dir.0.join("bad.exe")), ZIP).is_err());
+        assert!(grants.autosave(None, ZIP).is_err());
+        grants.autosave(Some(token), ZIP).unwrap();
+        let candidate = open(&mut grants, &original);
+        let saved = grants.save(save_as(&next), ZIP).unwrap().unwrap();
+        let new_token = saved["token"].as_str().unwrap();
+        assert!(grants.activate(Some(&candidate), Some(true)).is_err());
+        deny_writes(&mut grants, token);
+        grants.autosave(Some(new_token), ZIP).unwrap();
+        assert_eq!(fs::read(&next).unwrap(), ZIP);
+        assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 3);
+    }
+
+    #[test]
+    fn project_writes_reject_nonbinary_truncated_and_oversized_archives() {
+        assert!(project_bytes(&InvokeBody::default()).is_err());
+        for invalid in [&b"not a zip"[..], &ZIP[..4], &ZIP[..ZIP.len() - 1]] {
+            assert!(project_bytes(&InvokeBody::Raw(invalid.to_vec())).is_err());
+        }
+        assert_eq!(project_bytes(&InvokeBody::Raw(ZIP.to_vec())).unwrap(), ZIP);
+        assert!(check_size(MAX_PROJECT_BYTES).is_ok());
+        assert!(check_size(MAX_PROJECT_BYTES + 1).is_err());
     }
 
     #[test]

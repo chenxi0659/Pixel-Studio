@@ -1,0 +1,110 @@
+import { useId, useRef, useState } from 'react'
+import { Dialog } from 'radix-ui'
+import type { Actions, DraftStatus } from '../model'
+import { Button } from './primitives'
+
+const modes = [
+  ['off', '关闭自动保存', '关闭不会删除已有草稿。请按 Ctrl+S 手动保存项目。'],
+  ['draft', '仅保存恢复数据', '默认方式。修改存为本地草稿，项目文件需手动保存。'],
+  [
+    'both',
+    '恢复数据和项目文件',
+    '仅桌面版可在保存草稿的同时自动覆盖已保存或打开的 V2 项目文件。新建项目、打开 V1 或恢复草稿后，手动保存为 V2 前只写草稿。浏览器只写草稿。',
+  ],
+] as const
+
+export function AutosaveDialog({
+  autosaveMode,
+  setAutosaveMode,
+  projectWritable,
+  projectName,
+  draftStatus,
+  disabled,
+  close,
+  focusMenu,
+}: Pick<Actions, 'autosaveMode' | 'setAutosaveMode' | 'projectWritable' | 'projectName'> & {
+  draftStatus: DraftStatus
+  disabled: boolean
+  close: () => void
+  focusMenu: () => void
+}) {
+  const [mode, setMode] = useState(autosaveMode)
+  const group = useId()
+  const selected = useRef<HTMLInputElement>(null)
+  return (
+    <Dialog.Root open onOpenChange={(open) => !open && close()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="ps-overlay" />
+        <Dialog.Content
+          className="ps-autosave"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault()
+            selected.current?.focus()
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            focusMenu()
+          }}
+        >
+          <Dialog.Title>自动保存设置</Dialog.Title>
+          <div className="ps-autosave-body">
+            <Dialog.Description>
+              同一配置下的所有项目共用此设置，重启后仍生效。草稿和项目文件都包含打码前的原图。
+            </Dialog.Description>
+            <div role="radiogroup" aria-label="自动保存方式">
+              {modes.map(([value, label, detail]) => (
+                <label key={value}>
+                  <input
+                    ref={mode === value ? selected : undefined}
+                    type="radio"
+                    name={group}
+                    value={value}
+                    aria-label={label}
+                    aria-describedby={group + value}
+                    checked={mode === value}
+                    tabIndex={mode === value ? 0 : -1}
+                    onChange={() => setMode(value)}
+                  />
+                  <span>
+                    {label}
+                    <small id={group + value}>{detail}</small>
+                  </span>
+                </label>
+              ))}
+            </div>
+            {mode === 'both' && (projectWritable || draftStatus.kind !== 'error') && (
+              <p role="status">
+                {projectWritable ? (
+                  <>
+                    自动写入目标：<bdi>{projectName}</bdi>
+                  </>
+                ) : (
+                  '当前项目未获写入授权，仅保存草稿。'
+                )}
+              </p>
+            )}
+            <p>更改设置不会撤回已发出的写入。</p>
+          </div>
+          {draftStatus.kind === 'writing' && <p role="status">正在写入项目文件…</p>}
+          {draftStatus.kind === 'error' && <p role="alert">{draftStatus.message}</p>}
+          <div className="ps-autosave-actions">
+            <Button size="default" variant="outline" onClick={close}>
+              取消
+            </Button>
+            <Button
+              size="default"
+              variant="default"
+              disabled={disabled}
+              onClick={() => {
+                setAutosaveMode(mode)
+                close()
+              }}
+            >
+              应用
+            </Button>
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}

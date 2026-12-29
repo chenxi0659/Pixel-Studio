@@ -11,7 +11,7 @@ import {
   Scan,
   Upload,
 } from 'lucide-react'
-import type { Actions, DraftStatus } from '../model'
+import type { Actions, AutosaveMode, DraftStatus } from '../model'
 import { isImageLayer, resolveRedaction } from '../core/references'
 import { effectNames } from './layerActions'
 import { useEditor } from '../core/store'
@@ -55,22 +55,33 @@ function BoardOverlay({ busy, importImages }: Pick<Actions, 'busy' | 'importImag
   )
 }
 
-function draftLabel(status: DraftStatus) {
+function draftLabel(status: DraftStatus, mode: AutosaveMode, writable: boolean) {
+  if (status.kind === 'error' || status.kind === 'writing') {
+    const message = status.kind === 'error' ? status.message : '正在写入项目文件…'
+    return mode === 'off' ? `${message} · 自动保存已关闭` : message
+  }
+  if (mode === 'off') return '自动保存已关闭'
+  const fallback = mode === 'both' && !writable ? '项目未获写入授权 · ' : ''
   switch (status.kind) {
     case 'idle':
-      return ''
+      if (mode === 'draft') return ''
+      return writable ? '自动保存草稿和项目' : `${fallback}仅保存草稿`
     case 'pending':
-      return '草稿待保存'
+      return `${fallback}草稿待保存`
     case 'saving':
-      return '正在保存草稿…'
+      return `${fallback}正在保存草稿…`
     case 'saved':
-      return `草稿已保存 ${new Date(status.savedAt).toLocaleTimeString('zh-CN')}`
-    case 'error':
-      return status.message
+      return `${fallback}草稿已保存 ${new Date(status.savedAt).toLocaleTimeString('zh-CN')}`
+    case 'project':
+      return `草稿和项目已保存 ${new Date(status.savedAt).toLocaleTimeString('zh-CN')}`
   }
 }
 
-function StatusBar({ draftStatus }: { draftStatus: DraftStatus }) {
+function StatusBar({
+  draftStatus,
+  autosaveMode,
+  projectWritable,
+}: Pick<Actions, 'autosaveMode' | 'projectWritable'> & { draftStatus: DraftStatus }) {
   const { width, height, layers } = useEditor((s) => s.project)
   const id = useEditor((s) => s.selectedId)
   const count = useEditor((s) => s.selectedIds.length)
@@ -79,7 +90,7 @@ function StatusBar({ draftStatus }: { draftStatus: DraftStatus }) {
   const child = resolveRedaction(layers, id)
   const zoom = useEditor((s) => s.view.zoom)
   const { zoomTo } = useEditor.getState()
-  const label = draftLabel(draftStatus)
+  const label = draftLabel(draftStatus, autosaveMode, projectWritable)
   return (
     <footer className="ps-status">
       <div className="ps-status-info">
@@ -118,7 +129,11 @@ function StatusBar({ draftStatus }: { draftStatus: DraftStatus }) {
         data-kind={draftStatus.kind}
         aria-live="polite"
         aria-atomic="true"
-        title={draftStatus.kind === 'saved' ? `${label}，本地草稿不能替代手动保存项目` : label}
+        title={
+          draftStatus.kind === 'saved' && autosaveMode !== 'off'
+            ? `${label}，本地草稿不能替代手动保存项目`
+            : label
+        }
       >
         {label}
       </span>
@@ -230,6 +245,7 @@ export function EditorShell({
       >
         <TopBar
           {...actions}
+          draftStatus={draftStatus}
           collapsed={collapsed}
           toggle={() => setCollapsed(!collapsed)}
           help={help}
@@ -269,7 +285,11 @@ export function EditorShell({
             </div>
           )}
         </div>
-        <StatusBar draftStatus={draftStatus} />
+        <StatusBar
+          draftStatus={draftStatus}
+          autosaveMode={actions.autosaveMode}
+          projectWritable={actions.projectWritable}
+        />
       </div>
       {layerMenu.content}
       <Help open={helpOpen} onChange={setHelpOpen} />

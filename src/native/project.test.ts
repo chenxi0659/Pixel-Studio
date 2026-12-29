@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { pickProject, writeProject } from './project'
+import { activateProject, autosaveProject, pickProject, writeProject } from './project'
 
 const native = vi.hoisted(() => ({
   isTauri: vi.fn(() => true),
@@ -19,6 +19,28 @@ function encodedProject(name: string, token: string, bytes: Uint8Array) {
 beforeEach(() => vi.clearAllMocks())
 
 describe('desktop project IO', () => {
+  it('distinguishes opening a legacy project, activating a current one and revocation', async () => {
+    await activateProject('legacy')
+    await activateProject('current', true)
+    await activateProject()
+    expect(native.invoke.mock.calls).toEqual([
+      ['activate_project', { token: 'legacy', writable: false }],
+      ['activate_project', { token: 'current', writable: true }],
+      ['activate_project', { token: undefined, writable: false }],
+    ])
+  })
+
+  it('never falls back to a dialog or download on automatic writes', async () => {
+    const bytes = Uint8Array.of(80, 75, 3, 4)
+    native.isTauri.mockReturnValueOnce(false)
+    await expect(autosaveProject(bytes, 'current')).rejects.toThrow('授权')
+    await expect(autosaveProject(bytes, '')).rejects.toThrow('授权')
+    native.invoke.mockRejectedValueOnce('项目已被占用')
+    await expect(autosaveProject(bytes, 'current')).rejects.toBe('项目已被占用')
+    expect(native.invoke).toHaveBeenCalledExactlyOnceWith('autosave_project', bytes, {
+      headers: { 'x-pixel-project-token': 'current' },
+    })
+  })
   it('passes the current selection grant while opening and decodes a binary result', async () => {
     const bytes = Uint8Array.of(80, 75, 3, 4)
     native.invoke.mockResolvedValueOnce(encodedProject('带空格 的项目.pixproj', '2', bytes))

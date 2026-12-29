@@ -87,3 +87,16 @@ export async function writeProject(bytes: Uint8Array, token?: string): Promise<P
   }
   return { name: defaultName }
 }
+
+/** Only an opened and fully validated document may take over the current grant. */
+export async function activateProject(token?: string, writable = false) {
+  if (isTauri()) await invoke<void>('activate_project', { token, writable })
+}
+
+export async function autosaveProject(bytes: Uint8Array, token: string) {
+  checkSize(bytes.byteLength)
+  if (!isTauri() || !token) throw Error('当前项目未获自动写入授权')
+  await invoke<void>('autosave_project', bytes, {
+    headers: { 'x-pixel-project-token': token },
+  })
+}

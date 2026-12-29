@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Dialog } from 'radix-ui'
 import {
   Check,
@@ -11,6 +11,7 @@ import {
   FolderOpen,
   Save,
   FilePenLine,
+  FileClock,
   Download,
   SlidersHorizontal,
   Hand,
@@ -27,12 +28,13 @@ import {
   Undo2,
   X,
 } from 'lucide-react'
+import { AutosaveDialog } from './AutosaveDialog'
 import { ExportDialog, type ExportDraft } from './ExportDialog'
 import { isInk } from '../ink'
 import { isImageLayer } from '../core/references'
 import { layerActions } from './layerActions'
 import { useEditor } from '../core/store'
-import type { Actions } from '../model'
+import type { Actions, DraftStatus } from '../model'
 import { Button, Menu, Divider, Item } from './primitives'
 
 interface Panels {
@@ -41,6 +43,10 @@ interface Panels {
   help: () => void
 }
 export function TopBar({
+  autosaveMode,
+  setAutosaveMode,
+  projectWritable,
+  draftStatus,
   dismissNotice,
   importImages,
   exportPng,
@@ -55,7 +61,7 @@ export function TopBar({
   collapsed,
   toggle,
   help,
-}: Actions & Panels) {
+}: Actions & Panels & { draftStatus: DraftStatus }) {
   const cropping = useEditor((s) => !!s.cropDraft)
   const privacy = useEditor((s) => !!s.privacy)
   const drawing = useEditor((s) => ['annotate', 'marker', 'picker'].includes(s.tool))
@@ -65,6 +71,8 @@ export function TopBar({
     () => layerActions(layers, ids),
     [layers, ids],
   )
+  const fileButton = useRef<HTMLButtonElement>(null)
+  const [autosaveOpen, setAutosaveOpen] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
   const [retry, setRetry] = useState<ExportDraft>()
   useEffect(() => {
@@ -94,7 +102,13 @@ export function TopBar({
         <strong>Pixel Studio</strong>
       </div>
       <nav>
-        <Menu trigger={<Button size="small">文件</Button>}>
+        <Menu
+          trigger={
+            <Button ref={fileButton} size="small">
+              文件
+            </Button>
+          }
+        >
           <Item shortcut="Ctrl+N" action={newProject} disabled={projectBlocked}>
             <FilePlus2 />
             新建项目
@@ -110,6 +124,10 @@ export function TopBar({
           <Item shortcut="Ctrl+Shift+S" action={saveProjectAs} disabled={projectBlocked}>
             <FilePenLine />
             另存为
+          </Item>
+          <Item action={() => setAutosaveOpen(true)} disabled={projectBlocked}>
+            <FileClock />
+            自动保存设置
           </Item>
           <Divider />
           <Item shortcut="Ctrl+I" action={importImages} disabled={projectBlocked}>
@@ -172,6 +190,18 @@ export function TopBar({
           </Item>
         </Menu>
       </nav>
+      {autosaveOpen && (
+        <AutosaveDialog
+          autosaveMode={autosaveMode}
+          setAutosaveMode={setAutosaveMode}
+          projectWritable={projectWritable}
+          projectName={projectName}
+          draftStatus={draftStatus}
+          disabled={projectBlocked}
+          close={() => setAutosaveOpen(false)}
+          focusMenu={() => fileButton.current?.focus({ preventScroll: true })}
+        />
+      )}
       {exportOpen && (
         <ExportDialog
           disabled={exportBlocked}

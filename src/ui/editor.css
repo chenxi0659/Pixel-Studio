@@ -589,6 +589,7 @@ body {
   width: 77px;
 }
 .ps-menu,
+.ps-autosave,
 .ps-style-picker,
 .ps-help,
 .ps-export,
@@ -665,6 +666,7 @@ body {
   background: #080a1066;
   z-index: 99;
 }
+.ps-autosave,
 .ps-style-picker,
 .ps-help,
 .ps-export,
@@ -678,6 +680,7 @@ body {
   overflow: auto;
   padding: 20px;
 }
+.ps-autosave h2,
 .ps-style-picker h2,
 .ps-help h2,
 .ps-export h2,
@@ -720,6 +723,65 @@ body {
 }
 .ps-style-actions .ps-outline {
   margin-left: auto;
+}
+.ps-autosave {
+  width: min(94vw, 480px);
+  max-height: calc(100dvh - 28px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+}
+.ps-autosave-body,
+.ps-autosave [role='alert'] {
+  overflow: auto;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  color: var(--sub);
+}
+.ps-autosave [role='radiogroup'] {
+  display: grid;
+  gap: 6px;
+  margin-block: 12px;
+}
+.ps-autosave label {
+  display: flex;
+  gap: 9px;
+  padding: 9px 12px;
+  color: var(--fg);
+  background: var(--surface);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.ps-autosave label:hover {
+  background: var(--hover);
+}
+.ps-autosave label:has(:checked) {
+  background: var(--tint);
+}
+.ps-autosave input {
+  accent-color: var(--accent);
+  flex: none;
+  align-self: flex-start;
+  margin-top: 3px;
+}
+.ps-autosave small {
+  display: block;
+  margin-top: 3px;
+  color: var(--sub);
+  font-size: 12px;
+}
+.ps-autosave [role='status'] {
+  color: var(--on);
+}
+.ps-autosave [role='alert'] {
+  max-height: 20dvh;
+  margin-top: 8px;
+  color: var(--danger);
+}
+.ps-autosave-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
 }
 .ps-help > button {
   position: absolute;
@@ -1615,6 +1677,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 @media (max-height: 680px), (max-width: 430px) {
+  .ps-autosave,
   .ps-export {
     padding: 14px;
   }

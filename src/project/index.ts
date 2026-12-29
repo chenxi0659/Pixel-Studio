@@ -13,6 +13,10 @@ export { checkTextContent } from './budget'
 // Keep it outside the document, with exactly the lifetime of that immutable history entry.
 const compactManifests = new WeakMap<Project, Uint8Array>()
 
+export function usesLegacyManifest(project: Project) {
+  return compactManifests.has(project)
+}
+
 export function captureProject(project: Project): ProjectSnapshot {
   const manifest = compactManifests.get(project)
   return {
@@ -62,5 +66,5 @@ export async function prepareProject(bytes: Uint8Array) {
     checkProjectSize(size)
   }
   const publishAssets = await prepareProjectAssets(files)
-  return { project, publishAssets }
+  return { project, publishAssets, formatVersion }
 }

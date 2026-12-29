@@ -137,6 +137,7 @@ export async function guardClose(
   beforeClose?: (discard: boolean) => Promise<boolean>,
   onError?: (error: unknown) => void,
   canRequestClose: () => boolean = () => true,
+  autosave?: { prepare: () => Promise<void>; resume: () => void },
 ): Promise<() => void> {
   if (!isTauri()) return () => {}
   const currentWindow = getCurrentWindow()
@@ -145,7 +146,9 @@ export async function guardClose(
     event.preventDefault()
     if (pending || !canRequestClose()) return
     pending = true
+    let destroyed = false
     try {
+      if (autosave) await autosave.prepare()
       const revision = getUnsavedRevision()
       const checkRevision = () => {
         if (getUnsavedRevision() !== revision) throw new Error('项目已更改，请重新确认退出')
@@ -164,10 +167,12 @@ export async function guardClose(
       if (beforeClose && !(await beforeClose(revision !== null))) return
       checkRevision()
       await currentWindow.destroy()
+      destroyed = true
     } catch (error) {
       await onError?.(error)
     } finally {
       pending = false
+      if (!destroyed) autosave?.resume()
     }
   })
 }

@@ -18,10 +18,12 @@ function harness(recovered: Project | null = null) {
 }
 
 function dual() {
-  const draft = vi.fn(async (_draft: storage.Draft) => {})
+  const draft = vi.fn<(draft: storage.Draft) => Promise<void>>().mockResolvedValue(undefined)
   const remove = vi.fn(async () => {})
-  const write = vi.fn(async (_bytes: Uint8Array, _token: string) => {})
-  const saved = vi.fn((_project: Project) => {})
+  const write = vi
+    .fn<(bytes: Uint8Array, token: string) => Promise<void>>()
+    .mockResolvedValue(undefined)
+  const saved = vi.fn<(project: Project) => void>()
   const report = vi.fn()
   const session = createAutosave(
     report,

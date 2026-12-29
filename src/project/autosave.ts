@@ -34,9 +34,17 @@ export function createAutosave(
   report: (status: DraftStatus) => void,
   recovered: Project | null = null,
   io = { encodeDraft, writeDraft, removeDraft },
+  file?: {
+    write: (bytes: Uint8Array, token: string) => Promise<void>
+    saved: (project: Project) => void
+  },
 ) {
   let current = recovered
   let name: string | null = null
+  let token: string | undefined
+  let writing = false
+  let paused = false
+  let pairedAt: number | undefined
   let mayHaveDraft = recovered !== null
   let closingDraft: Draft | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -55,8 +63,24 @@ export function createAutosave(
     queued = false
     retryPending = false
     current = null
+    token = undefined
     lifetime.abort()
     lifetime = new AbortController()
+  }
+
+  // File dialogs and close decisions must see the actual disk revision. A queued
+  // write can be dropped, but one already sent to the OS must finish first.
+  async function pause() {
+    paused = true
+    if (token) {
+      cancel()
+      report({ kind: 'idle' })
+    }
+    if (writing) await tail
+  }
+
+  function resume() {
+    paused = false
   }
 
   function clear(reason: 'discard' | 'savepoint' | 'close' = 'discard') {
@@ -74,6 +98,7 @@ export function createAutosave(
           await io.removeDraft()
         }
         mayHaveDraft = false
+        pairedAt = undefined
         if (!signal.aborted && !current) report({ kind: 'idle' })
         return true
       } catch {
@@ -118,18 +143,43 @@ export function createAutosave(
       queued = false
       const project = current
       const snapshotName = name
+      const destination = token
       const savedAt = Date.now()
       report({ kind: 'saving' })
+      let committed = false
       try {
         const blob = await io.encodeDraft(project, signal)
         if (signal.aborted || project !== current) return true
         mayHaveDraft = true
+        pairedAt = undefined
         await io.writeDraft({ version: CURRENT_DRAFT_VERSION, name: snapshotName, savedAt, blob })
-        if (!signal.aborted && project === current) report({ kind: 'saved', savedAt })
+        if (signal.aborted || project !== current) return true
+        if (!destination || !file) {
+          report({ kind: 'saved', savedAt })
+          return true
+        }
+        committed = true
+        const bytes = new Uint8Array(await blob.arrayBuffer())
+        if (signal.aborted || project !== current) return true
+        report({ kind: 'writing' })
+        writing = true
+        try {
+          await file.write(bytes, destination)
+        } finally {
+          writing = false
+        }
+        // Even undo to the *previous* save point can abort this signal. The
+        // completed write still changed the file. Recompute dirty from its snapshot.
+        pairedAt = savedAt
+        file.saved(project)
         return true
       } catch (error) {
         if (!signal.aborted && project === current) {
           retryPending = true
+          if (committed) {
+            report({ kind: 'error', message: '项目写入失败，草稿已保留，请手动保存或另存为' })
+            return false
+          }
           let reason = '请手动保存项目'
           if (error instanceof Error && error.name === 'QuotaExceededError') reason = '本地空间不足'
           else if (error instanceof Error && error.message.includes('256 MiB'))
@@ -141,18 +191,25 @@ export function createAutosave(
     })
   }
 
-  function update(project: Project | null, projectName: string | null) {
-    if (project === current) return
+  function update(project: Project | null, projectName: string | null, target?: string) {
+    if (paused || (project === current && target === token)) return
     if (!project) {
+      if (!current) return
       cancel()
+      if (pairedAt !== undefined) {
+        report({ kind: 'project', savedAt: pairedAt })
+        return
+      }
       report({ kind: 'idle' })
       cleanup = setTimeout(() => void clear('savepoint'), 1500)
       return
     }
+    if (token !== target) cancel()
     clearTimeout(cleanup)
     cleanup = undefined
     current = project
     name = projectName
+    token = target
     retryPending = false
     if (queued) return
     if (!timer) {
@@ -163,5 +220,14 @@ export function createAutosave(
     timer = setTimeout(flush, Math.min(1500, deadline - performance.now()))
   }
 
-  return { update, flush, clear, cancel, restoreAfterCloseFailure, settled: () => tail }
+  return {
+    update,
+    flush,
+    clear,
+    cancel,
+    pause,
+    resume,
+    restoreAfterCloseFailure,
+    settled: () => tail,
+  }
 }
