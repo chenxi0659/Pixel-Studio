@@ -147,15 +147,24 @@ export function transformPresetImage(
   return replaceWindow(draft, item, { ...item, image })
 }
 
-// Decorations are measured in frame pixels, outside the image's mask pan and zoom.
-function detachedDecoration({ decoration }: Layer, scale: number) {
-  if (!decoration || scale === 1) return decoration
+// Keep frame decoration in parent pixels. If unmasking makes the frame smaller,
+// reduce it with the tighter axis so a thick border cannot cover the whole photo.
+function detachedDecoration(image: Layer, full: Layer, parentScale: number) {
+  const { decoration } = image
+  if (!decoration) return
+  const scale = Math.min(parentScale, full.width / image.width, full.height / image.height)
+  if (scale === 1) return decoration
   const d = normalizeDecoration(decoration)
   const result = { ...decoration }
   const keys = ['radius', 'borderWidth', 'padding', 'shadowX', 'shadowY', 'shadowBlur'] as const
   for (const key of keys) {
     if (!d.shadow && key.startsWith('shadow')) continue
     if (d[key]) result[key] = Math.round(d[key] * scale)
+  }
+  const originalHalf = Math.min(image.width, image.height) / 2 + d.padding
+  if (result.borderWidth && d.borderWidth < originalHalf) {
+    const half = Math.min(full.width, full.height) / 2 + (result.padding ?? 0)
+    result.borderWidth = Math.min(result.borderWidth, Math.ceil(half) - 1)
   }
   const normalized = normalizeDecoration(result)
   if (keys.some((key) => result[key] !== undefined && normalized[key] !== Math.round(result[key])))
@@ -170,19 +179,20 @@ function sourceFrame(draft: PresetDraft, image: PresetWindow['image']) {
   const dx = image.mask ? (image.innerX ?? 0) * image.width : 0
   const dy = image.mask ? (image.innerY ?? 0) * image.height : 0
   const { cos, sin } = rotation(image.rotation)
-  return fullFrame({
+  const full = fullFrame({
     ...image,
     x: draft.x + draft.scale * (image.x + dx * cos - dy * sin),
     y: draft.y + draft.scale * (image.y + dx * sin + dy * cos),
     width: image.width * zoom * draft.scale,
     height: image.height * zoom * draft.scale,
-    decoration: detachedDecoration(image, draft.scale),
     mask: undefined,
     maskAngle: undefined,
     innerZoom: undefined,
     innerX: undefined,
     innerY: undefined,
   })
+  if (image.decoration) full.decoration = detachedDecoration(image, full, draft.scale)
+  return full
 }
 
 export function detachPresetImage(draft: PresetDraft, id: string): Layer {

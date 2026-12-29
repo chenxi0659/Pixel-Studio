@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 3 · 预设蒙版 · 2026-12-29
 
+- **报告 85** `6eb28fb` 加六份在途改动：`pnpm.cmd test tests/preset-layouts.test.ts tests/preset.test.ts tests/preset-frames.test.ts src/core/presetPartition.test.ts --reporter=dot` 四套 47/47（模板 14），`pnpm.cmd typecheck`、六文件 Prettier 通过。`pnpm.cmd e2e tests/preset.spec.ts --workers=1 --reporter=dot --output=.tools/preset85-inner` 1/1，拆分 `innerZoom: 0.1`、10 px 描边后 (47,47) 仍为原图 RGBA (221,34,68,255)。
 - **报告 84 · `69a8ad3`** G 发现小数擦角提前停、极短交叠穿越、图片缩小到 1e-12 后反算漂移、缩到 0.1 后原 10 px 描边覆盖 10 px 图。主线 `tests/preset{,-frames}.test.ts` 先 24/28 再 28/28。Edge `tests/preset.spec.ts --workers=1 --reporter=dot --output=.tools/preset84-decoration` 1/1，新增 20×20 区域 RGBA 单通道差 ≤1，原图色块可见；几何改动 ESLint、格式通过。B 分区器单测 4/4，主线三文件合跑 32/32。F `tests/preset-layouts.test.ts` 此时因缺少 `presetLayouts` 无法导入，0 项执行，类型检查 TS2307、TS7006，接整合。
 - **报告 83 · `6c4b885`** 临时装配时按 360° 去整圈，原项目数值保持。`pnpm.cmd test tests/preset.test.ts tests/preset-frames.test.ts` 24/24，报告 82 同一 Edge 命令改用 `.tools/preset83-angle`，1/1。保留原三种角度和缩放，再单测 999999990°、8×，共 12 个点；负角度和原图未改由 Vitest 覆盖。改动文件 ESLint 与 Prettier 通过。
 - **报告 82** `pnpm.cmd e2e tests/preset.spec.ts --workers=1 --reporter=dot --output=.tools/preset82-angle`，加入合法角度 999999990° 和 8× 内容缩放后，Edge 0/1，最大误差 0.0000021113555529241154 px。`bounds.rotation` 先取余，原图框偏移和 Fabric 使用未取余角度。

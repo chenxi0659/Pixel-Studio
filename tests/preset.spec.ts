@@ -152,9 +152,20 @@ test('preset source mapping matches the editor and detached PNG preserves covere
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     drawProject(ctx, { ...project, layers: [preset.detachPresetImage(small, 'a')] })
     const actual = ctx.getImageData(15, 15, 20, 20).data
+    const innerPixel = Array.from(ctx.getImageData(22, 22, 1, 1).data)
+    const unmasked = preset.createPresetDraft(
+      [
+        { ...original, mask: 'rect', innerZoom: 0.1, decoration: { borderWidth: 10 } },
+        { ...original, id: 'second' },
+      ],
+      decorated.windows,
+    )
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    drawProject(ctx, { ...project, layers: [preset.detachPresetImage(unmasked, 'a')] })
     return {
       decorationDifference: Math.max(...actual.map((v, i) => Math.abs(v - reference[i]))),
-      innerPixel: Array.from(ctx.getImageData(22, 22, 1, 1).data),
+      innerPixel,
+      unmaskedPixel: Array.from(ctx.getImageData(47, 47, 1, 1).data),
       maxError,
       visible,
       changed,
@@ -169,6 +180,7 @@ test('preset source mapping matches the editor and detached PNG preserves covere
   expect(result.revealed).toBeGreaterThan(1000)
   expect(result.changed).toBe(0)
   expect(result.innerPixel).toEqual([221, 34, 68, 255])
+  expect(result.unmaskedPixel).toEqual(result.innerPixel)
   expect(result.decorationDifference).toBeLessThanOrEqual(1)
   expect(result.unchanged).toBe(true)
 })

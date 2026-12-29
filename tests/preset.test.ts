@@ -238,3 +238,18 @@ it('scales pixel decorations on separation and preserves processing settings', (
   expect(detachPresetImage(preview, 'a').decoration).toBe(decoration)
   expect(() => transformPreset(preview, { x: 0, y: 0 }, 10)).toThrow()
 })
+
+it('keeps a visible opening when removal of an inner zoom shrinks the decorated frame', () => {
+  const image = { ...picture, width: 80, mask: 'rect' as const, decoration: { borderWidth: 10 } }
+  for (const scale of [1, 0.5, 0.1]) {
+    const preview = createPresetDraft([{ ...image, innerZoom: 0.1 }, other], slots)
+    const small = transformPreset(preview, { x: 0, y: 0 }, scale)
+    const free = detachPresetImage(small, 'a')
+    expect(free.width).toBe(10 * scale)
+    expect(free.decoration?.borderWidth).toBe(Math.round(scale))
+    expect(free.width).toBeGreaterThan(2 * free.decoration!.borderWidth!)
+  }
+  const border = { borderWidth: 49 }
+  const thick = createPresetDraft([{ ...image, decoration: border, innerZoom: 0.02 }, other], slots)
+  expect(detachPresetImage(thick, 'a').decoration?.borderWidth).toBe(0)
+})

@@ -1,19 +1,19 @@
-# Pixel Studio 2.0 · 2026-12-29 · 3A 四项复核修复，3B 分区通过
+# Pixel Studio 2.0 · 2026-12-29 · 3A 拆分内缩图，3B 布局已可运行
 
-[速读](QUICK_READ.md) · [报告 84](速读报告/2026-12-29-84-擦角与缩放拆分修复.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 85](速读报告/2026-12-29-85-内缩描边与候选续接.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
 阶段 3 预设蒙版。3A 修复坐标、处理 G 复核。3B 每组 10 款、共 90 款手工模板，11–100 张动态分区。按实际边界验证唯一性、覆盖、间距和装配，逐组看缩略图。
 
 ## B. 已完成改动
-`main` 3A `6c4b885`、`69a8ad3` 已提交，未推送。G 提出的擦角、穿越、不可逆缩放和拆分描边四项均已修复，G 正复验。B 分区器和 4 项单测随本记录提交。F `tests/preset-layouts.test.ts` 待集成，C 独占 `src/core/presetCatalog.ts` 手工模板，主线负责 `presetLayouts.ts`、缩略图和集成。
+`main` 基线 `6eb28fb`，未推送。接手时另有六文件。随本记录提交 `preset.ts` 与两份同名测试：移除缩小内容的蒙版后也按较短轴收窄描边。另三文件 `src/core/presetCatalog.ts`、`src/core/presetLayouts.ts` 和 `tests/preset-layouts.test.ts` 已存在并能联跑，待提交。新一轮 G 复验 3A、F 检查 3B 容量，均只读。
 
 ## C. 实测结果
-3A 修前 24/28，修后 28/28，Edge 1/1，含装饰与 21,504 像素。分区 4/4。F 的模板 14 项缺模块、0 执行，类型检查因缺 `presetLayouts` 失败，详见[测试](docs/TESTING.md)。
+主线类型、六文件格式、四套单测 47/47（含模板 14）和 Edge 1/1 通过。报告 84 的缺模块问题已解除。见[实测](docs/TESTING.md)。
 
 ## D. 下一步
-1. 3A 无需再做修前复现。收 G 复验结论。3B 按[约定](docs/PHASE3.md)接 C 目录、F 测试，完成动态候选和去重。`partitionSlots` 放不下时返回 null。
-2. 逐组检查缩略图，完成独立复核、类型和全套验收。未接入编辑器或存档。
+1. 不必重新做 3A 修前复现或重写 3B 三文件。按[约定](docs/PHASE3.md)检查布局缩略图和 F/G 反馈，完成集成和全套验收。
+2. 验收后接 3C 项目与引用。当前仅临时数据，未接入编辑器或存档。
 
 ## E. 约束与排雷
 不重跑 `5e3c27f` 已过四组 Windows 测试。`Project` 唯一文档。`pnpm.cmd`、Python `-B`，Edge 前台分批，宿主中断不计。不碰系统剪贴板、用户进程、旧工作树、原 PDF、pyc；不推送、发布、主动压缩或换模型。每节点同步交接、速读、递增报告、检查点、路线和进度。
