@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 2 · 2026-12-29
 
+- **2C 第 5、6 片及总数**：第 5 片 34/34。第 6 片退出 `4294967295`，不计部分输出。按 `pnpm.cmd e2e tests/<文件>.spec.ts … --workers=N --reporter=dot --output=.tools/2c-qa-6-<后缀>` 拆跑：`png`、`privacy`、`sampler`、`tone-composite` 8 项（2 workers，`pixels`），`project` 14 项（1 worker，`project`），`text-placement`、`tooltip`、`transform-budget` 15 项（2 workers，`ui`）。核对本轮 10 份 `.last-run.json` 均为 passed，六片合计 43+34+41+34+34+37=223，覆盖 35 文件。未计旧的字母后缀目录和两次中断的输出。
 - **2C 第 3、4 片**：第 3 片 41/41。第 4 片退出 `4294967295`，不计部分输出。`pnpm.cmd e2e tests/<文件>.spec.ts --workers=1 --reporter=dot --output=.tools/2c-qa-4-<后缀>`，`phase2` 9、`phase3-regressions` 13、`phase3-text` 12 全过，后缀依次 `phase2`、`regressions`、`text`。
 - **2C 全量**：`fa857e9`，`pnpm.cmd e2e --workers=2 --shard=N/6 --reporter=dot --output=.tools/2c-qa-N` 前台逐片。第 1、2 片 43/43、34/34，含调整、绘制、拼图、超限保护、编辑器、导出重试与导入预算。
 - **2C 指针边界**：`6343f9f` 上 `pnpm.cmd e2e tests/layer-references.spec.ts tests/phase3-regressions.spec.ts --grep '[隙触]' --workers=2 --reporter=dot --output=.tools/2c-pointer-red` 0/2（隐藏层误删、触摸柄只选成员）。修后 `--grep 2C`、`.tools/2c-pointer-fix` 12/12，含 Edge CDP 触摸旋转柄中心右偏 8 CSS px、再转整组和两步撤销。类型、Lint、Vitest 312、前端构建 842.72 kB 通过。最终 `--list` 35 文件 223 项，`--workers=2 --shard=N/6` 六片各 43/34/41/34/34/37 项。
