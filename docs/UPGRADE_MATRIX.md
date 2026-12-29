@@ -101,7 +101,7 @@
 |---|---|---|
 |12.1 启动页、快速拼图、自由画布、新建/打开、最近项目|部分实现|`main.tsx` 启动进入编辑器，有新建、打开和草稿确认，不自动打开上次项目。缺启动选择页和最近列表；快速拼图连接阶段 3。|
 |12.2 仅一个项目和编辑窗口|部分实现|一个 `main` 窗口、一个 `project`，无多项目标签。未发现进程级单实例措施；`useRecovery` Web Lock 只保护草稿，脚本互斥锁只保护测试。|
-|12.3 恢复快照、手动项目安全写入|已实现|`autosave.ts`、`draftStorage.ts`、`useRecovery.tsx`、`project.rs`、`atomic_write.rs`；`phase4-recovery.spec.ts`、`project.spec.ts` 和 Rust 测试。保留原子替换、授权失效与失败回退。|
+|12.3 恢复快照、手动项目安全写入|已实现|`autosave.ts`、`draftStorage.ts`、`useRecovery.tsx`、`project.rs`、`atomic_write.rs`；`phase4-recovery.spec.ts`、`project.spec.ts` 和 Rust 测试。2D `58091e8` 通过 Edge V1→V2 项目与草稿像素对照、隔离 WebView2 草稿恢复和再编辑。保留原子替换、授权失效与失败回退。|
 |12.3 关闭/仅恢复/双写配置、自动写项目|未实现|现有自动草稿与手动保存分开；双写只允许已授权目标，切项目、另存、关闭、失败和撤销保存点需要串行验证。|
 |13 图片缓存、内存回收、不可见优化|部分实现|素材按内容去重，`collect` 释放 URL 与处理缓存；`drawProject` 跳过隐藏/透明层，`Picture.isOnScreen` 给阴影/外边距留例外。无完整进程树内存回落数据。|
 |13 原图和独立缩略图、低分代理、分块|未实现|`LayerPanel` 直接用原图 URL，打码显示盾牌；取色和滤镜仍有全尺寸表面，取色读回块不能代替分块渲染。|
@@ -114,7 +114,7 @@
 1. **目录和版本**：`package.json`、`pnpm-lock.yaml`、`pnpm.cmd list --depth 0`、`tsconfig.json`、`src-tauri/{Cargo.toml,Cargo.lock}` 核实 Node 24.18.0 / pnpm 12.16.1、React 19.3.1、严格 TS 5.9.3、Vite 8.4.5、Tailwind 4.3.5、Radix 1.9.1、Fabric 7.4.0、Zustand 5.1.1、Tauri API 2.13.0 / CLI 与 Rust crate 2.13.1、dialog 2.9.0、fs 2.8.0、Rust 1.100.1 GNU。Vitest 4.1.12、Playwright 1.66.1；未更换框架或依赖。
 2. **现有数据流**：`main.tsx` 组织文件任务，`ui/index.tsx` 装配 `navigation`、`Inspector`、`LayerPanel`。`model.ts` 的 `Project.layers` 从底到顶；`core/store.ts` 的 `commit/settleEdit/restore/step` 保留最多 80 步项目和选择快照，脏状态按保存点引用判定。`selectedId` 为最后一个选中 ID，未必是层级最高。工具、视图、交互草案不独立写历史。`canvas/engine.ts` 用 `Picture` 映射对象，`object:modified` 解矩阵后一次 `patchMany`；`render.ts::drawLayer` 供 Fabric、`composite.ts::drawProject`、取色与导出共用。CSS 视口按 `(位置−平移)/缩放` 还原到项目，DPR 仅影响显示。沿用这些边界。
 3. **版本与引用**：`project/schema.ts` 接收 V1/V2，`assetId/text/annotation/marker` 恰好一种。2C 的 `core/references.ts`、`core/copyLayers.ts` 已统一类型判别、素材遍历和副本 ID 重映射。2D 旧项目与草稿读取迁移到 V2，清单和文档须匹配，草稿记录单独校验。`migration.spec.ts` 验证另存、重开、关系、导出像素与失败隔离，见[架构](ARCHITECTURE.md)。后续引入父子关系时还须校验悬挂引用、循环、层级及容量。
-4. **保存上限**：V1 最多 10,000 层、每个图片层 10,000 个打码区、4 MiB 清单、256 MiB 包、1026 项，图片单张 64 MiB/4800 万像素、含历史总计 1.28 亿像素。初审复现 10,000 层再复制使项目不可保存。2A/B 经 `checkProjectEdit` 统一保护提交与预览，超限不改选择、草稿或历史；结构不变只重新序列化变化层。`layer-budget`、`edit-budget`、`budget-size`、`transform-budget`，详见[测试](TESTING.md)。
+4. **保存上限**：V1/V2 最多 10,000 层、每个图片层 10,000 个打码区、4 MiB 清单、256 MiB 包、1026 项，图片单张 64 MiB/4800 万像素、含历史总计 1.28 亿像素。初审复现 10,000 层再复制使项目不可保存。2A/B 经 `checkProjectEdit` 统一保护提交与预览，超限不改选择、草稿或历史；结构不变只重新序列化变化层。`layer-budget`、`edit-budget`、`budget-size`、`transform-budget`，详见[测试](TESTING.md)。
 5. **打码提案，尚未实施**：独立 ID 与来源图片 ID 分离，记录原图局部几何与独立变换。复制图片时重映射打码 ID（旧副本可能共享区域 ID）。建议删来源时确认并级联、撤销一并恢复；随来源隐藏，来源锁定不代替打码本身的锁。打码只能排在来源上方，关联失效或输出缺少必要保护时阻止静默导出。将纯色保护先应用于采样源，再统一预览、裁剪、取色、合并/单层导出；检验旋转、边缘、透明、隐藏、重叠及三格式解码。上述策略待在阶段 2 明确，不能宣称现版能保密。
 6. **几何与艺术分离**：保留普通 `groupId` 和已有快速排版。新增 `PresetMask` 管理窗口、背景与图像引用；分开存窗框、内容变换、背景初始框及父变换，控制框从窗口并集推导。B 的矩阵探针证实仅 `fullFrame` 不能保留内移/缩放。拆分需合成全链变换；变更数量与分离统一走重排预览，移除图保留普通层，应用才写一次历史。艺术配方可共用素材与排版基础，不套用窗口碰撞约束。
 7. **原生及性能**：`src-tauri/capabilities/editor.json` 只授权主窗必要事件、对话框及受限读取；写入走定向 Rust 命令。建议批量输出由 Rust 选目录、限制子路径并分张写。最近项目仅保存用户授权范围内的入口信息；草稿恢复后不能复用文件授权。先测量独立配置下多轮导入、编辑、撤销、导出、清空的耗时、帧时、峰值和回落，设内存停止条件再升 8K。旧版 `bundle.active=false`，开发 EXE 与安装包分开验收。
