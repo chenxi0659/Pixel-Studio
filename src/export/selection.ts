@@ -1,11 +1,25 @@
 import { arrowOutline } from '../annotation'
 import { rotation, visibleBounds } from '../core/bounds'
-import type { Layer, Project } from '../model'
+import { projectPresetFrame } from '../core/preset'
+import { imageOwners } from '../core/references'
+import type { Layer, PresetFrame, Project } from '../model'
+
+function contributes(layer: Layer) {
+  return layer.visible && !!layer.opacity
+}
+
+function hasHiddenCover(image: Layer) {
+  return contributes(image) && image.redactions?.some((r) => r.layerState?.hidden)
+}
 
 /** Check the actual output stack, including every linked child of a selected image. */
 export function hiddenCoverError(layers: readonly Layer[]) {
-  if (layers.some((l) => l.visible && l.opacity && l.redactions?.some((r) => r.layerState?.hidden)))
-    return '图片有隐藏的打码层，请先显示打码层或隐藏来源图片再导出'
+  for (const layer of layers) {
+    const blocked = layer.preset
+      ? contributes(layer) && imageOwners(layer).some(hasHiddenCover)
+      : hasHiddenCover(layer)
+    if (blocked) return '图片有隐藏的打码层，请先显示打码层或隐藏来源图片再导出'
+  }
 }
 
 // The image frame includes rotated padding, borders and shadows. Text shadow
@@ -41,6 +55,26 @@ function bounds(layer: Layer) {
   }
 }
 
+// A preset's control box spans gaps and can exclude the fixed background.
+// Keep each clip separate until it has intersected the board.
+function exportFrames(layer: Layer): PresetFrame[] {
+  const { preset } = layer
+  if (!preset) {
+    const frame = bounds(layer)
+    const left = layer.x + frame.left
+    const top = layer.y + frame.top
+    return [{ left, top, right: left + frame.width, bottom: top + frame.height }]
+  }
+  const frames: PresetFrame[] = []
+  const { background, backgroundFrame, windows } = preset
+  if (background.kind === 'solid' || (background.kind === 'image' && contributes(background.image)))
+    frames.push(projectPresetFrame(preset, backgroundFrame))
+  for (const { frame, image } of windows) {
+    if (contributes(image)) frames.push(projectPresetFrame(preset, frame))
+  }
+  return frames
+}
+
 /** Return the union of on-board frames, rounded outwards to whole board pixels. */
 export function exportSelection(project: Project, selectedIds: readonly string[]) {
   if (!selectedIds.length) return null
@@ -53,18 +87,20 @@ export function exportSelection(project: Project, selectedIds: readonly string[]
   let right = 0
   let bottom = 0
   for (const layer of project.layers) {
-    if (!ids.has(layer.id) || !layer.visible || !layer.opacity) continue
-    const frame = bounds(layer)
-    const left = layer.x + frame.left
-    const top = layer.y + frame.top
-    const r = Math.min(project.width, Math.ceil(left + frame.width))
-    const b = Math.min(project.height, Math.ceil(top + frame.height))
-    if (left >= project.width || top >= project.height || r <= 0 || b <= 0) continue
-    x = Math.min(x, Math.max(0, Math.floor(left)))
-    y = Math.min(y, Math.max(0, Math.floor(top)))
-    right = Math.max(right, r)
-    bottom = Math.max(bottom, b)
-    layers.push(layer)
+    if (!ids.has(layer.id) || !contributes(layer)) continue
+    let onBoard = false
+    for (const frame of exportFrames(layer)) {
+      const { left, top } = frame
+      const r = Math.min(project.width, Math.ceil(frame.right))
+      const b = Math.min(project.height, Math.ceil(frame.bottom))
+      if (left >= project.width || top >= project.height || r <= 0 || b <= 0) continue
+      x = Math.min(x, Math.max(0, Math.floor(left)))
+      y = Math.min(y, Math.max(0, Math.floor(top)))
+      right = Math.max(right, r)
+      bottom = Math.max(bottom, b)
+      onBoard = true
+    }
+    if (onBoard) layers.push(layer)
   }
   return layers.length ? { layers, region: { x, y, width: right - x, height: bottom - y } } : null
 }

@@ -23,15 +23,16 @@ function checkPicture({ x, y, width, height, rotation }: Layer) {
     throw Error('图片位置、尺寸或角度超出预设范围')
 }
 
-/** Cover the slot with the existing picture frame, preserving its aspect and rotation. */
-function place(layer: Layer, { id, frame }: PresetSlot): PresetWindow {
+/** Centre the existing picture frame over a window or background without stretching it. */
+export function fitPresetPicture(layer: Layer, frame: PresetFrame): PresetWindow['image'] {
   if (!isImageLayer(layer) || !layer.id.trim() || (layer.crop && !validCrop(layer.crop)))
     throw Error('预设图片或裁剪范围无效')
   checkPicture(layer)
   const { left, right, top, bottom } = frame
   const half = rotatedHalfExtents(right - left, bottom - top, 0, rotation(layer.rotation))
   const scale = 2 * Math.max(half.x / layer.width, half.y / layer.height)
-  const image = {
+  if (!Number.isFinite(scale)) throw Error('图片无法等比铺满预设')
+  return {
     ...layer,
     // Give Fabric, fullFrame and the window transform the same reduced angle.
     rotation: layer.rotation % 360 || 0,
@@ -40,7 +41,6 @@ function place(layer: Layer, { id, frame }: PresetSlot): PresetWindow {
     width: layer.width * scale,
     height: layer.height * scale,
   }
-  return { id, frame, image }
 }
 
 /** Inputs are validated project layers in stack order. A slot owns a picture, not an asset. */
@@ -55,7 +55,11 @@ export function createPresetDraft(
     new Set(layers.map((l) => l.id)).size !== layers.length
   )
     throw Error('每个窗口需要一张不同的可见、未锁定且未成组的图片图层')
-  const windows = layers.map((layer, i) => place(layer, slots[i]))
+  const windows = slots.map(({ id, frame }, i) => ({
+    id,
+    frame,
+    image: fitPresetPicture(layers[i], frame),
+  }))
   return checked({ x: 0, y: 0, scale: 1, windows, backgroundFrame: frameBounds(windows) })
 }
 

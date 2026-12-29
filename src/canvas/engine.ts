@@ -37,14 +37,16 @@ const style = {
 class Picture extends FabricObject {
   constructor(
     public layer: Layer,
-    private reportMissingMarker: () => void,
+    private reportMissingLayer: () => void,
   ) {
     super(style)
   }
   override isOnScreen() {
-    // Padding or a shadow can remain visible beyond the transform handles.
+    // A fixed preset background can remain on screen beyond all window handles.
     return (
-      Boolean(this.layer.decoration?.padding || this.layer.decoration?.shadow) || super.isOnScreen()
+      Boolean(
+        this.layer.preset || this.layer.decoration?.padding || this.layer.decoration?.shadow,
+      ) || super.isOnScreen()
     )
   }
   override _render(ctx: CanvasRenderingContext2D) {
@@ -54,10 +56,11 @@ class Picture extends FabricObject {
       try {
         return drawLayer(ctx, this.layer)
       } catch (error) {
+        if (this.layer.preset) break
         if (!(error instanceof MarkerBufferError)) throw error
       }
     }
-    this.reportMissingMarker()
+    this.reportMissingLayer()
   }
 }
 function checkerboard() {
@@ -72,7 +75,7 @@ function checkerboard() {
   return ctx.createPattern(pattern, 'repeat')!
 }
 
-export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing: boolean) => void) {
+export function mountWorkspace(host: HTMLDivElement, setMissingLayer: (missing: boolean) => void) {
   const element = document.createElement('canvas')
   host.append(element)
   const canvas = new WorkspaceCanvas(element, {
@@ -88,19 +91,19 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
     renderOnAddRemove: false,
   })
   const pattern = checkerboard()
-  let missingMarker = false
+  let missingLayer = false
   let warningVisible = false
-  const reportMissingMarker = () => {
-    missingMarker = true
+  const reportMissingLayer = () => {
+    missingLayer = true
   }
   canvas.on('after:render', ({ ctx }) => {
-    if (ctx !== canvas.getContext() || warningVisible === missingMarker) return
-    warningVisible = missingMarker
-    setMissingMarker(missingMarker)
+    if (ctx !== canvas.getContext() || warningVisible === missingLayer) return
+    warningVisible = missingLayer
+    setMissingLayer(missingLayer)
   })
   // The artboard is a preview only. Objects beyond its edge remain editable.
   canvas.on('before:render', ({ ctx }) => {
-    missingMarker = false
+    missingLayer = false
     const {
       project,
       view: { x, y, zoom },
@@ -132,7 +135,7 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
     layers.forEach((layer, index) => {
       let obj = objects.get(layer.id)
       if (!obj) {
-        obj = new Picture(layer, reportMissingMarker)
+        obj = new Picture(layer, reportMissingLayer)
         objects.set(layer.id, obj)
 
         canvas.add(obj)

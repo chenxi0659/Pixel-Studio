@@ -9,6 +9,7 @@ import { drawInkLayer } from './ink'
 import { drawMarker } from './marker'
 import { normalizeDecoration } from './decoration'
 import { drawDecoratedImage } from './decorationRender'
+import { drawPreset } from './presetRender'
 
 export function shape(ctx: CanvasRenderingContext2D, mask: Mask, w: number, h: number) {
   const a = w / 2,
@@ -57,7 +58,10 @@ export function shape(ctx: CanvasRenderingContext2D, mask: Mask, w: number, h: n
 // Both export and Fabric apply position, rotation and opacity outside this routine.
 export function drawLayer(ctx: CanvasRenderingContext2D, l: Layer) {
   const content = layerContent(l)
-  if (content.kind === 'preset') throw Error('当前版本暂不支持绘制多图预设')
+  if (content.kind === 'preset')
+    return drawPreset(ctx, l, content.value, (surface, image) =>
+      drawPicture(surface, image, image.assetId),
+    )
   if (content.kind === 'marker') return drawMarker(ctx, content.value, l.width)
   if (content.kind === 'annotation') {
     ctx.save()
@@ -72,7 +76,11 @@ export function drawLayer(ctx: CanvasRenderingContext2D, l: Layer) {
     ctx.restore()
     return
   }
-  const image = getAsset(content.value).image
+  drawPicture(ctx, l, content.value)
+}
+
+function drawPicture(ctx: CanvasRenderingContext2D, l: Layer, assetId: string) {
+  const image = getAsset(assetId).image
   if (l.decoration) {
     const decoration = normalizeDecoration(l.decoration)
     if (
@@ -97,33 +105,37 @@ function drawImageLayer(
 ) {
   const { width: w, height: h } = l,
     c = l.crop ?? whole
+  const source = protectedSource(l, image)
   ctx.save()
-  if (radius) {
-    ctx.beginPath()
-    ctx.roundRect(-w / 2, -h / 2, w, h, Math.min(radius, w / 2, h / 2))
+  try {
+    if (radius) {
+      ctx.beginPath()
+      ctx.roundRect(-w / 2, -h / 2, w, h, Math.min(radius, w / 2, h / 2))
+      ctx.clip()
+    }
+    const angle = l.mask ? ((l.maskAngle ?? 0) * Math.PI) / 180 : 0
+    if (angle) {
+      // The rotated local path must not reveal pixels outside the transform handles.
+      ctx.beginPath()
+      ctx.rect(-w / 2, -h / 2, w, h)
+      ctx.clip()
+    }
+    ctx.rotate(angle)
+    shape(ctx, l.mask ?? 'rect', w, h)
     ctx.clip()
+    ctx.rotate(-angle)
+    if (l.mask) ctx.translate((l.innerX ?? 0) * w, (l.innerY ?? 0) * h)
+    const zoom = l.mask ? (l.innerZoom ?? 1) : 1
+    ctx.scale((l.flipX ? -1 : 1) * zoom, (l.flipY ? -1 : 1) * zoom)
+    // Map the entire source into the frame. Panning can reveal pixels outside a previous crop.
+    ctx.drawImage(
+      source,
+      -w / 2 - (w * c.x) / c.width,
+      -h / 2 - (h * c.y) / c.height,
+      w / c.width,
+      h / c.height,
+    )
+  } finally {
+    ctx.restore()
   }
-  const angle = l.mask ? ((l.maskAngle ?? 0) * Math.PI) / 180 : 0
-  if (angle) {
-    // The rotated local path must not reveal pixels outside the transform handles.
-    ctx.beginPath()
-    ctx.rect(-w / 2, -h / 2, w, h)
-    ctx.clip()
-  }
-  ctx.rotate(angle)
-  shape(ctx, l.mask ?? 'rect', w, h)
-  ctx.clip()
-  ctx.rotate(-angle)
-  if (l.mask) ctx.translate((l.innerX ?? 0) * w, (l.innerY ?? 0) * h)
-  const zoom = l.mask ? (l.innerZoom ?? 1) : 1
-  ctx.scale((l.flipX ? -1 : 1) * zoom, (l.flipY ? -1 : 1) * zoom)
-  // Map the entire source into the frame. Panning can reveal pixels outside a previous crop.
-  ctx.drawImage(
-    protectedSource(l, image),
-    -w / 2 - (w * c.x) / c.width,
-    -h / 2 - (h * c.y) / c.height,
-    w / c.width,
-    h / c.height,
-  )
-  ctx.restore()
 }

@@ -1,3 +1,4 @@
+import { compositeSurface } from './compositeSurface'
 import type { ImageDecoration } from './model'
 
 type Size = { width: number; height: number }
@@ -106,24 +107,7 @@ export function drawDecoratedImage(
         }
       : undefined
   const bounds = decorationBufferBounds(target.canvas, frame, matrix, shadow)
-  if (bounds.width <= 0 || bounds.height <= 0) return
-
-  const canvas = document.createElement('canvas')
-  canvas.width = bounds.width
-  canvas.height = bounds.height
-  try {
-    const ctx = canvas.getContext('2d')
-    if (!ctx || ctx.isContextLost()) throw Error('无法创建图片装饰缓冲，请减小画布尺寸')
-    ctx.setTransform(
-      matrix.a,
-      matrix.b,
-      matrix.c,
-      matrix.d,
-      matrix.e - bounds.left,
-      matrix.f - bounds.top,
-    )
-    ctx.imageSmoothingEnabled = target.imageSmoothingEnabled
-    ctx.imageSmoothingQuality = target.imageSmoothingQuality
+  compositeSurface(target, bounds, '图片装饰', (ctx) => {
     const outer = new Path2D()
     addFrame(outer, frame)
     if (shadow) fillShadow(ctx, outer, shadow)
@@ -133,15 +117,5 @@ export function drawDecoratedImage(
     }
     drawImage(ctx)
     if (d.borderWidth) strokeFrame(ctx, frame, d)
-    if (ctx.isContextLost()) throw Error('图片装饰缓冲已丢失，请重试')
-    target.save()
-    try {
-      target.resetTransform()
-      target.drawImage(canvas, bounds.left, bounds.top)
-    } finally {
-      target.restore()
-    }
-  } finally {
-    canvas.width = canvas.height = 0
-  }
+  })
 }
