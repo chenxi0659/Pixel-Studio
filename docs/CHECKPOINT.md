@@ -1,6 +1,6 @@
 # Pixel Studio 2.0 检查点 · 2026-12-29 · 阶段 2E
 
-[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 44](../速读报告/2026-12-29-44-打码全量恢复与像素.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
+[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 45](../速读报告/2026-12-29-45-打码全量通过.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
 
 ## 现场
 
@@ -11,5 +11,5 @@
 ## 验收与下一步
 
 - 已修报告 40 的笔迹跳角，F 验出 `id/assetId` 和组内回贴失效，运行时拒绝改身份，剪贴板改用短期订阅。G 的顶栏导出、指针丢失、焦点已修：`redactionGesture` 临时门控、按指针取消、先提交字段再命中，重叠时优先当前子层。单测 376/376、Edge 专项 11/11、类型、Lint、前端、Rust 11 和 Python 模拟 15 通过，见 [TESTING](TESTING.md)。
-- `312e95b` 全量 207/239（13 份完整结果，目录见交接 C），只剩交接 D 第 6 片及桌面。中断输出 `1/3/3b/5a/5privacy` 均未计。`5f26481` 已同步 README、架构、决策和矩阵。不要再跑修前复现。
+- `312e95b` 全量 36 文件 239/239，`.tools/2e-final-` 后缀 `1a/1b/2/3a/3c/3d/4a/4b/5r1/5r2/5p/5new/5old/6ui/6files/6tabs` 的 16 份 `.last-run.json` 均 passed。中断输出 `1/3/3b/5a/5privacy/6project` 未计。`5f26481` 已同步 README、架构、决策和矩阵。只剩交接 D 的桌面验证。
 - 旧程序无法读 V2。项目、草稿含原图。保留离线优先；系统原生对话框落盘、真实剪切、物理触控、完整中文 IME、多屏 DPI、压力、安装卸载、签名和远端 CI 不在已有结果内。
