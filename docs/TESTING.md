@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 2 · 2026-12-29
 
+- **2C 第 3、4 片**：第 3 片 41/41。第 4 片退出 `4294967295`，不计部分输出。`pnpm.cmd e2e tests/<文件>.spec.ts --workers=1 --reporter=dot --output=.tools/2c-qa-4-<后缀>`，`phase2` 9、`phase3-regressions` 13、`phase3-text` 12 全过，后缀依次 `phase2`、`regressions`、`text`。
 - **2C 全量**：`fa857e9`，`pnpm.cmd e2e --workers=2 --shard=N/6 --reporter=dot --output=.tools/2c-qa-N` 前台逐片。第 1、2 片 43/43、34/34，含调整、绘制、拼图、超限保护、编辑器、导出重试与导入预算。
 - **2C 指针边界**：`6343f9f` 上 `pnpm.cmd e2e tests/layer-references.spec.ts tests/phase3-regressions.spec.ts --grep '[隙触]' --workers=2 --reporter=dot --output=.tools/2c-pointer-red` 0/2（隐藏层误删、触摸柄只选成员）。修后 `--grep 2C`、`.tools/2c-pointer-fix` 12/12，含 Edge CDP 触摸旋转柄中心右偏 8 CSS px、再转整组和两步撤销。类型、Lint、Vitest 312、前端构建 842.72 kB 通过。最终 `--list` 35 文件 223 项，`--workers=2 --shard=N/6` 六片各 43/34/41/34/34/37 项。
 - **2C 修后**：`pnpm.cmd e2e tests/phase3-regressions.spec.ts tests/import-budget.spec.ts tests/layer-references.spec.ts --grep 2C --workers=2 --reporter=dot --output=.tools/2c-resume-fix` 12/13；报告 22 的七例均过。另一个输入中拖图场景，创建新 URL 前仍有 1 个旧 URL，测试中 `Window` 断言另报 TS2352。结算并回收提前至解码前、调整测试类型后，`pnpm.cmd e2e tests/import-budget.spec.ts --workers=1 --reporter=dot --output=.tools/2c-drop-fix` 6/6，含两次撤销。`pnpm.cmd typecheck`、`lint`、`test --reporter=dot` 36 文件 312、`build`（842.64 kB 大小提示）、`node --check scripts/smoke-windows.mjs` 通过。`pnpm.cmd e2e --list` 共 35 文件 221 项；全量用 `pnpm.cmd e2e --workers=2 --shard=N/6 --reporter=dot --output=.tools/2c-qa-N` 前台逐片。

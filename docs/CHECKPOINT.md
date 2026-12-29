@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 2C Edge 77/223
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 2C Edge 152/223
 
-[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 25](../速读报告/2026-12-29-25-引用全量前两片.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
+[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 26](../速读报告/2026-12-29-26-引用全量组合与文字.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
 
 ## 代码与进度
 
@@ -11,6 +11,6 @@
 
 ## 下一步与风险
 
-1. `fa857e9` 最终清单 35 文件 223 项，1–2 片 `.tools/2c-qa-1` 和 `-2` 已完整通过 43+34。按 [TESTING](TESTING.md) 从第 3 片接续，余 41、34、34、37 项。Windows 用 `pnpm.cmd`，Playwright 自动启用 1420。
+1. `fa857e9` 最终清单 35 文件 223 项，第 1–3 片 43+34+41，第 4 片中断后三个文件独立通过 9+13+12，累计 152。按 [TESTING](TESTING.md) 从第 5 片接续，余 34、37 项。Windows 用 `pnpm.cmd`，Playwright 自动启用 1420。
 2. 构建 Tauri `--no-bundle` 并验隔离 WebView2。V2 迁移另开小阶段。
 3. 项目与草稿含原图，选中导出排除未选遮挡。未验物理触控、真实系统剪切、完整中文 IME、多屏 DPI、大项目压力、安装卸载、签名、远端 CI。保留旧工作树与 `.tools/PixelStudio-Export-51fec7b`，勿触碰用户剪贴板。

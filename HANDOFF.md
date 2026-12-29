@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-29 · 2C 全量 77/223，接第 3 片
+# Pixel Studio 2.0 · 2026-12-29 · 2C 全量 152/223，接第 5 片
 
-[速读](QUICK_READ.md) · [报告 25](速读报告/2026-12-29-25-引用全量前两片.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md) · [路线](docs/ROADMAP.md)
+[速读](QUICK_READ.md) · [报告 26](速读报告/2026-12-29-26-引用全量组合与文字.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md) · [路线](docs/ROADMAP.md)
 
 ## A. 目标与验收
 阶段 2C：统一 V1 对象类型和素材引用，隔离层、组和打码区域身份，旧项目不重写。复制、粘贴、组合、历史和存档均须保持引用有效且整批提交；交互专项已通过，接最终独立复核和全量验收。
@@ -9,10 +9,10 @@
 `main` 的存档 `44bf9e0`、交互与回收 `6343f9f`、指针修复 `fa857e9` 已提交，未推送。F、G 修后复核收齐，均已处理。
 
 ## C. 实测结果
-`fa857e9` Vitest 312、类型、Lint、前端构建通过。Edge 35 文件 223 项，第 1、2 片 43+34 通过。桌面脚本语法通过。Rust fmt 与 11 项、Python 模拟 15 项沿用报告 21。
+`fa857e9` Vitest 312、类型、Lint、前端构建通过。Edge 前四片 43+34+41+34 通过，第 4 片中断后按三个文件拆跑已全部补齐。桌面脚本语法通过。Rust fmt 与 11 项、Python 模拟 15 项沿用报告 21。
 
 ## D. 下一步
-1. 从 `pnpm.cmd e2e --workers=2 --shard=3/6 --reporter=dot --output=.tools/2c-qa-3` 接续。余四片 41、34、34、37 项。勿重复审查、存档探针、清单、专项和已过分片。
+1. 从 `pnpm.cmd e2e --workers=2 --shard=5/6 --reporter=dot --output=.tools/2c-qa-5` 接续。余两片 34、37 项，若中断按报告 26 拆跑。勿重复审查、存档探针、清单、专项和已过分片。
 2. Tauri 构建、隔离 WebView2 冒烟，确认新增组合剪切日志。V2 迁移留给下一小阶段。
 
 ## E. 约束与排雷
