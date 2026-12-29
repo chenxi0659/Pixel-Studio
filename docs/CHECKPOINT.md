@@ -1,6 +1,8 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 3D 双构建通过
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 3D Edge 182/324
 
-[交接](../HANDOFF.md) · [报告 101](../速读报告/2026-12-29-101-桌面构建与恢复回归.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+[交接](../HANDOFF.md) · [报告 102](../速读报告/2026-12-29-102-补记导入导出和图层回归.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+
+- `main` 接手 `2b4affd` 领先本机 `origin/main` 一条、干净，未推送。核实 `7b311bb` 后仅文档。Windows、Node 24.18、pnpm.cmd、Cargo、Python，两款 Pirten 聊天模型，未公布并发上限。两名默认 explore 只读分别分析 3E 父变换和 UI/文件授权，主线做验收。补记三批 76，共 182/324。`context` 宿主中断，接[交接 D](../HANDOFF.md#d-下一步)。
 
 - `main` `a13f738` 干净、未推送，应用与测试同 `7b311bb`。Tauri 默认优化构建通过，EXE `53F587AC…64B98DA4` 未实跑。`.tools/3d-7b311bb-` 的五批 16 文件 106/324，`recovery` 已用 `migrate`、`modes` 补齐。无在途代码。接[交接 D](../HANDOFF.md#d-下一步)，勿重跑双构建或旧 Windows 专项。
 
