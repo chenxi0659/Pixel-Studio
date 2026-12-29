@@ -1,9 +1,35 @@
 import { compositeSurface } from './compositeSurface'
+import { rotation } from './core/bounds'
 import { fitPresetPicture } from './core/preset'
 import type { Layer, PresetFrame, PresetMask, PresetWindow } from './model'
 
 type Picture = PresetWindow['image']
 type Part = { clip: Path2D; content: Picture | string }
+
+// Canvas can antialias both drawImage and the picture's own crop. Align the
+// rectangular picture frame to the window pixel grid, independent of the size
+// of that window (resizing it must only change the outer clip).
+function positionPicture(ctx: CanvasRenderingContext2D, matrix: DOMMatrix, image: Picture) {
+  const { cos, sin } = rotation(image.rotation)
+  let { a, d } = matrix
+  let x = a * image.x + matrix.e
+  let y = d * image.y + matrix.f
+  if (image.rotation % 90 === 0) {
+    const w = cos ? image.width : image.height
+    const h = cos ? image.height : image.width
+    const left = Math.round(x - (a * w) / 2)
+    const top = Math.round(y - (d * h) / 2)
+    const right = Math.round(x + (a * w) / 2)
+    const bottom = Math.round(y + (d * h) / 2)
+    if (right > left && bottom > top) {
+      x = (left + right) / 2
+      y = (top + bottom) / 2
+      a = (right - left) / w
+      d = (bottom - top) / h
+    }
+  }
+  ctx.transform(a * cos, d * sin, -a * sin, d * cos, x, y)
+}
 
 /** The caller has already positioned the dynamic window union at its centre. */
 export function drawPreset(
@@ -60,9 +86,7 @@ export function drawPreset(
           continue
         }
         ctx.clip(clip)
-        ctx.transform(matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f)
-        ctx.translate(content.x, content.y)
-        ctx.rotate((content.rotation * Math.PI) / 180)
+        positionPicture(ctx, matrix, content)
         ctx.globalAlpha = content.opacity
         drawPicture(ctx, content)
       } finally {
