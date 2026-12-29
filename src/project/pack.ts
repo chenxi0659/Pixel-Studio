@@ -1,6 +1,8 @@
 import type { Project } from '../model'
-import { validAssetMime, validAssetName } from '../assets/fileInfo'
+import { assetContentId, validAssetMime, validAssetName } from '../assets/fileInfo'
+import { collectAssetIds } from '../core/references'
 import { checkProjectSize, encodeArchive, measureArchive } from './archive'
+import { parseManifest } from './manifest'
 import { validateProject } from './schema'
 
 export interface ProjectSnapshot {
@@ -10,15 +12,48 @@ export interface ProjectSnapshot {
   original?: { project: Project; manifest: Uint8Array }
 }
 
-/** Keep the exact save representation and its STORE overhead together. No image reads here. */
-export function measureManifest({ project, files }: ProjectSnapshot) {
-  const document = validateProject(project)
+function checkSnapshotFiles({ project, files }: ProjectSnapshot) {
+  const ids = collectAssetIds(project.layers)
+  const mismatch = '项目素材清单与图层引用不符'
+  if (files.length !== ids.size) throw Error(mismatch)
   const sizes = new Map<string, { byteLength: number }>()
-  const assets = files.map(({ id, file }) => {
+  // Consume each ID once so a duplicate cannot mask a missing file, regardless of order.
+  for (const entry of files) {
+    if (!entry?.file || !ids.delete(entry.id)) throw Error(mismatch)
+    const { id, file } = entry
     if (!validAssetName(file.name) || !validAssetMime(file.type)) throw Error('项目素材条目无效')
     sizes.set('assets/' + id, { byteLength: file.size })
-    return { id, name: file.name, mime: file.type, size: file.size }
-  })
+  }
+  return sizes
+}
+
+/** Compact V1 files retain the old JSON bytes only when their metadata still matches. */
+function checkOriginalManifest(snapshot: ProjectSnapshot, manifest: Uint8Array) {
+  const current = validateProject(snapshot.project)
+  const sizes = checkSnapshotFiles(snapshot)
+  sizes.set('project.json', manifest)
+  checkProjectSize(measureArchive(sizes).size)
+  const { project, assets } = parseManifest(manifest)
+  if (JSON.stringify(project) !== JSON.stringify(current)) throw Error('项目原始清单与当前项目不符')
+  for (const { id, file } of snapshot.files) {
+    const entry = assets.get(id)!
+    // Match the File constructor used on open (e.g. IMAGE/PNG becomes image/png).
+    const expected = new File([], entry.name, { type: entry.mime })
+    if (expected.name !== file.name || expected.type !== file.type || entry.size !== file.size)
+      throw Error('项目原始清单素材与文件不符')
+  }
+}
+
+/** Keep the exact save representation and its STORE overhead together. No image reads here. */
+export function measureManifest(snapshot: ProjectSnapshot) {
+  const document = validateProject(snapshot.project)
+  const sizes = checkSnapshotFiles(snapshot)
+  const assets = snapshot.files.map(({ id, file }) => ({
+    id,
+    name: file.name,
+    mime: file.type,
+    size: file.size,
+  }))
   const manifest = new TextEncoder().encode(
     JSON.stringify({ format: 'pixel-studio', formatVersion: 1, project: document, assets }),
   )
@@ -29,7 +64,10 @@ export function measureManifest({ project, files }: ProjectSnapshot) {
 export function prepareManifest(snapshot: ProjectSnapshot) {
   // Undo may restore the exact V1 document after a later revision has been saved. All new
   // revisions, including edits to such documents, are measured and written canonically.
-  if (snapshot.original?.project === snapshot.project) return snapshot.original.manifest
+  if (snapshot.original?.project === snapshot.project) {
+    checkOriginalManifest(snapshot, snapshot.original.manifest)
+    return Uint8Array.from(snapshot.original.manifest)
+  }
   const { manifest, size } = measureManifest(snapshot)
   checkProjectSize(size)
   return manifest
@@ -37,9 +75,14 @@ export function prepareManifest(snapshot: ProjectSnapshot) {
 
 export async function packProject(snapshot: ProjectSnapshot) {
   const manifest = prepareManifest(snapshot)
+  // Pin immutable File references across awaits even if the caller reuses its snapshot array.
+  const files = snapshot.files.map(({ id, file }) => ({ id, file }))
   const entries = new Map<string, Uint8Array>()
-  for (const { id, file } of snapshot.files) {
-    entries.set('assets/' + id, new Uint8Array(await file.arrayBuffer()))
+  for (const { id, file } of files) {
+    const buffer = await file.arrayBuffer()
+    if (buffer.byteLength !== file.size) throw Error('项目图片文件大小不符')
+    if ((await assetContentId(buffer)) !== id) throw Error('项目图片内容与清单不匹配')
+    entries.set('assets/' + id, new Uint8Array(buffer))
   }
   entries.set('project.json', manifest)
   return encodeArchive(entries)

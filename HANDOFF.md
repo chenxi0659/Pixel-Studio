@@ -1,18 +1,18 @@
-# Pixel Studio 2.0 · 2026-12-29 · 2C 实现已在工作区，接整合复验
+# Pixel Studio 2.0 · 2026-12-29 · 2C 存档专项通过，接组合和剪切保护
 
-[速读](QUICK_READ.md) · [报告 18](速读报告/2026-12-29-18-引用改动续接.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md) · [路线](docs/ROADMAP.md)
+[速读](QUICK_READ.md) · [报告 19](速读报告/2026-12-29-19-素材清单与旧项目.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md) · [路线](docs/ROADMAP.md)
 
 ## A. 目标与验收
 阶段 2C：统一 V1 对象类型和素材引用，隔离层、组和打码区域身份，旧项目不重写。复制、粘贴、组合、历史和存档均须保持引用有效且整批提交。
 
 ## B. 已完成改动
-2A `a9dd789`、2B `ce17bce` 已验收。接手 `main@852cffb`，2C 已有 21 个改动文件，另有 `src/core/{references,copyLayers}.ts` 与 `tests/layer-references.{test,spec}.ts`，均未提交。store、剪贴板、存档、画布和 UI 已接入，保留并复核。未推送。
+`main` 续接记录 `79b5582`，本次提交 2C 判别、素材遍历、快照与清单校验。`parseManifest` 共用 V1 读取规则，紧凑清单按 File 规范化比较；原字节和文件列表在异步打包前固定。编辑、剪贴板、画布、UI、对应回归在工作区继续整合，未推送。
 
 ## C. 实测结果
-2C 接手时类型通过，`layer-references` + `project/pack` + `native/paste` 单测 30/30。旧 `.tools/2c-qa-*` 结果早于 12:45 的代码改动，不计为最终验收。历史 2B Edge 208 与桌面通过，见[测试](docs/TESTING.md)。
+初版 Edge `layer-references` 2/2（同名组层、打码 PNG），初版单测 283。新补快照与兼容测试修前 4 处失败，修后存档四文件 52/52、类型及局部 Lint 通过。全量和桌面仍待最终代码复验，见[测试](docs/TESTING.md)。
 
 ## D. 下一步
-1. 跑 `tests/layer-references.spec.ts`，核对紧凑清单、素材身份和复制失败原子性，合并 F/G、B/C 复核意见。无需重写 2C 或重验 2B。
+1. 在途：单成员图片组编辑区域意外退出、混合显隐锁定组全选误删/画布部分移动、剪切克隆失败。补 Edge 与原子性回归，处理 `add` 组冲突、`patchMany` 非法几何，检查 F、B/C 文件。无需重复存档探针。
 2. 最终代码跑全量、桌面及隔离冒烟，记录各分片，提交。V2 迁移留给下一小阶段。
 
 ## E. 约束与排雷

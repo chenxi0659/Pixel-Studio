@@ -188,7 +188,8 @@ it('skips serialization of short input and checks long text after JSON escaping 
 
 it('opens compact V1 numbers using staged metadata, then permits a shortening or deletion to recover', async () => {
   const body = new Uint8Array([1, 2, 3])
-  const assets = [{ id: asset, name: '新图像.png', mime: 'image/png', size: body.length }]
+  // File normalizes the MIME type on open; a valid original manifest keeps its exact spelling.
+  const assets = [{ id: asset, name: '新图像.png', mime: 'IMAGE/PNG', size: body.length }]
   function compact(padding: string) {
     const doc = { ...project([image('a', 'ab'), image('pad', padding)]), width: 1000 }
     const json = JSON.stringify({ format: 'pixel-studio', formatVersion: 1, project: doc, assets })
@@ -204,9 +205,13 @@ it('opens compact V1 numbers using staged metadata, then permits a shortening or
   const { project: opened, publishAssets } = await prepareProject(zip)
   publishAssets()
   const snapshot = captureProject(opened)
+  expect(snapshot.files[0].file.type).toBe('image/png')
+  expect(Buffer.compare(prepareManifest(structuredClone(snapshot)), manifest)).toBe(0)
   expect(() => prepareManifest({ project: opened, files: snapshot.files })).toThrow('4 MiB')
   expect(bytes(opened)).toBe(MAX_MANIFEST_BYTES)
   expect(snapshot.original?.manifest.buffer.byteLength).toBe(manifest.byteLength)
+  snapshot.original!.manifest.fill(0)
+  expect(Buffer.compare(prepareManifest(captureProject(opened)), manifest)).toBe(0)
   expect(() => prepareManifest({ ...snapshot, project: { ...opened } })).toThrow('4 MiB')
   expect(() => checkProjectEdit(opened, update(opened, { x: 8 }))).toThrow('4 MiB')
   const fixed = update(opened, { name: 'a' })

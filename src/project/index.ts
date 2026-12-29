@@ -1,10 +1,11 @@
 import type { Project } from '../model'
+import { collectAssetIds } from '../core/references'
 import { getAsset, prepareProjectAssets } from '../assets'
-import { validAssetMime, validAssetName } from '../assets/fileInfo'
 import { decodeArchive, MAX_ARCHIVE_BYTES, MAX_MANIFEST_BYTES } from './archive'
 import { checkEdit, warmProject } from './budget'
+import { parseManifest } from './manifest'
 import { packProject, type ProjectSnapshot } from './pack'
-import { assetId, MAX_LAYERS, validateProject } from './schema'
+import { MAX_LAYERS } from './schema'
 
 export { checkTextContent } from './budget'
 
@@ -12,16 +13,12 @@ export { checkTextContent } from './budget'
 // Keep it outside the document, with exactly the lifetime of that immutable history entry.
 const compactManifests = new WeakMap<Project, Uint8Array>()
 
-function referenced(project: Project) {
-  return new Set(project.layers.flatMap((l) => (l.assetId ? [l.assetId] : [])))
-}
-
 export function captureProject(project: Project): ProjectSnapshot {
   const manifest = compactManifests.get(project)
   return {
     project,
-    ...(manifest && { original: { project, manifest } }),
-    files: Array.from(referenced(project), (id) => ({ id, file: getAsset(id).file })),
+    ...(manifest && { original: { project, manifest: Uint8Array.from(manifest) } }),
+    files: Array.from(collectAssetIds(project.layers), (id) => ({ id, file: getAsset(id).file })),
   }
 }
 
@@ -40,40 +37,17 @@ export async function encodeProject(project: Project) {
   return packProject(captureProject(project))
 }
 
-function object(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v)
-}
-
 export async function prepareProject(bytes: Uint8Array) {
   const entries = decodeArchive(bytes)
   const json = entries.get('project.json')
   if (!json) throw Error('项目文件缺少清单')
-  let manifest: unknown
-  try {
-    manifest = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(json))
-  } catch {
-    throw Error('项目清单无法读取')
-  }
-  if (!object(manifest) || manifest.format !== 'pixel-studio' || manifest.formatVersion !== 1)
-    throw Error('不支持此项目文件格式或版本')
-  const project = validateProject(manifest.project)
-  const ids = referenced(project)
-  if (!Array.isArray(manifest.assets) || manifest.assets.length !== ids.size)
-    throw Error('项目素材清单与图层引用不符')
+  const { project, assets } = parseManifest(json)
   const files = new Map<string, File>()
-  for (const item of manifest.assets as unknown[]) {
-    if (
-      !object(item) ||
-      !assetId(item.id) ||
-      !ids.delete(item.id) ||
-      !validAssetName(item.name) ||
-      !validAssetMime(item.mime)
-    )
-      throw Error('项目素材条目无效')
-    const path = 'assets/' + item.id
+  for (const [id, item] of assets) {
+    const path = 'assets/' + id
     const body = entries.get(path)
     if (!body?.length || body.length !== item.size) throw Error('项目素材缺失或长度不符')
-    files.set(item.id, new File([Uint8Array.from(body)], item.name, { type: item.mime }))
+    files.set(id, new File([Uint8Array.from(body)], item.name, { type: item.mime }))
     entries.delete(path)
   }
   if ([...entries.keys()].some((path) => path !== 'project.json' && path !== 'thumbnail.webp'))

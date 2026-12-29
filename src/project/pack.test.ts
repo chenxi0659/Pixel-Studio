@@ -1,36 +1,187 @@
 import { PNG } from 'pngjs'
-import { afterEach, expect, it, vi } from 'vitest'
+import { createHash } from 'node:crypto'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { collect, getAsset, importLayer } from '../assets'
 import type { Project } from '../model'
+import { decodeArchive, MAX_MANIFEST_BYTES } from './archive'
 import { captureProject, prepareProject } from './index'
-import { packProject, prepareManifest } from './pack'
+import { packProject, prepareManifest, type ProjectSnapshot } from './pack'
 
 afterEach(() => {
   collect(new Set())
   vi.unstubAllGlobals()
 })
 
+function pictures(ids: string[]): Project {
+  return {
+    version: 1,
+    width: 1000,
+    height: 16,
+    layers: ids.map((assetId, index) => ({
+      id: `image-${index}`,
+      assetId,
+      name: '合成.png',
+      x: 8,
+      y: 8,
+      width: 16,
+      height: 16,
+      rotation: 0,
+      opacity: 1,
+      visible: true,
+    })),
+  }
+}
+
+function mockDecode() {
+  vi.stubGlobal(
+    'Image',
+    class {
+      naturalWidth = 1
+      naturalHeight = 1
+      async decode() {}
+    },
+  )
+}
+
 it('rejects an oversized combined project before reading any image data', () => {
-  const project: Project = { version: 1, width: 16, height: 16, layers: [] }
   const files = Array.from({ length: 4 }, (_, index) => ({
     id: String(index).repeat(64),
     file: Object.defineProperty(new File([], '合成.png'), 'size', { value: 64 * 1024 * 1024 - 1 }),
   }))
-  expect(() => prepareManifest({ project, files: files.slice(0, 3) })).not.toThrow()
-  expect(() => prepareManifest({ project, files })).toThrow('256 MiB')
+  const ids = files.map(({ id }) => id)
+  const smaller = { project: pictures(ids.slice(0, 3)), files: files.slice(0, 3) }
+  expect(() => prepareManifest(smaller)).not.toThrow()
+  expect(() => prepareManifest({ project: pictures(ids), files })).toThrow('256 MiB')
+})
+
+describe.each([false, true])('snapshot files (compact V1: %s)', (compact) => {
+  function fixture(): ProjectSnapshot {
+    const files = ['a', 'b'].map((key, index) => {
+      const png = new PNG({ width: 1, height: 1 })
+      png.data.set([24, 53, 72 + index, 255])
+      const bytes = Uint8Array.from(PNG.sync.write(png))
+      return {
+        id: createHash('sha256').update(bytes).digest('hex'),
+        file: new File([bytes], `${key}.png`, { type: 'image/png' }),
+      }
+    })
+    const project = pictures([files[0].id, files[1].id, files[0].id])
+    if (!compact) return { project, files }
+    const json = new TextDecoder().decode(prepareManifest({ project, files }))
+    const manifest = new TextEncoder().encode(json.replace('"width":1000', '"width":1e3'))
+    return { project, files, original: { project, manifest } }
+  }
+
+  it.each([
+    { issue: 'missing file', order: [0] },
+    { issue: 'extra file', order: [0, 1, 2] },
+    { issue: 'extra duplicate', order: [0, 1, 0] },
+    { issue: 'wrong ID', order: [0, 2] },
+    { issue: 'duplicate replacing another ID', order: [0, 0] },
+  ])('rejects $issue before reading any image bytes', async ({ order }) => {
+    const snapshot = fixture()
+    const other = { id: 'c'.repeat(64), file: new File(['c'], 'c.png') }
+    const choices = [...snapshot.files, other]
+    const reads = choices.map(({ file }) => vi.spyOn(file, 'arrayBuffer'))
+    const files = order.map((index) => choices[index])
+    await expect(packProject({ ...snapshot, files })).rejects.toThrow('项目素材清单与图层引用不符')
+    for (const read of reads) expect(read).not.toHaveBeenCalled()
+  })
+
+  it('accepts shared sources and unordered files after structured cloning', async () => {
+    mockDecode()
+    const snapshot = structuredClone(fixture())
+    snapshot.files.reverse()
+    const packed = await packProject(snapshot)
+    const entries = decodeArchive(packed)
+    expect(entries.size).toBe(3)
+    for (const { id } of snapshot.files) expect(entries.has('assets/' + id)).toBe(true)
+    if (compact) expect(entries.get('project.json')).toEqual(snapshot.original?.manifest)
+    const opened = await prepareProject(packed)
+    opened.publishAssets()
+    expect(opened.project).toEqual(snapshot.project)
+    expect(captureProject(opened.project).files).toHaveLength(2)
+  })
+
+  it('rejects same-ID bytes that cannot reopen as the referenced source', async () => {
+    const snapshot = fixture()
+    const wrong = new File(
+      [new Uint8Array(snapshot.files[0].file.size)],
+      snapshot.files[0].file.name,
+      {
+        type: snapshot.files[0].file.type,
+      },
+    )
+    const files = [{ ...snapshot.files[0], file: wrong }, snapshot.files[1]]
+    await expect(packProject({ ...snapshot, files })).rejects.toThrow('项目图片内容与清单不匹配')
+  })
+
+  it('pins the file list before the first asynchronous image read', async () => {
+    const snapshot = fixture()
+    const expected = snapshot.files.map(({ id }) => 'assets/' + id)
+    const original = snapshot.original?.manifest.slice()
+    const packing = packProject(snapshot)
+    snapshot.files.pop()
+    snapshot.original?.manifest.fill(0)
+    const entries = decodeArchive(await packing)
+    expect([...entries.keys()]).toEqual([...expected, 'project.json'])
+    if (original) expect(entries.get('project.json')).toEqual(original)
+  })
+
+  if (!compact) return
+
+  it.each([
+    ['"width":1e3', '"width":999', '项目原始清单与当前项目不符'],
+    ['a.png', 'z.png', '项目原始清单素材与文件不符'],
+    ['image/png', 'image/webp', '项目原始清单素材与文件不符'],
+    [/"size":\d+/, '"size":2', '项目原始清单素材与文件不符'],
+  ])('rejects stale compact metadata (%s) before reading bytes', async (from, to, error) => {
+    const snapshot = fixture()
+    const stale = new TextDecoder().decode(snapshot.original!.manifest).replace(from, to)
+    const reads = snapshot.files.map(({ file }) => vi.spyOn(file, 'arrayBuffer'))
+    snapshot.original!.manifest = new TextEncoder().encode(stale)
+    await expect(packProject(snapshot)).rejects.toThrow(error)
+    for (const read of reads) expect(read).not.toHaveBeenCalled()
+  })
+
+  it('checks compact manifest size before reading a file', async () => {
+    const snapshot = fixture()
+    const raw = new TextDecoder().decode(snapshot.original!.manifest)
+    snapshot.original!.manifest = new TextEncoder().encode(raw.padEnd(MAX_MANIFEST_BYTES + 1))
+    const read = vi.spyOn(snapshot.files[0].file, 'arrayBuffer')
+    await expect(packProject(snapshot)).rejects.toThrow('4 MiB')
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [1, 64 * 1024 * 1024 + 1, '条目大小'],
+    [4, 64 * 1024 * 1024, '256 MiB'],
+    [1026, 1, '条目数量'],
+  ] as const)('preflights %i compact assets of %i bytes', async (count, size, error) => {
+    const read = vi.fn()
+    const files = Array.from({ length: count }, (_, i) => ({
+      id: i.toString(16).padStart(64, '0'),
+      file: Object.defineProperties(new File([], 'a.png'), {
+        size: { value: size },
+        arrayBuffer: { value: read },
+      }),
+    }))
+    const project = pictures(files.map(({ id }) => id))
+    const assets = files.map(({ id }) => ({ id, name: 'a.png', mime: '', size }))
+    const manifest = new TextEncoder().encode(
+      JSON.stringify({ format: 'pixel-studio', formatVersion: 1, project, assets }),
+    )
+    await expect(packProject({ project, files, original: { project, manifest } })).rejects.toThrow(
+      error,
+    )
+    expect(read).not.toHaveBeenCalled()
+  })
 })
 
 it.each(['合成.png', '', '../路径.png'])(
   'keeps original bytes recoverable after releasing the source image (%s)',
   async (name) => {
-    vi.stubGlobal(
-      'Image',
-      class {
-        naturalWidth = 1
-        naturalHeight = 1
-        async decode() {}
-      },
-    )
+    mockDecode()
     const pixels = new PNG({ width: 1, height: 1 })
     pixels.data.set([24, 53, 72, 255])
     const bytes = Uint8Array.from(PNG.sync.write(pixels))

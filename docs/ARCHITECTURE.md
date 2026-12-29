@@ -150,3 +150,7 @@ src/native/project.ts 封装浏览器文件选择和下载、Tauri 读写。Rust
 - `project/budget.ts` 用弱引用缓存不可变项目和图层的字节数。版本、画板、顺序、图层和素材 ID 均不变时，扫描图层引用，仅校验并序列化变化层，用整批 JSON 的 UTF-8 净增量同时更新清单和 STORE 包大小。其他情况由 `measureManifest` 完整测量文件、清单、局部头和目录。未来增加跨层引用时还须检查依赖关系。
 - `prepareProject` 按待发布素材元数据计算编辑基线。仅当旧 V1 以规范数字重写将超限时，按原项目对象保留已验证 `project.json` 的独立副本。`captureProject` 将它带入手动保存与草稿 Worker，结构化克隆保留同一对象的身份。只在精确回到原快照时复用；所有修改仍按规范输出校验。
 - `patchMany` 未提交时，`engine` 清辅助线并重建 Fabric 几何、选择和命中框。`TextPanel` 在原生 `beforeinput` 记录选区，拒绝后恢复内容、选区和滚动位置，后续输入仍并入原会话。
+
+## 2.0 阶段 2C · V1 引用
+
+- `core/references.ts` 按唯一有效载荷判别图片、文字、标注、序号，清单中的类型结构不变。`collectAssetIds` 按首次出现去重，包含隐藏和画外图层。`project/manifest.ts` 供打开和复用紧凑清单共用，按 ID 各消费一次。`pack.ts` 在读取原图前核对快照引用和 ZIP 预算；紧凑分支按打开时的 File 构造规则比较元数据，保留原清单字节。进入异步读取前固定文件列表和清单，按导入时相同的 SHA-256 规则核对每份原图，手动保存和草稿 Worker 共用。

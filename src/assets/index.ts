@@ -1,7 +1,7 @@
 import { releaseProtected } from '../privacy'
 import type { Asset, Layer, Project } from '../model'
 import { imageSize } from 'image-size'
-import { validAssetMime, validAssetName } from './fileInfo'
+import { assetContentId, validAssetMime, validAssetName } from './fileInfo'
 
 const assets = new Map<string, Asset>()
 export function getAsset(id: string): Asset {
@@ -37,9 +37,7 @@ async function inspectFile(file: File) {
     (magic.startsWith('RIFF') && magic.endsWith('WEBP'))
   ))
     throw new Error('仅支持 PNG、JPEG、WebP 和 BMP')
-  const id = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buffer)), (b) =>
-    b.toString(16).padStart(2, '0'),
-  ).join('')
+  const id = await assetContentId(buffer)
   return { id, buffer }
 }
 

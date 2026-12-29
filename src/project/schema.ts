@@ -1,4 +1,5 @@
 import { validCrop } from '../core/crop'
+import { layerKind } from '../core/references'
 import type { Crop, Layer, Project } from '../model'
 import { MAX_MANIFEST_BYTES } from './archive'
 
@@ -143,9 +144,9 @@ function layer(v: unknown): v is Layer {
     !maybe(v.locked, bool)
   )
     return false
-  const variants = [v.assetId, v.text, v.annotation, v.marker].filter((x) => x !== undefined)
-  if (variants.length !== 1) return false
-  if (v.assetId !== undefined) return v.ink === undefined && image(v)
+  const kind = layerKind(v)
+  if (!kind) return false
+  if (kind === 'image') return v.ink === undefined && image(v)
   if (
     [
       'decoration',
@@ -162,8 +163,8 @@ function layer(v: unknown): v is Layer {
     ].some((key) => v[key] !== undefined)
   )
     return false
-  if (v.text !== undefined) return v.ink === undefined && text(v.text)
-  if (v.marker !== undefined) {
+  if (kind === 'text') return v.ink === undefined && text(v.text)
+  if (kind === 'marker') {
     const m = v.marker
     return (
       v.ink === undefined &&
