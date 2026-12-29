@@ -2,6 +2,8 @@
 
 ## 2.0 阶段 1 · 2026-12-29
 
+- **最终 Edge** `4202fac`：`pnpm.cmd e2e --list` 30 文件 194 项。`pnpm.cmd e2e --workers=2 --shard=N/6 --reporter=dot --output=.tools/phase1-qa-N` 前台串行，第 1、2、3、5、6 片通过 37、34、32、27、30。第 4 片 `4294967295`，不计部分输出；按 `--list --shard=4/6` 拆开，`pnpm.cmd e2e tests/<文件>.spec.ts --workers=1 --reporter=dot --output=.tools/phase1-qa-4-<后缀>`：`phase3-regressions` 10、`phase3-text` 12、`phase4-recovery` 12，后缀分别为 `regressions`、`text`、`recovery`。总计 194/194。
+
 - **1F**：补齐同组其他成员删除、锁定拒删与剪切静默拒写后，修前 1F 单测 3/10，修后 `pnpm.cmd test` 216/216。`pnpm.cmd e2e tests/phase3-regressions.spec.ts tests/phase2-independent.spec.ts --grep 1F --output=.tools/1f-final --workers=2 --reporter=dot` 5/5；包括标题、菜单、Delete、合成剪切和 Ctrl+X 连发（修前 `.tools/1f-key-before` 红）。仅使用合成事件和内存数据。F 独立小规模穷举 63,656、确定性随机 24,000，G 另验 5,000 组，未见回选差异。实际系统写入及物理长按未测。
 - **阶段收口中**：类型、Lint、前端构建通过，主 JS 835.45 kB。Rust fmt、测试 11 项、Python 模拟 15 项通过。第一次 Edge 第一片及同时运行的 Tauri 均中断，单独重建和 WebView2 冒烟通过；此后增加 Ctrl+X 防连发，须再构建。第一片复跑 36/37，窄栏首键落在启动期，`4964901` 统一等 `aria-busy=false` 并逐次验证宽度，`drawing-tools` 双跑 10/10。全量以最终测试清单为准。
 
