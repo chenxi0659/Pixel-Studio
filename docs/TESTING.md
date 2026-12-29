@@ -2,6 +2,7 @@
 
 ## §12.2 与 §12.3 · 2026-12-29
 
+- `b39bec9` 新增写入及关闭测试，修前 `pnpm.cmd test src/project/autosave.test.ts src/native/index.test.ts --reporter=dot` 32/38。`aec85df` 上一轮相同五文件 70/70，`pnpm.cmd typecheck`、`pnpm.cmd lint`、`pnpm.cmd test --reporter=dot` 44 文件 408/408、`pnpm.cmd build`（主 JS 891.99 kB，有体积提示）、Rust fmt 和 `cargo test --locked --offline --manifest-path src-tauri/Cargo.toml -j 1` 17 项通过。`pnpm.cmd e2e tests/autosave-modes.spec.ts --workers=1 --reporter=dot --output=.tools/autosave-15` 15/15（先期 14 项不重复计入），真实 Worker、IndexedDB 与模拟 IPC；含在途撤销、重做、关闭模式、打开、新建、取消与失败另存、手动写串行、V1 和恢复授权隔离、带原图的两份归档逐字节对比。尚未验证桌面实际写入。
 - `7d16faa` 在旧版 `169d923` 确认两进程各有主窗口。`6a358b7` 修后 Rust fmt、`cargo test --offline --manifest-path src-tauri/Cargo.toml -j 2` 12/12。默认构建及并跑测试数次 `4294967295` 不计，先单独 Cargo 再 `pnpm.cmd tauri build --no-bundle -- -j 1 --config 'profile.release.package.pixel-studio.opt-level=1'` 成功，仓库构建配置未降级。`node scripts/smoke-recovery.mjs src-tauri/target/release/pixel-studio.exe` 完整通过：独立目录同时冷启动两进程只留一窗，原窗口仍最小化；同目录重启唤回，核验原 HWND 所属 PID、亮度、未保存标志、草稿时间和撤销重做。强退后恢复、关闭取消与两种失败、正常退出后重启通过。`.MainWindowHandle` 在最小化后会变化，脚本固定初始句柄并复核 PID。`node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe` 另过 4K、图层和草稿。未验证系统允许抢前台或原生模态框聚焦。
 - §12.3 A/F 在旧实现跑 `pnpm.cmd test src/project/autosave.test.ts src/project/draftStorage.test.ts src/native/project.test.ts src/native/index.test.ts tests/project-state.test.ts --reporter=dot` 61/61。F 新增 `tests/autosave-modes.spec.ts` 8 例，主线 `--grep 默认仅保存 --timeout=8000` 在旧版找不到自动保存设置，修前 0/1。
 
