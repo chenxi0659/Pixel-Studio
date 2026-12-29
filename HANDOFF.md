@@ -1,18 +1,18 @@
-# Pixel Studio 2.0 · 2026-12-29 · §12.3 三档已接入，专项通过
+# Pixel Studio 2.0 · 2026-12-29 · §12.3 桌面验收准备
 
-[速读](QUICK_READ.md) · [报告 66](速读报告/2026-12-29-66-自动保存三档专项通过.md) · [检查点](docs/CHECKPOINT.md) · [路线](docs/ROADMAP.md)
+[速读](QUICK_READ.md) · [报告 67](速读报告/2026-12-29-67-桌面验收范围.md) · [检查点](docs/CHECKPOINT.md) · [路线](docs/ROADMAP.md)
 
 ## A. 目标与验收
 §12.3 默认仅草稿，补关闭和双写，用户明确授权后才可写项目。同一目标按顺序写入，旧项目与草稿恢复不继承覆盖权。
 
 ## B. 已完成改动
-`main b39bec9` 锁定旧行为，`aec85df` 已纳入续接的三份改动和完整接线。默认仅草稿，文件菜单可关闭或双写。只向当前桌面授权写入。同版草稿先提交，自动写成功后更新保存点；打开、手动保存、新建和关闭先暂停队列并等已发出的写入。未推送。
+`main aec85df` 接入三档；上一会话暂存的七份记录已单独提交 `eea7293`。已查 `smoke-export-windows.mjs`、`smoke-save-dialog.ps1`、`project.rs`、`tests/draft-record.ts`，可直接复用目录、PID、窗口校验与草稿读取。未推送。
 
 ## C. 实测结果
-主线类型、Lint、单测 408、前端构建、Rust fmt 和 17 项、Edge `autosave-modes` 15/15 通过。Edge 用模拟项目 IPC；桌面 EXE 仍是 §12.2。详见 [TESTING](docs/TESTING.md)。
+历史专项见 [TESTING](docs/TESTING.md) 报告 66，项目 IPC 为模拟。续接只清点了 Edge 全量 40 文件 299 项，未计通过。桌面 EXE 仍是 §12.2。
 
 ## D. 下一步
-1. 收 G 与 F2 独立复核，补边界；复用 `smoke-export-windows.mjs` 的临时目录和 PID 校验实测 `.pixproj` 磁盘内容与草稿。
+1. G 只读审查，F2 仅可加 `tests/autosave-boundaries.test.ts`，等本会话结果。主线加 `smoke-export-windows.mjs --autosave` 专项，测试目录只允许新建两个固定文件名，对比磁盘、草稿和原图。
 2. 最终版本 Edge 全量、Tauri 构建、隔离 WebView2 `smoke-recovery.mjs` 和 `smoke-windows.mjs`。默认构建如中断可用报告 64 的参数。
 
 ## E. 约束与排雷
