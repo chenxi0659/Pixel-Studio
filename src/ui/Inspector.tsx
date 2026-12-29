@@ -14,6 +14,7 @@ import {
   Unlink2,
 } from 'lucide-react'
 import type { Actions, Layer } from '../model'
+import { layerContent } from '../core/references'
 import { useEditor } from '../core/store'
 import { getAsset } from '../assets'
 import { Button, Item, Menu } from './primitives'
@@ -95,17 +96,19 @@ function BoardProperties() {
 
 function LayerProperties({
   layer,
+  assetId,
   tab,
   setTab,
 }: {
   layer: Layer
+  assetId: string
   tab: ImageTab
   setTab: (tab: ImageTab) => void
 }) {
   const { id, x, y, width, height, rotation, opacity } = layer
   const { patch, select } = useEditor.getState()
   const [linked, setLinked] = useState(true)
-  const { image, file } = getAsset(layer.assetId ?? '')
+  const { image, file } = getAsset(assetId)
   return (
     <section className="ps-properties">
       <h2>
@@ -270,9 +273,10 @@ export function Inspector({
   const tool = useEditor((s) => s.tool)
   const privacy = useEditor((s) => s.privacy)
   const selected = layers.filter((l) => ids.includes(l.id))
+  const content = selected.length === 1 ? layerContent(selected[0]) : undefined
   return (
     <aside className="ps-inspector" aria-label="属性与图层">
-      {privacy && selected.length === 1 ? (
+      {privacy && content?.kind === 'image' ? (
         <PrivacyPanel layer={selected[0]} privacy={privacy} />
       ) : (
         <>
@@ -286,17 +290,18 @@ export function Inspector({
             <AnnotationPanel />
           ) : selected.length === 0 ? (
             <BoardProperties />
-          ) : selected.length === 1 ? (
-            selected[0].marker ? (
+          ) : content ? (
+            content.kind === 'marker' ? (
               <MarkerPanel key={selected[0].id} layer={selected[0]} />
-            ) : selected[0].annotation ? (
+            ) : content.kind === 'annotation' ? (
               <AnnotationPanel key={selected[0].id} layer={selected[0]} />
-            ) : selected[0].text ? (
+            ) : content.kind === 'text' ? (
               <TextProperties key={selected[0].id} layer={selected[0]} busy={!!busy} />
             ) : (
               <LayerProperties
                 key={selected[0].id}
                 layer={selected[0]}
+                assetId={content.value}
                 tab={imageTab.id === selected[0].id ? imageTab.tab : 'transform'}
                 setTab={setImageTab}
               />

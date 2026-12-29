@@ -19,6 +19,7 @@ type LayerSnap = {
   y: number
   width: number
   height: number
+  rotation: number
   visible: boolean
   groupId: string | null
   text: string | null
@@ -83,6 +84,7 @@ async function editorState(page: Page): Promise<EditorSnap> {
         y: layer.y,
         width: layer.width,
         height: layer.height,
+        rotation: layer.rotation,
         visible: layer.visible,
         groupId: layer.groupId ?? null,
         text: layer.text?.content ?? null,
@@ -769,6 +771,78 @@ test('组内编辑 blur 后画布拖动扩为整组：两成员同步位移，�
   await page.locator(`[data-layer="${secondId}"] button.ps-name`).click()
   await expect(page.getByLabel('文字内容')).toHaveValue('组内文字二')
 })
+
+for (const handle of ['旋转柄', 'Shift 角点'] as const) {
+  test(`2C 组内文字编辑后首次拖动${handle}只恢复整组选中，再拖整组变换可撤销`, async ({ page }) => {
+    await gotoReady(page)
+    const firstId = await addPositionedText(page, '左上', '800', '470')
+    const secondId = await addPositionedText(page, '右下', '1120', '610')
+    await page.keyboard.press('Control+a')
+    await page.keyboard.press('Control+g')
+    await expect(page.getByLabel('组合成员')).toHaveCount(2)
+    await actualPixels(page)
+    const grouped = await editorState(page)
+    await dblclickLayer(page, layerOf(grouped, firstId))
+    await page.getByLabel('文字内容').fill('左上改')
+    await blurTextPanel(page)
+    const edited = await editorState(page)
+    expect(edited.selectedIds).toEqual([firstId])
+    const a = layerOf(edited, firstId)
+    const b = layerOf(edited, secondId)
+    expect(a.text).toBe('左上改')
+
+    const centre = await canvasCentre(page)
+    const rotate = handle === '旋转柄'
+    // 左上边界始终来自 a；整组的右下边界来自 b。Fabric 旋转柄在顶边上方 40 CSS px。
+    async function drag(last: LayerSnap) {
+      const right = last.x + last.width / 2
+      const x = centre.x - 960 + (rotate ? (a.x - a.width / 2 + right) / 2 : right - 1)
+      const y = centre.y - 540 + (rotate ? a.y - a.height / 2 - 40 : last.y + last.height / 2 - 1)
+      if (!rotate) await page.keyboard.down('Shift')
+      await page.mouse.move(x, y)
+      await expect(page.locator('.upper-canvas')).toHaveCSS(
+        'cursor', rotate ? 'crosshair' : /-resize$/,
+      )
+      await page.mouse.down()
+      const pressed = await editorState(page)
+      await page.mouse.move(x + 80, y + 40, { steps: 8 })
+      await page.mouse.up()
+      if (!rotate) await page.keyboard.up('Shift')
+      expect(new Set(pressed.selectedIds)).toEqual(new Set([firstId, secondId]))
+      await expect(page.locator('[data-layer][data-active="true"]')).toHaveCount(2)
+    }
+
+    await drag(a)
+    const reselected = await editorState(page)
+    expect(reselected.layers).toEqual(edited.layers)
+    await drag(b)
+    const transformed = await editorState(page)
+    const p = layerOf(transformed, firstId)
+    const q = layerOf(transformed, secondId)
+    expect([p.groupId, q.groupId]).toEqual([a.groupId, a.groupId])
+    const distance = (u: LayerSnap, v: LayerSnap) => Math.hypot(u.x - v.x, u.y - v.y)
+    if (rotate) {
+      expect(p.rotation).toBeGreaterThan(10)
+      expect(q.rotation).toBeCloseTo(p.rotation, 5)
+      expect(p.y).toBeLessThan(a.y)
+      expect(q.y).toBeGreaterThan(b.y)
+      expect(distance(p, q)).toBeCloseTo(distance(a, b), 5)
+    } else {
+      expect(p.width).toBeGreaterThan(a.width)
+      expect(q.width).toBeGreaterThan(b.width)
+      expect(distance(p, q)).toBeGreaterThan(distance(a, b))
+    }
+
+    await page.keyboard.press('Control+z')
+    const restored = await editorState(page)
+    expect(restored.layers).toEqual(edited.layers)
+    expect(restored.selectedIds).toEqual(reselected.selectedIds)
+    // 首次按下单成员手柄不应插入额外历史，下一次撤销直接回到文字修改前。
+    await page.keyboard.press('Control+z')
+    expect((await editorState(page)).layers).toEqual(grouped.layers)
+  })
+}
+
 test('组内 inline 编辑后上下移按钮按整组边界禁用，整组移层并可撤销重做', async ({ page }) => {
   await gotoReady(page)
   const firstId = await addPositionedText(page, '组内文字一', '700', '420')

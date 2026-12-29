@@ -14,7 +14,9 @@ import {
   validMarkerNumber,
 } from '../marker'
 import { cropFrame, fitRatio, fullFrame, validCrop, whole } from './crop'
-import { keyOf, layout } from './layout'
+import { layout } from './layout'
+import { collectAssetIds, isImageLayer, selectionUnitKey } from './references'
+import { copyLayers, objectIdAllocator } from './copyLayers'
 import { collageLayout } from './collage'
 import { createTextLayer, normalizeText, textLayout } from '../text'
 import { expandGroupSelection, selectionAfterRemoval } from './selection'
@@ -101,9 +103,21 @@ export function draftProject() {
 export function retainedIds() {
   const ids = new Set<string>()
   for (const { project } of [...before, ...after, useEditor.getState()])
-    for (const layer of project.layers) if (layer.assetId) ids.add(layer.assetId)
+    collectAssetIds(project.layers, ids)
   return ids
 }
+
+/** Committing a live preview can prune history without replacing its project. */
+export function onAssetReferencesChanged(listener: () => void) {
+  let oldest = before[0]
+  return useEditor.subscribe((state, previous) => {
+    const historyChanged = oldest !== before[0] || (previous.canRedo && !state.canRedo)
+    oldest = before[0]
+    // Typing and slider previews cannot change the set of referenced images.
+    if (historyChanged || (!editSession && state.project !== previous.project)) listener()
+  })
+}
+
 function replaceLayer(project: Project, next: Layer): Project {
   return { ...project, layers: project.layers.map((l) => (l.id === next.id ? next : l)) }
 }
@@ -198,8 +212,14 @@ export const useEditor = create<Editor>((set, get) => {
   function append(items: Layer[], mode: 'last' | 'paste' | 'duplicate' | 'draw' = 'last') {
     const { project, cropDraft } = get()
     if (!items.length || cropDraft) return false
-    const last = keyOf(items[items.length - 1])
-    const targets = mode === 'last' ? items.filter((l) => keyOf(l) === last) : items
+    // Joining an existing group is an explicit group command, never an addition side effect.
+    if (items.some((layer) => layer.groupId)) {
+      const incoming = new Set(items.map((layer) => layer.groupId))
+      if (project.layers.some((layer) => layer.groupId && incoming.has(layer.groupId)))
+        return rejectEdit('新增图层', '组合标识与已有组合重复')
+    }
+    const last = selectionUnitKey(items[items.length - 1])
+    const targets = mode === 'last' ? items.filter((l) => selectionUnitKey(l) === last) : items
     return commit(
       { ...project, layers: [...project.layers, ...items] },
       {
@@ -263,10 +283,12 @@ export const useEditor = create<Editor>((set, get) => {
   }
   function change(updates: Record<string, Change>) {
     const { project } = get()
+    // V1 accepts IDs such as __proto__ and constructor. Ignore inherited keys.
+    const updateFor = (id: string) => (Object.hasOwn(updates, id) ? updates[id] : undefined)
     // A partial lock or hide would let Fabric transform just part of a group.
     const flags = new Map<string, Change>()
     for (const { id, groupId } of project.layers) {
-      const change = updates[id]
+      const change = updateFor(id)
       if (!groupId || !change) continue
       const pair = flags.get(groupId) ?? {}
       if (change.visible !== undefined) pair.visible = change.visible
@@ -274,12 +296,17 @@ export const useEditor = create<Editor>((set, get) => {
       if (Object.keys(pair).length) flags.set(groupId, pair)
     }
     let changed = false
+    let rejection: string | undefined
     const layers = project.layers.map((old) => {
       const common = old.groupId && flags.get(old.groupId)
-      const patch = common ? { ...updates[old.id], ...common } : updates[old.id]
+      const update = updateFor(old.id)
+      const patch = common ? { ...update, ...common } : update
       if (!patch) return old
       const keys = Object.keys(patch) as (keyof Change)[]
-      if (old.locked && keys.some((k) => !['name', 'visible', 'locked'].includes(k))) return old
+      if (old.locked && keys.some((k) => !['name', 'visible', 'locked'].includes(k))) {
+        rejection = '请先解锁图层'
+        return old
+      }
       if (
         !keys.some((k) => (k === 'locked' ? !!old.locked !== !!patch.locked : old[k] !== patch[k]))
       )
@@ -290,8 +317,10 @@ export const useEditor = create<Editor>((set, get) => {
       if (patch.locked === false) next.locked = undefined
       if (old.marker) {
         const marker = next.marker
-        if (!marker || !validMarkerNumber(marker.number) || !validMarkerColor(marker.color))
+        if (!marker || !validMarkerNumber(marker.number) || !validMarkerColor(marker.color)) {
+          rejection = '序号或颜色无效'
           return old
+        }
         if (marker.number !== old.marker.number && patch.name === undefined) {
           const autoName = '序号 ' + old.marker.number
           const suffix = old.name.slice(autoName.length)
@@ -345,26 +374,35 @@ export const useEditor = create<Editor>((set, get) => {
         next.opacity > 1 ||
         (next.innerZoom ?? 1) <= 0 ||
         (next.crop && !validCrop(next.crop))
-      )
+      ) {
+        rejection = '位置、尺寸、透明度或裁剪参数无效'
         return old
+      }
       changed = true
       return next
     })
+    if (rejection) return rejectEdit('修改图层', rejection)
     return changed && commit({ ...project, layers })
   }
-  function regroup(groupId?: string) {
+  function regroup(group: boolean) {
     const items = selected()
     if (items.some((l) => l.locked)) return
-    if (groupId) {
-      if (items.length < 2 || new Set(items.map(keyOf)).size < 2) return
+    let groupId: string | undefined
+    if (group) {
+      if (items.length < 2 || new Set(items.map(selectionUnitKey)).size < 2) return
       if (items.some((l) => l.visible !== items[0].visible)) return
+      try {
+        groupId = objectIdAllocator(get().project.layers)()
+      } catch (error) {
+        return rejectEdit('组合图层', error)
+      }
     } else if (!items.some((l) => l.groupId)) return
     change(Object.fromEntries(items.map((l) => [l.id, { groupId }])))
   }
   function current(): Layer | undefined {
     const s = get()
     return s.selectedIds.length === 1
-      ? s.project.layers.find((l) => l.id === s.selectedId && !l.locked && l.visible && l.assetId)
+      ? s.project.layers.find((l) => l.id === s.selectedId && !l.locked && l.visible && isImageLayer(l))
       : undefined
   }
   function editAdjustments(id: string, changes: Partial<Adjustments>, finish = false) {
@@ -432,7 +470,7 @@ export const useEditor = create<Editor>((set, get) => {
     project: firstProject,
     ...selection([]),
     ...idle,
-    ...privacyCommands(get, set, current),
+    ...privacyCommands(get, set, current, rejectEdit),
     previewAdjustments: editAdjustments,
     finishAdjustments: (cancel = false) => {
       if (editSession?.kind === 'adjustments') settleEdit(cancel)
@@ -579,8 +617,8 @@ export const useEditor = create<Editor>((set, get) => {
     zoomTo: (value) => set({ view: viewport(get().project, get().view, value) }),
     patch: (id, changes) => change({ [id]: changes }),
     patchMany: change,
-    group: () => regroup(crypto.randomUUID()),
-    ungroup: () => regroup(),
+    group: () => regroup(true),
+    ungroup: () => regroup(false),
     align: (mode) => {
       const items = selected()
       if (items.length && !items.some((l) => l.locked)) change(layout(get().project, items, mode))
@@ -668,34 +706,35 @@ export const useEditor = create<Editor>((set, get) => {
       if (!items.length || items.some((l) => l.locked)) return false
       const removed = new Set(items.map((layer) => layer.id))
       const layers = project.layers.filter((layer) => !removed.has(layer.id))
+      // A short legacy ID can grow to a UUID. Before replacing the clipboard, ensure
+      // the remapped selection fits by itself on an empty board of the same size.
+      const prepare = prepareCut && (() => {
+        try {
+          const { version, width, height } = project
+          checkProjectEdit(project, { version, width, height, layers: copyLayers(items, [], 'paste') })
+        } catch (error) {
+          return rejectEdit('剪切图层', error)
+        }
+        return prepareCut()
+      })
       return commit(
         { ...project, layers },
         {
           selectedIds: selectionAfterRemoval(project.layers, selectedIds, removed),
           action: prepareCut ? '剪切图层' : '删除图层',
-          prepareCut,
+          prepareCut: prepare,
         },
       )
     },
     duplicate: (id) => {
       const sources = selected(id)
-      if (sources.some((l) => l.locked)) return
-      const groups = new Map<string, string>()
-      const items = sources.map((l) => {
-        if (l.groupId && !groups.has(l.groupId)) groups.set(l.groupId, crypto.randomUUID())
-        return {
-          ...l,
-          text: l.text ? { ...l.text } : undefined,
-          annotation: l.annotation ? { ...l.annotation } : undefined,
-          marker: l.marker ? { ...l.marker } : undefined,
-          id: crypto.randomUUID(),
-          locked: false,
-          groupId: l.groupId ? groups.get(l.groupId) : undefined,
-          name: l.name + ' 副本',
-          x: l.x + 24,
-          y: l.y + 24,
-        }
-      })
+      if (!sources.length || sources.some((l) => l.locked)) return
+      let items: Layer[]
+      try {
+        items = copyLayers(sources, get().project.layers, 'duplicate')
+      } catch (error) {
+        return rejectEdit('复制图层', error)
+      }
       append(items, 'duplicate')
     },
     moveTo: (id, target, above) => move(selected(id), target, above),

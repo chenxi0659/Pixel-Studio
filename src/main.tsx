@@ -4,7 +4,7 @@ import './style.css'
 import { EditorShell } from './ui'
 import { Workspace } from './canvas'
 import { checkImportSize, pickImages, saveImage, listenDrop, guardClose } from './native'
-import { draftProject, onEditError, retainedIds, useEditor } from './core/store'
+import { draftProject, onAssetReferencesChanged, onEditError, retainedIds, useEditor } from './core/store'
 import { shortcut } from './core/keys'
 import { attachClipboard, clipboardAssetIds, copyPng } from './native/clipboard'
 import { collect, importLayer } from './assets'
@@ -21,6 +21,20 @@ function collectUnused() {
   for (const id of clipboardAssetIds()) keep.add(id)
   collect(keep)
 }
+function finishPendingEdits() {
+  const editor = useEditor.getState()
+  editor.finishAdjustments()
+  editor.finishDecoration()
+  editor.endTextEdit()
+}
+
+function prepareForDecode() {
+  // A drop can arrive before blur. File jobs suspend collection while adding assets,
+  // so release pruned history once here, before the first image is staged.
+  finishPendingEdits()
+  collectUnused()
+}
+
 function App() {
   const [busy, setBusy] = useState<string | null>('正在检查本地草稿')
   const [notice, notify] = useState('')
@@ -70,9 +84,10 @@ function App() {
     run('正在导入图片', async () => {
       const inputs = await (readFiles ?? pickImages)()
       if (!inputs.length) return
-      const { project, add } = useEditor.getState()
-      checkLayerCount(project.layers.length + inputs.length)
+      checkLayerCount(useEditor.getState().project.layers.length + inputs.length)
       checkImportSize(inputs)
+      prepareForDecode()
+      const { project, add } = useEditor.getState()
       const items: Layer[] = []
       for (const file of inputs) {
         try {
@@ -94,10 +109,7 @@ function App() {
   }
   function saveProject(asNew = false) {
     projectAction('正在保存项目', async () => {
-      const editor = useEditor.getState()
-      editor.finishAdjustments()
-      editor.finishDecoration()
-      editor.endTextEdit()
+      finishPendingEdits()
       const project = useEditor.getState().project
       const target = await writeProject(
         await encodeProject(project),
@@ -152,6 +164,7 @@ function App() {
           return
         const selected = await pickProject(projectToken.current)
         if (!selected) return
+        prepareForDecode()
         const { project, publishAssets } = await prepareProject(selected.bytes)
         publishAssets()
         useEditor.getState().loadProject(project)
@@ -191,8 +204,8 @@ function App() {
   })
   useEffect(() => onEditError(notify), [])
   useEffect(() => {
-    const unsub = useEditor.subscribe((s, old) => {
-      if (s.project !== old.project && !running.current) collectUnused()
+    const unsub = onAssetReferencesChanged(() => {
+      if (!running.current) collectUnused()
     })
     const detach = attachClipboard(
       (files) => load(async () => files),

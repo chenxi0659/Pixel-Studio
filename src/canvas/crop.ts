@@ -2,6 +2,7 @@ import { Point, util, type Canvas } from 'fabric'
 import { protectedSource } from '../privacy'
 import { getAsset } from '../assets'
 import { fullFrame } from '../core/crop'
+import { isImageLayer } from '../core/references'
 import { useEditor } from '../core/store'
 import type { Crop } from '../model'
 import { toViewport } from './coordinates'
@@ -77,7 +78,7 @@ function paint(ctx: CanvasRenderingContext2D, f: Frame) {
   ctx.fillStyle = 'rgba(12,12,20,.62)'
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
   ctx.transform(...matrix)
-  if (!full.assetId) {
+  if (!isImageLayer(full)) {
     ctx.restore()
     return
   }

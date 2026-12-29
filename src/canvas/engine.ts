@@ -2,7 +2,7 @@ import { attachAnnotation } from './annotation'
 import { MarkerBufferError, markerDiameter } from '../marker'
 import { inkAxes } from './inkGesture'
 import { ActiveSelection, Canvas, FabricObject, config, util } from 'fabric'
-import { getAsset } from '../assets'
+import { blockedGroupIds } from '../core/selection'
 import { useEditor, setViewportSize } from '../core/store'
 import type { Editor, Layer } from '../model'
 import { drawLayer } from '../render'
@@ -45,12 +45,11 @@ class Picture extends FabricObject {
     )
   }
   override _render(ctx: CanvasRenderingContext2D) {
-    const image = this.layer.assetId ? getAsset(this.layer.assetId).image : null
     // Fabric restores its transform and alpha only if _render returns normally.
     // A lost marker buffer has not touched ctx yet. Retry with a fresh surface once.
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        return drawLayer(ctx, this.layer, image)
+        return drawLayer(ctx, this.layer)
       } catch (error) {
         if (!(error instanceof MarkerBufferError)) throw error
       }
@@ -115,6 +114,8 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
   const clearGuides = attachSnap(canvas)
   let syncing = false
   function reconcile(layers: Layer[]) {
+    // Old V1 groups can contain a mix of locked, hidden and editable members.
+    const blocked = blockedGroupIds(layers)
     const live = new Set(layers.map((l) => l.id))
     for (const [id, obj] of objects) {
       if (live.has(id)) continue
@@ -150,6 +151,8 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
         bl: corners,
         br: corners,
       })
+      const interactive =
+        layer.visible && !layer.locked && (!layer.groupId || !blocked.has(layer.groupId))
       obj.set({
         width: layer.width,
         height: layer.height,
@@ -160,8 +163,8 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
         skewY: 0,
         flipX: false,
         flipY: false,
-        selectable: !layer.locked,
-        evented: !layer.locked,
+        selectable: interactive,
+        evented: interactive,
         left: layer.x,
         top: layer.y,
         visible: layer.visible,
@@ -303,7 +306,7 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
     transforming = false
     if (syncing) return
     const items = target instanceof ActiveSelection ? target.getObjects() : [target]
-    const changes: Record<string, Partial<Layer>> = {}
+    const changes: Record<string, Partial<Layer>> = Object.create(null)
     for (const obj of items) {
       if (!(obj instanceof Picture)) continue
       const {
@@ -360,7 +363,8 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
       const hit = canvas.searchPossibleTargets(target.getObjects(), canvas.getScenePoint(e)).target
       if (hit instanceof Picture) picture = hit
     }
-    if (picture?.layer.text) useEditor.getState().requestTextEdit(picture.layer.id)
+    if (picture?.selectable && picture.layer.text)
+      useEditor.getState().requestTextEdit(picture.layer.id)
   })
   const detach = attachNavigation(canvas, () => {
     picker.cancel()
@@ -379,11 +383,39 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
   })
   function choose(e: PointerEvent) {
     if (e.button !== 0) return
-    const { target } = canvas.searchPossibleTargets(canvas.getObjects(), canvas.getScenePoint(e))
-    if (!(target instanceof Picture)) return
     const state = useEditor.getState()
-    if (e.shiftKey || e.ctrlKey || e.metaKey) {
-      if (canvas.getActiveObject()?.findControl(canvas.getViewportPoint(e))) return
+    const active = canvas.getActiveObject()
+    const handle = active?.findControl(canvas.getViewportPoint(e))
+    const toggle = e.shiftKey || e.ctrlKey || e.metaKey
+    // Fabric checks controls before the object body. A grouped text control is at the
+    // member's bounds, so consuming this press avoids transforming around the wrong pivot.
+    if (handle && active instanceof Picture && active.layer.groupId && active.layer.text) {
+      const { groupId, id } = active.layer
+      if (state.project.layers.some((l) => l.groupId === groupId && l.id !== id)) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        state.select(id)
+        return
+      }
+    }
+    // A list selection can include non-interactive layers. Fabric emits no selection event
+    // when dragging an already active object, so narrow the command targets before the drag.
+    if (active && (!toggle || handle)) {
+      const visible = canvas.getActiveObjects().filter((o): o is Picture => o instanceof Picture)
+      if (visible.length < state.selectedIds.length) state.selectMany(visible.map((o) => o.layer.id))
+    }
+    if (handle) return
+    const { target } = canvas.searchPossibleTargets(canvas.getObjects(), canvas.getScenePoint(e))
+    if (!(target instanceof Picture)) {
+      // A list-only selection (hidden/locked group) has no Fabric selection: a blank press
+      // won't emit selection:cleared. Don't leave an invisible Delete target behind.
+      if (
+        state.selectedId && state.tool === 'select' && !state.privacy && !state.cropDraft &&
+        !active && !toggle
+      ) state.select(null)
+      return
+    }
+    if (toggle) {
       e.preventDefault()
       e.stopImmediatePropagation()
       state.toggle(target.layer.id)

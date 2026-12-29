@@ -1,4 +1,5 @@
 import type { Layer, TextData } from './model'
+import { layerKind } from './core/references'
 
 export const TEXT_PADDING = 8
 /** Padding scales with type size so free-scaling keeps the same box proportions. */
@@ -36,7 +37,7 @@ export const DEFAULT_TEXT: TextData = {
 const HEX = /^#[0-9a-f]{6}$/i
 
 export function isTextLayer(layer: Layer): layer is Layer & { text: TextData } {
-  return layer.text !== undefined
+  return layerKind(layer) === 'text'
 }
 
 function numberIn(value: number, min: number, max: number, fallback: number) {

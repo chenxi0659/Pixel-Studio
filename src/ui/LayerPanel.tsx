@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import {
   ArrowDown,
   ArrowUp,
@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import type { Actions, Layer } from '../model'
 import { getAsset } from '../assets'
+import { layerContent } from '../core/references'
 import { useEditor } from '../core/store'
 import { expandGroupSelection } from '../core/selection'
 import { MarkerDot } from './MarkerPanel'
@@ -35,19 +36,61 @@ function dragTarget(e: PointerEvent) {
   return { id: row.dataset.layer, above: e.clientY < bounds.top + bounds.height / 2 }
 }
 
+function thumbnail(layer: Layer) {
+  if (layer.redactions?.length) return <Shield className="ps-protected-icon" aria-label="已打码" />
+  const content = layerContent(layer)
+  switch (content.kind) {
+    case 'image':
+      return <img alt="" draggable={false} src={getAsset(content.value).image.src} />
+    case 'marker':
+      return <MarkerDot {...content.value} />
+    case 'annotation':
+      return <AnnotationIcon kind={content.value.kind} />
+    case 'text':
+      return <Type className="ps-protected-icon" aria-label="文字图层" />
+  }
+}
+
 export function LayerPanel({ layers, ids, cropping, busy, importImages }: PanelProps) {
   const { toggle, select, selectMany, patch, moveTo, duplicate, remove, reorder } =
     useEditor.getState()
   const [editing, setEditing] = useState<string | null>(null)
   const [target, setTarget] = useState<ReturnType<typeof dragTarget>>()
   const list = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ grip: HTMLButtonElement; pointerId: number } | null>(null)
+  useEffect(() => {
+    function cancel() {
+      if (!drag.current) return
+      const { grip, pointerId } = drag.current
+      drag.current = null
+      if (grip.hasPointerCapture(pointerId)) grip.releasePointerCapture(pointerId)
+      setTarget(undefined)
+    }
+    function keydown(event: KeyboardEvent) {
+      if (!drag.current || ['Control', 'Shift', 'Meta', 'Alt'].includes(event.key)) return
+      if (event.key === 'Escape') event.preventDefault()
+      cancel()
+    }
+    const unsubscribe = useEditor.subscribe((state, previous) => {
+      if (state.project !== previous.project || state.selectedIds !== previous.selectedIds) cancel()
+    })
+    window.addEventListener('keydown', keydown, true)
+    window.addEventListener('blur', cancel)
+    return () => {
+      unsubscribe()
+      window.removeEventListener('keydown', keydown, true)
+      window.removeEventListener('blur', cancel)
+    }
+  }, [])
   const active = ids.at(-1)
   const picked = new Set(ids)
   // Inline text editing narrows selectedIds to one member without dissolving
-  // its group, but reorder still moves the whole group. Use the expanded set
-  // for boundary checks and drop-target exclusion.
+  // its group. Structural commands and their lock checks target the whole group.
   const moving = new Set(expandGroupSelection(layers, ids))
-  const blocked = layers.some((l) => picked.has(l.id) && l.locked)
+  const blocked = layers.some((l) => l.locked && moving.has(l.id))
+  // A grip can start a new selection before the row has been selected.
+  const lockedGroups = new Set<string>()
+  for (const l of layers) if (l.locked && l.groupId) lockedGroups.add(l.groupId)
   const selected = layers.filter((l) => picked.has(l.id))
   const anchor = layers.findIndex((l) => l.id === active)
   function canMove(direction: number) {
@@ -76,7 +119,8 @@ export function LayerPanel({ layers, ids, cropping, busy, importImages }: PanelP
         <div className="ps-list" ref={list}>
           {[...layers]
             .reverse()
-            .map(({ id, name, assetId, visible, locked, groupId, redactions, text, annotation, marker }, index) => {
+            .map((layer, index) => {
+              const { id, name, visible, locked, groupId } = layer
               const over = target?.id === id
               return (
                 <div
@@ -92,14 +136,17 @@ export function LayerPanel({ layers, ids, cropping, busy, importImages }: PanelP
                     aria-label="拖动排序"
                     title="拖动排序"
                     className="ps-grip"
-                    disabled={locked || (picked.has(id) && blocked)}
+                    disabled={
+                      locked || (!!groupId && lockedGroups.has(groupId)) || (picked.has(id) && blocked)
+                    }
                     onPointerDown={(e) => {
-                      if (e.button !== 0) return
-                      e.currentTarget.setPointerCapture(e.pointerId)
+                      if (e.button !== 0 || !e.isPrimary || drag.current) return
                       if (!picked.has(id)) select(id)
+                      e.currentTarget.setPointerCapture(e.pointerId)
+                      drag.current = { grip: e.currentTarget, pointerId: e.pointerId }
                     }}
                     onPointerMove={(e) => {
-                      if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
+                      if (drag.current?.pointerId !== e.pointerId) return
                       const pane = list.current
                       if (pane) {
                         const b = pane.getBoundingClientRect()
@@ -110,12 +157,17 @@ export function LayerPanel({ layers, ids, cropping, busy, importImages }: PanelP
                       setTarget(dest && !moving.has(dest.id) ? dest : undefined)
                     }}
                     onPointerUp={(e) => {
-                      if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
+                      if (drag.current?.pointerId !== e.pointerId) return
+                      drag.current = null
                       const dest = dragTarget(e)
                       if (dest && !moving.has(dest.id)) moveTo(id, dest.id, dest.above)
                       setTarget(undefined)
                     }}
-                    onLostPointerCapture={() => setTarget(undefined)}
+                    onLostPointerCapture={(e) => {
+                      if (drag.current?.pointerId !== e.pointerId) return
+                      drag.current = null
+                      setTarget(undefined)
+                    }}
                   >
                     <GripVertical />
                   </button>
@@ -162,17 +214,7 @@ export function LayerPanel({ layers, ids, cropping, busy, importImages }: PanelP
                         if (e.key === 'F2') setEditing(id)
                       }}
                     >
-                      {redactions?.length ? (
-                        <Shield className="ps-protected-icon" aria-label="已打码" />
-                      ) : marker ? (
-                        <MarkerDot {...marker} />
-                      ) : annotation ? (
-                        <AnnotationIcon kind={annotation.kind} />
-                      ) : text ? (
-                        <Type className="ps-protected-icon" aria-label="文字图层" />
-                      ) : (
-                        <img alt="" draggable={false} src={getAsset(assetId ?? '').image.src} />
-                      )}
+                      {thumbnail(layer)}
                       {groupId && <Group aria-label="组合成员" />}
                       <span>{name}</span>
                     </button>

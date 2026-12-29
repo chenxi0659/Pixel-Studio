@@ -28,6 +28,20 @@ function liveImages(page: Page) {
   return page.evaluate(() => (window as Window & { live?: Set<string> }).live?.size)
 }
 
+async function importAboveText(page: Page) {
+  await page.keyboard.press('t')
+  await page.locator('.upper-canvas').click()
+  const text = page.getByLabel('文字内容')
+  await expect(text).toBeFocused()
+  await text.blur()
+  const opening = page.waitForEvent('filechooser')
+  await page.keyboard.press('Control+i')
+  await (await opening).setFiles(image)
+  await expect(page.locator('[data-active=true]')).toContainText(image.name)
+  await expect(page.locator('.ps-shell')).toHaveAttribute('aria-busy', 'false')
+  return text
+}
+
 test('2A 外部粘贴逐张与整批限额都先于读取，不访问系统剪贴板', async ({ page }) => {
   for (const [sizes, notice] of [
     [[1, 65], '64 MiB'],
@@ -92,5 +106,66 @@ test('2A 新建后仅由内部剪贴板持有的原图在替换快照时释放',
   await page.getByText('序号 1', { exact: true }).click()
   expect(await liveImages(page)).toBe(1)
   expect(await copy()).toBe(true)
+  expect(await liveImages(page)).toBe(0)
+})
+
+test('2C 撤销导入后，文字失焦才清空重做并释放仅由重做保留的原图', async ({ page }) => {
+  const text = await importAboveText(page)
+  await page.keyboard.press('Control+z')
+  await text.fill('新分支')
+  const redo = page.getByRole('button', { name: '重做 (Ctrl+Y)' })
+  await expect(redo).toBeEnabled()
+  expect(await liveImages(page)).toBe(1)
+  await text.blur()
+  await expect(redo).toBeDisabled()
+  expect(await liveImages(page)).toBe(0)
+})
+
+test('2C 输入中拖入新图片，解码前释放已截断重做分支的素材', async ({ page }) => {
+  const text = await importAboveText(page)
+  await page.keyboard.press('Control+z')
+  await text.fill('拖放时结束输入')
+  await expect(text).toBeFocused()
+  expect(await liveImages(page)).toBe(1)
+  const liveBeforeDecode = await page.evaluate(async (bytes) => {
+    const create = URL.createObjectURL
+    const count = new Promise<number | undefined>((resolve) => {
+      URL.createObjectURL = (file) => {
+        if (file instanceof File && file.name === '新图.png') {
+          URL.createObjectURL = create
+          resolve((window as Window & { live?: Set<string> }).live?.size)
+        }
+        return create(file)
+      }
+    })
+    const dataTransfer = new DataTransfer()
+    dataTransfer.items.add(new File([new Uint8Array(bytes)], '新图.png', { type: 'image/png' }))
+    window.dispatchEvent(new DragEvent('drop', { dataTransfer, cancelable: true }))
+    return count
+  }, [...PNG.sync.write(new PNG({ width: 3, height: 2 }))])
+  await expect(page.locator('[data-active=true]')).toContainText('新图.png')
+  expect(liveBeforeDecode).toBe(0)
+  expect(await liveImages(page)).toBe(1)
+  await page.keyboard.press('Control+z')
+  await expect(text).toHaveValue('拖放时结束输入')
+  await page.keyboard.press('Control+z')
+  await expect(text).toHaveValue('输入文字')
+})
+
+test('2C 删图后第 80 步为文字输入，失焦才淘汰含原图的最后一条撤销记录', async ({ page }) => {
+  const text = await importAboveText(page)
+  await page.keyboard.press('Delete')
+  await expect(page.locator('[data-layer]')).toHaveCount(1)
+  const x = page.getByLabel('位置 X')
+  const start = Number(await x.inputValue())
+  await page.evaluate(() => {
+    for (let i = 0; i < 79; i++)
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true }))
+  })
+  await expect.poll(async () => Number(await x.inputValue())).toBeCloseTo(start + 79, 3)
+  await text.fill('第 80 步')
+  await expect(text).toBeFocused()
+  expect(await liveImages(page)).toBe(1)
+  await text.blur()
   expect(await liveImages(page)).toBe(0)
 })

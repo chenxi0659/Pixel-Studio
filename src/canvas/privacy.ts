@@ -3,6 +3,7 @@ import type { Layer, Privacy, Region, UV } from '../model'
 import { getAsset } from '../assets'
 import { useEditor } from '../core/store'
 import { whole } from '../core/crop'
+import { isImageLayer } from '../core/references'
 import { shape } from '../render'
 
 // The mask rotates only the clipping path. Source mapping follows drawLayer's
@@ -49,7 +50,7 @@ function draw(
   p: Privacy,
   preview: boolean,
 ) {
-  if (!l.assetId) return
+  if (!isImageLayer(l)) return
   const { image } = getAsset(l.assetId)
   const w = image.naturalWidth,
     h = image.naturalHeight

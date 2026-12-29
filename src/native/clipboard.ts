@@ -1,10 +1,21 @@
 import { expandGroupSelection } from '../core/selection'
+import { copyLayers } from '../core/copyLayers'
+import { collectAssetIds } from '../core/references'
 import { useEditor } from '../core/store'
 import type { Layer } from '../model'
 
 const format = 'application/x-pixel-studio-layers'
 let snapshot: { token: string; layers: Layer[] } | undefined
 let writingImage = false
+
+function readReference(data: DataTransfer, type: string) {
+  try {
+    return data.getData(type)
+  } catch {
+    // Some WebViews refuse individual formats even when the other one is readable.
+    return ''
+  }
+}
 
 /** Start the write during the click, while the browser still has user activation. */
 export async function copyPng(render: () => Promise<Blob>) {
@@ -43,29 +54,7 @@ export async function copyPng(render: () => Promise<Blob>) {
 }
 
 export function clipboardAssetIds(): string[] {
-  return [
-    ...new Set(
-      snapshot?.layers
-        .map((layer) => layer.assetId)
-        .filter((id): id is string => typeof id === 'string') ?? [],
-    ),
-  ]
-}
-
-function pastedLayers(layers: Layer[]): Layer[] {
-  const groups = new Map<string, string>()
-  return layers.map((layer) => {
-    const copy = structuredClone(layer)
-    copy.id = crypto.randomUUID()
-    copy.x += 24
-    copy.y += 24
-    if (layer.groupId) {
-      const group = groups.get(layer.groupId) ?? crypto.randomUUID()
-      groups.set(layer.groupId, group)
-      copy.groupId = group
-    }
-    return copy
-  })
+  return snapshot ? [...collectAssetIds(snapshot.layers)] : []
 }
 
 export function attachClipboard(
@@ -102,10 +91,17 @@ export function attachClipboard(
         load(images)
         return
       }
-      if (!snapshot || (data.getData(format) || data.getData('text/plain')) !== snapshot.token)
-        return
+      if (!snapshot) return
+      if (readReference(data, format) !== snapshot.token &&
+          readReference(data, 'text/plain') !== snapshot.token) return
       event.preventDefault()
-      const items = pastedLayers(snapshot.layers)
+      let items: Layer[]
+      try {
+        items = copyLayers(snapshot.layers, editor.project.layers, 'paste')
+      } catch (error) {
+        notify(`无法粘贴图层：${error instanceof Error ? error.message : String(error)}`)
+        return
+      }
       editor.add(items, 'paste')
       return
     }
@@ -126,22 +122,41 @@ export function attachClipboard(
 
     const write = () => {
       // The system clipboard carries an opaque reference, never raw project data.
-      const token = 'Pixel Studio · ' + crypto.randomUUID()
+      let token: string
+      let copied: Layer[]
+      let previousText = ''
+      let attemptedWrite = false
+      const restore = () => {
+        try {
+          if (previousText) data.setData('text/plain', previousText)
+          else data.clearData('text/plain')
+        } catch {
+          // The DataTransfer may be read-only after a failed native write.
+        }
+      }
       try {
+        // Finish all fallible preparation before replacing a still-usable reference.
+        previousText = data.getData('text/plain')
+        copied = structuredClone(layers)
+        token = 'Pixel Studio · ' + crypto.randomUUID()
+        if (token === snapshot?.token) throw Error('剪贴板引用重复')
+        attemptedWrite = true
         data.setData('text/plain', token)
         // A read-only DataTransfer may ignore setData without throwing.
         if (data.getData('text/plain') !== token) throw new Error('剪贴板未接受图层引用')
       } catch {
+        if (attemptedWrite) restore()
         notify('无法写入剪贴板，图层已保留')
         return false
       }
       try {
+        // Leave the optional type untouched until the required plain write succeeds.
         data.setData(format, token)
       } catch {
         // Some WebViews accept only the plain-text fallback.
       }
       // Pin these assets before the removal triggers synchronous collection.
-      snapshot = { token, layers: structuredClone(layers) }
+      snapshot = { token, layers: copied }
       return true
     }
     if (cut ? !editor.remove(editor.selectedId, write) : !write()) return

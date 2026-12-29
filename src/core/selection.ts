@@ -1,5 +1,21 @@
 import type { Layer } from '../model'
 
+/** Legacy V1 groups can mix visibility and lock states. Never target only part of a group. */
+export function blockedGroupIds(layers: readonly Layer[]) {
+  const blocked = new Set<string>()
+  for (const layer of layers) {
+    if (layer.groupId && (layer.locked || !layer.visible)) blocked.add(layer.groupId)
+  }
+  return blocked
+}
+
+export function editableLayerIds(layers: readonly Layer[]) {
+  const blocked = blockedGroupIds(layers)
+  return layers
+    .filter((l) => l.visible && !l.locked && !(l.groupId && blocked.has(l.groupId)))
+    .map((l) => l.id)
+}
+
 /** Selecting one member of a group still targets the whole group for structural commands. */
 export function expandGroupSelection(layers: Layer[], ids: string[]): string[] {
   if (!ids.length) return []
@@ -34,12 +50,9 @@ export function selectionAfterRemoval(
   if (!selectedIds.some((id) => removed.has(id))) return selectedIds
 
   // A candidate's group can have a locked or hidden member even above the deletion.
-  const blocked = new Set<string>()
-  let highest = -1
-  for (const [index, layer] of layers.entries()) {
-    if (removed.has(layer.id)) highest = index
-    if (layer.groupId && (layer.locked || !layer.visible)) blocked.add(layer.groupId)
-  }
+  const blocked = blockedGroupIds(layers)
+  let highest = layers.length - 1
+  while (highest >= 0 && !removed.has(layers[highest].id)) highest--
   for (let i = highest - 1; i >= 0; i--) {
     const { id, locked, visible, groupId } = layers[i]
     if (removed.has(id) || locked || !visible || (groupId && blocked.has(groupId))) continue

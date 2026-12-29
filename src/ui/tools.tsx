@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 import { canCollage } from '../collageOptions'
 import { CollagePanel } from './CollagePanel'
+import { selectionUnitKey } from '../core/references'
 import { useEditor } from '../core/store'
 import type { Layer, Mask, Align } from '../model'
 import { Button } from './primitives'
@@ -74,7 +75,7 @@ export function MultiProperties({ selected }: { selected: Layer[] }) {
   const { select, group, ungroup } = useEditor.getState()
   const allSelected = useEditor((state) => state.project.layers.length === selected.length)
   const mixed = selected.some((l) => l.visible !== selected[0].visible)
-  const count = new Set(selected.map((l) => l.groupId ?? l.id)).size
+  const count = new Set(selected.map(selectionUnitKey)).size
   return (
     <section className="ps-properties">
       <h2>

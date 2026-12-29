@@ -1,5 +1,5 @@
 import type { Align, Change, Layer, Project } from '../model'
-export const keyOf = (l: Layer) => l.groupId ?? l.id
+import { selectionUnitKey } from './references'
 function box(l: Layer) {
   const a = (l.rotation * Math.PI) / 180,
     c = Math.abs(Math.cos(a)),
@@ -19,12 +19,12 @@ function bounds(layers: Layer[]) {
 export function layout(project: Project, items: Layer[], mode: Align) {
   const groups = new Map<string, Layer[]>()
   for (const l of items) {
-    const k = keyOf(l)
+    const k = selectionUnitKey(l)
     if (!groups.has(k)) groups.set(k, [])
     groups.get(k)!.push(l)
   }
   const units = [...groups.values()].map((layers) => ({ layers, ...bounds(layers) }))
-  const updates: Record<string, Change> = {}
+  const updates: Record<string, Change> = Object.create(null)
   const horizontal = ['left', 'right', 'center', 'spaceX'].includes(mode)
   function move(layers: Layer[], delta: number) {
     if (Math.abs(delta) < 1e-8) return

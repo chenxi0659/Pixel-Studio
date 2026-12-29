@@ -1,4 +1,6 @@
 import { protectedSource } from './privacy'
+import { getAsset } from './assets'
+import { layerContent } from './core/references'
 import type { Layer, Mask } from './model'
 import { whole } from './core/crop'
 import { drawTextBody } from './text'
@@ -53,26 +55,23 @@ export function shape(ctx: CanvasRenderingContext2D, mask: Mask, w: number, h: n
   ctx.closePath()
 }
 // Both export and Fabric apply position, rotation and opacity outside this routine.
-export function drawLayer(
-  ctx: CanvasRenderingContext2D,
-  l: Layer,
-  image?: HTMLImageElement | null,
-) {
-  if (l.marker) return drawMarker(ctx, l.marker, l.width)
-  if (l.annotation) {
+export function drawLayer(ctx: CanvasRenderingContext2D, l: Layer) {
+  const content = layerContent(l)
+  if (content.kind === 'marker') return drawMarker(ctx, content.value, l.width)
+  if (content.kind === 'annotation') {
     ctx.save()
-    if (l.ink) drawInkLayer(ctx, l.ink, l.annotation, l.width, l.height)
-    else drawAnnotation(ctx, l.annotation, l.width, l.height)
+    if (l.ink) drawInkLayer(ctx, l.ink, content.value, l.width, l.height)
+    else drawAnnotation(ctx, content.value, l.width, l.height)
     ctx.restore()
     return
   }
-  if (l.text) {
+  if (content.kind === 'text') {
     ctx.save()
-    drawTextBody(ctx, l.text, l.width, l.height)
+    drawTextBody(ctx, content.value, l.width, l.height)
     ctx.restore()
     return
   }
-  if (!image) return
+  const image = getAsset(content.value).image
   if (l.decoration) {
     const decoration = normalizeDecoration(l.decoration)
     if (

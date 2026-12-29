@@ -1,5 +1,6 @@
 import { validCrop } from '../core/crop'
 import { layerKind } from '../core/references'
+import { MAX_COORDINATE } from '../core/size'
 import type { Crop, Layer, Project } from '../model'
 import { MAX_MANIFEST_BYTES } from './archive'
 
@@ -11,7 +12,7 @@ const row = (value: unknown): value is Row =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 const str = (v: unknown, max = 1024): v is string => typeof v === 'string' && v.length <= max
 const bool = (v: unknown) => typeof v === 'boolean'
-const num = (v: unknown, min = -1e9, max = 1e9): v is number =>
+const num = (v: unknown, min = -MAX_COORDINATE, max = MAX_COORDINATE): v is number =>
   typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max
 const pos = (v: unknown) => num(v, Number.MIN_VALUE)
 const one = (v: unknown, choices: string[]) => typeof v === 'string' && choices.includes(v)

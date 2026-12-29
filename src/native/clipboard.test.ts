@@ -1,3 +1,4 @@
+import { getEventListeners } from 'node:events'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { attachClipboard, clipboardAssetIds, copyPng } from './clipboard'
 import type { Layer } from '../model'
@@ -34,11 +35,32 @@ const load = vi.fn(),
   busy = vi.fn(() => false)
 let detach: () => void
 let fields: Map<string, string>
-function dispatch(type: string, files: File[] = [], setData = fields.set.bind(fields)) {
+function clipboardEvent(
+  type: string,
+  files: File[],
+  setData: (key: string, value: string) => unknown,
+  getData = (key: string) => fields.get(key) ?? '',
+) {
   const event = new Event(type, { cancelable: true })
   Object.assign(event, {
-    clipboardData: { files, setData, getData: (key: string) => fields.get(key) ?? '' },
+    clipboardData: {
+      files,
+      setData,
+      getData,
+      clearData: (key?: string) => (key ? fields.delete(key) : fields.clear()),
+    },
   })
+  return event
+}
+function sendWithReader(type: string, read: (key: string) => string) {
+  const event = clipboardEvent(type, [], fields.set.bind(fields), read)
+  // Call directly so a thrown reader fails this test synchronously.
+  const [handle] = getEventListeners(window, type)
+  handle.call(window, event)
+  return event.defaultPrevented
+}
+function dispatch(type: string, files: File[] = [], setData = fields.set.bind(fields)) {
+  const event = clipboardEvent(type, files, setData)
   window.dispatchEvent(event)
   return event.defaultPrevented
 }
@@ -54,6 +76,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   detach()
+  vi.restoreAllMocks()
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
@@ -150,6 +173,117 @@ it('1F keeps the original snapshot when the event silently ignores a write', () 
   expect(dispatch('paste')).toBe(true)
   expect(editor.add.mock.calls[0][0]).toHaveLength(2)
 })
+
+it.each(['structuredClone throws', 'randomUUID throws', 'old UUID and ignored write'])(
+  'keeps the layers and the previous clipboard snapshot when cutting fails: %s',
+  (fault) => {
+    const oldId = crypto.randomUUID()
+    const uuid = vi.spyOn(crypto, 'randomUUID').mockReturnValueOnce(oldId)
+    expect(dispatch('copy')).toBe(true)
+    const previous = new Map(fields)
+    notify.mockClear()
+    editor.project.layers = [{ ...layer('a'), assetId: 'c'.repeat(64) }]
+    const setData = vi.fn(fields.set.bind(fields))
+    if (fault === 'structuredClone throws') {
+      vi.spyOn(globalThis, 'structuredClone').mockImplementationOnce(() => {
+        throw new RangeError('Cannot clone snapshot')
+      })
+    } else if (fault === 'randomUUID throws') {
+      uuid.mockImplementationOnce(() => {
+        throw new Error('Cannot create token')
+      })
+    } else {
+      uuid.mockReturnValueOnce(oldId)
+      setData.mockImplementation(() => fields)
+    }
+
+    // Node's EventTarget rethrows listener exceptions on the next tick. Keep failures in this test.
+    const [cut] = getEventListeners(window, 'cut')
+    const event = clipboardEvent('cut', [], setData)
+    cut.call(window, event)
+    expect(event.defaultPrevented).toBe(true)
+    expect(setData).not.toHaveBeenCalled()
+    expect(fields).toEqual(previous)
+    // The store calls prepare() during remove, and only deletes on a true return.
+    expect(editor.remove).not.toHaveReturnedWith(true)
+    expect(notify).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/无法|失败|保留/))
+    expect(clipboardAssetIds()).toEqual(['a'.repeat(64), 'b'.repeat(64)])
+    expect(dispatch('paste')).toBe(true)
+    expect(editor.add).toHaveBeenCalledExactlyOnceWith(
+      [expect.objectContaining({ name: 'a' }), expect.objectContaining({ name: 'b' })],
+      'paste',
+    )
+  },
+)
+
+it('rolls back both clipboard MIME values after a partial write', () => {
+  expect(dispatch('copy')).toBe(true)
+  const previousSnapshot = clipboardAssetIds()
+  notify.mockClear()
+  fields.set('text/plain', 'previous plain reference')
+  fields.set('application/x-pixel-studio-layers', 'previous layer reference')
+  const previous = new Map(fields)
+  const partial = vi.fn((key: string, value: string) => {
+    fields.set(key, key === 'text/plain' && value.startsWith('Pixel Studio') ? value.slice(0, 8) : value)
+  })
+  const [copy] = getEventListeners(window, 'copy')
+  const event = clipboardEvent('copy', [], partial)
+  copy.call(window, event)
+  expect(event.defaultPrevented).toBe(true)
+  expect(fields).toEqual(previous)
+  expect(editor.remove).not.toHaveBeenCalled()
+  expect(notify).toHaveBeenCalledExactlyOnceWith('无法写入剪贴板，图层已保留')
+  expect(clipboardAssetIds()).toEqual(previousSnapshot)
+})
+
+it('accepts a matching plain reference when the custom MIME is stale', () => {
+  expect(dispatch('copy')).toBe(true)
+  const token = fields.get('text/plain')
+  fields.set('application/x-pixel-studio-layers', 'stale custom reference')
+  expect(dispatch('paste')).toBe(true)
+  expect(fields.get('text/plain')).toBe(token)
+  expect(editor.add).toHaveBeenCalledOnce()
+})
+
+it.each(['copy', 'cut'])('confirms %s through plain text when custom reads throw', (type) => {
+  const plainOnly = (key: string) => {
+    if (key !== 'text/plain') throw Error('Unsupported MIME')
+    return fields.get(key) ?? ''
+  }
+  expect(sendWithReader(type, plainOnly)).toBe(true)
+  expect(fields.get('text/plain')).toMatch(/^Pixel Studio/)
+  if (type === 'cut') expect(editor.remove).toHaveReturnedWith(true)
+  expect(sendWithReader('paste', plainOnly)).toBe(true)
+  expect(editor.add).toHaveBeenCalledOnce()
+})
+
+it.each(['application/x-pixel-studio-layers', null])(
+  'pastes only with a readable matching reference when plain reads throw (readable: %s)',
+  (readable) => {
+    dispatch('copy')
+    const handled = sendWithReader('paste', (key) => {
+      if (key !== readable) throw Error('Unreadable MIME')
+      return fields.get(key) ?? ''
+    })
+    expect(handled).toBe(readable !== null)
+    expect(editor.add).toHaveBeenCalledTimes(readable ? 1 : 0)
+  },
+)
+
+it('refuses a cut when the plain write cannot be confirmed', () => {
+  dispatch('copy')
+  const previous = new Map(fields)
+  editor.project.layers = [layer('a')]
+  sendWithReader('cut', (key) => {
+    if (key === 'text/plain' && fields.get(key) !== previous.get(key)) throw Error('Readback failed')
+    return fields.get(key) ?? ''
+  })
+  expect(editor.remove).toHaveReturnedWith(false)
+  expect(fields).toEqual(previous)
+  expect(dispatch('paste')).toBe(true)
+  expect(editor.add.mock.calls[0][0]).toHaveLength(2)
+})
+
 it('leaves clipboard events alone while busy, cropping, editing input or after detach', () => {
   busy.mockReturnValueOnce(true)
   expect(dispatch('copy')).toBe(false)

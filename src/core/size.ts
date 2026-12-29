@@ -1,3 +1,6 @@
+// V1 layer coordinates must remain representable after a copy or paste.
+export const MAX_COORDINATE = 1e9
+
 // One RGBA surface at the pixel limit uses 128 MiB, before effects and encoding.
 export function sizeError(width: number, height: number): string | null {
   if (![width, height].every((n) => Number.isInteger(n) && n > 0 && n <= 8192))

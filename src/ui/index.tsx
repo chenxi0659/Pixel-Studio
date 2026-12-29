@@ -12,6 +12,7 @@ import {
   Upload,
 } from 'lucide-react'
 import type { Actions, DraftStatus } from '../model'
+import { isImageLayer } from '../core/references'
 import { useEditor } from '../core/store'
 import { Button, HintProvider, Item, Menu } from './primitives'
 import { TopBar, Rail, Help } from './navigation'
@@ -151,7 +152,7 @@ export function EditorShell({
   const selectedImageId = useEditor((s) => {
     if (s.selectedIds.length !== 1) return null
     const layer = s.project.layers.find((item) => item.id === s.selectedId)
-    return layer?.assetId ? layer.id : null
+    return isImageLayer(layer) ? layer.id : null
   })
   const [imageTab, setImageTabState] = useState<{ id: string | null; tab: ImageTab }>({
     id: null,

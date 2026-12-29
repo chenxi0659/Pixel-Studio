@@ -1,6 +1,6 @@
 import type { Actions } from '../model'
 import { isInk } from '../ink'
-import { expandGroupSelection } from './selection'
+import { editableLayerIds, expandGroupSelection } from './selection'
 import { useEditor } from './store'
 export function shortcut(event: KeyboardEvent, actions: Actions) {
   if (
@@ -66,8 +66,7 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
         y: e.redo,
         d: () => id && e.duplicate(id),
         g: event.shiftKey ? e.ungroup : e.group,
-        a: () =>
-          e.selectMany(e.project.layers.filter((l) => l.visible && !l.locked).map((l) => l.id)),
+        a: () => e.selectMany(editableLayerIds(e.project.layers)),
       }
     : {
         v: () => e.setTool('select'),

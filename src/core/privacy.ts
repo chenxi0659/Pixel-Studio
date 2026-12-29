@@ -1,5 +1,7 @@
 import type { Editor, Layer, Privacy, Redaction, RedactionOptions } from '../model'
 import { validCrop } from './crop'
+import { isImageLayer } from './references'
+import { objectIdAllocator } from './copyLayers'
 import { emptyPicker } from './picker'
 
 export const defaults: Privacy = {
@@ -16,7 +18,8 @@ function options({ effect, color, strength, brushSize }: RedactionOptions) {
 }
 
 export function reconcilePrivacy(settings: Privacy | null, layer?: Layer): Privacy | null {
-  if (!settings || !layer?.assetId || !layer.visible || layer.locked || layer.groupId) return null
+  // The caller has already checked single selection. V1 permits a group with just one image.
+  if (!settings || !isImageLayer(layer) || !layer.visible || layer.locked) return null
   const current = layer.redactions?.find((r) => r.id === settings.activeId)
   return current
     ? { ...options(current), kind: current.kind, activeId: current.id }
@@ -27,6 +30,7 @@ export function privacyCommands(
   get: () => Editor,
   set: (s: Partial<Editor>) => void,
   current: () => Layer | undefined,
+  rejectEdit: (action: string, error: unknown) => void,
 ): Pick<
   Editor,
   | 'privacy'
@@ -90,7 +94,13 @@ export function privacyCommands(
             region.points.some(({ x, y }) => !(x >= 0 && x <= 1 && y >= 0 && y <= 1))
       )
         return
-      const item: Redaction = { ...structuredClone(region), ...options(p), id: crypto.randomUUID() }
+      let id: string
+      try {
+        id = objectIdAllocator([l])()
+      } catch (error) {
+        return rejectEdit('新增打码区域', error)
+      }
+      const item: Redaction = { ...structuredClone(region), ...options(p), id }
       if (patch(l.id, { redactions: [...(l.redactions ?? []), item] }))
         get().selectRedaction(item.id)
     },

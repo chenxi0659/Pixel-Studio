@@ -29,6 +29,8 @@ import {
 } from 'lucide-react'
 import { ExportDialog, type ExportDraft } from './ExportDialog'
 import { isInk } from '../ink'
+import { isImageLayer } from '../core/references'
+import { expandGroupSelection } from '../core/selection'
 import { useEditor } from '../core/store'
 import type { Actions } from '../model'
 import { Button, Menu, Divider, Item } from './primitives'
@@ -57,9 +59,11 @@ export function TopBar({
   const cropping = useEditor((s) => !!s.cropDraft)
   const privacy = useEditor((s) => !!s.privacy)
   const drawing = useEditor((s) => ['annotate', 'marker', 'picker'].includes(s.tool))
-  const blocked = useEditor((s) =>
-    s.project.layers.some((l) => s.selectedIds.includes(l.id) && l.locked),
-  )
+  const blocked = useEditor(({ project: { layers }, selectedIds }) => {
+    if (!selectedIds.length || !layers.some((l) => l.locked)) return false
+    const targets = new Set(expandGroupSelection(layers, selectedIds))
+    return layers.some((l) => l.locked && targets.has(l.id))
+  })
   const [exportOpen, setExportOpen] = useState(false)
   const [retry, setRetry] = useState<ExportDraft>()
   useEffect(() => {
@@ -270,7 +274,7 @@ export function Rail({ help, busy }: Pick<Panels, 'help'> & Pick<Actions, 'busy'
   const canCrop = useEditor(
     (s) =>
       s.selectedIds.length === 1 &&
-      s.project.layers.some((l) => l.id === s.selectedId && !l.locked && l.visible && !!l.assetId),
+      s.project.layers.some((l) => l.id === s.selectedId && !l.locked && l.visible && isImageLayer(l)),
   )
   const snap = useEditor((s) => s.snap)
   const { setTool, setSnap, beginCrop, configureAnnotation } = useEditor.getState()

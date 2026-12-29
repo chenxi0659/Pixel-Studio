@@ -22,7 +22,7 @@ src/native 另提供 guardClose，在 Tauri 关闭请求中判断未保存状态
 主智能体维护 src/model.ts、src/core、src/render.ts、src/export、入口和全局配置。B 管 src/canvas，C 管 src/ui，E 管 src/native 下剪贴板模块，F 独立 tests，G 只读。每个模块在独立分支或专属文件内工作。验收包括真实交互、旋转非等比裁剪、蒙版像素、批量撤销、锁定与组合、剪贴板和原有回归。
 
 - selectedIds 按选择顺序，selectedId 为最后一个。selectMany 自动扩展组，toggle 切换整组，空集合取消。锁定或隐藏层可从面板选中，但不参与画布交互。组合用同一 groupId 扁平表示。remove、duplicate、reorder 对已选中的 id 批量生效。patch 单层，patchMany 按 id 一次性提交。align 取旋转后外框，单选对齐画板。snap 默认开启，Alt 暂停。
-- src/render.ts 提供 drawLayer(ctx:CanvasRenderingContext2D,layer:Layer,image:HTMLImageElement)，在以图层中心为原点、宽高为 layer.width/height 的局部坐标中绘图。调用者负责外部位置、旋转、透明度。Fabric 若用旧对象尺寸需按对象尺寸传参。flipX/Y 只翻转图像内容。maskAngle 为角度，innerZoom 为倍率，innerX/Y 为相对图框宽高的平移比例（0.1 即向右或下偏移 10%），均在局部坐标。
+- src/render.ts 提供 drawLayer(ctx:CanvasRenderingContext2D,layer:Layer)，在以图层中心为原点、宽高为 layer.width/height 的局部坐标中绘图。图片分支按素材 ID 读取解码原图。调用者负责外部位置、旋转、透明度。Fabric 若用旧对象尺寸需按对象尺寸传参。flipX/Y 只翻转图像内容。maskAngle 为角度，innerZoom 为倍率，innerX/Y 为相对图框宽高的平移比例（0.1 即向右或下偏移 10%），均在局部坐标。
 - crop 是相对原图的归一化矩形，未翻转方向，默认 0,0,1,1。src/core/crop.ts 导出 fullFrame(layer:Layer):Layer 反推未裁剪几何，cropFrame(full:Layer,crop:Crop):Layer 生成裁后图层。cropDraft 非空时进入裁剪模式，B 使用 fullFrame 显示完整原图（保留翻转，暂不显示蒙版和内部变换），并绘制拖动裁剪区域，setCropDraft 传未翻转归一化原图坐标。cropRatio 是输出图框宽高比，null 自由；setCropRatio 在 store 中自动居中裁切到指定比例。Enter 应用、Esc 取消由主入口处理。仅 applyCrop 一步历史。C 提供裁剪入口、比例、应用/取消与恢复原图框，以及蒙版、内部缩放平移数值。手势通过 canvas 执行。
 - 主入口绑定 Ctrl+A/G/Shift+G/C/X/V、C 裁剪、Enter、Esc、Delete、方向等。剪贴板优先粘贴外部图片，内部保持编辑参数。
 
@@ -154,3 +154,6 @@ src/native/project.ts 封装浏览器文件选择和下载、Tauri 读写。Rust
 ## 2.0 阶段 2C · V1 引用
 
 - `core/references.ts` 按唯一有效载荷判别图片、文字、标注、序号，清单中的类型结构不变。`collectAssetIds` 按首次出现去重，包含隐藏和画外图层。`project/manifest.ts` 供打开和复用紧凑清单共用，按 ID 各消费一次。`pack.ts` 在读取原图前核对快照引用和 ZIP 预算；紧凑分支按打开时的 File 构造规则比较元数据，保留原清单字节。进入异步读取前固定文件列表和清单，按导入时相同的 SHA-256 规则核对每份原图，手动保存和草稿 Worker 共用。
+- `layerContent` 为 `drawLayer`、属性面板和列表提供统一判别。层与组在 `selectionUnitKey` 中分别加前缀。`blockedGroupIds` 汇总含隐藏或锁定成员的组，画布、全选和删除回选按整组过滤。`engine.choose` 在 Fabric 启动手势前处理组内单选文字控制柄，并把含不可互动项的混选收窄到实际画布选择。列表手柄在 Esc、失焦、项目或选择变化时取消。
+- `core/copyLayers.ts` 预留源和目标中的层、组、区域 ID。逐图层深拷贝，旧组只映射一次，每张图片上的区域独立分配新 ID，素材 ID 保留。每轴默认偏移 24；有一层越过坐标上限时整批在该轴保持原位。剪切按删除结果、同尺寸空板的粘贴结果、纯文本写入回读的顺序校验，通过后才提交。粘贴可读自定义或文本引用，仍要校验目标项目。
+- `store.onAssetReferencesChanged` 同时跟踪项目、最早的历史条目及重做分支。实时输入与滑块预览只改参数，结算时即使项目引用不变，也会在丢弃分支或淘汰旧历史时触发回收。`main.tsx` 合并内部剪贴板保留集。文件任务暂停订阅回收；导入和打开在首张解码前用 `prepareForDecode` 结算编辑、清掉已淘汰的素材，避免拖放先于失焦时误占像素额度。整批处理期间不回收，任务结束统一清理。
