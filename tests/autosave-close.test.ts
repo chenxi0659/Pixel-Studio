@@ -190,6 +190,47 @@ it('retires an unverified backup when a replacement document explicitly discards
   expect(s.report.mock.lastCall?.[0].kind).toBe('idle')
 })
 
+it('retains the original record after a failed rollback and another offline read', async () => {
+  const s = session()
+  s.read
+    .mockResolvedValueOnce(original)
+    .mockRejectedValueOnce(Error('offline'))
+    .mockResolvedValue(null)
+  s.writeDraft.mockRejectedValueOnce(Error('storage full'))
+  for (const outcome of ['rollback failed', 'read failed', 'restored']) {
+    await s.pause()
+    const cleared = await s.clear('close')
+    expect(cleared).toBe(outcome !== 'read failed')
+    if (cleared) expect(await s.restoreAfterCloseFailure()).toBe(outcome === 'restored')
+    s.resume()
+    s.update(project, original.name)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(s.report.mock.lastCall?.[0].kind).toBe(outcome === 'restored' ? 'saved' : 'error')
+  }
+  expect(s.removeDraft).toHaveBeenCalledOnce()
+  expect(s.writeDraft.mock.calls).toEqual([[original], [original]])
+  expect(s.encodeDraft).not.toHaveBeenCalled()
+})
+
+it('retires the unverified backup once a newer edit has committed', async () => {
+  const s = session()
+  s.read
+    .mockResolvedValueOnce(original)
+    .mockRejectedValueOnce(Error('offline'))
+    .mockResolvedValue(null)
+  s.removeDraft.mockRejectedValueOnce(new storage.DraftTransactionTimeout())
+  await s.pause()
+  expect(await s.clear('close')).toBe(false)
+  s.resume()
+  s.update({ ...project, width: 321 }, original.name)
+  await vi.advanceTimersByTimeAsync(2000)
+  await s.pause()
+  expect(await s.clear('close')).toBe(true)
+  expect(await s.restoreAfterCloseFailure()).toBe(true)
+  expect(s.writeDraft).toHaveBeenCalledOnce()
+  expect(s.writeDraft.mock.calls[0][0].version).toBe(2)
+})
+
 it('serializes a new dual write after a late undo cleanup timeout without reporting a stale error', async () => {
   const s = session(false)
   s.update(project, original.name)

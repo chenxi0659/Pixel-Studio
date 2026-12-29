@@ -51,6 +51,9 @@ export function createAutosave(
   let pairedAt: number | undefined
   let mayHaveDraft = recovered !== null
   let closingDraft: { draft: Draft; pairedAt?: number; project: Project | null } | null = null
+  // A timed-out delete can commit even when reading it back or rolling it back fails.
+  // Keep the original Blob for a later close attempt, never for a different document.
+  let retryBackup: Draft | null = null
   let unverified: Project | null = null
   const recoveryError: DraftStatus = {
     kind: 'error',
@@ -94,9 +97,10 @@ export function createAutosave(
     pausedProject = null
   }
 
-  function unconfirmedDraft(project: Project | null, signal: AbortSignal) {
+  function unconfirmedDraft(project: Project | null, signal: AbortSignal, backup: Draft | null) {
     pairedAt = undefined
     if (signal.aborted || current) return
+    if (backup) retryBackup = backup
     unverified = project
     report(recoveryError)
   }
@@ -141,6 +145,7 @@ export function createAutosave(
     cancel()
     if (reason === 'discard') {
       recovered = null
+      retryBackup = null
       unverified = null
     }
     const { signal } = lifetime
@@ -162,10 +167,12 @@ export function createAutosave(
             const record = await readDraft()
             if (record === 'invalid') throw new Error('草稿数据无效')
             previous = record
-          }
-          await io.removeDraft()
+            if (record) await io.removeDraft()
+            else previous = retryBackup
+          } else await io.removeDraft()
         }
         closingDraft = previous && { draft: previous, pairedAt, project }
+        retryBackup = null
         mayHaveDraft = false
         unverified = null
         if (!closingDraft) recovered = null
@@ -181,7 +188,7 @@ export function createAutosave(
           const state = await checkBackup(previous)
           retained = state === 'missing' ? await restoreBackup(previous) : state === 'present'
         }
-        if (!retained) unconfirmedDraft(project, signal)
+        if (!retained) unconfirmedDraft(project, signal, previous)
         else if (!signal.aborted && !current)
           report({ kind: 'error', message: '清理失败，旧草稿仍保留在本机' })
         return false
@@ -199,7 +206,7 @@ export function createAutosave(
       if (mayHaveDraft) return true
       mayHaveDraft = true
       if (!(await restoreBackup(backup.draft))) {
-        unconfirmedDraft(backup.project, signal)
+        unconfirmedDraft(backup.project, signal, backup.draft)
         return false
       }
       pairedAt = backup.pairedAt
@@ -238,6 +245,7 @@ export function createAutosave(
         pairedAt = undefined
         try {
           await io.writeDraft({ version: CURRENT_DRAFT_VERSION, name: snapshotName, savedAt, blob })
+          retryBackup = null
         } catch (error) {
           // A rejected transaction leaves the old record intact. A timeout can be ambiguous.
           if (!(error instanceof DraftTransactionTimeout)) pairedAt = previousPair
