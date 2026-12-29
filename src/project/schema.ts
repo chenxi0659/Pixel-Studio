@@ -27,11 +27,17 @@ export const assetId = (v: unknown): v is string => str(v, 64) && /^[0-9a-f]{64}
 const maybe = (v: unknown, pred: (v: unknown) => boolean) => v === undefined || pred(v)
 const crop = (v: unknown) => row(v) && validCrop(v as unknown as Crop)
 
+// Array.every skips holes. Structured cloning preserves them, but JSON writes null.
+function everyItem(items: readonly unknown[], valid: (item: unknown) => boolean) {
+  for (const item of items) if (!valid(item)) return false
+  return true
+}
+
 function points(v: unknown) {
   return (
     Array.isArray(v) &&
     v.length > 0 &&
-    v.every((p: unknown) => row(p) && num(p.x, -1e-8, 1 + 1e-8) && num(p.y, -1e-8, 1 + 1e-8))
+    everyItem(v, (p) => row(p) && num(p.x, -1e-8, 1 + 1e-8) && num(p.y, -1e-8, 1 + 1e-8))
   )
 }
 
@@ -60,7 +66,7 @@ function redactions(v: unknown) {
       `每个图片图层最多 ${MAX_REDACTIONS.toLocaleString('en-US')} 个打码区域，请先删除不需要的区域`,
     )
   const seen = new Set<string>()
-  return v.every((r: unknown) => {
+  return everyItem(v, (r) => {
     if (!row(r) || !id(r.id) || seen.has(r.id)) return false
     seen.add(r.id)
     return (
@@ -144,7 +150,9 @@ function only(v: Row, keys: string[]) {
 
 function picture(v: unknown) {
   // Check the payload before descending: neither a nested owner nor a cycle can recurse.
-  return row(v) && layerKind(v) === 'image' && v.groupId === undefined && layer(v)
+  if (!row(v) || layerKind(v) !== 'image' || v.groupId !== undefined || !layer(v)) return false
+  // Match createPresetDraft: crop restoration and rendering must use the same reduced angle.
+  return Math.abs(v.rotation) < 360
 }
 
 function background(v: unknown) {
@@ -168,8 +176,9 @@ function preset(v: unknown): v is PresetMask {
     v.windows.length > 100
   )
     return false
-  return v.windows.every(
-    (w: unknown) =>
+  return everyItem(
+    v.windows,
+    (w) =>
       row(w) && only(w, ['id', 'frame', 'image']) && id(w.id) && frame(w.frame) && picture(w.image),
   )
 }

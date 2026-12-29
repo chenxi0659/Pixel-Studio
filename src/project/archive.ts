@@ -1,4 +1,4 @@
-/** Both .pixproj versions use contiguous, uncompressed regular files. */
+/** All .pixproj versions use contiguous, uncompressed regular files. */
 export const MAX_ARCHIVE_BYTES = 256 * 1024 * 1024
 export const MAX_MANIFEST_BYTES = 4 * 1024 * 1024
 

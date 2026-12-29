@@ -6,6 +6,7 @@ import { collectAssetIds, imageOwners, isImageLayer, layerKind } from '../src/co
 import type { Layer, PresetMask, PresetWindow, Project, ProjectV3, Redaction } from '../src/model'
 import { captureProject, encodeProject, prepareProject } from '../src/project'
 import { decodeArchive, encodeArchive } from '../src/project/archive'
+import { checkEdit, warmProject } from '../src/project/budget'
 import { parseManifest } from '../src/project/manifest'
 import { packProject } from '../src/project/pack'
 import { validateProject } from '../src/project/schema'
@@ -274,6 +275,54 @@ describe('V3 preset references and archives', () => {
 })
 
 describe('damaged preset input', () => {
+  it.each([
+    ['window', 'points'],
+    ['window', 'redactions'],
+    ['background', 'points'],
+    ['background', 'redactions'],
+  ])('refuses holes in %s %s before committing or serializing them as null', async (owner, key) => {
+    const base = fixture().project
+    warmProject({ project: base, files: files() })
+    const { project, right, background } = fixture()
+    const regions = (owner === 'window' ? right : background).redactions
+    if (key === 'redactions') regions.length++
+    else {
+      const brush = regions[1]
+      if (brush.kind !== 'brush') throw Error('缺少画笔打码')
+      brush.points.length++
+    }
+    const snapshot = structuredClone({ project, files: files() })
+    const reads = snapshot.files.map(({ file }) => vi.spyOn(file, 'arrayBuffer'))
+    expect(() => checkEdit(base, snapshot.project, () => snapshot)).toThrow('无效或重复图层')
+    await expect(packProject(snapshot)).rejects.toThrow('无效或重复图层')
+    for (const read of reads) expect(read).not.toHaveBeenCalled()
+  })
+
+  it.each([999999990, -999999990])(
+    'requires reduced rotation only inside presets (%i°)',
+    async (angle) => {
+      const { project, right } = fixture()
+      Object.assign(right, {
+        rotation: angle,
+        width: 6000,
+        height: 100,
+        innerZoom: 1,
+        crop: { x: 0.1, y: 0, width: 0.00001, height: 1 },
+      })
+      const standalone = { ...right, id: 'standalone' }
+      for (const version of [1, 2] as const) {
+        const ordinary = { ...project, version, layers: [standalone] }
+        const data = { ...manifest(ordinary, [shared]), redactionLayers: undefined }
+        expect(parseManifest(json(data)).project.layers[0].rotation).toBe(angle)
+      }
+      expect(() => parseManifest(json(manifest(project)))).toThrow()
+      await expect(packProject({ project, files: files() })).rejects.toThrow()
+      right.rotation = angle % 360
+      project.layers.push(standalone)
+      expect(parseManifest(json(manifest(project))).project).toEqual(project)
+    },
+  )
+
   it('rejects missing, substituted and duplicate source records before reading bytes', async () => {
     const { project, right } = fixture()
     const [a, b] = files()
