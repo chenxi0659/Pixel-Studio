@@ -57,13 +57,18 @@ function contains(r: Redaction, p: UV, { naturalWidth: w, naturalHeight: h }: Si
   return false
 }
 
-export function hitRedaction(children: readonly RedactionLayer[], p: UV, size: Size) {
+export function hitRedaction(
+  children: readonly RedactionLayer[],
+  p: UV,
+  size: Size,
+  mode: 'edit' | 'context' = 'edit',
+) {
   // protectedSource reapplies all solid covers above the local filters.
   for (const solid of [true, false]) {
     for (let i = children.length - 1; i >= 0; --i) {
       const child = children[i]
       if (!child.visible || (child.value.effect === 'solid') !== solid) continue
-      if (contains(child.value, p, size)) return child.locked ? undefined : child
+      if (contains(child.value, p, size)) return child.locked && mode === 'edit' ? undefined : child
     }
   }
 }

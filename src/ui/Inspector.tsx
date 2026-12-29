@@ -280,8 +280,29 @@ export function Inspector({
   const selected = layers.filter((l) => picked.has(l.id))
   const child = ids.length === 1 ? resolveRedaction(layers, ids[0]) : undefined
   const content = selected.length === 1 ? layerContent(selected[0]) : undefined
+  const member =
+    content &&
+    selected[0].groupId &&
+    layers.some((l) => l !== selected[0] && l.groupId === selected[0].groupId)
+      ? selected[0]
+      : null
   return (
     <aside className="ps-inspector" aria-label="属性与图层">
+      {member && tool === 'select' && !cropping && !privacy && (
+        <div className="ps-member-edit">
+          <span title={member.name}>组内编辑 · {member.name}</span>
+          <Button
+            variant="outline"
+            size="small"
+            onClick={() => useEditor.getState().select(member.id)}
+          >
+            返回整组
+          </Button>
+          <small>
+            属性和样式只改当前成员。拖动、方向键、复制图层、删除、排序和对齐作用于整组。
+          </small>
+        </div>
+      )}
       {privacy && content?.kind === 'image' ? (
         <PrivacyPanel layer={selected[0]} privacy={privacy} />
       ) : cropping ? (

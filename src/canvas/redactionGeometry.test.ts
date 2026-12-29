@@ -150,7 +150,7 @@ describe('hit testing the rendered redaction footprint', () => {
     rect: { x: 0.405, y: 0.505, width: 0.003, height: 0.003 },
   }
   const dot = brush(2, [{ x: 0.4, y: 0.5 }])
-  function hit(redactions: Redaction[], p: UV) {
+  function hit(redactions: Redaction[], p: UV, mode: 'edit' | 'context' = 'edit') {
     const children = redactionLayers({
       id: 'photo',
       assetId: 'asset',
@@ -164,7 +164,7 @@ describe('hit testing the rendered redaction footprint', () => {
       visible: true,
       redactions,
     })
-    return hitRedaction(children, p, image)?.value.id
+    return hitRedaction(children, p, image, mode)?.value.id
   }
 
   it.each([
@@ -174,6 +174,8 @@ describe('hit testing the rendered redaction footprint', () => {
   ])('respects the $shape, including locked and hidden children', ({ top, p }) => {
     expect(hit([bottom, top], p)).toBe('top')
     expect(hit([bottom, { ...top, layerState: { locked: true } }], p)).toBeUndefined()
+    expect(hit([bottom, { ...top, layerState: { locked: true } }], p, 'context')).toBe('top')
+    expect(hit([bottom, { ...top, layerState: { hidden: true } }], p, 'context')).toBe('bottom')
     expect(hit([bottom, { ...top, layerState: { hidden: true } }], p)).toBe('bottom')
   })
 

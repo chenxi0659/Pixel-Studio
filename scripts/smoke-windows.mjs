@@ -318,8 +318,42 @@ try {
     await expect(active).toHaveCount(1)
     await expect(active).toHaveAttribute('data-layer', id)
   }
+  const layerIds = () => layers.evaluateAll((rows) => rows.map((row) => row.dataset.layer))
+  const layerMenu = page.getByRole('menu', { name: '图层操作', exact: true })
+  const command = (name) => layerMenu.getByRole('menuitem', { name })
+  const openLayerMenu = async (target, position) => {
+    await target.click({ button: 'right', position })
+    await expect(layerMenu).toBeVisible()
+  }
+  const chooseCommand = async (name) => {
+    await expect(command(name)).toBeEnabled()
+    await command(name).click()
+    await expect(layerMenu).toBeHidden()
+  }
+  const menuState = () =>
+    layerMenu.getByRole('menuitem').evaluateAll((items) =>
+      items.map((item) => [item.textContent, item.matches(':disabled, [aria-disabled="true"]')]),
+    )
   await marker.click()
   await expectSelection(4, markerId)
+  const markerOrder = await layerIds()
+  await openLayerMenu(marker)
+  await expect(command(/^置顶/)).toBeDisabled()
+  const listCommands = await menuState()
+  await page.keyboard.press('Escape')
+  await expect(layerMenu).toBeHidden()
+  await expectSelection(4, markerId)
+  await openLayerMenu(canvas)
+  expect(await menuState()).toEqual(listCommands)
+  await chooseCommand(/^置底/)
+  await expect.poll(layerIds).toEqual([...markerOrder.slice(1), markerId])
+  await expectSelection(4, markerId)
+  await openLayerMenu(marker)
+  await expect(command(/^置底/)).toBeDisabled()
+  await chooseCommand(/^置顶/)
+  await expect.poll(layerIds).toEqual(markerOrder)
+  await expectSelection(4, markerId)
+  console.log('WebView2 canvas and list menus matched; marker moved to bottom and back to top')
   await button('删除图层 (Delete)').click()
   await expectSelection(3, penId)
   await expect(marker).toHaveCount(0)
@@ -335,7 +369,6 @@ try {
   await page.keyboard.press('Control+g')
   const members = layers.getByLabel('组合成员')
   await expect(members).toHaveCount(3)
-  const layerIds = () => layers.evaluateAll((rows) => rows.map((row) => row.dataset.layer))
   const originalIds = await layerIds()
   const groupFold = page.locator('[data-group] button[aria-expanded]')
   await groupFold.press('Space')
@@ -444,6 +477,64 @@ try {
   )
   expect(edited.manifest.assets).toEqual(manifest.assets)
   console.log('WebView2 preserved the V1 draft on recovery and autosaved the moved group as V2')
+
+  const { project } = edited.manifest
+  const [source] = project.layers
+  expect(source).toMatchObject({ width: 300, height: 200, opacity: 1 })
+  // A saved badge can still describe the previous edit. Wait for the actual Worker output.
+  const expectSavedLayers = (expected) =>
+    expect
+      .poll(async () => (await readV2()).manifest, { timeout: 15000 })
+      .toEqual({ ...edited.manifest, project: { ...project, layers: expected } })
+  const faded = project.layers.map((layer) => ({ ...layer, opacity: 0.6 }))
+  const memberOnly = [faded[0], ...project.layers.slice(1)]
+
+  // At 100% a point two thirds of the way from centre to the right edge clears
+  // both the smaller image and the pen dot. Include the paste and nudge offsets.
+  await page.keyboard.press('1')
+  await expect(page.getByLabel('缩放比例')).toHaveText('100%')
+  const viewport = await canvas.boundingBox()
+  await openLayerMenu(canvas, {
+    x: (viewport.width - project.width) / 2 + source.x + source.width / 3,
+    y: (viewport.height - project.height) / 2 + source.y,
+  })
+  await chooseCommand(/^进入组内编辑/)
+  await expectSelection(3, source.id)
+  await expect(members).toHaveCount(3)
+  await expect(button('返回整组')).toBeVisible()
+  const opacity = page.getByLabel('不透明度', { exact: true })
+  await expect(opacity).toHaveValue('100')
+  await opacity.fill('60')
+  await opacity.press('Enter')
+  await expectSavedLayers(memberOnly)
+
+  await openLayerMenu(active.locator('.ps-name'))
+  await chooseCommand(/^复制样式/)
+  const styleDialog = page.getByRole('dialog', { name: '复制样式', exact: true })
+  const checked = styleDialog.getByRole('checkbox', { checked: true })
+  const transparency = styleDialog.getByRole('checkbox', { name: '透明度', exact: true })
+  await expect(checked).toHaveCount(7)
+  await styleDialog.getByRole('button', { name: '清空', exact: true }).click()
+  await expect(checked).toHaveCount(0)
+  await transparency.click()
+  await expect(transparency).toBeChecked()
+  await expect(checked).toHaveCount(1)
+  await styleDialog.getByRole('button', { name: '确认复制', exact: true }).click()
+  await expect(styleDialog).toBeHidden()
+  await button('返回整组').click()
+  await expect(active).toHaveCount(3)
+  await openLayerMenu(layers.first().locator('.ps-name'))
+  await chooseCommand(/^粘贴样式/)
+  await expect(active).toHaveCount(3)
+  await expectSavedLayers(faded)
+  await button('撤销 (Ctrl+Z)').click()
+  await expect(active).toHaveCount(3)
+  await expectSavedLayers(memberOnly)
+  await button('撤销 (Ctrl+Z)').click()
+  await expectSelection(3, source.id)
+  await expect(opacity).toHaveValue('100')
+  await expectSavedLayers(project.layers)
+  console.log('WebView2 member edit, opacity-only group paste and separate undo steps passed')
 } finally {
   app.kill()
   await browser?.close()

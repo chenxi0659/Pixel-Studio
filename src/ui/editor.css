@@ -589,6 +589,7 @@ body {
   width: 77px;
 }
 .ps-menu,
+.ps-style-picker,
 .ps-help,
 .ps-export,
 .ps-recovery,
@@ -625,6 +626,21 @@ body {
 .ps-item[data-highlighted] {
   background: var(--hover);
 }
+.ps-layer-menu {
+  min-width: 200px;
+  scrollbar-width: thin;
+}
+.ps-layer-menu .ps-item {
+  padding-block: 5px;
+}
+.ps-layer-menu .ps-item:last-child:has(.lucide-trash-2) {
+  color: var(--danger);
+}
+.ps-menu-label {
+  font-size: 12px;
+  color: var(--sub);
+  padding: 4px 9px;
+}
 .ps-item[data-disabled] {
   opacity: 0.4;
   cursor: default;
@@ -649,6 +665,7 @@ body {
   background: #080a1066;
   z-index: 99;
 }
+.ps-style-picker,
 .ps-help,
 .ps-export,
 .ps-recovery {
@@ -661,12 +678,48 @@ body {
   overflow: auto;
   padding: 20px;
 }
+.ps-style-picker h2,
 .ps-help h2,
 .ps-export h2,
 .ps-recovery h2 {
   font-size: 16px;
   font-weight: 600;
   margin-bottom: 14px;
+}
+.ps-style-picker h2,
+.ps-style-actions,
+.ps-style-fields label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ps-style-picker h2 svg {
+  width: 18px;
+  color: var(--on);
+}
+.ps-style-picker p {
+  color: var(--sub);
+}
+.ps-style-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
+  margin-block: 16px;
+}
+.ps-style-fields label {
+  padding: 7px 10px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.ps-style-fields label:hover {
+  background: var(--hover);
+}
+.ps-style-fields input {
+  accent-color: var(--accent);
+}
+.ps-style-actions .ps-outline {
+  margin-left: auto;
 }
 .ps-help > button {
   position: absolute;
@@ -1262,13 +1315,27 @@ body {
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
-.ps-properties p.ps-text-group-note {
-  margin: 6px 0 10px;
-  padding: 7px 9px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+.ps-member-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 7px var(--pad);
   background: var(--surface);
-  line-height: 1.5;
+  border-bottom: 1px solid var(--line);
+}
+.ps-member-edit span {
+  color: var(--on);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ps-member-edit small {
+  grid-column: 1 / -1;
+  color: var(--sub);
+}
+.ps-member-edit + .ps-properties {
+  max-height: max(140px, 100% - 255px);
 }
 
 .ps-annotations p small {

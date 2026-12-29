@@ -11,6 +11,7 @@ import { attachRedactionControls } from './redactionControls'
 import { attachInnerMove } from './innerMove'
 import { attachSnap } from './snap'
 import { attachCrop } from './crop'
+import { attachCanvasContext } from './contextMenu'
 import { attachPicker } from './picker'
 import { attachNavigation } from './navigation'
 import { attachTextPlacement } from './textPlacement'
@@ -80,6 +81,8 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
     selectionKey: null,
     altActionKey: null,
     enablePointerEvents: true,
+    // The shell reads the hit from the same native contextmenu event on bubble.
+    stopContextMenu: false,
     preserveObjectStacking: true,
     renderOnAddRemove: false,
   })
@@ -369,7 +372,13 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
     else if (picture?.selectable && picture.layer.redactions?.length)
       redactions.doubleClick(picture.layer, canvas.getScenePoint(e))
   })
-  const detach = attachNavigation(canvas, () => {
+  const detachContext = attachCanvasContext(
+    canvas,
+    objects,
+    () => transforming || navigation.active(),
+    (layer, scene, active) => redactions.contextHit(layer, scene, active),
+  )
+  const navigation = attachNavigation(canvas, () => {
     picker.cancel()
     textPlacement.cancel()
     redactions.cancel()
@@ -392,9 +401,9 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
     const active = canvas.getActiveObject()
     const handle = active?.findControl(canvas.getViewportPoint(e), e.pointerType === 'touch')
     const toggle = e.shiftKey || e.ctrlKey || e.metaKey
-    // Fabric checks controls before the object body. A grouped text control is at the
+    // Fabric checks controls before the object body. A grouped member's control is at the
     // member's bounds, so consuming this press avoids transforming around the wrong pivot.
-    if (handle && active instanceof Picture && active.layer.groupId && active.layer.text) {
+    if (handle && active instanceof Picture && active.layer.groupId) {
       const { groupId, id } = active.layer
       if (state.project.layers.some((l) => l.groupId === groupId && l.id !== id)) {
         e.preventDefault()
@@ -442,7 +451,7 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
       return
     }
     if (target.layer.groupId) {
-      // Inline text editing deliberately narrows selection to one group member.
+      // Inline property editing deliberately narrows selection to one group member.
       // Any ordinary canvas press must restore the whole group before Fabric
       // starts a transform, otherwise dragging would split the group silently.
       const wholeGroupSelected = state.project.layers
@@ -479,7 +488,8 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
     redactions.dispose()
     detachInner()
     detachCrop()
-    detach()
+    navigation.dispose()
+    detachContext()
     window.removeEventListener('resize', resize)
     observer.disconnect()
     syncing = true

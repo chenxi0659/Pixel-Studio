@@ -212,6 +212,8 @@ export interface Editor {
   pasteRedaction: (sourceId: string, item: Redaction) => boolean
   selectedIds: string[]
   selectMany: (ids: string[]) => void
+  /** Narrow the inspector to a member without changing structural command scope. */
+  editGroupMember: (id: string) => void
   toggle: (id: string) => void
   /** True only if a new document was committed. Canvas previews must revert otherwise. */
   patchMany: (updates: Record<string, Change>) => boolean

@@ -19,6 +19,7 @@ import { Button, HintProvider, Item, Menu } from './primitives'
 import { TopBar, Rail, Help } from './navigation'
 import { Inspector, type ImageTab } from './Inspector'
 import { useLayerFolds } from './useLayerFolds'
+import { useLayerMenu } from './LayerMenu'
 import './editor.css'
 
 function BoardOverlay({ busy, importImages }: Pick<Actions, 'busy' | 'importImages'>) {
@@ -185,6 +186,7 @@ export function EditorShell({
     if (selectedImageId) setImageTabState({ id: selectedImageId, tab })
   }
   const busy = !!actions.busy
+  const layerMenu = useLayerMenu(busy, () => setCollapsed(false))
   const cropping = useEditor((s) => !!s.cropDraft)
   const privacy = useEditor((s) => !!s.privacy)
   const drawing = useEditor((s) => ['annotate', 'marker', 'picker'].includes(s.tool))
@@ -219,7 +221,7 @@ export function EditorShell({
     <HintProvider>
       {/* While a file operation is running, block every pointer, focus and edit path into
           the editor. Keyboard shortcuts are separately gated by actions.busy in keys.ts. */}
-      <div className="ps-shell" inert={busy} aria-busy={busy}>
+      <div className="ps-shell" inert={busy} aria-busy={busy} onContextMenu={layerMenu.open}>
         <TopBar
           {...actions}
           collapsed={collapsed}
@@ -263,6 +265,7 @@ export function EditorShell({
         </div>
         <StatusBar draftStatus={draftStatus} />
       </div>
+      {layerMenu.content}
       <Help open={helpOpen} onChange={setHelpOpen} />
     </HintProvider>
   )

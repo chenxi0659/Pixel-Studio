@@ -1,8 +1,10 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 2G/2H 续接
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 2G/2H 专项通过
 
-[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 53](../速读报告/2026-12-29-53-右键与样式续接.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
+[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 54](../速读报告/2026-12-29-54-右键与样式专项.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
 
 ## 现场
+
+- 续接 `main@3274b8e`，领先 22，未推送。交接所列 7 文件已扩展至 23，含两个菜单入口、组内属性保护、`styleChanges` 和桌面测试，随本次检查点提交。`pnpm.cmd typecheck`、Lint、脚本语法、单测 32/32、Edge 专项 18/18 通过。Windows、Node 24.18、pnpm.cmd、Cargo、general/explore、Pirten 两个聊天模型，无公开并发上限；本轮两名默认 general 在共享目录独立复核，F 测试仅可新增 `tests/layer-commands.test.ts`，G 只读审查。主线独占其他文件、Edge、Windows 和 Git。接复核修复、全量、桌面；2F 以下均为历史。
 
 - 接手 `main@7552092` 领先 21，未推送。工作区 6 改 1 新详见交接单，已有 `editGroupMember`、`contextActions` 和 `canvasContextTargets`，尚无菜单及样式入口，未测试。Windows、Node 24.18、pnpm.cmd、Cargo、general/explore，两个 Pirten 聊天模型，无公开并发上限。四名默认 general 只读分析 A 样式、B 画布、C 用例、E 桌面，再按专属文件隔离；主线独占接口、共用菜单、Edge、桌面执行、文档和 Git。下一步覆盖 §6.3/6.4 两入口、七类字段、锁定、历史、输入与打码，再做独立复核、全量和桌面。以下均为历史。
 

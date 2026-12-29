@@ -31,7 +31,7 @@ import type { Layer, Mask, Align } from '../model'
 import { Button } from './primitives'
 import { Field } from './Field'
 
-const alignModes: [Align, string, LucideIcon][] = [
+export const alignModes: [Align, string, LucideIcon][] = [
   ['left', '左对齐', AlignHorizontalJustifyStart],
   ['center', '水平居中', AlignHorizontalJustifyCenter],
   ['right', '右对齐', AlignHorizontalJustifyEnd],

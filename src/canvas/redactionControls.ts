@@ -95,21 +95,29 @@ export function attachRedactionControls(canvas: Canvas, objects: ReadonlyMap<str
       return child
   }
 
-  function pick(target: Layer, scene: Point, active?: RedactionLayer) {
+  function pick(
+    target: Layer,
+    scene: Point,
+    active?: RedactionLayer,
+    mode: 'edit' | 'context' = 'edit',
+  ) {
     if (!target.redactions?.length || !target.opacity || !objects.get(target.id)?.selectable) return
     // Fabric skips locked objects in searchPossibleTargets. Do not pick a child
     // through a visible picture on top, even when that picture is locked.
-    const layers = useEditor.getState().project.layers
-    for (let i = layers.length - 1; i >= 0 && layers[i].id !== target.id; i--) {
-      const above = layers[i]
-      if (above.visible && above.opacity && objects.get(above.id)?.containsPoint(scene)) return
+    // Context hits already checked the entire stack, including locked pictures.
+    if (mode === 'edit') {
+      const layers = useEditor.getState().project.layers
+      for (let i = layers.length - 1; i >= 0 && layers[i].id !== target.id; i--) {
+        const above = layers[i]
+        if (above.visible && above.opacity && objects.get(above.id)?.containsPoint(scene)) return
+      }
     }
     const p = hitSource(hit, target, local(scene, target))
     if (!p || !target.assetId) return
     const image = getAsset(target.assetId).image
     // A list selection can intentionally target a copy under another cover.
-    if (active?.source === target && hitRedaction([active], p, image)) return active
-    return hitRedaction(redactionLayers(target), p, image)
+    if (active?.source === target && hitRedaction([active], p, image, mode)) return active
+    return hitRedaction(redactionLayers(target), p, image, mode)
   }
 
   function doubleClick(target: Layer, scene: Point) {
@@ -280,6 +288,8 @@ export function attachRedactionControls(canvas: Canvas, objects: ReadonlyMap<str
   return {
     press,
     doubleClick,
+    contextHit: (layer: Layer, scene: Point, active?: RedactionLayer) =>
+      pick(layer, scene, active, 'context'),
     cancel,
     dispose() {
       abort.abort()

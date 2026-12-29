@@ -99,11 +99,6 @@ export function TextProperties({ layer, busy }: { layer: Layer; busy: boolean })
           画布属性
         </Button>
       </h2>
-      {layer.groupId && !layer.locked ? (
-        <p className="ps-text-group-note">
-          组内编辑：位置、旋转、不透明度只改当前文字；方向键、复制、删除、排序和对齐仍作用于整组。
-        </p>
-      ) : null}
       {layer.locked ? (
         <p>图层已锁定，在下方图层列表解锁后可编辑。</p>
       ) : (

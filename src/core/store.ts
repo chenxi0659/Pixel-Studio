@@ -26,7 +26,7 @@ import { changeRedaction, insertRedaction } from './redactionEdits'
 import { copyLayers, objectIdAllocator } from './copyLayers'
 import { collageLayout } from './collage'
 import { createTextLayer, normalizeText, textLayout } from '../text'
-import { expandGroupSelection, selectionAfterRemoval } from './selection'
+import { blockedGroupIds, expandGroupSelection, selectionAfterRemoval } from './selection'
 import { checkProjectEdit, checkTextContent } from '../project'
 import { CURRENT_DOCUMENT_VERSION } from '../project/schema'
 import { checkSize } from './size'
@@ -350,7 +350,8 @@ export const useEditor = create<Editor>((set, get) => {
           if (old.name.startsWith(autoName) && /^( 副本)*$/.test(suffix))
             next.name = '序号 ' + marker.number + suffix
         }
-        next.width = next.height = markerDiameter(patch.width ?? patch.height ?? old.width)
+        if (patch.width !== undefined || patch.height !== undefined)
+          next.width = next.height = markerDiameter(patch.width ?? patch.height ?? old.width)
         if (
           keys.every((k) =>
             k === 'marker'
@@ -362,7 +363,13 @@ export const useEditor = create<Editor>((set, get) => {
       }
       if (next.annotation) {
         if (patch.annotation) next.annotation = normalizeAnnotation(next.annotation)
-        if (old.ink && old.annotation) {
+        // A style-only edit (e.g. opacity) must also preserve legacy hit boxes.
+        const reshape =
+          patch.width !== undefined ||
+          patch.height !== undefined ||
+          old.annotation?.strokeWidth !== next.annotation.strokeWidth ||
+          old.annotation?.kind !== next.annotation.kind
+        if (reshape && old.ink && old.annotation) {
           // Changing nib diameter must not move the centreline or its end points.
           const previous = old.annotation.strokeWidth
           const diameter = next.annotation.strokeWidth
@@ -375,7 +382,7 @@ export const useEditor = create<Editor>((set, get) => {
           next.width = axis(old.width, patch.width)
           next.height = axis(old.height, patch.height)
         }
-        if (next.annotation.kind === 'line' || next.annotation.kind === 'arrow')
+        if (reshape && (next.annotation.kind === 'line' || next.annotation.kind === 'arrow'))
           next.height = lineHeight(next.annotation, next.width)
       }
       if (
@@ -464,7 +471,8 @@ export const useEditor = create<Editor>((set, get) => {
   function move(items: Layer[], targetId: string, above: boolean) {
     const { project } = get()
     if (!items.length || items.some((l) => l.id === targetId || l.locked)) return
-    const layers = project.layers.filter((l) => !items.includes(l))
+    const moving = new Set(items)
+    const layers = project.layers.filter((l) => !moving.has(l))
     const i = layers.findIndex((l) => l.id === targetId)
     if (i < 0) return
     layers.splice(i + Number(above), 0, ...items)
@@ -626,6 +634,17 @@ export const useEditor = create<Editor>((set, get) => {
     canRedo: false,
     textFocus: null,
     select: (id) => get().selectMany(id ? [id] : []),
+    editGroupMember: (id) => {
+      const state = get()
+      if (state.tool !== 'select' || state.cropDraft || state.privacy || state.redactionGesture)
+        return
+      const { layers } = state.project
+      const member = layers.find((l) => l.id === id)
+      if (!member?.groupId || blockedGroupIds(layers).has(member.groupId)) return
+      if (member.text) return state.requestTextEdit(id)
+      settleEdit()
+      set({ ...selection([id]), textFocus: null })
+    },
     selectMany: (ids) => {
       if (get().cropDraft) return
       settleEdit()

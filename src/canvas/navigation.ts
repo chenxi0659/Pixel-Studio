@@ -28,8 +28,12 @@ export function attachNavigation(canvas: Canvas, onPan: () => void) {
     (e) => {
       if (e.code !== 'Space' || e.altKey || e.metaKey || e.ctrlKey || e.defaultPrevented) return
       if (
-        e.target instanceof Element &&
-        e.target.closest('input,textarea,select,[contenteditable=true],[role=menu],[role=dialog]')
+        e.isComposing ||
+        document.querySelector('[role=menu],[role=dialog],[role=alertdialog]') ||
+        (e.target instanceof Element &&
+          e.target.closest(
+            'input,textarea,select,[contenteditable=true],[role=slider],[role=menu],[role=dialog]',
+          ))
       )
         return
       e.preventDefault()
@@ -120,10 +124,13 @@ export function attachNavigation(canvas: Canvas, onPan: () => void) {
   const unsubscribe = useEditor.subscribe((state, old) => {
     if (state.tool !== old.tool) cursor()
   })
-  return () => {
-    offRelease()
-    unsubscribe()
-    abort.abort()
-    stop()
+  return {
+    active: () => !!pan || hand(),
+    dispose() {
+      offRelease()
+      unsubscribe()
+      abort.abort()
+      stop()
+    },
   }
 }
