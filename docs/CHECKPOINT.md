@@ -1,6 +1,22 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 3E 开发中
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 3E 审查收尾中
 
-[交接](../HANDOFF.md) · [报告 106](../速读报告/2026-12-29-106-临时预览和编辑事务.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+[交接](../HANDOFF.md) · [报告 109](../速读报告/2026-12-29-109-3E集成入库与单测.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+
+## 当前检查点 · 报告 109
+
+- 2026-12-29，3E，`main`，`ef1e772` 接手领先 8；`40d8b50` 接 V3 归档、`writePolicy`、恢复和测试；`1ba3cc9` 画布、预设 UI 和事务验证。接手时所有源代码及测试已提交，未推送，本批补交文档 107–109。未进入 3F。
+- Windows、Node 24.18、pnpm.cmd、Cargo、Python；Pirten 两款聊天模型，工具未列并发上限。四名默认 general 在同一工作区按文件隔离。B/C/G 只读画布、界面、状态存档，F 新增 `tests/preset-child.spec.ts`，主线修复、窄窗、集成、文档与验收。
+- 本轮 `pnpm.cmd test --reporter=dot` 59 文件 653/653、相关 Prettier、Rust fmt 和离线 24、Python `-B` 15 通过。历史结果见下。接[交接 D](../HANDOFF.md#d-下一步)：独立复核和最小窗测试，修后 Edge 全量、前端和桌面构建均通过才验收。
+
+## 早期记录 · 108 及以前
+
+- 日期/阶段/分支：2026-12-29，3E 集成验证，`main`。
+- 代码基线与现场：`ef1e772`，相对 `origin/main` 领先 8；工作区有 3E 未提交改动，未推送。新增报告 [108](../速读报告/2026-12-29-108-3E交互存档回归.md)。
+- 已完成：画布预设控制、右栏创建/编辑/列表、V2/V3 写入策略、恢复接线、`prepareProject` 兼容参数保留；预览仍只存在 Zustand 临时状态，应用才进入项目历史。
+- 关键决策：V2/V3 互换不复用旧文件写入资格；自动保存资格按 `archiveVersion` 和目标 `formatVersion` 判断；3F 前剪切/删除预设继续拒绝。
+- 实测：`pnpm.cmd typecheck`、`pnpm.cmd lint`、预设相关 Vitest 53/53、3E Playwright `preset-interaction.spec.ts` + `preset-storage.spec.ts` 10/10 通过。测试辅助修正为 SVG 卡片定位和直接导入 `/src/core/store.ts`。前端构建、桌面构建、全量回归和真实 Edge 快速拼图尚未验证。
+- 已知问题/未验证：B/C/G 只读审查尚未收齐；3E 现有定向交互、授权、恢复和 V3 写入证据完整，但当前不能宣称 3E 完成。未提交源代码与测试必须继续统一审阅。
+- 下一步与验收标准：收齐只读审查并修复 blocker/major；复验窄窗、旧件权限和真实 Edge 交互；随后运行全量单测、`pnpm.cmd build`、必要的桌面构建验证，更新文档并提交。
 
 - `main` `736ffa0` 未推送。创建以 `presetLayers` 在最高来源处合成，编辑按手势起点累计，撤销后按父层重新定位窗口。父级、历史、预算、复制、项目状态与预设几何 72 项及主线 ESLint 通过。B/C/F/E 在编，G 默认 general 独立只读审查；剩余未提交及类型复验见[交接](../HANDOFF.md)。
 

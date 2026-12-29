@@ -1,15 +1,16 @@
 # Pixel Studio 架构
+
 React 组件读取 src/core/store.ts 的 useEditor（Zustand create<Editor>），公共合同见 src/model.ts。project 是唯一可序列化事实源，layers 从底至顶。不可变文档共享未改动图层，最多 80 步，选中项随事务恢复，素材独立于历史。高频变换由 Fabric 缓存，结束一次 patch。视口与选择不单独进入历史。
 
-|模块|接口与归属|
-|---|---|
-|src/ui|C，EditorShell 接受 Actions & {children:ReactNode}，children 是填满中央区的画布|
-|src/canvas|B，Workspace 无 props，订阅 store，负责交互、视口与坐标及测试|
-|src/native 与 src-tauri|E，`pickImages()` 选择图片，`saveImage(blob, format)` 返回原生保存结果或浏览器下载标志，`listenDrop(onDrop)` 同步传递延迟读取函数，`copyPng(render)` 请求系统写入。|
-|src/assets、src/export、src/core、入口与配置|主维护。src/assets/index.ts 的 getAsset(id:string):Asset，同步取得已解码原图。离屏按画板裁切|
-|tests|独立验收|
+| 模块                                         | 接口与归属                                                                                                                                                          |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| src/ui                                       | C，EditorShell 接受 Actions & {children:ReactNode}，children 是填满中央区的画布                                                                                     |
+| src/canvas                                   | B，Workspace 无 props，订阅 store，负责交互、视口与坐标及测试                                                                                                       |
+| src/native 与 src-tauri                      | E，`pickImages()` 选择图片，`saveImage(blob, format)` 返回原生保存结果或浏览器下载标志，`listenDrop(onDrop)` 同步传递延迟读取函数，`copyPng(render)` 请求系统写入。 |
+| src/assets、src/export、src/core、入口与配置 | 主维护。src/assets/index.ts 的 getAsset(id:string):Asset，同步取得已解码原图。离屏按画板裁切                                                                        |
+| tests                                        | 独立验收                                                                                                                                                            |
 
- client 坐标减容器左上角得到 CSS 视口坐标，视口 = 项目 × zoom + (view.x, view.y)。DPR 只用于显示缓冲。原图先减半尺寸，再按图层宽高比例缩放到中心局部坐标，按 rotation 顺时针旋转后平移至 (x,y)。1× PNG 直接使用项目坐标，画板左上角固定 (0,0)。初始 1920×1080，透明，尺寸 1..8192 且不超过 33554432 像素。适应窗口与手动缩放由 store.zoomTo 基于中央容器尺寸计算。
+client 坐标减容器左上角得到 CSS 视口坐标，视口 = 项目 × zoom + (view.x, view.y)。DPR 只用于显示缓冲。原图先减半尺寸，再按图层宽高比例缩放到中心局部坐标，按 rotation 顺时针旋转后平移至 (x,y)。1× PNG 直接使用项目坐标，画板左上角固定 (0,0)。初始 1920×1080，透明，尺寸 1..8192 且不超过 33554432 像素。适应窗口与手动缩放由 store.zoomTo 基于中央容器尺寸计算。
 
 验收覆盖 4K 三档缩放像素一致、透明非标画板、画外裁切、文件拖放、属性同步与拖动撤回，详见 PRODUCT 第 14 节。
 
@@ -22,7 +23,7 @@ React 组件读取 src/core/store.ts 的 useEditor（Zustand create<Editor>）�
 
 - `Layer.preset` 是 V3 独有的互斥内容。`PresetMask` 在 `PresetDraft` 的局部几何外保存背景。顶层几何由 `presetGeometry` 从窗口并集投影，读入时要求数值一致。`schema.ts` 在向下验证前限定子图和图片背景为无组的普通图片，旋转绝对值小于 360°；顶层沿用旧限制。按索引顺序遍历点列、打码与窗口，拒绝序列化后会变成 `null` 的空位。顶层、子图和背景图片全局唯一且合计不超过 10,000 层。
 - `core/references.ts::imageOwners` 先列图片背景，再按窗口顺序列子图，包含不可见项。素材按内容 ID 去重，历史、剪贴板、归档与打码标记都覆盖这些图片。`copyLayers` 逐图深拷贝、重分配标识，整批尝试平移 24 px；父级重新投影失败时依次尝试单轴、原位。`store.append` 按新增内容选择 V3，版本与图层经同一次预算检查并进入同一条历史。普通文档仍写 V2，紧凑 V1 例外保留。
-- `manifest.ts` 对 V1/V2 丢弃同名 `preset` 扩展，无打码标记时移除所有 `layerState`。V3 内容发生变化时，`budget.ts` 完整校验引用、清单、素材与 ZIP 大小。草稿仍是版本 2 的 IndexedDB 记录，内部可承载 V3 包。`prepareProject(bytes, 'editor')` 在解码、激活文件授权和换文档之前拒绝 V3；直接归档读写供专项验证。自动写入项目仍要求 V2。预设绘制、交互与最后一个预设拆除时的存档策略留到 3D–F。
+- `manifest.ts` 对 V1/V2 丢弃同名 `preset` 扩展，无打码标记时移除所有 `layerState`。V3 内容发生变化时，`budget.ts` 完整校验引用、清单、素材与 ZIP 大小。草稿仍是版本 2 的 IndexedDB 记录，内部可承载 V3 包。`prepareProject(bytes)` 在解码、激活文件授权和换文档之前完整验证 V3；`useRecovery` 按实际归档版本决定是否能沿用写入资格，V2/V3 互换只能另存。直接归档读写供专项验证。预设绘制、交互与最后一个预设拆除时的存档策略留到 3D–F。
 
 ## 2.0 阶段 3D · 投影与合成
 
