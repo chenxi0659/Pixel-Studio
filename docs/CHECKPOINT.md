@@ -1,6 +1,8 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 3D Edge 182/324
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 3D Edge 259/324
 
-[交接](../HANDOFF.md) · [报告 102](../速读报告/2026-12-29-102-补记导入导出和图层回归.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+[交接](../HANDOFF.md) · [报告 103](../速读报告/2026-12-29-103-图层菜单裁剪和文字通过.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+
+- `main` `a0d04c8` 干净未推送。应用和测试同 `7b311bb`。`menu/masks/text` 补齐中断项，33 文件 259/324。3E 采用父级白名单、等比缩放后重投影，单选与多选同步禁旋转；尚无开发改动。下一步见[交接 D](../HANDOFF.md#d-下一步)。
 
 - `main` 接手 `2b4affd` 领先本机 `origin/main` 一条、干净，未推送。核实 `7b311bb` 后仅文档。Windows、Node 24.18、pnpm.cmd、Cargo、Python，两款 Pirten 聊天模型，未公布并发上限。两名默认 explore 只读分别分析 3E 父变换和 UI/文件授权，主线做验收。补记三批 76，共 182/324。`context` 宿主中断，接[交接 D](../HANDOFF.md#d-下一步)。
 
