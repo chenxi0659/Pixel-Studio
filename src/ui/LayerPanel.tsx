@@ -15,6 +15,7 @@ import {
   EyeOff,
   GripVertical,
   Group,
+  LayoutDashboard,
   Layers,
   Lock,
   LockOpen,
@@ -67,6 +68,8 @@ function thumbnail(layer: Layer) {
   if (layer.redactions?.length) return <Shield className="ps-protected-icon" aria-label="已打码" />
   const content = layerContent(layer)
   switch (content.kind) {
+    case 'preset':
+      return <LayoutDashboard className="ps-protected-icon" aria-label="多图预设" />
     case 'image':
       return <img alt="" draggable={false} src={getAsset(content.value).image.src} />
     case 'marker':

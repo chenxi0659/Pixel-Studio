@@ -75,6 +75,7 @@ export function MultiProperties({ selected }: { selected: Layer[] }) {
   const { select, group, ungroup } = useEditor.getState()
   const allSelected = useEditor((state) => state.project.layers.length === selected.length)
   const mixed = selected.some((l) => l.visible !== selected[0].visible)
+  const hasPreset = selected.some((l) => l.preset)
   const count = new Set(selected.map(selectionUnitKey)).size
   return (
     <section className="ps-properties">
@@ -100,21 +101,30 @@ export function MultiProperties({ selected }: { selected: Layer[] }) {
       ) : (
         <>
           <div className="ps-fields">
-            <Button variant="outline" size="small" disabled={count === 1 || mixed} onClick={group}>
+            <Button
+              variant="outline"
+              size="small"
+              disabled={hasPreset || count === 1 || mixed}
+              onClick={group}
+            >
               <Group />
               组合
             </Button>
             <Button
               variant="outline"
               size="small"
-              disabled={!selected.some((l) => l.groupId)}
+              disabled={hasPreset || !selected.some((l) => l.groupId)}
               onClick={ungroup}
             >
               <Ungroup />
               解组
             </Button>
           </div>
-          {mixed && <p>组合前请统一所选图层的显隐状态。</p>}
+          {hasPreset ? (
+            <p>多图预设不能加入组合。请单选预设后等比缩放。</p>
+          ) : (
+            mixed && <p>组合前请统一所选图层的显隐状态。</p>
+          )}
           <Alignment count={count} />
         </>
       )}

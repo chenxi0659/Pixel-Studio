@@ -1,4 +1,4 @@
-import { redactionKey, resolveRedaction, selectionUnitKey } from '../core/references'
+import { imageOwners, redactionKey, resolveRedaction, selectionUnitKey } from '../core/references'
 import { canEditGroupMember, expandGroupSelection } from '../core/selection'
 import type { Layer } from '../model'
 
@@ -14,13 +14,20 @@ export function layerActions(layers: Layer[], ids: string[]) {
   const deleteBlocked =
     blocked ||
     layers.some(
-      (layer) => moving.has(layer.id) && layer.redactions?.some((r) => r.layerState?.locked),
+      (layer) =>
+        moving.has(layer.id) &&
+        (layer.preset || layer.redactions?.some((r) => r.layerState?.locked)),
     )
   const duplicateBlocked = blocked || (!!child && !child.source.visible)
   return { child, moving, blocked, deleteBlocked, duplicateBlocked }
 }
 
-export function hasHiddenRedactions(layer: Layer) {
+export function hasHiddenRedactions(layer: Layer): boolean {
+  if (layer.preset)
+    return imageOwners(layer).some(
+      (image) =>
+        image.visible && image.opacity > 0 && image.redactions?.some((r) => r.layerState?.hidden),
+    )
   return !!layer.redactions?.some((r) => r.layerState?.hidden)
 }
 
@@ -33,6 +40,7 @@ export function contextActions(layers: Layer[], ids: string[], hit: string) {
   const targets = layers.filter((l) => picked.has(l.id))
   const items = layers.filter((l) => moving.has(l.id))
   const units = new Set(items.map(selectionUnitKey)).size
+  const allowGroup = !blocked && !items.some((l) => l.preset)
   const member = items.find((l) => l.id === hit)
   const group = member?.groupId
   const regions = child?.source.redactions
@@ -52,8 +60,8 @@ export function contextActions(layers: Layer[], ids: string[], hit: string) {
     ...actions,
     targets,
     units,
-    canGroup: !blocked && units > 1 && items.every((l) => l.visible === items[0].visible),
-    canUngroup: !blocked && items.some((l) => l.groupId),
+    canGroup: allowGroup && units > 1 && items.every((l) => l.visible === items[0].visible),
+    canUngroup: allowGroup && items.some((l) => l.groupId),
     canEdit: canEditGroupMember(layers, member),
     inline: !!group && targets.length === 1 && items.length > 1,
     canRaise:

@@ -15,6 +15,7 @@ import {
 } from '../marker'
 import { cropFrame, fitRatio, fullFrame, validCrop, whole } from './crop'
 import { layout } from './layout'
+import { changePresetParent } from './presetParent'
 import {
   collectAssetIds,
   isImageLayer,
@@ -313,6 +314,7 @@ export const useEditor = create<Editor>((set, get) => {
     }
     let changed = false
     let rejection: string | undefined
+    const batch = Object.keys(updates).length > 1
     const layers = project.layers.map((old) => {
       const common = old.groupId && flags.get(old.groupId)
       const update = updateFor(old.id)
@@ -327,7 +329,7 @@ export const useEditor = create<Editor>((set, get) => {
         rejection = '请单独编辑打码层'
         return old
       }
-      if (Object.hasOwn(patch, 'preset') || old.preset) {
+      if (Object.hasOwn(patch, 'preset')) {
         rejection = '请通过预设编辑调整窗口和图片'
         return old
       }
@@ -335,6 +337,16 @@ export const useEditor = create<Editor>((set, get) => {
       if (old.locked && keys.some((k) => !['name', 'visible', 'locked'].includes(k))) {
         rejection = '请先解锁图层'
         return old
+      }
+      if (old.preset) {
+        try {
+          const next = changePresetParent(old, patch, batch)
+          if (next !== old) changed = true
+          return next
+        } catch (error) {
+          rejection = error instanceof Error ? error.message : '预设变换无效'
+          return old
+        }
       }
       if (
         !keys.some((k) => (k === 'locked' ? !!old.locked !== !!patch.locked : old[k] !== patch[k]))
@@ -426,6 +438,8 @@ export const useEditor = create<Editor>((set, get) => {
   function regroup(group: boolean) {
     const items = selected()
     if (items.some((l) => l.locked)) return
+    if (items.some((l) => l.preset))
+      return rejectEdit(group ? '组合' : '解组', '请先移除选择中的多图预设')
     let groupId: string | undefined
     if (group) {
       if (items.length < 2 || new Set(items.map(selectionUnitKey)).size < 2) return

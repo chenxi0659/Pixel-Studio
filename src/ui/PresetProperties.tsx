@@ -1,0 +1,68 @@
+import { LayoutDashboard } from 'lucide-react'
+import { useEditor } from '../core/store'
+import type { Layer, PresetMask } from '../model'
+import { Field } from './Field'
+import { RedactionWarning } from './PrivacyPanel'
+import { Button } from './primitives'
+import { Alignment } from './tools'
+
+export function PresetProperties({ layer, mask }: { layer: Layer; mask: PresetMask }) {
+  const { id, width, height, x, y, opacity } = layer
+  const { patch, select } = useEditor.getState()
+  return (
+    <section className="ps-properties">
+      <h2>
+        <LayoutDashboard />
+        多图预设 · {mask.windows.length} 张
+        <Button size="small" className="ps-back" onClick={() => select(null)}>
+          画布属性
+        </Button>
+      </h2>
+      <RedactionWarning source={layer} />
+      {layer.locked ? (
+        <p>预设已锁定，在下方图层列表解锁后可编辑。</p>
+      ) : (
+        <>
+          <p>
+            位置 <small>窗口外框中心点</small>
+          </p>
+          <div className="ps-fields">
+            <Field prefix="X" label="预设位置 X" value={x} commit={(x) => patch(id, { x })} />
+            <Field prefix="Y" label="预设位置 Y" value={y} commit={(y) => patch(id, { y })} />
+          </div>
+          <p>
+            尺寸 <small>等比缩放</small>
+          </p>
+          <div className="ps-fields">
+            <Field
+              prefix="W"
+              label="预设宽度"
+              value={width}
+              min={0.001}
+              commit={(w) => patch(id, { width: w, height: height * (w / width) })}
+            />
+            <Field
+              prefix="H"
+              label="预设高度"
+              value={height}
+              min={0.001}
+              commit={(h) => patch(id, { width: width * (h / height), height: h })}
+            />
+          </div>
+          <div className="ps-fields">
+            <Field
+              prefix="不透明度"
+              label="预设不透明度"
+              unit="%"
+              min={0}
+              max={100}
+              value={opacity * 100}
+              commit={(p) => patch(id, { opacity: p / 100 })}
+            />
+          </div>
+          <Alignment count={1} />
+        </>
+      )}
+    </section>
+  )
+}

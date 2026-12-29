@@ -26,6 +26,7 @@ import { Field } from './Field'
 import { LayerPanel } from './LayerPanel'
 import type { LayerFolds } from './useLayerFolds'
 import { MarkerPanel } from './MarkerPanel'
+import { PresetProperties } from './PresetProperties'
 import { PickerPanel } from './PickerPanel'
 import { AnnotationPanel } from './AnnotationPanel'
 import { TextProperties } from './TextPanel'
@@ -330,7 +331,9 @@ export function Inspector({
             tab={imageTab.id === selected[0].id ? imageTab.tab : 'transform'}
             setTab={setImageTab}
           />
-        ) : null
+        ) : (
+          <PresetProperties key={selected[0].id} layer={selected[0]} mask={content.value} />
+        )
       ) : (
         <MultiProperties selected={selected} />
       )}
