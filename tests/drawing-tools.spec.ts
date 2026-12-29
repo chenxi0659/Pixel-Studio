@@ -4,6 +4,12 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 const tools = (page: Page) => page.getByRole('group', { name: '绘制类型' })
 const kinds = ['箭头', '直线', '矩形', '椭圆', '自由画笔', '荧光笔', '序号标记']
 
+async function openEditor(page: Page) {
+  await page.goto('/')
+  // Fabric mounts before the startup draft check releases keyboard shortcuts.
+  await expect(page.locator('.ps-shell')).toHaveAttribute('aria-busy', 'false')
+}
+
 async function active(page: Page, kind: string) {
   await expect(button(page, '绘制标注 (A)')).toHaveAttribute('aria-pressed', 'true')
   await expect(tools(page).getByRole('button', { pressed: true })).toHaveAccessibleName(kind)
@@ -12,12 +18,14 @@ async function active(page: Page, kind: string) {
 
 test('1E 单一绘制入口：窄栏可切换七类，退出恢复折叠，不建层或历史', async ({ page }) => {
   await page.setViewportSize({ width: 920, height: 620 })
-  await page.goto('/')
+  await openEditor(page)
   const rail = page.getByLabel('工具栏', { exact: true })
   await expect(rail.getByRole('button', { name: /画笔|荧光笔|序号/ })).toHaveCount(0)
   const split = page.getByRole('separator', { name: '调整面板宽度' })
-  for (let i = 0; i < 3; i++) await split.press('ArrowRight')
-  await expect(split).toHaveAttribute('aria-valuenow', '260')
+  for (const width of ['278', '268', '260']) {
+    await split.press('ArrowRight')
+    await expect(split).toHaveAttribute('aria-valuenow', width)
+  }
   await button(page, '收起右侧面板').click()
   await rail.getByRole('button', { name: '绘制标注 (A)', exact: true }).click()
   for (const kind of [...kinds, '矩形']) {
@@ -35,10 +43,8 @@ test('1E 单一绘制入口：窄栏可切换七类，退出恢复折叠，不�
 
 test('1E 窄栏快捷键和面板共用类型，保留笔迹和编号，属性编辑不换类型', async ({ page }) => {
   await page.setViewportSize({ width: 920, height: 620 })
-  await page.goto('/')
+  await openEditor(page)
   const canvas = page.locator('.upper-canvas')
-  // Fabric mounts before the startup draft check releases keyboard shortcuts.
-  await expect(button(page, '绘制标注 (A)')).toBeEnabled()
   for (const [key, kind] of [
     ['j', '荧光笔'],
     ['a', '箭头'],
@@ -78,7 +84,7 @@ test('1E 窄栏快捷键和面板共用类型，保留笔迹和编号，属性�
 })
 
 test('1E 输入控件不抢快捷键，画笔与序号往返保留各自参数', async ({ page }) => {
-  await page.goto('/')
+  await openEditor(page)
   await button(page, '收起右侧面板').click()
   await page.keyboard.press('b')
   await active(page, '自由画笔')
@@ -101,7 +107,7 @@ test('1E 输入控件不抢快捷键，画笔与序号往返保留各自参数',
 })
 
 test('1E 从统一入口重新进入时保留两种笔的颜色和线宽', async ({ page }) => {
-  await page.goto('/')
+  await openEditor(page)
   const rail = button(page, '绘制标注 (A)')
   const color = page.getByLabel('标注颜色', { exact: true })
   const width = page.getByLabel('线宽', { exact: true })
@@ -128,7 +134,7 @@ test('1E 从统一入口重新进入时保留两种笔的颜色和线宽', async
 })
 
 test('1E 框选过程中切换绘制快捷键，松手不误选且下一笔正常提交', async ({ page }) => {
-  await page.goto('/')
+  await openEditor(page)
   await button(page, '实际像素 (1)').click()
   const canvas = page.locator('.upper-canvas')
   await page.keyboard.press('n')
