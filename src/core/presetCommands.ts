@@ -73,7 +73,8 @@ export function presetCommands(
       if (!presetEdit || presetGesture) return false
       try {
         const next = changePreset(project.layers, presetEdit, change)
-        if (next === presetEdit) return false
+        // Reselecting the current layout is a successful choice, with no history entry.
+        if (next === presetEdit) return change.kind === 'layout'
         if (next.mode === 'edit') return commit(next)
         set({ presetEdit: next })
         return true

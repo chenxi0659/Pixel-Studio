@@ -105,6 +105,40 @@ function backgroundFor(
   return { kind: 'image', image }
 }
 
+/** Only clear the hidden flag. IDs, lock state, geometry and shared assets stay intact. */
+export function showPresetRedactions(preset: PresetMask, windowId?: string): PresetMask {
+  function show(image: PresetWindow['image']) {
+    if (!image.redactions?.some((r) => r.layerState?.hidden)) return image
+    const redactions = image.redactions.map((r) => {
+      if (!r.layerState?.hidden) return r
+      const next = { ...r }
+      if (r.layerState.locked) next.layerState = { locked: true }
+      else delete next.layerState
+      return next
+    })
+    return { ...image, redactions }
+  }
+  const windows = preset.windows.map((item) => {
+    if (windowId !== undefined && item.id !== windowId) return item
+    const image = show(item.image)
+    return image === item.image ? item : { ...item, image }
+  })
+  let { background } = preset
+  if (windowId === undefined && background.kind === 'image') {
+    const image = show(background.image)
+    if (image !== background.image) background = { ...background, image }
+  }
+  if (background === preset.background && windows.every((w, i) => w === preset.windows[i]))
+    return preset
+  return { ...preset, windows, background }
+}
+
+function samePictureFrame(a: Layer, b: Layer) {
+  // Re-fitting a rotated picture may round its dimensions by a few ulps.
+  const same = (x: number, y: number) => Math.abs(x - y) <= 4 * Number.EPSILON * Math.max(x, y)
+  return a.x === b.x && a.y === b.y && same(a.width, b.width) && same(a.height, b.height)
+}
+
 function pictureFor(
   item: PresetWindow,
   change: Extract<PresetChange, { kind: 'picture' | 'fit' }>,
@@ -112,12 +146,7 @@ function pictureFor(
   const { image } = item
   if (change.kind === 'fit') {
     const fit = fitPresetPicture(image, item.frame)
-    return fit.x === image.x &&
-      fit.y === image.y &&
-      fit.width === image.width &&
-      fit.height === image.height
-      ? image
-      : fit
+    return samePictureFrame(fit, image) ? image : fit
   }
   const { opacity = image.opacity, flipX = image.flipX, flipY = image.flipY } = change
   if (
@@ -163,6 +192,18 @@ function changeMask(layers: Layer[], edit: PresetEdit, change: PresetChange): Pr
       preset.windows.map((w) => w.image),
       slots,
     )
+    // Layouts always keep the same images in order. Ignore generated slot IDs.
+    const unchanged = windows.every(({ frame, image }, i) => {
+      const old = preset.windows[i]
+      return (
+        frame.left === old.frame.left &&
+        frame.top === old.frame.top &&
+        frame.right === old.frame.right &&
+        frame.bottom === old.frame.bottom &&
+        samePictureFrame(image, old.image)
+      )
+    })
+    if (unchanged) return preset
     return { ...preset, windows }
   }
   const item = preset.windows.find((w) => w.id === windowId)

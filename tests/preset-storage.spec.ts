@@ -4,7 +4,8 @@ import { PNG } from 'pngjs'
 import type { PresetWindow, Project, ProjectV2, ProjectV3 } from '../src/model'
 import { decodeArchive, encodeArchive } from '../src/project/archive'
 import { snapshot } from './draft-record'
-import { button, field, number } from './png-helpers'
+import { openArchive } from './budget-project'
+import { button, download, field, number } from './png-helpers'
 
 function source(name: string, blue: number) {
   const png = new PNG({ width: 16, height: 16 })
@@ -373,6 +374,50 @@ async function save(page: Page, token: string) {
   await expect(dirty(page)).toHaveCount(0)
   expect(await snapshot(page)).toBeNull()
 }
+
+test('重开预设后可一步显示子图和背景打码，撤销恢复拦截，重做导出带遮挡的 PNG', async ({ page }) => {
+  const project = structuredClone(preset)
+  project.layers[0].opacity = 1
+  const { background, windows } = project.layers[0].preset!
+  if (background.kind !== 'image') throw Error('测试需要图片背景')
+  const cover = { ...region, rect: { x: 0.125, y: 0.125, width: 0.75, height: 0.75 } }
+  windows[0].image.redactions = [{ ...cover, color: '#00ff00', layerState: { hidden: true } }]
+  background.image.redactions = [
+    { ...cover, color: '#ff0000', layerState: { locked: true, hidden: true } },
+  ]
+  await openArchive(page, makeArchive(project), 1)
+  const blocked = async () => {
+    await page.keyboard.press('Control+e')
+    await expect(page.locator('.notice')).toContainText('隐藏的打码层')
+  }
+  await blocked()
+  await page.locator('[data-layer=parent] .ps-name').click()
+  const show = button(page, '显示全部打码层')
+  await show.click()
+  await expect(show).toHaveCount(0)
+  await page.keyboard.press('Control+z')
+  await expect(show).toBeVisible()
+  await blocked()
+  await page.keyboard.press('Control+y')
+  const { at } = await download(page, 320, 160, () => page.keyboard.press('Control+e'))
+  // Left picture and the uncovered 6px gap over the background, both shielded.
+  expect(at(54, 56)).toEqual([0, 255, 0, 255])
+  expect(at(105, 60)).toEqual([255, 0, 0, 255])
+})
+
+test('所有子图都不可编辑时给出原因，仍能从父层恢复打码', async ({ page }) => {
+  const project = structuredClone(preset)
+  const { windows } = project.layers[0].preset!
+  windows[0].image.locked = true
+  windows[1].image.visible = false
+  await openArchive(page, makeArchive(project), 1)
+  await page.locator('[data-layer=parent] .ps-name').click()
+  await expect(button(page, '编辑预设')).toBeDisabled()
+  await expect(page.getByText('所有子图均已隐藏或锁定，无法编辑预设。')).toBeVisible()
+  await button(page, '显示全部打码层').click()
+  await expect(button(page, '编辑预设')).toBeDisabled()
+  await expect(button(page, '显示全部打码层')).toHaveCount(0)
+})
 
 test('3E 打开 V3 后自动与手动保存共用原授权，撤销重做同步同版项目和草稿', async ({ page }) => {
   await startBoth(page)

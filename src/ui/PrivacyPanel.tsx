@@ -156,11 +156,18 @@ function EffectControls({
   )
 }
 
-export function RedactionWarning({ source }: { source: Layer }) {
+export function RedactionWarning({ source, preset = false }: { source: Layer; preset?: boolean }) {
   return hasHiddenRedactions(source) ? (
-    <p className="ps-redaction-warning" role="alert">
-      有打码层已隐藏，可能露出原图内容。请显示全部打码层后再导出这张图片。
-    </p>
+    <>
+      <p className="ps-redaction-warning" role="alert">
+        有打码层已隐藏，可能露出原图内容。请显示全部打码层后再导出这张图片。
+      </p>
+      {preset && (
+        <Button size="small" variant="outline" onClick={useEditor.getState().showPresetRedactions}>
+          {source.preset ? '显示全部打码层' : '显示此图的打码层'}
+        </Button>
+      )}
+    </>
   ) : null
 }
 

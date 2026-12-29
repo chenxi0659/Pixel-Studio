@@ -219,7 +219,7 @@ export function PresetEditor({ edit }: { edit: PresetEdit }) {
             图片
           </Button>
         </div>
-        <RedactionWarning source={target === 'image' && item ? item.image : parent} />
+        <RedactionWarning source={target === 'image' && item ? item.image : parent} preset />
         {!item || item.image.locked || !item.image.visible ? (
           <p>无法编辑隐藏或锁定的子图，请选择其他窗口。</p>
         ) : target === 'image' ? (

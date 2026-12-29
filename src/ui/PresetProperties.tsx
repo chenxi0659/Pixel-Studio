@@ -10,6 +10,7 @@ export function PresetProperties({ layer, mask }: { layer: Layer; mask: PresetMa
   const { id, width, height, x, y, opacity } = layer
   const { patch, select, editPreset } = useEditor.getState()
   const selecting = useEditor((s) => s.tool === 'select' || s.tool === 'hand')
+  const editable = mask.windows.some(({ image }) => image.visible && !image.locked)
   return (
     <section className="ps-properties">
       <h2>
@@ -19,7 +20,7 @@ export function PresetProperties({ layer, mask }: { layer: Layer; mask: PresetMa
           画布属性
         </Button>
       </h2>
-      <RedactionWarning source={layer} />
+      <RedactionWarning source={layer} preset={selecting && !layer.locked && layer.visible} />
       {layer.locked || !layer.visible ? (
         <p>请先在图层列表{layer.locked ? '解锁' : '显示'}预设。</p>
       ) : (
@@ -28,12 +29,13 @@ export function PresetProperties({ layer, mask }: { layer: Layer; mask: PresetMa
             size="default"
             variant="default"
             className="ps-preset-choose"
-            disabled={!selecting}
+            disabled={!selecting || !editable}
             onClick={() => editPreset(id)}
           >
             <Pencil />
             编辑预设
           </Button>
+          {!editable && <p>所有子图均已隐藏或锁定，无法编辑预设。</p>}
           <p>
             位置 <small>窗口外框中心点</small>
           </p>

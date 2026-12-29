@@ -17,7 +17,7 @@ import { cropFrame, fitRatio, fullFrame, validCrop, whole } from './crop'
 import { layout } from './layout'
 import { changePresetParent } from './presetParent'
 import { idlePreset, presetCommands } from './presetCommands'
-import { resumePreset } from './presetEdit'
+import { resumePreset, showPresetRedactions } from './presetEdit'
 import {
   collectAssetIds,
   isImageLayer,
@@ -613,6 +613,39 @@ export const useEditor = create<Editor>((set, get) => {
         { action: '新增打码区域' },
       ),
     ),
+    showPresetRedactions() {
+      const s = get()
+      const edit = s.presetEdit
+      if (
+        s.presetGesture ||
+        s.cropDraft ||
+        s.redactionGesture ||
+        s.privacy ||
+        editSession ||
+        (s.tool !== 'select' && s.tool !== 'hand')
+      )
+        return false
+      const layer =
+        edit?.parent ??
+        (s.selectedIds.length === 1
+          ? s.project.layers.find((l) => l.id === s.selectedId)
+          : undefined)
+      if (!layer?.preset || !layer.visible || layer.locked) return false
+      const preset = showPresetRedactions(
+        layer.preset,
+        edit?.target === 'image' ? edit.windowId : undefined,
+      )
+      if (preset === layer.preset) return false
+      const parent = { ...layer, preset }
+      if (edit?.mode === 'create') {
+        set({ presetEdit: { ...edit, parent } })
+        return true
+      }
+      return commit(replaceLayer(s.project, parent), {
+        action: '显示打码层',
+        preset: edit ? { ...edit, parent } : undefined,
+      })
+    },
     patchRedaction: (id, changes) => {
       const { project } = get()
       const child = resolveRedaction(project.layers, id)

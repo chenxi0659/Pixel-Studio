@@ -239,6 +239,32 @@ test('最小窗口与 260px 右栏下可选布局、切换子图、输入缩放�
   expect((await current(page)).presetEdit).toBeNull()
 })
 
+test('重选相同布局关闭弹窗并保留重做，移动图片后重选仍可重新铺满', async ({ page }) => {
+  await preview(page)
+  await button(page, '应用预设').click()
+  await button(page, '编辑预设').click()
+  const original = (await current(page)).project
+  await button(page, '图片').click()
+  await page.keyboard.press('ArrowLeft')
+  const moved = (await current(page)).project
+  expect(moved).not.toEqual(original)
+  await page.keyboard.press('Control+z')
+  await button(page, '窗口').click()
+  async function chooseAgain() {
+    await button(page, '更换布局').click()
+    await button(page, '左右等分').click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+  await chooseAgain()
+  expect((await current(page)).canRedo).toBe(true)
+  await page.keyboard.press('Control+y')
+  expect((await current(page)).project).toEqual(moved)
+  await chooseAgain()
+  expect((await current(page)).project).toEqual(original)
+  await page.keyboard.press('Control+z')
+  expect((await current(page)).project).toEqual(moved)
+})
+
 test('反向多选重叠的预设后双击，按实际层序编辑最上方副本', async ({ page }) => {
   await preview(page)
   await button(page, '应用预设').click()

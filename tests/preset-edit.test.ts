@@ -455,7 +455,7 @@ it('keeps the active picture of a duplicate across relayout, undo and redo', () 
   const east = copy.preset!.windows[1]
   expect(get().editPreset(copy.id, east.id)).toBe(true)
   expect(get().updatePreset({ kind: 'layout', slots: rows })).toBe(true)
-  const reassigned = rows.map((slot, i) => ({ ...slot, id: rows[1 - i].id }))
+  const reassigned = slots.map((slot, i) => ({ ...slot, id: rows[1 - i].id }))
   expect(get().updatePreset({ kind: 'layout', slots: reassigned })).toBe(true)
   for (const step of [get().undo, get().undo, get().redo, get().redo]) {
     step()
@@ -463,6 +463,51 @@ it('keeps the active picture of a duplicate across relayout, undo and redo', () 
     expect(active?.image.id).toBe(east.image.id)
     expect(get().presetEdit?.target).toBe('image')
   }
+})
+
+it('restores hidden covers in the preview or selected preset without changing their locks or originals', () => {
+  expect(get().patchRedaction('redaction:low:cover', { visible: false })).toBe(true)
+  const initial = get().project
+  const check = unchanged()
+  expect(get().beginPreset(slots)).toBe(true)
+  expect(get().updatePreset({ kind: 'background', value: 'image', sourceId: 'low' })).toBe(true)
+  const flags = () => {
+    const { windows, background } = parent().preset
+    if (background.kind !== 'image') throw Error('missing background')
+    return [windows[0].image, background.image].map((image) => image.redactions![0].layerState)
+  }
+  const hidden = { locked: true, hidden: true }
+  const visible = { locked: true }
+  expect(flags()).toEqual([hidden, hidden])
+  get().selectPresetWindow('west', 'image')
+  expect(get().showPresetRedactions()).toBe(true)
+  expect(flags()).toEqual([visible, hidden])
+  expect(get().showPresetRedactions()).toBe(false)
+  check()
+  expect(initial.layers[1].redactions![0].layerState).toEqual(hidden)
+  const id = parent().id
+  expect(get().applyPreset()).toBe(true)
+  const applied = get().project
+  expect(get().editPreset(id)).toBe(true)
+  get().beginPresetGesture()
+  expect(get().showPresetRedactions()).toBe(false)
+  get().finishPresetGesture(true)
+  expect(get().showPresetRedactions()).toBe(true)
+  expect(flags()).toEqual([visible, visible])
+  const safe = get().project
+  expect(validateProject(safe)).toEqual(safe)
+  get().undo()
+  expect(get().project).toBe(applied)
+  expect(flags()).toEqual([visible, hidden])
+  get().exitPreset()
+  get().patch(id, { locked: true })
+  expect(get().showPresetRedactions()).toBe(false)
+  get().undo()
+  expect(get().showPresetRedactions()).toBe(true)
+  expect(get().project).toEqual(safe)
+  get().undo()
+  get().undo()
+  expect(get().project).toBe(initial)
 })
 
 it('resolves background sources by picture ID and preserves both the original and its cover', () => {
