@@ -772,7 +772,7 @@ test('组内编辑 blur 后画布拖动扩为整组：两成员同步位移，�
   await expect(page.getByLabel('文字内容')).toHaveValue('组内文字二')
 })
 
-for (const handle of ['旋转柄', 'Shift 角点'] as const) {
+for (const handle of ['旋转柄', 'Shift 角点', '触摸旋转柄边缘'] as const) {
   test(`2C 组内文字编辑后首次拖动${handle}只恢复整组选中，再拖整组变换可撤销`, async ({ page }) => {
     await gotoReady(page)
     const firstId = await addPositionedText(page, '左上', '800', '470')
@@ -792,12 +792,30 @@ for (const handle of ['旋转柄', 'Shift 角点'] as const) {
     expect(a.text).toBe('左上改')
 
     const centre = await canvasCentre(page)
-    const rotate = handle === '旋转柄'
+    const rotate = handle !== 'Shift 角点'
     // 左上边界始终来自 a；整组的右下边界来自 b。Fabric 旋转柄在顶边上方 40 CSS px。
     async function drag(last: LayerSnap) {
       const right = last.x + last.width / 2
       const x = centre.x - 960 + (rotate ? (a.x - a.width / 2 + right) / 2 : right - 1)
       const y = centre.y - 540 + (rotate ? a.y - a.height / 2 - 40 : last.y + last.height / 2 - 1)
+      if (handle === '触摸旋转柄边缘') {
+        // 8 CSS px is inside Fabric's 24 px touch target but outside its 9 px mouse target.
+        const session = await page.context().newCDPSession(page)
+        try {
+          await session.send('Input.dispatchTouchEvent', {
+            type: 'touchStart', touchPoints: [{ x: x + 8, y }],
+          })
+          const pressed = await editorState(page)
+          await session.send('Input.dispatchTouchEvent', {
+            type: 'touchMove', touchPoints: [{ x: x + 80, y: y + 40 }],
+          })
+          await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+          expect(new Set(pressed.selectedIds)).toEqual(new Set([firstId, secondId]))
+          return
+        } finally {
+          await session.detach()
+        }
+      }
       if (!rotate) await page.keyboard.down('Shift')
       await page.mouse.move(x, y)
       await expect(page.locator('.upper-canvas')).toHaveCSS(

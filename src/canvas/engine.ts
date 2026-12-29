@@ -385,7 +385,7 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
     if (e.button !== 0) return
     const state = useEditor.getState()
     const active = canvas.getActiveObject()
-    const handle = active?.findControl(canvas.getViewportPoint(e))
+    const handle = active?.findControl(canvas.getViewportPoint(e), e.pointerType === 'touch')
     const toggle = e.shiftKey || e.ctrlKey || e.metaKey
     // Fabric checks controls before the object body. A grouped text control is at the
     // member's bounds, so consuming this press avoids transforming around the wrong pivot.
@@ -398,14 +398,22 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
         return
       }
     }
-    // A list selection can include non-interactive layers. Fabric emits no selection event
-    // when dragging an already active object, so narrow the command targets before the drag.
-    if (active && (!toggle || handle)) {
+    const target = handle ? undefined : canvas.searchPossibleTargets(
+      canvas.getObjects(), canvas.getScenePoint(e),
+    ).target
+    if (toggle && target instanceof Picture) {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      state.toggle(target.layer.id)
+      return
+    }
+    // Fabric can drag an existing selection from the gap between its members even with
+    // a modifier held. No selection event fires, so drop list-only targets before dragging.
+    if (active && (!toggle || handle || canvas.findTarget(e).target === active)) {
       const visible = canvas.getActiveObjects().filter((o): o is Picture => o instanceof Picture)
       if (visible.length < state.selectedIds.length) state.selectMany(visible.map((o) => o.layer.id))
     }
     if (handle) return
-    const { target } = canvas.searchPossibleTargets(canvas.getObjects(), canvas.getScenePoint(e))
     if (!(target instanceof Picture)) {
       // A list-only selection (hidden/locked group) has no Fabric selection: a blank press
       // won't emit selection:cleared. Don't leave an invisible Delete target behind.
@@ -415,11 +423,7 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
       ) state.select(null)
       return
     }
-    if (toggle) {
-      e.preventDefault()
-      e.stopImmediatePropagation()
-      state.toggle(target.layer.id)
-    } else if (target.layer.groupId) {
+    if (target.layer.groupId) {
       // Inline text editing deliberately narrows selection to one group member.
       // Any ordinary canvas press must restore the whole group before Fabric
       // starts a transform, otherwise dragging would split the group silently.

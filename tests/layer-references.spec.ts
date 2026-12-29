@@ -116,6 +116,40 @@ for (const flag of ['hidden', 'locked'] as const) {
   })
 }
 
+test('2C 按 Ctrl 拖动多选框空隙后，Delete 保留未移动的隐藏层', async ({ page }) => {
+  const project = board([
+    { ...marker('hidden', 320), visible: false },
+    marker('left', 160),
+    marker('right', 480),
+  ])
+  await openArchive(page, await packProject({ project, files: [] }), 3)
+  await page.getByRole('button', { name: '实际像素 (1)' }).click()
+  await page.locator('[data-layer="hidden"] .ps-name').click()
+  for (const id of ['left', 'right'])
+    await page.locator(`[data-layer="${id}"] .ps-name`).click({ modifiers: ['Control'] })
+  const active = page.locator('[data-layer][data-active=true]')
+  await expect(active).toHaveCount(3)
+  const bounds = await page.locator('canvas.upper-canvas').boundingBox()
+  if (!bounds) throw Error('画布不可见')
+  const x = Math.round(bounds.x + bounds.width / 2)
+  const y = Math.round(bounds.y + bounds.height / 2)
+  await page.keyboard.down('Control')
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 40, y, { steps: 5 })
+  await page.mouse.up()
+  await page.keyboard.up('Control')
+  await page.keyboard.press('Delete')
+  await expect(page.locator('[data-layer]')).toHaveAttribute('data-layer', 'hidden')
+  await page.keyboard.press('Control+z')
+  await expect(active).toHaveCount(2)
+  const download = page.waitForEvent('download')
+  await page.keyboard.press('Control+s')
+  const saved = decodeArchive(await readFile(await (await download).path()))
+  const json = new TextDecoder().decode(saved.get('project.json'))
+  expect(validateProject(JSON.parse(json).project).layers.map((l) => l.x)).toEqual([320, 200, 520])
+})
+
 test('2C 拖排途中 Esc 或撤销会取消落点，松手不修改顺序或重做栈', async ({ page }) => {
   const project = board([marker('bottom', 120), marker('top', 360)])
   await openArchive(page, await packProject({ project, files: [] }), 2)
