@@ -40,17 +40,28 @@ export function pickerCommands(
       const { id, text, annotation, marker } = layer
       if (target === 'fill') {
         if (!annotation || (annotation.kind !== 'rect' && annotation.kind !== 'ellipse')) return
-        if (annotation.fill?.toLowerCase() !== color)
+        if (annotation.fill?.toLowerCase() !== color) {
           e.patch(id, { annotation: { ...annotation, fill: color } })
+          return
+        }
       } else if (text) {
-        if (text.color.toLowerCase() !== color) e.setText(id, { ...text, color })
+        if (text.color.toLowerCase() !== color) {
+          e.setText(id, { ...text, color })
+          return
+        }
       } else if (annotation) {
-        if (annotation.color.toLowerCase() !== color)
+        if (annotation.color.toLowerCase() !== color) {
           e.patch(id, { annotation: { ...annotation, color } })
+          return
+        }
       } else if (marker) {
-        if (marker.color.toLowerCase() !== color) e.patch(id, { marker: { ...marker, color } })
+        if (marker.color.toLowerCase() !== color) {
+          e.patch(id, { marker: { ...marker, color } })
+          return
+        }
       } else return
-      if (get().tool === 'picker') e.setTool('select')
+      // A successful commit exits the picker. Only same-colour no-ops need an explicit exit.
+      e.setTool('select')
     },
   }
 }

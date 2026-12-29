@@ -1,14 +1,17 @@
 import type { Project } from '../model'
 import { validAssetMime, validAssetName } from '../assets/fileInfo'
-import { archiveLayout, encodeArchive } from './archive'
+import { checkProjectSize, encodeArchive, measureArchive } from './archive'
 import { validateProject } from './schema'
 
 export interface ProjectSnapshot {
   project: Project
   files: { id: string; file: File }[]
+  /** Structured cloning preserves the reference equality check in the autosave worker. */
+  original?: { project: Project; manifest: Uint8Array }
 }
 
-export function prepareManifest({ project, files }: ProjectSnapshot) {
+/** Keep the exact save representation and its STORE overhead together. No image reads here. */
+export function measureManifest({ project, files }: ProjectSnapshot) {
   const document = validateProject(project)
   const sizes = new Map<string, { byteLength: number }>()
   const assets = files.map(({ id, file }) => {
@@ -20,7 +23,15 @@ export function prepareManifest({ project, files }: ProjectSnapshot) {
     JSON.stringify({ format: 'pixel-studio', formatVersion: 1, project: document, assets }),
   )
   sizes.set('project.json', manifest)
-  archiveLayout(sizes)
+  return { manifest, size: measureArchive(sizes).size }
+}
+
+export function prepareManifest(snapshot: ProjectSnapshot) {
+  // Undo may restore the exact V1 document after a later revision has been saved. All new
+  // revisions, including edits to such documents, are measured and written canonically.
+  if (snapshot.original?.project === snapshot.project) return snapshot.original.manifest
+  const { manifest, size } = measureManifest(snapshot)
+  checkProjectSize(size)
   return manifest
 }
 

@@ -124,25 +124,28 @@ export function attachClipboard(
       return
     }
 
-    // The system clipboard carries an opaque reference, never raw project data.
-    const token = 'Pixel Studio · ' + crypto.randomUUID()
-    try {
-      data.setData('text/plain', token)
-      // A read-only DataTransfer may ignore setData without throwing.
-      if (data.getData('text/plain') !== token) throw new Error('剪贴板未接受图层引用')
-    } catch {
-      notify('无法写入剪贴板，图层已保留')
-      return
+    const write = () => {
+      // The system clipboard carries an opaque reference, never raw project data.
+      const token = 'Pixel Studio · ' + crypto.randomUUID()
+      try {
+        data.setData('text/plain', token)
+        // A read-only DataTransfer may ignore setData without throwing.
+        if (data.getData('text/plain') !== token) throw new Error('剪贴板未接受图层引用')
+      } catch {
+        notify('无法写入剪贴板，图层已保留')
+        return false
+      }
+      try {
+        data.setData(format, token)
+      } catch {
+        // Some WebViews accept only the plain-text fallback.
+      }
+      // Pin these assets before the removal triggers synchronous collection.
+      snapshot = { token, layers: structuredClone(layers) }
+      return true
     }
-    try {
-      data.setData(format, token)
-    } catch {
-      // Some WebViews accept only the plain-text fallback.
-    }
-    snapshot = { token, layers: structuredClone(layers) }
-    // Publish asset references before remove() triggers synchronous collection.
-    if (cut) editor.remove(editor.selectedId)
-    else onReplace?.()
+    if (cut ? !editor.remove(editor.selectedId, write) : !write()) return
+    if (!cut) onReplace?.()
     notify((cut ? '已剪切 ' : '已复制 ') + layers.length + ' 个图层')
   }
 

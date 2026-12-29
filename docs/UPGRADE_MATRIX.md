@@ -106,7 +106,7 @@
 |13 图片缓存、内存回收、不可见优化|部分实现|素材按内容去重，`collect` 释放 URL 与处理缓存；`drawProject` 跳过隐藏/透明层，`Picture.isOnScreen` 给阴影/外边距留例外。无完整进程树内存回落数据。|
 |13 原图和独立缩略图、低分代理、分块|未实现|`LayerPanel` 直接用原图 URL，打码显示盾牌；取色和滤镜仍有全尺寸表面，取色读回块不能代替分块渲染。|
 |13 高分辨率离屏|已实现|`renderImage` 直接按目标矩阵绘制；`png.spec.ts` 三档视图、`png-sized.spec.ts` 尺寸与像素。单边 8192、总 33,554,432 px，单 RGBA 面最高 128 MiB。|
-|13 大量图层压力、卡顿、保存可靠性|风险|`reconcile` 每层维护对象，缺 4K→8K 连续导出和多层帧时基线。B 与主线复现 **10,000 层再复制使清单校验失败**，详见下文。|
+|13 大量图层压力、卡顿、保存可靠性|部分实现|2A/B 已保护新增和修改的容量边界。`reconcile` 每层维护对象，缺 4K→8K 连续导出和多层帧时基线。|
 |13 长任务状态、进度、取消|部分实现|`main.run` 显示忙碌文字、任务互斥，草稿 Worker 有超时；无通用进度、主动取消与逐段资源回收。|
 
 ## 架构与冲突
@@ -114,7 +114,7 @@
 1. **目录和版本**：`package.json`、`pnpm-lock.yaml`、`pnpm.cmd list --depth 0`、`tsconfig.json`、`src-tauri/{Cargo.toml,Cargo.lock}` 核实 Node 24.18.0 / pnpm 12.16.1、React 19.3.1、严格 TS 5.9.3、Vite 8.4.5、Tailwind 4.3.5、Radix 1.9.1、Fabric 7.4.0、Zustand 5.1.1、Tauri API 2.13.0 / CLI 与 Rust crate 2.13.1、dialog 2.9.0、fs 2.8.0、Rust 1.100.1 GNU。Vitest 4.1.12、Playwright 1.66.1；未更换框架或依赖。
 2. **现有数据流**：`main.tsx` 组织文件任务，`ui/index.tsx` 装配 `navigation`、`Inspector`、`LayerPanel`。`model.ts` 的 `Project.layers` 从底到顶；`core/store.ts` 的 `commit/settleEdit/restore/step` 保留最多 80 步项目和选择快照，脏状态按保存点引用判定。`selectedId` 为最后一个选中 ID，未必是层级最高。工具、视图、交互草案不独立写历史。`canvas/engine.ts` 用 `Picture` 映射对象，`object:modified` 解矩阵后一次 `patchMany`；`render.ts::drawLayer` 供 Fabric、`composite.ts::drawProject`、取色与导出共用。CSS 视口按 `(位置−平移)/缩放` 还原到项目，DPR 仅影响显示。沿用这些边界。
 3. **版本与引用**：`project/schema.ts` 只接收 V1，`assetId/text/annotation/marker` 恰好一种。建议阶段 2 先建统一对象类型判别、引用遍历和 ID 重映射，再做文档 V1→V2 读取迁移；ZIP `formatVersion` 独立评估。拒绝重复 ID、悬挂引用、循环和超限，旧项目先完整验证再迁移，未显式保存不覆盖原件。同步 `referenced/captureProject`、`retainedIds`、`clipboardAssetIds`、复制粘贴、`prepareManifest`、草稿 Worker、恢复、导出范围与图层缩略图。历史保留资源引用，避免持久化 Fabric 或 Base64。
-4. **先解决保存上限**：`validateProject` 最多 10,000 层；`archive.ts` 限 4 MiB 清单、256 MiB 包、1026 项，图片单张 64 MiB/4800 万像素、含历史总计 1.28 亿像素。导入/粘贴先经 `checkLayerAddition`，`duplicate` 和若干直接创建路径未共用约束。主线用 10,000 个独立序号层在内存调用 `loadProject → prepareManifest → duplicate → prepareManifest → undo`，清单 1,409,005 字节 → 10,001 层报超限 → 还原。阶段 2 建议在新增事务前统一预算，失败提示且不改选择、脏状态或历史；连续手势避免每帧序列化。必须在拆出新增对象前复验边界。
+4. **保存上限**：V1 最多 10,000 层、每个图片层 10,000 个打码区、4 MiB 清单、256 MiB 包、1026 项，图片单张 64 MiB/4800 万像素、含历史总计 1.28 亿像素。初审复现 10,000 层再复制使项目不可保存。2A/B 经 `checkProjectEdit` 统一保护提交与预览，超限不改选择、草稿或历史；结构不变只重新序列化变化层。`layer-budget`、`edit-budget`、`budget-size`、`transform-budget`，详见[测试](TESTING.md)。
 5. **打码提案，尚未实施**：独立 ID 与来源图片 ID 分离，记录原图局部几何与独立变换。复制图片时重映射打码 ID（旧副本可能共享区域 ID）。建议删来源时确认并级联、撤销一并恢复；随来源隐藏，来源锁定不代替打码本身的锁。打码只能排在来源上方，关联失效或输出缺少必要保护时阻止静默导出。将纯色保护先应用于采样源，再统一预览、裁剪、取色、合并/单层导出；检验旋转、边缘、透明、隐藏、重叠及三格式解码。上述策略待在阶段 2 明确，不能宣称现版能保密。
 6. **几何与艺术分离**：保留普通 `groupId` 和已有快速排版。新增 `PresetMask` 管理窗口、背景与图像引用；分开存窗框、内容变换、背景初始框及父变换，控制框从窗口并集推导。B 的矩阵探针证实仅 `fullFrame` 不能保留内移/缩放。拆分需合成全链变换；变更数量与分离统一走重排预览，移除图保留普通层，应用才写一次历史。艺术配方可共用素材与排版基础，不套用窗口碰撞约束。
 7. **原生及性能**：`src-tauri/capabilities/editor.json` 只授权主窗必要事件、对话框及受限读取；写入走定向 Rust 命令。建议批量输出由 Rust 选目录、限制子路径并分张写。最近项目仅保存用户授权范围内的入口信息；草稿恢复后不能复用文件授权。先测量独立配置下多轮导入、编辑、撤销、导出、清空的耗时、帧时、峰值和回落，设内存停止条件再升 8K。旧版 `bundle.active=false`，开发 EXE 与安装包分开验收。
@@ -145,7 +145,7 @@
 |11 多层输出|部分实现|合并有像素证据，缺分别导出与预设父子。|
 |12 区域预览和输出一致|部分实现|数字区域输出已验，缺交互合成预览。|
 |13 自动保存、恢复|部分实现|草稿与手动项目写入已验；缺三档、双写与切换竞争测试。|
-|14 大项目流畅|风险|单项 4K 通过不代表持续压力，另有超限保存风险。|
+|14 大项目流畅|风险|已有容量拦截与单项 4K 验证，待连续压力和内存回落实测。|
 |15 安装、启动、卸载|未实现|已有源码、开发 EXE、旧便携副本和测试记录；关闭打包，未验安装器、卸载和签名。|
 
 最终交付还需与同一版本匹配的 Windows 应用、源码、条件允许时的安装包与便携版、测试报告、最新双入口及开发文档。当前仅验收到表中所述范围。

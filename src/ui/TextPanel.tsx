@@ -28,6 +28,31 @@ export function TextProperties({ layer, busy }: { layer: Layer; busy: boolean })
   const textFocus = useEditor((state) => state.textFocus)
   const textarea = useRef<HTMLTextAreaElement>(null)
   const text = layer.text
+  const selection = useRef<{
+    start: number
+    end: number
+    direction: HTMLTextAreaElement['selectionDirection']
+    scrollTop: number
+  } | null>(null)
+
+  useLayoutEffect(() => {
+    const node = textarea.current
+    if (!node) return
+    // Native beforeinput includes paste and selection replacements as well as keystrokes.
+    const remember = () => {
+      selection.current = {
+        start: node.selectionStart,
+        end: node.selectionEnd,
+        direction: node.selectionDirection,
+        scrollTop: node.scrollTop,
+      }
+    }
+    node.addEventListener('beforeinput', remember)
+    return () => {
+      selection.current = null
+      node.removeEventListener('beforeinput', remember)
+    }
+  }, [layer.id, layer.locked])
 
   useLayoutEffect(() => {
     if (!text || !textFocus || textFocus.id !== layer.id || busy || layer.locked) return
@@ -45,9 +70,18 @@ export function TextProperties({ layer, busy }: { layer: Layer; busy: boolean })
     const current = layerNow()?.text
     if (current) useEditor.getState().setText(layer.id, { ...current, ...changes })
   }
-  const live = (changes: Partial<TextData>) => {
+  const live = (node: HTMLTextAreaElement) => {
+    const previous = selection.current
+    selection.current = null
     const current = layerNow()?.text
-    if (current) useEditor.getState().updateTextDraft(layer.id, { ...current, ...changes })
+    if (!current || current.content === node.value) return
+    if (useEditor.getState().updateTextDraft(layer.id, { ...current, content: node.value })) return
+    // React's default controlled reset places the caret at the end, losing the selection.
+    node.value = current.content
+    if (previous) {
+      node.setSelectionRange(previous.start, previous.end, previous.direction)
+      node.scrollTop = previous.scrollTop
+    }
   }
   const patch = (changes: Partial<Layer>) => useEditor.getState().patch(layer.id, changes)
 
@@ -83,7 +117,7 @@ export function TextProperties({ layer, busy }: { layer: Layer; busy: boolean })
               spellCheck={false}
               value={text.content}
               onFocus={() => useEditor.getState().beginTextEdit(layer.id)}
-              onChange={(event) => live({ content: event.currentTarget.value })}
+              onChange={(event) => live(event.currentTarget)}
               onBlur={() => useEditor.getState().endTextEdit()}
             />
           </label>

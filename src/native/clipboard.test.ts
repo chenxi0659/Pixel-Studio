@@ -7,7 +7,7 @@ const editor = vi.hoisted(() => ({
   selectedIds: ['b', 'a'],
   cropDraft: null as object | null,
   project: { version: 1, width: 640, height: 480, layers: [] as Layer[] },
-  remove: vi.fn(),
+  remove: vi.fn((_id: string, prepare: () => boolean) => prepare()),
   add: vi.fn(),
 }))
 vi.mock('../core/store', () => ({ useEditor: { getState: () => editor } }))
@@ -89,11 +89,13 @@ it('unlocks after a stalled OS write without racing a pending clipboard export',
 })
 
 it('preserves stacking and crop, pins assets before cutting, and remaps groups per paste', () => {
-  editor.remove.mockImplementationOnce(() =>
-    expect(clipboardAssetIds()).toEqual(['a'.repeat(64), 'b'.repeat(64)]),
-  )
+  editor.remove.mockImplementationOnce((_id, prepare) => {
+    expect(prepare()).toBe(true)
+    expect(clipboardAssetIds()).toEqual(['a'.repeat(64), 'b'.repeat(64)])
+    return true
+  })
   expect(dispatch('cut')).toBe(true)
-  expect(editor.remove).toHaveBeenCalledWith('a')
+  expect(editor.remove).toHaveBeenCalledWith('a', expect.any(Function))
   expect(fields.get('text/plain')).not.toContain('a'.repeat(64))
   editor.project.layers[0].crop!.width = 0.9
   fields.delete('application/x-pixel-studio-layers')
@@ -130,11 +132,12 @@ it('ignores stale text and prefers external images', () => {
 it('never cuts locked layers or deletes after a clipboard write error', () => {
   editor.project.layers[1].locked = true
   dispatch('cut')
+  expect(editor.remove).not.toHaveBeenCalled()
   editor.project.layers[1].locked = false
   dispatch('cut', [], () => {
     throw Error()
   })
-  expect(editor.remove).not.toHaveBeenCalled()
+  expect(editor.remove).toHaveReturnedWith(false)
   expect(notify).toHaveBeenCalledTimes(2)
 })
 
@@ -142,7 +145,7 @@ it('1F keeps the original snapshot when the event silently ignores a write', () 
   dispatch('copy')
   editor.project.layers = [layer('a')]
   expect(dispatch('cut', [], () => fields)).toBe(true)
-  expect(editor.remove).not.toHaveBeenCalled()
+  expect(editor.remove).toHaveReturnedWith(false)
   expect(notify).toHaveBeenLastCalledWith('无法写入剪贴板，图层已保留')
   expect(dispatch('paste')).toBe(true)
   expect(editor.add.mock.calls[0][0]).toHaveLength(2)

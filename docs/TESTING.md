@@ -2,6 +2,9 @@
 
 ## 2.0 阶段 2 · 2026-12-29
 
+- **2B 联调**：接手 `edit-budget.test.ts` + `layer-budget.test.ts` 30/30。Edge `.tools/2b-start` 8/9，重命名定位双命中，精确匹配后 `.tools/2b-rename` 1/1。新增用例在 `.tools/2b-interaction-red` 复现剪切误报，另有首次 Ctrl+O 未触发及只按下滑块未改变值，夹具改用文件菜单与实际拖动；`.tools/2b-input-red` 复现选区替换跳尾。`tests/budget-size.test.ts` 修前复现单层和组合无法解锁、原始 V1 重写超限导致撤销后草稿失败。
+- **2B 修后**：`pnpm.cmd e2e tests/edit-budget.spec.ts tests/layer-budget.spec.ts tests/transform-budget.spec.ts --workers=2 --output=.tools/2b-fix --reporter=dot` 11/11，含清单恰满时下载、文字原选区继续输入和草稿恢复、亮度滑块往返、拒绝裁剪和打码后的像素、合成剪切、单多选拖动与命中。6 文件单测 49/49。`pnpm.cmd typecheck`、`lint`、`test` 34 文件 258 项、`build` 通过（主 JS 838.15 kB 大小提示）；Rust fmt、`cargo test --locked --manifest-path src-tauri/Cargo.toml` 11 项、`python -B scripts/test_smoke_clipboard_windows.py` 模拟 15 项通过。ZIP 临界值用文件尺寸和小数据包计算，未分配 256 MiB 原件。
+
 - **2A**：接手专项 `pnpm.cmd test tests/layer-budget.test.ts src/native/paste.test.ts src/native/clipboard.test.ts` 23/23，原有 16 个失败用例转绿。G 内存复核发现超限图片部分导入和旧剪贴板原件滞留，修复后 `pnpm.cmd test --exclude tests/edit-budget.test.ts` 232/232（排除在途 2B）、Lint 通过；`pnpm.cmd e2e tests/import-budget.spec.ts tests/layer-budget.spec.ts tests/editor.spec.ts --workers=2 --output=.tools/2a-import --reporter=dot` 15/15。含合成外部粘贴大小、PNG 头部尺寸检查、整批回收后重试、替换快照释放 URL、旧项目贴近上限的提示与画布像素。没有使用真实系统剪贴板或分配超限图片。
 
 ## 2.0 阶段 1 · 2026-12-29

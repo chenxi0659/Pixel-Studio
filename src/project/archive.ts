@@ -1,5 +1,6 @@
 /** The .pixproj V1 ZIP profile uses only contiguous, uncompressed regular files. */
 export const MAX_ARCHIVE_BYTES = 256 * 1024 * 1024
+export const MAX_MANIFEST_BYTES = 4 * 1024 * 1024
 
 const maxEntries = 1026
 const localSignature = 0x04034b50
@@ -17,7 +18,7 @@ function invalid(message: string): never {
 }
 
 function entryLimit(name: string) {
-  if (name === 'project.json') return 4 * 1024 * 1024
+  if (name === 'project.json') return MAX_MANIFEST_BYTES
   if (name === 'thumbnail.webp') return 512 * 1024
   if (name.length === 71 && /^assets\/[0-9a-f]{64}$/.test(name)) return 64 * 1024 * 1024
   return invalid('包含未允许的条目路径')
@@ -47,19 +48,41 @@ function dataView(bytes: Uint8Array) {
   return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
 }
 
-export function archiveLayout(entries: ReadonlyMap<string, { byteLength: number }>) {
-  if (!entries.has('project.json')) invalid('缺少清单')
+type EntrySizes = ReadonlyMap<string, { byteLength: number }>
+export interface ProjectSize {
+  manifestBytes: number
+  archiveBytes: number
+}
+
+export function checkProjectSize({ manifestBytes, archiveBytes }: ProjectSize) {
+  checkEntry('project.json', manifestBytes)
+  if (archiveBytes > MAX_ARCHIVE_BYTES) invalid('超过 256 MiB')
+}
+
+/** Measure a canonical re-save even if its JSON grows beyond the original on-disk budget. */
+export function measureArchive(entries: EntrySizes) {
+  const manifest = entries.get('project.json')
+  if (!manifest) invalid('缺少清单')
   if (entries.size > maxEntries) invalid(`条目数量超过 ${maxEntries}，请减少不同的图片素材`)
   let directoryStart = 0
   let directorySize = 0
   for (const [name, bytes] of entries) {
-    checkEntry(name, bytes.byteLength)
+    if (name !== 'project.json') checkEntry(name, bytes.byteLength)
     directoryStart += localSize + name.length + bytes.byteLength
     directorySize += centralSize + name.length
   }
-  const total = directoryStart + directorySize + endSize
-  if (total > MAX_ARCHIVE_BYTES) invalid('超过 256 MiB')
-  return { total, directoryStart, directorySize }
+  const archiveBytes = directoryStart + directorySize + endSize
+  return {
+    size: { manifestBytes: manifest.byteLength, archiveBytes },
+    directoryStart,
+    directorySize,
+  }
+}
+
+export function archiveLayout(entries: EntrySizes) {
+  const { size, directoryStart, directorySize } = measureArchive(entries)
+  checkProjectSize(size)
+  return { total: size.archiveBytes, directoryStart, directorySize }
 }
 
 export function encodeArchive(entries: ReadonlyMap<string, Uint8Array>): Uint8Array<ArrayBuffer> {

@@ -91,8 +91,8 @@ export function privacyCommands(
       )
         return
       const item: Redaction = { ...structuredClone(region), ...options(p), id: crypto.randomUUID() }
-      patch(l.id, { redactions: [...(l.redactions ?? []), item] })
-      get().selectRedaction(item.id)
+      if (patch(l.id, { redactions: [...(l.redactions ?? []), item] }))
+        get().selectRedaction(item.id)
     },
     removeRedaction: (id) => {
       const l = current()

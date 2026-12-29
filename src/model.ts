@@ -185,7 +185,8 @@ export interface Editor {
   selectedIds: string[]
   selectMany: (ids: string[]) => void
   toggle: (id: string) => void
-  patchMany: (updates: Record<string, Change>) => void
+  /** True only if a new document was committed. Canvas previews must revert otherwise. */
+  patchMany: (updates: Record<string, Change>) => boolean
   group: () => void
   ungroup: () => void
   align: (mode: Align) => void
@@ -213,19 +214,20 @@ export interface Editor {
   select: (id: string | null) => void
   textFocus: { id: string; seq: number } | null
   addText: (point: UV) => string | null
-  setText: (id: string, text: TextData) => void
+  setText: (id: string, text: TextData) => boolean
   beginTextEdit: (id: string) => void
-  updateTextDraft: (id: string, text: TextData) => void
+  updateTextDraft: (id: string, text: TextData) => boolean
   endTextEdit: () => void
   requestTextEdit: (id: string) => void
   consumeTextFocus: (seq: number) => void
   setTool: (tool: Tool) => void
   setView: (view: View) => void
   zoomTo: (value: number | 'fit') => void
-  patch: (id: string, changes: Partial<Omit<Layer, 'id' | 'assetId'>>) => void
+  patch: (id: string, changes: Change) => boolean
   resize: (width: number, height: number) => void
   reorder: (id: string, direction: 1 | -1) => void
-  remove: (id: string) => void
+  /** Cut writes and pins its clipboard snapshot only once removal has passed validation. */
+  remove: (id: string, prepareCut?: () => boolean) => boolean
   duplicate: (id: string) => void
   /** A paste selects the full batch; import selects the last layer or group. */
   add: (layers: Layer[], mode?: 'paste') => boolean

@@ -1,40 +1,21 @@
 import { expect, test, type Page } from '@playwright/test'
 import { defaultMarker, makeMarker } from '../src/marker'
-import { packProject, prepareManifest, type ProjectSnapshot } from '../src/project/pack'
-import { createTextLayer } from '../src/text'
+import { openAtLimit } from './budget-project'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const selected = (page: Page) => page.locator('[data-layer][data-active=true] .ps-name span')
 
-async function nearlyFullProject() {
-  // Hidden text fills the V1 manifest without laying out a huge name in the layer list.
-  const hidden = createTextLayer(1, 100, 100)
-  hidden.visible = false
-  hidden.text.content = ''
+test.beforeEach(async ({ page }) => {
   const layers = [
-    hidden,
     makeMarker(defaultMarker, 1, { x: 200, y: 200 }),
     makeMarker(defaultMarker, 2, { x: 400, y: 200 }),
   ]
-  const snapshot: ProjectSnapshot = {
-    project: { version: 1, width: 960, height: 640, layers },
-    files: [],
-  }
   // Leave enough for the extra fields of a duplicate once marker 2 is removed.
-  const remaining = 4 * 1024 * 1024 - 64 - prepareManifest(snapshot).byteLength
-  hidden.text.content = '字'.repeat(Math.floor(remaining / 3))
-  return Buffer.from(await packProject(snapshot))
-}
-
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
-  await expect(page.locator('.ps-shell')).toHaveAttribute('aria-busy', 'false')
-  const buffer = await nearlyFullProject()
-  const opening = page.waitForEvent('filechooser')
-  await page.keyboard.press('Control+o')
-  await (await opening).setFiles({ name: '预算.pixproj', mimeType: 'application/zip', buffer })
-  await expect(page.locator('[data-layer]')).toHaveCount(3)
-  await expect(page.locator('.ps-shell')).toHaveAttribute('aria-busy', 'false')
+  await openAtLimit(
+    page,
+    { project: { version: 1, width: 960, height: 640, layers }, files: [] },
+    64,
+  )
 })
 
 async function expectRefusal(page: Page) {

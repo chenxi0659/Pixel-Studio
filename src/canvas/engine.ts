@@ -345,7 +345,12 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
       }
     }
     // Wait until Fabric has left its finalize handler before dissolving the selection.
-    queueMicrotask(() => useEditor.getState().patchMany(changes))
+    queueMicrotask(() => {
+      if (useEditor.getState().patchMany(changes)) return
+      // A rejected edit publishes no state. Restore Fabric's geometry and hit boxes explicitly.
+      clearGuides()
+      sync(useEditor.getState())
+    })
   })
   canvas.on('mouse:dblclick', ({ target, e }) => {
     const { tool } = useEditor.getState()

@@ -18,9 +18,20 @@ import { keyOf, layout } from './layout'
 import { collageLayout } from './collage'
 import { createTextLayer, normalizeText, textLayout } from '../text'
 import { expandGroupSelection, selectionAfterRemoval } from './selection'
-import { prepareLayerAddition } from '../project'
+import { checkProjectEdit, checkTextContent } from '../project'
 import { checkSize } from './size'
-import type { Annotation, Editor, Project, View, Layer, Change, TextData, Tool } from '../model'
+import type {
+  Adjustments,
+  Annotation,
+  Change,
+  Editor,
+  ImageDecoration,
+  Layer,
+  Project,
+  TextData,
+  Tool,
+  View,
+} from '../model'
 
 const drawing = (tool: Tool) => tool === 'annotate' || tool === 'marker'
 
@@ -32,8 +43,8 @@ const firstProject = blank()
 let initial: Project | null = firstProject
 let size = { width: 0, height: 0 }
 /** Live typing or slider input is coalesced into one history entry until blur, undo or a style change. */
-type ImageEdit = 'adjustments' | 'decoration'
-let editSession: { kind: 'text' | ImageEdit; id: string; before: Snapshot } | null = null
+type SessionKind = 'text' | 'adjustments' | 'decoration'
+let editSession: { kind: SessionKind; id: string; before: Snapshot } | null = null
 let textFocusSeq = 0
 // A rejected command must not publish a document, selection or history update.
 const errorListeners = new Set<(message: string) => void>()
@@ -42,6 +53,11 @@ export function onEditError(listener: (message: string) => void) {
   return () => {
     errorListeners.delete(listener)
   }
+}
+function rejectEdit(action: string, error: unknown) {
+  const detail = error instanceof Error ? error.message : String(error)
+  for (const notify of errorListeners) notify(`无法${action}：${detail}`)
+  return false
 }
 const snapshot = ({ project, selectedIds }: Editor) => ({ project, selectedIds })
 const clamp = (n: number) => Math.min(16, Math.max(0.02, n))
@@ -88,12 +104,8 @@ export function retainedIds() {
     for (const layer of project.layers) if (layer.assetId) ids.add(layer.assetId)
   return ids
 }
-function withText(layer: Layer, text: TextData): Layer | null {
-  if (!layer.text) return null
-  const normalized = normalizeText(text)
-  if (JSON.stringify(layer.text) === JSON.stringify(normalized)) return null
-  const { width, height } = textLayout(normalized)
-  return { ...layer, text: normalized, width, height }
+function replaceLayer(project: Project, next: Layer): Project {
+  return { ...project, layers: project.layers.map((l) => (l.id === next.id ? next : l)) }
 }
 export const useEditor = create<Editor>((set, get) => {
   // Re-entering a brush via the rail passes through the shape tool first.
@@ -148,44 +160,80 @@ export const useEditor = create<Editor>((set, get) => {
     after.length = 0
     restore(now)
   }
-  function commit(project: Project, selectedIds = get().selectedIds, keepDrawing = false) {
-    if (get().cropDraft) return
+  function canPublish(project: Project, action: string) {
+    try {
+      checkProjectEdit(get().project, project)
+      return true
+    } catch (error) {
+      return rejectEdit(action, error)
+    }
+  }
+  function commit(
+    project: Project,
+    {
+      selectedIds = get().selectedIds,
+      keepDrawing = false,
+      action = '修改项目',
+      finishCrop = false,
+      prepareCut,
+    }: {
+      selectedIds?: string[]
+      keepDrawing?: boolean
+      action?: string
+      finishCrop?: boolean
+      prepareCut?: () => boolean
+    } = {},
+  ) {
+    if (get().cropDraft && !finishCrop) return false
+    // Refusal must also leave the active typing or slider session intact.
+    if (!canPublish(project, action)) return false
+    if (prepareCut && !prepareCut()) return false
     settleEdit()
     before.push(snapshot(get()))
     if (before.length > 80) before.shift()
     after.length = 0
     restore({ project, selectedIds }, keepDrawing)
+    return true
   }
   function append(items: Layer[], mode: 'last' | 'paste' | 'duplicate' | 'draw' = 'last') {
     const { project, cropDraft } = get()
     if (!items.length || cropDraft) return false
-    let candidate: Project
-    try {
-      candidate = prepareLayerAddition(project, items)
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error)
-      const action = mode === 'paste' ? '粘贴' : mode === 'duplicate' ? '复制' : '新增'
-      for (const notify of errorListeners) notify(`无法${action}图层：${detail}`)
-      return false
-    }
     const last = keyOf(items[items.length - 1])
     const targets = mode === 'last' ? items.filter((l) => keyOf(l) === last) : items
-    commit(candidate, targets.map((l) => l.id), mode === 'draw')
-    return true
+    return commit(
+      { ...project, layers: [...project.layers, ...items] },
+      {
+        selectedIds: targets.map((l) => l.id),
+        keepDrawing: mode === 'draw',
+        action: mode === 'paste' ? '粘贴图层' : mode === 'duplicate' ? '复制图层' : '新增图层',
+      },
+    )
   }
-  function previewImageEdit(kind: ImageEdit, layer: Layer, updates: Partial<Layer>) {
+  function preview(kind: SessionKind, layer: Layer) {
+    const project = replaceLayer(get().project, layer)
+    if (!canPublish(project, '修改图层')) return false
     if (editSession?.kind !== kind || editSession.id !== layer.id) {
       settleEdit()
       editSession = { kind, id: layer.id, before: snapshot(get()) }
     }
-    const { project } = get()
-    set({
-      project: {
-        ...project,
-        layers: project.layers.map((l) => (l.id === layer.id ? { ...l, ...updates } : l)),
-      },
-      dirty: true,
-    })
+    set({ project, dirty: true })
+    return true
+  }
+  function editText(id: string, value: TextData, live: boolean) {
+    const { project, cropDraft } = get()
+    const layer = project.layers.find((l) => l.id === id)
+    if (cropDraft || !layer?.text || layer.locked) return false
+    const text = normalizeText(value)
+    try {
+      checkTextContent(text.content)
+    } catch (error) {
+      return rejectEdit('修改文字', error)
+    }
+    if ((Object.keys(text) as (keyof TextData)[]).every((key) => layer.text?.[key] === text[key]))
+      return false
+    const { width, height } = textLayout(text)
+    const next = { ...layer, text, width, height }
+    return live ? preview('text', next) : commit(replaceLayer(project, next))
   }
   function step(source: Snapshot[], dest: Snapshot[]) {
     if (get().cropDraft) {
@@ -232,8 +280,14 @@ export const useEditor = create<Editor>((set, get) => {
       if (!patch) return old
       const keys = Object.keys(patch) as (keyof Change)[]
       if (old.locked && keys.some((k) => !['name', 'visible', 'locked'].includes(k))) return old
-      if (!keys.some((k) => old[k] !== patch[k])) return old
+      if (
+        !keys.some((k) => (k === 'locked' ? !!old.locked !== !!patch.locked : old[k] !== patch[k]))
+      )
+        return old
       const next = { ...old, ...patch }
+      // `false` takes one more byte than `true`. Omit the optional flag so unlocking
+      // remains possible even when locking the group filled the manifest exactly.
+      if (patch.locked === false) next.locked = undefined
       if (old.marker) {
         const marker = next.marker
         if (!marker || !validMarkerNumber(marker.number) || !validMarkerColor(marker.color))
@@ -296,7 +350,7 @@ export const useEditor = create<Editor>((set, get) => {
       changed = true
       return next
     })
-    if (changed) commit({ ...project, layers })
+    return changed && commit({ ...project, layers })
   }
   function regroup(groupId?: string) {
     const items = selected()
@@ -312,6 +366,37 @@ export const useEditor = create<Editor>((set, get) => {
     return s.selectedIds.length === 1
       ? s.project.layers.find((l) => l.id === s.selectedId && !l.locked && l.visible && l.assetId)
       : undefined
+  }
+  function editAdjustments(id: string, changes: Partial<Adjustments>, finish = false) {
+    const state = get()
+    if (state.cropDraft || state.privacy || state.tool === 'picker') return
+    const layer = current()
+    if (
+      !layer ||
+      layer.id !== id ||
+      Object.entries(changes).some(([key, value]) =>
+        key === 'monochrome' ? typeof value !== 'boolean' : !Number.isFinite(value),
+      )
+    )
+      return
+    const values = normalizeAdjustments({ ...layer.adjustments, ...changes })
+    if (!sameAdjustments(layer.adjustments, values)) {
+      const adjustments = sameAdjustments(values) ? undefined : values
+      if (!preview('adjustments', { ...layer, adjustments })) return
+    }
+    if (finish) state.finishAdjustments()
+  }
+  function editDecoration(id: string, changes: Partial<ImageDecoration>, finish = false) {
+    const state = get()
+    if (state.cropDraft || state.privacy || state.tool === 'picker') return
+    const layer = current()
+    if (!layer || layer.id !== id) return
+    const values = normalizeDecoration({ ...layer.decoration, ...changes })
+    if (!sameDecoration(layer.decoration, values)) {
+      const decoration = sameDecoration(values) ? undefined : values
+      if (!preview('decoration', { ...layer, decoration })) return
+    }
+    if (finish) state.finishDecoration()
   }
   function move(items: Layer[], targetId: string, above: boolean) {
     const { project } = get()
@@ -348,50 +433,17 @@ export const useEditor = create<Editor>((set, get) => {
     ...selection([]),
     ...idle,
     ...privacyCommands(get, set, current),
-    previewAdjustments: (id, changes) => {
-      const state = get()
-      if (state.cropDraft || state.privacy || state.tool === 'picker') return
-      const layer = current()
-      if (
-        !layer ||
-        layer.id !== id ||
-        Object.entries(changes).some(([key, value]) =>
-          key === 'monochrome' ? typeof value !== 'boolean' : !Number.isFinite(value),
-        )
-      )
-        return
-      const values = normalizeAdjustments({ ...layer.adjustments, ...changes })
-      if (sameAdjustments(layer.adjustments, values)) return
-      previewImageEdit('adjustments', layer, {
-        adjustments: sameAdjustments(values) ? undefined : values,
-      })
-    },
+    previewAdjustments: editAdjustments,
     finishAdjustments: (cancel = false) => {
       if (editSession?.kind === 'adjustments') settleEdit(cancel)
     },
-    setAdjustments: (id, changes) => {
-      get().previewAdjustments(id, changes)
-      get().finishAdjustments()
-    },
+    setAdjustments: (id, changes) => editAdjustments(id, changes, true),
     resetAdjustments: (id) => get().setAdjustments(id, neutral),
-    previewDecoration: (id, changes) => {
-      const state = get()
-      if (state.cropDraft || state.privacy || state.tool === 'picker') return
-      const layer = current()
-      if (!layer || layer.id !== id) return
-      const values = normalizeDecoration({ ...layer.decoration, ...changes })
-      if (sameDecoration(layer.decoration, values)) return
-      previewImageEdit('decoration', layer, {
-        decoration: sameDecoration(values) ? undefined : values,
-      })
-    },
+    previewDecoration: editDecoration,
     finishDecoration: (cancel = false) => {
       if (editSession?.kind === 'decoration') settleEdit(cancel)
     },
-    setDecoration: (id, changes) => {
-      get().previewDecoration(id, changes)
-      get().finishDecoration()
-    },
+    setDecoration: (id, changes) => editDecoration(id, changes, true),
     resetDecoration: (id) => get().setDecoration(id, defaultDecoration),
     ...pickerCommands(get, set),
     snap: true,
@@ -484,47 +536,14 @@ export const useEditor = create<Editor>((set, get) => {
       set({ textFocus: { id: layer.id, seq: ++textFocusSeq } })
       return layer.id
     },
-    setText: (id, text) => {
-      const initial = get()
-      const target = initial.project.layers.find((l) => l.id === id)
-      if (!target?.text || target.locked) return
-      settleEdit()
-      const state = get()
-      const layer = state.project.layers.find((l) => l.id === id)
-      if (!layer?.text || layer.locked) return
-      const next = withText(layer, text)
-      if (!next) return
-      commit(
-        { ...state.project, layers: state.project.layers.map((l) => (l.id === id ? next : l)) },
-        state.selectedIds,
-      )
-    },
+    setText: (id, text) => editText(id, text, false),
     beginTextEdit: (id) => {
       const target = get().project.layers.find((l) => l.id === id)
       if (!target?.text || target.locked || editSession?.id === id) return
       settleEdit()
       editSession = { kind: 'text', id, before: snapshot(get()) }
     },
-    updateTextDraft: (id, text) => {
-      const target = get().project.layers.find((l) => l.id === id)
-      if (!target?.text || target.locked) return
-      if (editSession?.id !== id) {
-        settleEdit()
-        editSession = { kind: 'text', id, before: snapshot(get()) }
-      }
-      const state = get()
-      const layer = state.project.layers.find((l) => l.id === id)
-      if (!layer?.text || layer.locked) return
-      const next = withText(layer, text)
-      if (!next) return
-      set({
-        project: {
-          ...state.project,
-          layers: state.project.layers.map((l) => (l.id === id ? next : l)),
-        },
-        dirty: true,
-      })
-    },
+    updateTextDraft: (id, text) => editText(id, text, true),
     endTextEdit: () => {
       if (editSession?.kind === 'text') settleEdit()
     },
@@ -595,8 +614,7 @@ export const useEditor = create<Editor>((set, get) => {
         return next
       })
       if (!changed) return
-      commit({ ...project, width, height, layers })
-      if (options.fitBoard) get().zoomTo('fit')
+      if (commit({ ...project, width, height, layers }) && options.fitBoard) get().zoomTo('fit')
     },
     beginCrop: () => {
       settleEdit()
@@ -626,7 +644,6 @@ export const useEditor = create<Editor>((set, get) => {
       const l = current(),
         crop = get().cropDraft
       if (!l || !crop) return
-      set(idle)
       const old = l.crop ?? whole
       if (
         old.x === crop.x &&
@@ -634,26 +651,31 @@ export const useEditor = create<Editor>((set, get) => {
         old.width === crop.width &&
         old.height === crop.height
       )
-        return
-      const { x, y, width, height } = cropFrame(fullFrame(l), crop)
-      change({ [l.id]: { x, y, width, height, crop } })
+        return set(idle)
+      const next = cropFrame(fullFrame(l), crop)
+      commit(replaceLayer(get().project, next), { finishCrop: true, action: '应用裁剪' })
     },
     resetCrop: () => {
       const l = current()
       if (!l) return
-      set(idle)
-      if (!l.crop) return
-      const { x, y, width, height } = fullFrame(l)
-      change({ [l.id]: { x, y, width, height, crop: undefined } })
+      if (!l.crop) return set(idle)
+      commit(replaceLayer(get().project, fullFrame(l)), { finishCrop: true, action: '恢复原图框' })
     },
     add: append,
-    remove: (id) => {
+    remove: (id, prepareCut) => {
       const { project, selectedIds } = get(),
         items = selected(id)
-      if (!items.length || items.some((l) => l.locked)) return
+      if (!items.length || items.some((l) => l.locked)) return false
       const removed = new Set(items.map((layer) => layer.id))
       const layers = project.layers.filter((layer) => !removed.has(layer.id))
-      commit({ ...project, layers }, selectionAfterRemoval(project.layers, selectedIds, removed))
+      return commit(
+        { ...project, layers },
+        {
+          selectedIds: selectionAfterRemoval(project.layers, selectedIds, removed),
+          action: prepareCut ? '剪切图层' : '删除图层',
+          prepareCut,
+        },
+      )
     },
     duplicate: (id) => {
       const sources = selected(id)
@@ -689,8 +711,7 @@ export const useEditor = create<Editor>((set, get) => {
       checkSize(width, height)
       const { project } = get()
       if (width === project.width && height === project.height) return
-      commit({ ...project, width, height })
-      get().zoomTo('fit')
+      if (commit({ ...project, width, height })) get().zoomTo('fit')
     },
     undo: () => step(before, after),
     redo: () => step(after, before),

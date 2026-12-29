@@ -1,7 +1,9 @@
 import { validCrop } from '../core/crop'
 import type { Crop, Layer, Project } from '../model'
+import { MAX_MANIFEST_BYTES } from './archive'
 
 export const MAX_LAYERS = 10_000
+const MAX_REDACTIONS = 10_000
 
 type Row = Record<string, unknown>
 const row = (value: unknown): value is Row =>
@@ -30,7 +32,7 @@ function points(v: unknown) {
 function text(v: unknown) {
   return (
     row(v) &&
-    str(v.content, 4 * 1024 * 1024) &&
+    str(v.content, MAX_MANIFEST_BYTES) &&
     str(v.fontFamily, 256) &&
     num(v.fontSize, 6, 600) &&
     hex(v.color) &&
@@ -46,7 +48,11 @@ function text(v: unknown) {
 }
 
 function redactions(v: unknown) {
-  if (!Array.isArray(v) || v.length > 10000) return false
+  if (!Array.isArray(v)) return false
+  if (v.length > MAX_REDACTIONS)
+    throw Error(
+      `每个图片图层最多 ${MAX_REDACTIONS.toLocaleString('en-US')} 个打码区域，请先删除不需要的区域`,
+    )
   const seen = new Set<string>()
   return v.every((r: unknown) => {
     if (!row(r) || !id(r.id) || seen.has(r.id)) return false
@@ -127,7 +133,7 @@ function layer(v: unknown): v is Layer {
   if (
     !row(v) ||
     !id(v.id) ||
-    !str(v.name, 4 * 1024 * 1024) ||
+    !str(v.name, MAX_MANIFEST_BYTES) ||
     !pos(v.width) ||
     !pos(v.height) ||
     ![v.x, v.y, v.rotation].every((x) => num(x)) ||
