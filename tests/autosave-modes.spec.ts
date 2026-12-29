@@ -66,7 +66,10 @@ function openResponse(version: 1 | 2) {
 }
 
 // 浏览器启动完成后只替换原生项目命令。记录所有尝试，另按实际完成顺序更新文件内容。
-async function desktop(page: Page, outcome: 'ok' | 'hold' | 'fail' | 'failAs' | 'conflict' = 'ok') {
+async function desktop(
+  page: Page,
+  outcome: 'ok' | 'hold' | 'fail' | 'failAs' | 'conflict' | 'lateConflict' = 'ok',
+) {
   const state = await page.evaluateHandle(
     ({ outcome, files }) => {
       const targets = ['a', outcome === 'failAs' ? 'failed' : null, 'b']
@@ -108,8 +111,7 @@ async function desktop(page: Page, outcome: 'ok' | 'hold' | 'fail' | 'failAs' | 
             writes.push({ command, token, bytes })
             if (state.release) throw Error('上一次项目写入尚未完成')
             if (token !== null && token !== state.active) throw Error('项目凭据已失效')
-            if (token === 'a' && outcome === 'conflict')
-              throw '项目文件已在外部更改或移走，请另存为'
+            if (token === 'a' && outcome === 'conflict') throw 'PROJECT_CHANGED'
             if (command === 'save_project') {
               const selected = token ?? targets.shift()
               if (!selected) return null
@@ -122,11 +124,12 @@ async function desktop(page: Page, outcome: 'ok' | 'hold' | 'fail' | 'failAs' | 
             }
             if (command !== 'autosave_project' || !token || !writable) throw Error('无有效授权')
             if (outcome === 'fail') throw Error('目标文件被占用')
-            if (outcome === 'hold') {
+            if (outcome === 'hold' || outcome === 'lateConflict') {
               await new Promise<void>((resolve) => {
                 state.release = resolve
               })
               state.release = null
+              if (outcome === 'lateConflict') throw 'PROJECT_CHANGED'
             }
             saved[token] = bytes
           },
@@ -343,7 +346,9 @@ test('打开 V2 即可双写，接着打开 V1 只写草稿并保护两个原件
 })
 
 for (const automatic of [true, false]) {
-  test(`${automatic ? '自动' : '手动'}写入发现外部替换，撤销仍未保存，另存前只写草稿`, async ({ page }) => {
+  test(`${automatic ? '自动' : '手动'}写入发现外部替换，撤销仍未保存，另存前只写草稿`, async ({
+    page,
+  }) => {
     const native = await desktop(page, 'conflict')
     if (automatic) await mode(page, draft, both)
     await save(page)
@@ -380,6 +385,57 @@ for (const automatic of [true, false]) {
     expect(await native.writes()).toEqual([...attempted, manual(320), manual(320), auto(471, 'b')])
   })
 }
+
+for (const undo of [true, false]) {
+  test(`原生冲突迟到：${undo ? '撤销至旧保存点' : '新编辑后按 Ctrl+S'}仍只写当前草稿`, async ({
+    page,
+  }) => {
+    const native = await desktop(page, 'lateConflict')
+    await mode(page, draft, both)
+    await save(page)
+    await resize(page, 472)
+    await expectDraft(page, 472)
+    const attempted = [manual(320), auto(472)]
+    await expect.poll(native.writes).toEqual(attempted)
+    if (undo) {
+      await page.keyboard.press('Control+z')
+      await expect(dirty(page)).toHaveCount(0)
+      await page.clock.fastForward(2000) // Save-point cleanup is now queued behind the native write.
+    } else {
+      await resize(page, 473)
+      await page.keyboard.press('Control+s')
+      await expect(page.locator('.ps-shell')).toHaveAttribute('aria-busy', 'true')
+    }
+    await native.release()
+    await idle(page)
+    await expect(dirty(page)).toBeVisible()
+    await expectDraft(page, undo ? 320 : 473)
+    await expect(page.locator('.draft-status')).toContainText('另存为')
+    await page.clock.fastForward(11000)
+    expect(await native.writes()).toEqual(attempted)
+  })
+}
+
+test('写入期间关闭自动保存后收到冲突，重开双写只更新草稿', async ({ page }) => {
+  const native = await desktop(page, 'lateConflict')
+  await mode(page, draft, both)
+  await save(page)
+  await resize(page, 474)
+  await expectDraft(page, 474)
+  const attempted = [manual(320), auto(474)]
+  await expect.poll(native.writes).toEqual(attempted)
+  await mode(page, both, off)
+  await native.release()
+  await expect(page.locator('.draft-status')).toContainText('另存为')
+  await page.keyboard.press('Control+z')
+  await expect(width(page)).toHaveValue('320')
+  await expect(dirty(page)).toBeVisible()
+  await expectDraft(page, 474)
+  await mode(page, off, both)
+  await expectDraft(page, 320)
+  await expect(dirty(page)).toBeVisible()
+  expect(await native.writes()).toEqual(attempted)
+})
 
 test('另存失败保留未保存状态、原草稿和保存点，重做后仍能双写原项目', async ({ page }) => {
   const native = await desktop(page, 'failAs')

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 import { draftProject, useEditor } from '../src/core/store'
 import type { DraftStatus, Project } from '../src/model'
+import { ProjectConflictError } from '../src/native/project'
 import { encodeProject, prepareProject } from '../src/project'
 import { encodeArchive } from '../src/project/archive'
 import { createAutosave } from '../src/project/autosave'
@@ -30,7 +31,15 @@ function session(recovered: Project | null = null) {
     .fn<(bytes: Uint8Array, token: string) => Promise<void>>()
     .mockResolvedValue(undefined)
   const original = recovered && { project: recovered, savedAt: 12 }
-  const queue = createAutosave(report, original, io, { write, saved: editor().markSaved })
+  const queue = createAutosave(report, original, io, {
+    write,
+    saved: editor().markSaved,
+    conflict(token) {
+      if (token !== target) return
+      target = undefined
+      editor().invalidateSavepoint()
+    },
+  })
   // Match useRecovery: markSaved synchronously changes which project the queue sees.
   function sync() {
     const project = draftProject()
@@ -61,6 +70,29 @@ function hold() {
   })
   return { pending, finish }
 }
+
+it('keeps newer queued edits local after an external file conflict', async () => {
+  const s = session()
+  const gate = hold()
+  s.write.mockImplementationOnce(async () => {
+    await gate.pending
+    throw new ProjectConflictError()
+  })
+  editor().resize(321, 240)
+  await vi.advanceTimersByTimeAsync(2000)
+  editor().resize(322, 240)
+  await vi.advanceTimersByTimeAsync(2000)
+  gate.finish()
+  await s.settled()
+  await vi.advanceTimersByTimeAsync(11000)
+  expect(s.write).toHaveBeenCalledOnce()
+  expect(s.writeDraft).toHaveBeenCalledTimes(2)
+  const latest = s.writeDraft.mock.calls[1][0]
+  const { project } = await prepareProject(new Uint8Array(await latest.blob.arrayBuffer()))
+  expect(project.width).toBe(322)
+  expect(editor().dirty).toBe(true)
+  expect(s.report.mock.lastCall?.[0].kind).toBe('saved')
+})
 
 it('keeps the paired draft when a quota rejection is followed by undo to that save point', async () => {
   const s = session()

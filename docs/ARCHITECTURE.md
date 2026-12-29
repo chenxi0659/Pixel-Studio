@@ -148,6 +148,12 @@ src/native/project.ts 封装浏览器文件选择和下载、Tauri 读写。Rust
 - `src/project/autosave.ts` 去抖 1.5 秒、最长等 10 秒，串行调度，打包超时 60 秒。`draftStorage.ts` 存储版本、显示名、时间和项目 Blob，以 IndexedDB 事务完成为准。独占 Web Lock 的窗口才可读写清理；锁不可用时退回手动保存。
 - `src/project/useRecovery.tsx` 连接 `RecoveryDialog` 与 `EditorShell` 状态栏，恢复时先完整验证再切换项目。`guardClose` 确认后及清理后均核对未保存项目引用，避免旧确认丢弃新编辑。
 
+### §12.3 自动保存与文件授权
+
+- `useRecovery` 保存当前文件名、令牌和写入资格，`localStorage` 仅记录 `off/draft/both`。`sync` 从 `draftProject()` 取快照，只有双写模式下已获授权的 V2 目标带令牌。恢复和切换模式不直接改写 V1 草稿。`createAutosave` 串行提交 IndexedDB，在事务完成后才允许将同一归档传给 `autosave_project`。成功回调按实际落盘的快照更新保存点。`pause` 等待已派发的文件写入，`resume` 重新读取最新文档和目标。
+- `project.rs` 暂存最近一次打开的候选授权；前端完整解析后调用 `activate_project`。保存、另存、激活和自动写入共用互斥锁。`atomic_write.rs` 在同目录独占创建并同步临时文件；对已授权路径，换入前核对文件身份、长度和内容摘要，下一次核对以临时文件句柄及刚写的内容为基准。图片保存复用临时文件和换入流程。系统替换前仍有短暂竞争窗口。
+- `native/project.ts` 将 `PROJECT_CHANGED` 转为 `ProjectConflictError`。只对匹配的当前令牌撤销覆盖资格，先更新实时目标，再调用 `store.invalidateSavepoint()` 令保存基线为 `null`，使撤销和重做仍可生成草稿。手动保存等前次写入结束后读取实时目标。另存取消或失败保持冲突状态。
+
 ## Phase 4 按范围导出
 
 - `src/export/geometry.ts` 使用左上角起算的整数画板矩形，输入区域和输出预算在创建画布之前校验。`src/export/selection.ts` 只过滤实际 `selectedIds`，保留文档顺序，逐层与画板求交后合并外框。外框包含透明区域，不扫描图像 Alpha。图框与装饰的计算在 `src/core/bounds.ts` 与拼图共用。细线和箭头使用实际笔宽和轮廓。

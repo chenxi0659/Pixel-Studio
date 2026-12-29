@@ -34,6 +34,24 @@ it('recognizes the saved revision through undo and redo', () => {
   expect(get().dirty).toBe(true)
 })
 
+it('invalidates the disk revision without losing selection, history or recoverability', () => {
+  get().add([image])
+  const saved = get().project
+  get().markSaved(saved)
+  get().patch('a', { rotation: 16 })
+  const edit = get().project
+  get().undo()
+  get().invalidateSavepoint()
+  expect(get()).toMatchObject({ selectedId: 'a', dirty: true, canRedo: true })
+  expect(draftProject()).toBe(saved)
+  get().redo()
+  expect(draftProject()).toBe(edit)
+  get().undo()
+  expect(get().dirty).toBe(true)
+  get().markSaved(saved)
+  expect(draftProject()).toBeNull()
+})
+
 it('1F restores selection, draft and save point across one noncontiguous deletion', () => {
   const e = get()
   const layers = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ ...image, id }))

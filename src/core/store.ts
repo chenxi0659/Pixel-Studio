@@ -908,6 +908,10 @@ export const useEditor = create<Editor>((set, get) => {
       initial = project
       set({ dirty: get().project !== initial })
     },
+    invalidateSavepoint: () => {
+      initial = null
+      set({ dirty: true })
+    },
     reset: () => replaceDocument(blank()),
   }
 })

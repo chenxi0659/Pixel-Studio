@@ -8,8 +8,8 @@ import { onAssetReferencesChanged, onEditError, retainedIds, useEditor } from '.
 import { shortcut } from './core/keys'
 import { attachClipboard, clipboardAssetIds, copyPng } from './native/clipboard'
 import { collect, importLayer } from './assets'
-import { activateProject, pickProject, writeProject } from './native/project'
-import { checkLayerCount, encodeProject, prepareProject, usesLegacyManifest } from './project'
+import { activateProject, pickProject } from './native/project'
+import { checkLayerCount, prepareProject, usesLegacyManifest } from './project'
 import { CURRENT_FORMAT_VERSION } from './project/manifest'
 import { useRecovery } from './project/useRecovery'
 import { renderImage } from './export/image'
@@ -42,7 +42,7 @@ function App() {
   const running = useRef(true)
   const collectionPending = useRef(false)
   const busyRef = useRef(busy)
-  const { autosave, status, dialog, file, setFile, mode, changeMode, resume } = useRecovery(
+  const { autosave, status, dialog, file, setFile, save, mode, changeMode, resume } = useRecovery(
     (draft) => {
       if (draft) notify('已恢复本地草稿，请保存为项目文件。')
       running.current = false
@@ -130,10 +130,7 @@ function App() {
     projectAction('正在保存项目', async () => {
       finishPendingEdits()
       const project = useEditor.getState().project
-      const target = await writeProject(
-        await encodeProject(project),
-        asNew ? undefined : file.token,
-      )
+      const target = await save(project, asNew)
       if (!target) return
       if (target.token === undefined) {
         notify('已发起项目下载，请确认文件已保存。项目包含原始素材。')
@@ -175,6 +172,7 @@ function App() {
     projectName: file.name,
     autosaveMode: mode,
     projectWritable: file.writable,
+    projectConflict: !!file.conflicted,
     setAutosaveMode: (next) => {
       if (running.current) return
       if (!changeMode(next)) notify('自动保存设置仅本次生效，重启后请重新检查设置。')

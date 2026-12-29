@@ -25,14 +25,15 @@ function dual() {
     .fn<(bytes: Uint8Array, token: string) => Promise<void>>()
     .mockResolvedValue(undefined)
   const saved = vi.fn<(project: Project) => void>()
+  const conflict = vi.fn<(token: string) => void>()
   const report = vi.fn()
   const session = createAutosave(
     report,
     null,
     { encodeDraft: async () => packed, writeDraft: draft, removeDraft: remove },
-    { write, saved },
+    { write, saved, conflict },
   )
-  return { ...session, draft, remove, write, saved, report }
+  return { ...session, draft, remove, write, saved, conflict, report }
 }
 
 it('commits the same bytes to recovery before writing and retains them at the new save point', async () => {
@@ -91,6 +92,7 @@ it('cancels a project write still waiting for local recovery on target or mode c
   expect(s.write).not.toHaveBeenCalled()
   expect(s.saved).not.toHaveBeenCalled()
   expect(s.remove).not.toHaveBeenCalled()
+  expect(s.conflict).not.toHaveBeenCalled()
 })
 
 it('blocks file operations only on dispatched native writes and drops queued writes', async () => {

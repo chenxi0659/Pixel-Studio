@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { activateProject, autosaveProject, pickProject, writeProject } from './project'
+import {
+  activateProject,
+  autosaveProject,
+  pickProject,
+  ProjectConflictError,
+  writeProject,
+} from './project'
 
 const native = vi.hoisted(() => ({
   isTauri: vi.fn(() => true),
@@ -19,6 +25,16 @@ function encodedProject(name: string, token: string, bytes: Uint8Array) {
 beforeEach(() => vi.clearAllMocks())
 
 describe('desktop project IO', () => {
+  it('distinguishes a changed file from a retryable write failure for both commands', async () => {
+    const bytes = Uint8Array.of(80, 75, 3, 4)
+    for (const write of [writeProject, autosaveProject]) {
+      native.invoke.mockRejectedValueOnce('PROJECT_CHANGED')
+      await expect(write(bytes, 'current')).rejects.toBeInstanceOf(ProjectConflictError)
+      native.invoke.mockRejectedValueOnce('保存项目失败：文件占用')
+      await expect(write(bytes, 'current')).rejects.toBe('保存项目失败：文件占用')
+    }
+  })
+
   it('distinguishes opening a legacy project, activating a current one and revocation', async () => {
     await activateProject('legacy')
     await activateProject('current', true)

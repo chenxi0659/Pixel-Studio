@@ -243,6 +243,7 @@ export interface Editor {
   dirty: boolean
   loadProject: (project: Project, source?: 'file' | 'draft') => void
   markSaved: (project: Project) => void
+  invalidateSavepoint: () => void
   select: (id: string | null) => void
   textFocus: { id: string; seq: number } | null
   addText: (point: UV) => string | null
@@ -304,6 +305,7 @@ export interface Actions {
   autosaveMode: AutosaveMode
   setAutosaveMode: (mode: AutosaveMode) => void
   projectWritable: boolean
+  projectConflict: boolean
   dismissNotice: () => void
   importImages: () => void
   exportPng: () => void

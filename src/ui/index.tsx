@@ -55,16 +55,17 @@ function BoardOverlay({ busy, importImages }: Pick<Actions, 'busy' | 'importImag
   )
 }
 
-function draftLabel(status: DraftStatus, mode: AutosaveMode, writable: boolean) {
+function draftLabel(status: DraftStatus, mode: AutosaveMode, writable: boolean, conflict: boolean) {
   if (status.kind === 'error' || status.kind === 'writing') {
     const message = status.kind === 'error' ? status.message : '正在写入项目文件…'
     return mode === 'off' ? `${message} · 自动保存已关闭` : message
   }
-  if (mode === 'off') return '自动保存已关闭'
-  const fallback = mode === 'both' && !writable ? '项目未获写入授权 · ' : ''
+  const warning = conflict ? '项目文件已变更，请另存为 · ' : ''
+  if (mode === 'off') return warning + '自动保存已关闭'
+  const fallback = warning || (mode === 'both' && !writable ? '项目未获写入授权 · ' : '')
   switch (status.kind) {
     case 'idle':
-      if (mode === 'draft') return ''
+      if (mode === 'draft' && !conflict) return ''
       return writable ? '自动保存草稿和项目' : `${fallback}仅保存草稿`
     case 'pending':
       return `${fallback}草稿待保存`
@@ -81,7 +82,10 @@ function StatusBar({
   draftStatus,
   autosaveMode,
   projectWritable,
-}: Pick<Actions, 'autosaveMode' | 'projectWritable'> & { draftStatus: DraftStatus }) {
+  projectConflict,
+}: Pick<Actions, 'autosaveMode' | 'projectWritable' | 'projectConflict'> & {
+  draftStatus: DraftStatus
+}) {
   const { width, height, layers } = useEditor((s) => s.project)
   const id = useEditor((s) => s.selectedId)
   const count = useEditor((s) => s.selectedIds.length)
@@ -90,7 +94,7 @@ function StatusBar({
   const child = resolveRedaction(layers, id)
   const zoom = useEditor((s) => s.view.zoom)
   const { zoomTo } = useEditor.getState()
-  const label = draftLabel(draftStatus, autosaveMode, projectWritable)
+  const label = draftLabel(draftStatus, autosaveMode, projectWritable, projectConflict)
   return (
     <footer className="ps-status">
       <div className="ps-status-info">
@@ -289,6 +293,7 @@ export function EditorShell({
           draftStatus={draftStatus}
           autosaveMode={actions.autosaveMode}
           projectWritable={actions.projectWritable}
+          projectConflict={actions.projectConflict}
         />
       </div>
       {layerMenu.content}

@@ -46,6 +46,7 @@ export function TopBar({
   autosaveMode,
   setAutosaveMode,
   projectWritable,
+  projectConflict,
   draftStatus,
   dismissNotice,
   importImages,
@@ -195,6 +196,7 @@ export function TopBar({
           autosaveMode={autosaveMode}
           setAutosaveMode={setAutosaveMode}
           projectWritable={projectWritable}
+          projectConflict={projectConflict}
           projectName={projectName}
           draftStatus={draftStatus}
           disabled={projectBlocked}

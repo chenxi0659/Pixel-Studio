@@ -1,4 +1,5 @@
 import type { DraftStatus, Project } from '../model'
+import { ProjectConflictError } from '../native/project'
 import { captureProject } from './index'
 import {
   CURRENT_DRAFT_VERSION,
@@ -38,6 +39,7 @@ export function createAutosave(
   file?: {
     write: (bytes: Uint8Array, token: string) => Promise<void>
     saved: (project: Project) => void
+    conflict: (token: string) => void
   },
 ) {
   let current = recovered?.project ?? null
@@ -45,9 +47,15 @@ export function createAutosave(
   let token: string | undefined
   let writing = false
   let paused = false
+  let pausedProject: Project | null = null
   let pairedAt: number | undefined
   let mayHaveDraft = recovered !== null
-  let closingDraft: { draft: Draft; pairedAt?: number } | null = null
+  let closingDraft: { draft: Draft; pairedAt?: number; project: Project | null } | null = null
+  let unverified: Project | null = null
+  const recoveryError: DraftStatus = {
+    kind: 'error',
+    message: '无法确认本地草稿，请立即手动保存项目',
+  }
   let timer: ReturnType<typeof setTimeout> | undefined
   let cleanup: ReturnType<typeof setTimeout> | undefined
   let deadline = 0
@@ -73,6 +81,7 @@ export function createAutosave(
   // write can be dropped, but one already sent to the OS must finish first.
   async function pause() {
     paused = true
+    pausedProject = current
     if (token) {
       cancel()
       report({ kind: 'idle' })
@@ -82,11 +91,58 @@ export function createAutosave(
 
   function resume() {
     paused = false
+    pausedProject = null
+  }
+
+  function unconfirmedDraft(project: Project | null, signal: AbortSignal) {
+    pairedAt = undefined
+    if (signal.aborted || current) return
+    unverified = project
+    report(recoveryError)
+  }
+
+  async function checkBackup(draft: Draft) {
+    // A new transaction runs after the timed-out one, even if its completion event was late.
+    try {
+      const stored = await readDraft()
+      if (stored === null) return 'missing'
+      if (
+        stored === 'invalid' ||
+        stored.savedAt !== draft.savedAt ||
+        stored.version !== draft.version ||
+        stored.name !== draft.name ||
+        stored.blob.size !== draft.blob.size
+      )
+        return 'unknown'
+      // IndexedDB clones Blobs. Compare in chunks only on timeout, without loading two archives.
+      const chunk = 1024 * 1024
+      for (let start = 0; start < draft.blob.size; start += chunk) {
+        const a = new Uint8Array(await draft.blob.slice(start, start + chunk).arrayBuffer())
+        const b = new Uint8Array(await stored.blob.slice(start, start + chunk).arrayBuffer())
+        for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return 'unknown'
+      }
+      return 'present'
+    } catch {
+      return 'unknown'
+    }
+  }
+
+  async function restoreBackup(draft: Draft) {
+    try {
+      await io.writeDraft(draft)
+      return true
+    } catch (error) {
+      return error instanceof DraftTransactionTimeout && (await checkBackup(draft)) === 'present'
+    }
   }
 
   function clear(reason: 'discard' | 'savepoint' | 'close' = 'discard') {
+    const project = pausedProject ?? current ?? recovered?.project ?? null
     cancel()
-    if (reason === 'discard') recovered = null
+    if (reason === 'discard') {
+      recovered = null
+      unverified = null
+    }
     const { signal } = lifetime
     tail = tail.then(async () => {
       // Invalidate the previous document after pending transactions, even if removal fails.
@@ -99,23 +155,35 @@ export function createAutosave(
           return true
         }
       }
+      let previous: Draft | null = null
       try {
         if (mayHaveDraft) {
           if (reason === 'close') {
-            const previous = await readDraft()
-            if (previous === 'invalid') throw new Error('草稿数据无效')
-            closingDraft = previous && { draft: previous, pairedAt }
+            const record = await readDraft()
+            if (record === 'invalid') throw new Error('草稿数据无效')
+            previous = record
           }
           await io.removeDraft()
         }
+        closingDraft = previous && { draft: previous, pairedAt, project }
         mayHaveDraft = false
+        unverified = null
         if (!closingDraft) recovered = null
         pairedAt = undefined
         if (!signal.aborted && !current) report({ kind: 'idle' })
         return true
-      } catch {
+      } catch (error) {
         closingDraft = null
-        if (!signal.aborted) report({ kind: 'error', message: '清理失败，旧草稿仍保留在本机' })
+        // A failed cleanup cancels closing without invoking restoreAfterCloseFailure.
+        let retained =
+          reason === 'close' ? previous !== null : !(error instanceof DraftTransactionTimeout)
+        if (previous && error instanceof DraftTransactionTimeout) {
+          const state = await checkBackup(previous)
+          retained = state === 'missing' ? await restoreBackup(previous) : state === 'present'
+        }
+        if (!retained) unconfirmedDraft(project, signal)
+        else if (!signal.aborted && !current)
+          report({ kind: 'error', message: '清理失败，旧草稿仍保留在本机' })
         return false
       }
     })
@@ -126,18 +194,18 @@ export function createAutosave(
     const backup = closingDraft
     closingDraft = null
     if (!backup) return Promise.resolve(true)
+    const { signal } = lifetime
     tail = tail.then(async () => {
       if (mayHaveDraft) return true
       mayHaveDraft = true
-      try {
-        await io.writeDraft(backup.draft)
-        pairedAt = backup.pairedAt
-        if (pairedAt !== undefined) report({ kind: 'project', savedAt: pairedAt })
-        return true
-      } catch {
-        recovered = null
+      if (!(await restoreBackup(backup.draft))) {
+        unconfirmedDraft(backup.project, signal)
         return false
       }
+      pairedAt = backup.pairedAt
+      if (!signal.aborted && !current && pairedAt !== undefined)
+        report({ kind: 'project', savedAt: pairedAt })
+      return true
     })
     return tail
   }
@@ -187,6 +255,16 @@ export function createAutosave(
         writing = true
         try {
           await file.write(bytes, destination)
+        } catch (error) {
+          if (!(error instanceof ProjectConflictError)) throw error
+          // The file changed even if undo, pause or a mode switch retired this request.
+          // Cancel any queued save-point deletion and keep newer drafts local.
+          if (!current) cancel()
+          if (token === destination) token = undefined
+          file.conflict(destination)
+          if (!signal.aborted && project === current)
+            report({ kind: 'error', message: `草稿已保留，${error.message}` })
+          return false
         } finally {
           writing = false
         }
@@ -199,11 +277,6 @@ export function createAutosave(
         if (!signal.aborted && project === current) {
           retryPending = true
           if (committed) {
-            if (error === '项目文件已在外部更改或移走，请另存为') {
-              retryPending = false
-              report({ kind: 'error', message: `草稿已保留，${error}` })
-              return false
-            }
             report({ kind: 'error', message: '项目写入失败，草稿已保留，请手动保存或另存为' })
             return false
           }
@@ -220,6 +293,14 @@ export function createAutosave(
 
   function update(project: Project | null, projectName: string | null, target?: string) {
     if (paused || (project === current && target === token)) return
+    // Resume must neither overwrite an unreadable record nor claim an unverified save.
+    if (project && project === unverified) {
+      current = project
+      token = target
+      report(recoveryError)
+      return
+    }
+    unverified = null
     // Cancelling the queue (e.g. turning autosave off) does not edit a recovered V1 draft.
     if (recovered && project === recovered.project && !target) {
       current = project

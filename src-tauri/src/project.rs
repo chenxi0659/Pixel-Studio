@@ -15,7 +15,8 @@ use crate::{atomic_write::write_staged, has_extension};
 
 const MAX_PROJECT_BYTES: u64 = 256 * 1024 * 1024;
 const PROJECT_TOKEN: &str = "x-pixel-project-token";
-const PROJECT_CHANGED: &str = "项目文件已在外部更改或移走，请另存为";
+// Stable IPC error code. Ordinary I/O failures remain retryable.
+const PROJECT_CHANGED: &str = "PROJECT_CHANGED";
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 
 #[cfg(windows)]
@@ -111,13 +112,23 @@ impl FileVersion {
 struct Grant {
     token: String,
     path: PathBuf,
-    version: FileVersion,
+    // A conflicting grant stays invalid even if the original file later reappears.
+    version: Option<FileVersion>,
     allow_autosave: bool,
 }
 
 impl Grant {
     fn overwrite(&mut self, bytes: &[u8]) -> Result<(), String> {
-        self.version = write_project(&self.path, bytes, Some(&self.version))?;
+        let previous = self.version.as_ref().ok_or(PROJECT_CHANGED)?;
+        match write_project(&self.path, bytes, Some(previous)) {
+            Ok(next) => self.version = Some(next),
+            Err(error) => {
+                if error == PROJECT_CHANGED {
+                    self.version = None;
+                }
+                return Err(error);
+            }
+        }
         self.allow_autosave = true;
         Ok(())
     }
@@ -159,7 +170,7 @@ impl Grants {
         self.candidate = Some(Grant {
             token,
             path,
-            version,
+            version: Some(version),
             allow_autosave: false,
         });
         Ok(response)
@@ -212,7 +223,7 @@ impl Grants {
                 self.active.insert(Grant {
                     token: new_token(),
                     path,
-                    version,
+                    version: Some(version),
                     allow_autosave: true,
                 })
             }
@@ -435,7 +446,7 @@ mod tests {
     }
 
     fn assert_conflict(grants: &mut Grants, token: &str) {
-        let expected = "项目文件已在外部更改或移走，请另存为";
+        let expected = "PROJECT_CHANGED";
         let auto = grants.autosave(Some(token), ZIP);
         let manual = grants.save(Current(token), ZIP);
         assert_eq!(auto.unwrap_err(), expected);
@@ -460,6 +471,29 @@ mod tests {
             assert_eq!(fs::read(&moved).unwrap(), b"first");
             assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 2);
         }
+    }
+
+    #[test]
+    fn a_conflict_revokes_the_grant_even_after_the_original_returns() {
+        let dir = TestDirectory::create();
+        let path = dir.0.join("current.pixproj");
+        let moved = dir.0.join("moved.pixproj");
+        fs::write(&path, b"original").unwrap();
+        let mut grants = Grants::default();
+        let token = open(&mut grants, &path);
+        grants.activate(Some(&token), Some(true)).unwrap();
+        fs::rename(&path, &moved).unwrap();
+        assert_eq!(
+            grants.save(Current(&token), ZIP).unwrap_err(),
+            PROJECT_CHANGED
+        );
+        fs::rename(&moved, &path).unwrap();
+        assert_conflict(&mut grants, &token);
+        assert_eq!(fs::read(&path).unwrap(), b"original");
+        let reopened = open(&mut grants, &path);
+        grants.activate(Some(&reopened), Some(true)).unwrap();
+        grants.autosave(Some(&reopened), ZIP).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), ZIP);
     }
 
     #[test]

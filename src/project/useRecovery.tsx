@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { draftProject, useEditor } from '../core/store'
 import type { AutosaveMode, DraftStatus, Project } from '../model'
-import { autosaveProject } from '../native/project'
+import { autosaveProject, ProjectConflictError, writeProject } from '../native/project'
 import { RecoveryDialog } from '../ui/RecoveryDialog'
 import { createAutosave } from './autosave'
 import { readDraft, removeDraft, type Draft } from './draftStorage'
-import { prepareProject, usesLegacyManifest } from './index'
+import { encodeProject, prepareProject, usesLegacyManifest } from './index'
 
 const preference = 'pixel-studio:autosave-mode'
 
@@ -23,11 +23,7 @@ interface ProjectFile {
   name: string | null
   token?: string
   writable: boolean
-}
-
-const projectWriter = {
-  write: autosaveProject,
-  saved: (project: Project) => useEditor.getState().markSaved(project),
+  conflicted?: boolean
 }
 
 export function useRecovery(ready: (restored?: Draft) => void) {
@@ -46,6 +42,32 @@ export function useRecovery(ready: (restored?: Draft) => void) {
   function setFile(next: ProjectFile) {
     target.current = next
     showFile(next)
+  }
+
+  function conflict(token: string) {
+    if (target.current.token !== token) return
+    // The store notifies sync synchronously. Drop the target before invalidating the revision.
+    setFile({ name: target.current.name, writable: false, conflicted: true })
+    useEditor.getState().invalidateSavepoint()
+  }
+
+  const projectWriter = {
+    write: autosaveProject,
+    saved: (project: Project) => useEditor.getState().markSaved(project),
+    conflict,
+  }
+
+  async function save(project: Project, asNew: boolean) {
+    // A dispatched automatic write may have reported a conflict while pause() was waiting.
+    const current = target.current
+    if (!asNew && current.conflicted) throw new ProjectConflictError()
+    const token = asNew ? undefined : current.token
+    try {
+      return await writeProject(await encodeProject(project), token)
+    } catch (error) {
+      if (token && error instanceof ProjectConflictError) conflict(token)
+      throw error
+    }
   }
 
   function sync() {
@@ -183,5 +205,5 @@ export function useRecovery(ready: (restored?: Draft) => void) {
       onSkip={() => void decide('skip')}
     />
   )
-  return { autosave, status, dialog, file, setFile, mode, changeMode, resume }
+  return { autosave, status, dialog, file, setFile, save, mode, changeMode, resume }
 }

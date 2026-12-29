@@ -17,12 +17,16 @@ export function AutosaveDialog({
   autosaveMode,
   setAutosaveMode,
   projectWritable,
+  projectConflict,
   projectName,
   draftStatus,
   disabled,
   close,
   focusMenu,
-}: Pick<Actions, 'autosaveMode' | 'setAutosaveMode' | 'projectWritable' | 'projectName'> & {
+}: Pick<
+  Actions,
+  'autosaveMode' | 'setAutosaveMode' | 'projectWritable' | 'projectConflict' | 'projectName'
+> & {
   draftStatus: DraftStatus
   disabled: boolean
   close: () => void
@@ -72,17 +76,22 @@ export function AutosaveDialog({
                 </label>
               ))}
             </div>
-            {mode === 'both' && (projectWritable || draftStatus.kind !== 'error') && (
-              <p role="status">
-                {projectWritable ? (
-                  <>
-                    自动写入目标：<bdi>{projectName}</bdi>
-                  </>
-                ) : (
-                  '当前项目未获写入授权，仅保存草稿。'
-                )}
-              </p>
+            {projectConflict && (
+              <p role="status">原文件已变更或移走。请按 Ctrl+Shift+S 另存为新项目。</p>
             )}
+            {!projectConflict &&
+              mode === 'both' &&
+              (projectWritable || draftStatus.kind !== 'error') && (
+                <p role="status">
+                  {projectWritable ? (
+                    <>
+                      自动写入目标：<bdi>{projectName}</bdi>
+                    </>
+                  ) : (
+                    '当前项目未获写入授权，仅保存草稿。'
+                  )}
+                </p>
+              )}
             <p>更改设置不会撤回已发出的写入。</p>
           </div>
           {draftStatus.kind === 'writing' && <p role="status">正在写入项目文件…</p>}

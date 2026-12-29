@@ -4,6 +4,17 @@ const extension = /\.pixproj$/i
 const maxProjectBytes = 256 * 1024 * 1024
 const defaultName = 'Pixel Studio.pixproj'
 
+export class ProjectConflictError extends Error {
+  constructor() {
+    super('项目文件已在外部更改或移走，请另存为')
+  }
+}
+
+function projectWriteError(error: unknown): never {
+  if (error === 'PROJECT_CHANGED') throw new ProjectConflictError()
+  throw error
+}
+
 interface ProjectFile {
   name: string
   token?: string
@@ -73,7 +84,7 @@ export async function writeProject(bytes: Uint8Array, token?: string): Promise<P
       'save_project',
       bytes,
       token === undefined ? undefined : { headers: { 'x-pixel-project-token': token } },
-    )
+    ).catch(projectWriteError)
 
   const link = document.createElement('a')
   link.download = defaultName
@@ -98,5 +109,5 @@ export async function autosaveProject(bytes: Uint8Array, token: string) {
   if (!isTauri() || !token) throw Error('当前项目未获自动写入授权')
   await invoke<void>('autosave_project', bytes, {
     headers: { 'x-pixel-project-token': token },
-  })
+  }).catch(projectWriteError)
 }
