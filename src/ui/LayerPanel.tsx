@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+} from 'react'
 import {
   ArrowDown,
   ArrowUp,
@@ -44,7 +51,10 @@ function dragTarget(e: PointerEvent) {
     ?.closest<HTMLElement>('[data-layer],[data-group]')
   if (!row) return
   const bounds = row.getBoundingClientRect()
-  const above = e.clientY < bounds.top + bounds.height / 2
+  // An expanded segment already exposes its last row as a separate drop target.
+  const above =
+    (!!row.dataset.group && !!row.querySelector('[aria-expanded=true]')) ||
+    e.clientY < bounds.top + bounds.height / 2
   const id = row.dataset.layer ?? (above ? row.dataset.top : row.dataset.bottom)
   if (id) return { id, above, header: !!row.dataset.group }
 }
@@ -163,6 +173,22 @@ export function LayerPanel({
   const lockedGroups = new Set<string>()
   for (const l of layers) if (l.locked && l.groupId) lockedGroups.add(l.groupId)
   const selected = layers.filter((l) => picked.has(l.id))
+  const member = child?.source ?? (selected.length === 1 ? selected[0] : null)
+  const hidden =
+    (member?.groupId && folds.collapsed.has(`group:${member.groupId}`)) ||
+    (activeSource && folds.collapsed.has(`source:${activeSource}`))
+  const reveal = hidden
+    ? null
+    : activeSource
+      ? (child?.id ?? privacy?.activeId)
+      : member?.groupId
+        ? active
+        : null
+  useLayoutEffect(() => {
+    if (!reveal || drag.current) return
+    const row = activeSource ? '[data-redaction]' : '[data-layer]'
+    list.current?.querySelector(`${row}[data-active=true]`)?.scrollIntoView({ block: 'nearest' })
+  }, [reveal, activeSource])
   const anchor = layers.findIndex((l) => l.id === active)
   function fold(key: string) {
     cancel()
@@ -216,7 +242,11 @@ export function LayerPanel({
                   row={row}
                   expanded={!folds.collapsed.has(key)}
                   toggle={() => fold(key)}
-                  select={(event) => pick(event, row.top.id, layers.indexOf(row.top))}
+                  select={(event) => {
+                    if ((event.ctrlKey || event.metaKey) && row.group.selected < row.group.count)
+                      selectMany([...ids, row.top.id])
+                    else pick(event, row.top.id, layers.indexOf(row.top))
+                  }}
                   drop={over ? (target.above ? 'above' : 'below') : undefined}
                 />,
               ]

@@ -32,7 +32,15 @@ export function useLayerFolds(): LayerFolds {
         const { layers } = state.project
         const child = resolveRedaction(layers, state.selectedId)
         const layer = child?.source ?? layers.find((l) => l.id === state.selectedId)
-        if (!layer || (!child && !drawing && !layer.text)) return
+        if (!layer) return
+        // Selecting the header of a legacy one-member group is a whole-group selection.
+        if (
+          !child &&
+          !drawing &&
+          !focus &&
+          (!layer.groupId || !layers.some((l) => l !== layer && l.groupId === layer.groupId))
+        )
+          return
         const keys: string[] = []
         if (layer.groupId) keys.push(`group:${layer.groupId}`)
         if (child || drawing) keys.push(`source:${layer.id}`)

@@ -469,6 +469,22 @@ test('2F 双击折叠组合内的文字展开列表并聚焦输入，手工折�
   expect((await editorState(page)).selectedIds).toEqual([first])
 })
 
+test('2F 编辑组内文字后 Ctrl 点任一分段标题都选择整组', async ({ page }) => {
+  await gotoReady(page)
+  const low = await addPositionedText(page, '下层', '700', '420')
+  await addPositionedText(page, '独立', '960', '540')
+  const high = await addPositionedText(page, '上层', '1220', '650')
+  await page.locator(`[data-layer="${low}"] .ps-name`).click({ modifiers: ['Control'] })
+  await page.keyboard.press('Control+g')
+  await actualPixels(page)
+  for (const segment of [1, 0]) {
+    await dblclickLayer(page, { x: 700, y: 420 })
+    await expect(page.getByLabel('文字内容')).toBeFocused()
+    await page.locator('.ps-group-name').nth(segment).click({ modifiers: ['Control'] })
+    expect((await editorState(page)).selectedIds.sort()).toEqual([low, high].sort())
+  }
+})
+
 test('1F 编辑组内低层文字后从菜单删除整组，回选两成员之间的图层并可撤销重做', async ({ page }) => {
   await gotoReady(page)
   const low = await addPositionedText(page, '低层成员', '700', '420')

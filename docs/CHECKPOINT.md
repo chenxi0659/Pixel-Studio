@@ -1,8 +1,10 @@
 # Pixel Studio 2.0 检查点 · 2026-12-29 · 阶段 2F
 
-[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 49](../速读报告/2026-12-29-49-折叠窄栏与文字.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
+[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 50](../速读报告/2026-12-29-50-折叠复核修复.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
 
 ## 现场
+
+- `main@bfca354` 后修复 `LayerPanel`、`useLayerFolds` 和两份 Edge 测试，随本检查点提交，未推送。F/G 本轮已结束，见 TESTING。类型、Lint 已过，修后全量 84/252，接 `layer-budget` 起 23 文件，再跑单测、构建及隔离桌面。
 
 - 最新：实际 `main@0430c38`，接手领先 17，未推送。三份工作区补测已核对，随本次文档提交；没有未跟踪文件。Windows、pnpm.cmd、Cargo、general/explore、两个 Pirten 聊天模型，无公开并发上限。上轮 F/G 结论未写入仓库，已安排两名默认 general 在同一工作区只读复验（F 内存与边界，G UI 和交互），主线独占写入与 Edge。`.tools/2f-extra` 3/3，全量 43/249，接 `editor` 起 29 文件和 Windows。以下为历史。
 

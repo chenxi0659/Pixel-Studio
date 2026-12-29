@@ -4,6 +4,7 @@ import { assetContentId } from '../src/assets/fileInfo'
 import { defaultMarker, makeMarker } from '../src/marker'
 import type { Layer } from '../src/model'
 import { packProject } from '../src/project/pack'
+import { createTextLayer } from '../src/text'
 import { openArchive } from './budget-project'
 import { button, download } from './png-helpers'
 
@@ -171,7 +172,9 @@ test('2F 空选时收起侧栏保留两级折叠，同页重开同一项目恢�
   // openArchive 会导航到首页；这里必须让原来的 EditorShell 继续挂载。
   const invalid = page.waitForEvent('filechooser')
   await page.keyboard.press('Control+o')
-  await (await invalid).setFiles({ name: '坏包.pixproj', mimeType: 'application/zip', buffer: Buffer.from([0]) })
+  await (
+    await invalid
+  ).setFiles({ name: '坏包.pixproj', mimeType: 'application/zip', buffer: Buffer.from([0]) })
   await expect(page.locator('.notice')).toBeVisible()
   await expect(page.locator('.ps-shell')).toHaveAttribute('aria-busy', 'false')
   await expect(folder).toHaveAttribute('aria-expanded', 'false')
@@ -205,6 +208,46 @@ test('2F 组合折叠后仍提示隐藏打码并阻止导出，一次撤销恢�
   const result = await download(page, 128, 64, () => page.keyboard.press('Control+e'))
   expect(result.at(32, 32)).toEqual([17, 34, 51, 255])
   expect(downloads).toBe(1)
+})
+
+test('2F 单成员文字组点标题保持折叠，双击画布才展开并滚到目标', async ({ page }) => {
+  const layers = [
+    { ...createTextLayer(1, 480, 360), id: 'only', groupId: 'g' },
+    ...Array.from({ length: 20 }, (_, i) => makeMarker(defaultMarker, i + 1, { x: 90, y: 60 })),
+  ]
+  const bytes = await packProject({
+    project: { version: 2, width: 960, height: 720, layers },
+    files: [],
+  })
+  await openArchive(page, bytes, layers.length)
+  const fold = toggle(group(page))
+  await fold.click()
+  await group(page).locator('.ps-group-name').click()
+  await expect(group(page)).toHaveAttribute('data-selected', 'true')
+  await expect(fold).toHaveAttribute('aria-expanded', 'false')
+  await page.locator('.ps-list').evaluate((list) => {
+    list.scrollTop = 0
+  })
+  await page.locator('.upper-canvas').dblclick()
+  await expect(page.getByLabel('文字内容')).toBeFocused()
+  await expect(layer(page, 'only')).toBeInViewport({ ratio: 0.95 })
+  await clean(page)
+})
+
+test('2F 展开组的标题始终指向段首，指示线对应实际落点', async ({ page }) => {
+  await openMarkers(page, ['bottom', 'low', 'high'])
+  const source = layer(page, 'bottom').getByLabel('拖动排序')
+  const target = group(page)
+  await source.hover()
+  await page.mouse.down()
+  const bounds = await target.boundingBox()
+  if (!bounds) throw Error('未找到组合标题')
+  await page.mouse.move(bounds.x + 64, bounds.y + bounds.height * 0.75, { steps: 6 })
+  await expect(target).toHaveAttribute('data-drop', 'above', { timeout: 1000 })
+  await page.mouse.up()
+  await order(page.locator('[data-layer]'), ['bottom', 'high', 'low'])
+  await page.keyboard.press('Control+z')
+  await clean(page)
 })
 
 for (const above of [true, false]) {
