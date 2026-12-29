@@ -80,6 +80,7 @@ async function desktop(
       const state = {
         writes,
         saved,
+        opens: 0,
         active: null as string | null,
         release: null as (() => void) | null,
       }
@@ -92,6 +93,8 @@ async function desktop(
             options?: { headers: Record<string, string> },
           ) {
             if (command === 'open_project') {
+              state.opens++
+              if (outcome === 'lateConflict') return new ArrayBuffer(0)
               const file = files.shift()!
               candidate = file.token
               return Uint8Array.from(file.bytes).buffer
@@ -147,6 +150,7 @@ async function desktop(
         archivedWidth(bytes),
       ]),
     active: () => state.evaluate((s) => s.active),
+    opens: () => state.evaluate((s) => s.opens),
     saved: (token = 'a') => state.evaluate((s, key) => s.saved[key], token),
     release: () => state.evaluate((s) => s.release!()),
   }
@@ -413,6 +417,36 @@ for (const undo of [true, false]) {
     await expect(page.locator('.draft-status')).toContainText('另存为')
     await page.clock.fastForward(11000)
     expect(await native.writes()).toEqual(attempted)
+  })
+}
+
+for (const action of ['另存为', '打开']) {
+  test(`原生冲突迟到：等待写入后取消${action}，再次保存仍要求另存`, async ({ page }) => {
+    const native = await desktop(page, 'lateConflict')
+    await mode(page, draft, both)
+    await save(page)
+    await resize(page, 475)
+    await expectDraft(page, 475)
+    const attempts = [manual(320), auto(475)]
+    await expect.poll(native.writes).toEqual(attempts)
+    const open = action === '打开'
+    if (open) page.once('dialog', (dialog) => dialog.accept())
+    await page.keyboard.press(open ? 'Control+o' : 'Control+Shift+s')
+    await expect(page.locator('.ps-shell')).toHaveAttribute('aria-busy', 'true')
+    expect(await native.opens()).toBe(0)
+    expect(await native.writes()).toEqual(attempts)
+    await native.release()
+    await idle(page)
+    expect(await native.opens()).toBe(open ? 1 : 0)
+    if (!open) attempts.push(manual(475))
+    await expect(page.locator('.draft-status')).toContainText('另存为')
+    await page.keyboard.press('Control+s')
+    await expect(page.locator('.notice')).toContainText('另存为')
+    await idle(page)
+    await page.keyboard.press('Control+z')
+    await expect(dirty(page)).toBeVisible()
+    await expectDraft(page, 320)
+    expect(await native.writes()).toEqual(attempts)
   })
 }
 

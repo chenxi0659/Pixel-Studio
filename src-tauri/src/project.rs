@@ -67,6 +67,20 @@ impl FileVersion {
     }
 
     fn matches(&self, path: &Path) -> io::Result<bool> {
+        match self.matches_existing(path) {
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
+                ) =>
+            {
+                Ok(false)
+            }
+            result => result,
+        }
+    }
+
+    fn matches_existing(&self, path: &Path) -> io::Result<bool> {
         let info = path.symlink_metadata()?;
         if !info.is_file() || info.len() != self.len {
             return Ok(false);
@@ -340,19 +354,18 @@ fn write_project(
             Ok(Some(next))
         },
     );
-    match result {
-        Ok(Some(version)) => Ok(version),
-        Ok(None) => Err(PROJECT_CHANGED.into()),
-        // A missing parent directory can also prevent staging in the first place.
-        Err(e)
-            if previous.is_some()
-                && e.kind() == io::ErrorKind::NotFound
-                && matches!(path.try_exists(), Ok(false)) =>
-        {
-            Err(PROJECT_CHANGED.into())
-        }
-        Err(e) => Err(format!("保存项目失败：{e}")),
+    result
+        .map_err(|e| project_write_error(path, previous, e))?
+        .ok_or_else(|| PROJECT_CHANGED.into())
+}
+
+fn project_write_error(path: &Path, previous: Option<&FileVersion>, e: io::Error) -> String {
+    // Staging can fail before the pre-rename check runs. Only a confirmed change
+    // revokes the grant; an unreadable or locked target remains retryable.
+    if previous.is_some_and(|version| matches!(version.matches(path), Ok(false))) {
+        return PROJECT_CHANGED.into();
     }
+    format!("保存项目失败：{e}")
 }
 
 #[tauri::command]
@@ -540,6 +553,40 @@ mod tests {
         fs::remove_file(&path).unwrap();
         assert_conflict(&mut grants, &token);
         assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn staging_failure_does_not_mask_a_missing_or_modified_project() {
+        let dir = TestDirectory::create();
+        let path = dir.0.join("current.pixproj");
+        fs::write(&path, b"original").unwrap();
+        let version = FileVersion::capture(&File::open(&path).unwrap(), b"original").unwrap();
+        let fail = |kind, previous| {
+            let error = write_staged(
+                &path,
+                "项目",
+                |file| {
+                    file.write_all(b"partial")?;
+                    Err(io::Error::from(kind))
+                },
+                |_| -> io::Result<Option<()>> { panic!("unexpected pre-replace check") },
+            )
+            .unwrap_err();
+            project_write_error(&path, previous, error)
+        };
+        for kind in [io::ErrorKind::StorageFull, io::ErrorKind::PermissionDenied] {
+            fs::write(&path, b"original").unwrap();
+            assert!(fail(kind, Some(&version)).starts_with("保存项目失败："));
+            fs::write(&path, b"external").unwrap();
+            assert_eq!(fail(kind, Some(&version)), PROJECT_CHANGED);
+            assert_eq!(fs::read(&path).unwrap(), b"external");
+            let moved = dir.0.join("moved.pixproj");
+            fs::rename(&path, &moved).unwrap();
+            assert_eq!(fail(kind, Some(&version)), PROJECT_CHANGED);
+            assert!(fail(kind, None).starts_with("保存项目失败："));
+            assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 1);
+            fs::rename(moved, &path).unwrap();
+        }
     }
 
     #[test]
