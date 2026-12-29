@@ -2,6 +2,7 @@ import type { DraftStatus, Project } from '../model'
 import { captureProject } from './index'
 import {
   CURRENT_DRAFT_VERSION,
+  DraftTransactionTimeout,
   readDraft,
   removeDraft,
   writeDraft,
@@ -32,21 +33,21 @@ async function encodeDraft(project: Project, signal: AbortSignal) {
 
 export function createAutosave(
   report: (status: DraftStatus) => void,
-  recovered: Project | null = null,
+  recovered: { project: Project; savedAt: number } | null = null,
   io = { encodeDraft, writeDraft, removeDraft },
   file?: {
     write: (bytes: Uint8Array, token: string) => Promise<void>
     saved: (project: Project) => void
   },
 ) {
-  let current = recovered
+  let current = recovered?.project ?? null
   let name: string | null = null
   let token: string | undefined
   let writing = false
   let paused = false
   let pairedAt: number | undefined
   let mayHaveDraft = recovered !== null
-  let closingDraft: Draft | null = null
+  let closingDraft: { draft: Draft; pairedAt?: number } | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
   let cleanup: ReturnType<typeof setTimeout> | undefined
   let deadline = 0
@@ -85,19 +86,30 @@ export function createAutosave(
 
   function clear(reason: 'discard' | 'savepoint' | 'close' = 'discard') {
     cancel()
+    if (reason === 'discard') recovered = null
     const { signal } = lifetime
     tail = tail.then(async () => {
-      if (reason === 'savepoint' && (signal.aborted || current)) return true
+      // Invalidate the previous document after pending transactions, even if removal fails.
+      if (reason === 'discard') pairedAt = undefined
+      if (reason === 'savepoint') {
+        if (signal.aborted || current) return true
+        // Undo may have queued this cleanup before the preceding transaction aborted.
+        if (pairedAt !== undefined) {
+          report({ kind: 'project', savedAt: pairedAt })
+          return true
+        }
+      }
       try {
         if (mayHaveDraft) {
           if (reason === 'close') {
             const previous = await readDraft()
             if (previous === 'invalid') throw new Error('草稿数据无效')
-            closingDraft = previous
+            closingDraft = previous && { draft: previous, pairedAt }
           }
           await io.removeDraft()
         }
         mayHaveDraft = false
+        if (!closingDraft) recovered = null
         pairedAt = undefined
         if (!signal.aborted && !current) report({ kind: 'idle' })
         return true
@@ -118,9 +130,12 @@ export function createAutosave(
       if (mayHaveDraft) return true
       mayHaveDraft = true
       try {
-        await io.writeDraft(backup)
+        await io.writeDraft(backup.draft)
+        pairedAt = backup.pairedAt
+        if (pairedAt !== undefined) report({ kind: 'project', savedAt: pairedAt })
         return true
       } catch {
+        recovered = null
         return false
       }
     })
@@ -151,8 +166,15 @@ export function createAutosave(
         const blob = await io.encodeDraft(project, signal)
         if (signal.aborted || project !== current) return true
         mayHaveDraft = true
+        const previousPair = pairedAt
         pairedAt = undefined
-        await io.writeDraft({ version: CURRENT_DRAFT_VERSION, name: snapshotName, savedAt, blob })
+        try {
+          await io.writeDraft({ version: CURRENT_DRAFT_VERSION, name: snapshotName, savedAt, blob })
+        } catch (error) {
+          // A rejected transaction leaves the old record intact. A timeout can be ambiguous.
+          if (!(error instanceof DraftTransactionTimeout)) pairedAt = previousPair
+          throw error
+        }
         if (signal.aborted || project !== current) return true
         if (!destination || !file) {
           report({ kind: 'saved', savedAt })
@@ -177,6 +199,11 @@ export function createAutosave(
         if (!signal.aborted && project === current) {
           retryPending = true
           if (committed) {
+            if (error === '项目文件已在外部更改或移走，请另存为') {
+              retryPending = false
+              report({ kind: 'error', message: `草稿已保留，${error}` })
+              return false
+            }
             report({ kind: 'error', message: '项目写入失败，草稿已保留，请手动保存或另存为' })
             return false
           }
@@ -193,6 +220,13 @@ export function createAutosave(
 
   function update(project: Project | null, projectName: string | null, target?: string) {
     if (paused || (project === current && target === token)) return
+    // Cancelling the queue (e.g. turning autosave off) does not edit a recovered V1 draft.
+    if (recovered && project === recovered.project && !target) {
+      current = project
+      report({ kind: 'saved', savedAt: recovered.savedAt })
+      return
+    }
+    recovered = null
     if (!project) {
       if (!current) return
       cancel()

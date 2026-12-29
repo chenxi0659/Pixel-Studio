@@ -14,7 +14,8 @@ function harness(recovered: Project | null = null) {
     writeDraft: vi.fn(async () => {}),
     removeDraft: vi.fn(async () => {}),
   }
-  return { ...io, report, ...createAutosave(report, recovered, io) }
+  const original = recovered && { project: recovered, savedAt: 1 }
+  return { ...io, report, ...createAutosave(report, original, io) }
 }
 
 function dual() {
@@ -163,7 +164,7 @@ it('terminates a silent worker and saves the next edit without deleting the prev
     },
   )
   const report = vi.fn()
-  const session = createAutosave(report, project(1))
+  const session = createAutosave(report, { project: project(1), savedAt: 1 })
   session.update(project(2), null)
   session.flush()
   await vi.advanceTimersByTimeAsync(60000)

@@ -12,6 +12,9 @@ const storeName = 'drafts'
 const draftKey = 'current'
 export const CURRENT_DRAFT_VERSION = 2 as const
 
+/** A timeout can race an already completed transaction whose event has not been delivered. */
+export class DraftTransactionTimeout extends Error {}
+
 function parseDraft(value: unknown): Draft | 'invalid' {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return 'invalid'
   const { version, name, savedAt, blob } = value as Partial<Draft>
@@ -82,7 +85,7 @@ async function transact<Result>(
         } catch {
           // A finished transaction may have its completion event queued.
         }
-        reject(new Error('本地草稿事务超时'))
+        reject(new DraftTransactionTimeout('本地草稿事务超时'))
       }, 15000)
       transaction.oncomplete = () => {
         clearTimeout(timeout)

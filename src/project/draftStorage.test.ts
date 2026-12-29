@@ -69,7 +69,10 @@ describe('draft storage', () => {
 
   it('restores the exact V1 record when closing a recovered draft fails', async () => {
     const { store } = mockDatabase([draft])
-    const session = createAutosave(vi.fn(), { version: 2, width: 10, height: 10, layers: [] })
+    const session = createAutosave(vi.fn(), {
+      project: { version: 2, width: 10, height: 10, layers: [] },
+      savedAt: draft.savedAt,
+    })
     expect(await session.clear('close')).toBe(true)
     expect(store.delete).toHaveBeenCalledWith('current')
     expect(await session.restoreAfterCloseFailure()).toBe(true)

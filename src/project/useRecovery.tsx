@@ -153,7 +153,12 @@ export function useRecovery(ready: (restored?: Draft) => void) {
         publishAssets()
         useEditor.getState().loadProject(project, 'draft')
         setFile({ name: candidate.name, writable: false })
-        autosave.current = createAutosave(report, project, undefined, projectWriter)
+        autosave.current = createAutosave(
+          report,
+          { project, savedAt: candidate.savedAt },
+          undefined,
+          projectWriter,
+        )
         report({ kind: 'saved', savedAt: candidate.savedAt })
         ready(candidate)
       }

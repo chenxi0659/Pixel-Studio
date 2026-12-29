@@ -49,7 +49,7 @@ async function expectDraft(page: Page, value: number) {
   await expect
     .poll(async () => {
       const record = await snapshot(page)
-      return record && archivedWidth(record.blob)
+      return record?.version === 2 ? archivedWidth(record.blob) : null
     })
     .toBe(value)
 }
@@ -221,6 +221,8 @@ test('恢复 V1 草稿后切换三档保留原记录，首次编辑才写 V2', a
     await mode(page, from, to)
     await page.clock.fastForward(11000)
     await expect(dirty(page)).toBeVisible()
+    if (to !== off)
+      await expect(page.locator('.draft-status')).toHaveAttribute('data-kind', 'saved')
     expect(await snapshot(page)).toEqual(record)
     expect(workers).toHaveLength(0)
   }

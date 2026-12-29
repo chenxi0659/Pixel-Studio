@@ -29,7 +29,8 @@ function session(recovered: Project | null = null) {
   const write = vi
     .fn<(bytes: Uint8Array, token: string) => Promise<void>>()
     .mockResolvedValue(undefined)
-  const queue = createAutosave(report, recovered, io, { write, saved: editor().markSaved })
+  const original = recovered && { project: recovered, savedAt: 12 }
+  const queue = createAutosave(report, original, io, { write, saved: editor().markSaved })
   // Match useRecovery: markSaved synchronously changes which project the queue sees.
   function sync() {
     const project = draftProject()
@@ -89,6 +90,35 @@ it('retires a newer draft that commits after undo to the paired save point', asy
   expect(s.write).toHaveBeenCalledOnce()
   expect(s.removeDraft).toHaveBeenCalledOnce()
   expect(s.report.mock.lastCall?.[0].kind).not.toBe('project')
+})
+
+it('rechecks a queued undo cleanup after the next transaction aborts', async () => {
+  const s = session()
+  expect(await s.save(321)).toBe(true)
+  const gate = hold()
+  s.writeDraft.mockImplementationOnce(async () => {
+    await gate.pending
+    throw new DOMException('aborted', 'AbortError')
+  })
+  editor().resize(322, 240)
+  await vi.advanceTimersByTimeAsync(1500)
+  editor().undo()
+  await vi.advanceTimersByTimeAsync(2000)
+  gate.finish()
+  await s.settled()
+  expect(s.removeDraft).not.toHaveBeenCalled()
+  expect(s.report.mock.lastCall?.[0].kind).toBe('project')
+})
+
+it('does not claim a paired save when a later transaction timed out with an unknown result', async () => {
+  const s = session()
+  expect(await s.save(321)).toBe(true)
+  s.writeDraft.mockRejectedValueOnce(new storage.DraftTransactionTimeout())
+  expect(await s.save(322)).toBe(false)
+  editor().undo()
+  await vi.advanceTimersByTimeAsync(2000)
+  expect(s.removeDraft).toHaveBeenCalledOnce()
+  expect(s.report.mock.lastCall?.[0].kind).toBe('idle')
 })
 
 it('never reports a previous paired save after cleanup fails on open', async () => {
