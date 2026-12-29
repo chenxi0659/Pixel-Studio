@@ -4,6 +4,7 @@
 
 - **1D**：`pnpm.cmd e2e tests/text-placement.spec.ts` 修前 5/8，`.tools/v2-1d-edges-before`。修后与 `tests/project.spec.ts` 合跑 22/22，全新配置打开项目、编辑并逐像素验证。又补关闭帮助/退出文字先于松手，`tests/text-placement.spec.ts tests/phase3-text.spec.ts tests/phase3-regressions.spec.ts --workers=2 --output=.tools/1d-fix2 --reporter=dot` 27/27。首次三文件混跑中断 `4294967295` 不计。`pnpm.cmd typecheck`、`lint`、`test` 205/205、`build` 通过，主 JS 834.82 kB，保留大小提示。F 独立 Vitest 34 项及内存事件检查，G 只读审查。未测真实中文 IME。
 - **1E 旧版**：`pnpm.cmd e2e tests/drawing-tools.spec.ts --workers=1 --output=.tools/1e-before --reporter=dot` 两项均失败：左栏仍有三个独立按钮，统一入口不存在。
+- **1E 整合**：等「绘制标注」启用再发首个快捷键。G 提示的笔宽 13 变 6 和框选松手退出绘制在 Edge 同时复现（`.tools/1e-edges-red` 3/5）。修复后 `drawing-tools` + `picker` 11/11；进一步加窄窗参数验证，`drawing-tools` + `marker` 13/13，`annotations` 6/6，`ink` 6/6，共 31 个不同用例。`pnpm.cmd e2e tests/<文件>.spec.ts --output=.tools/1e-final-<分组> --reporter=dot`，双文件用 `--workers=2`；只计完整通过的运行。四份同名单测（除 drawing-tools）29/29；类型、Lint、前端构建通过。G 内存复验笔参数、重开和光标。1F 旧版 `transactions` 与 `project-state` 18/23，5 项回选失败。
 
 ## 2.0 阶段 1 · 2026-12-28
 

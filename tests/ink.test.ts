@@ -90,3 +90,17 @@ it('drawing after undo invalidates redo and styles do not add history', () => {
   e.configureAnnotation({ kind: 'arrow' })
   expect(state().annotationStyle).toEqual(defaultAnnotation)
 })
+
+it('keeps brush preferences out of project history and clears them when replacing a project', () => {
+  const e = state()
+  e.configureAnnotation({ kind: 'highlighter', color: '#234567', strokeWidth: 31 })
+  e.configureAnnotation({ kind: 'pen', strokeWidth: 11 })
+  e.configureAnnotation({ kind: 'highlighter' })
+  expect(state().annotationStyle).toMatchObject({ color: '#234567', strokeWidth: 31 })
+  expect(state()).toMatchObject({ project: e.project, dirty: false, canUndo: false })
+  e.loadProject(e.project)
+  e.configureAnnotation({ kind: 'pen' })
+  expect(state().annotationStyle.strokeWidth).toBe(6)
+  e.configureAnnotation({ kind: 'highlighter' })
+  expect(state().annotationStyle).toMatchObject({ color: '#ffda32', strokeWidth: 24 })
+})

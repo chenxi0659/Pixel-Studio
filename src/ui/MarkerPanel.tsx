@@ -3,6 +3,7 @@ import { useEditor } from '../core/store'
 import { markerTextColor, nextMarkerNumber } from '../marker'
 import type { Layer, Marker } from '../model'
 import { ColorControl } from './ColorControl'
+import { DrawingTools } from './DrawingTools'
 import { Field } from './Field'
 import { Button } from './primitives'
 import { Alignment } from './tools'
@@ -42,20 +43,23 @@ export function MarkerPanel({ layer }: { layer?: Layer }) {
     <section className="ps-properties">
       <h2>
         <ListOrdered />
-        {layer ? '序号属性' : '序号标记'}
+        {layer ? '序号属性' : '绘制标注'}
         <Button
           size="small"
           className="ps-back"
           onClick={() => setTool(layer ? 'marker' : 'select')}
         >
-          {layer ? '继续放置' : '退出放置'}
+          {layer ? '继续放置' : '退出绘制'}
         </Button>
       </h2>
+      {!layer && <DrawingTools active="marker" />}
       <div className="ps-marker-preview" aria-live="polite">
         {number ? (
           <>
             <MarkerDot color={color} number={number} />
-            {layer ? '当前编号' : '下一个编号'} {number}
+            <span>
+              {layer ? '当前编号' : '下一个编号'} {number}
+            </span>
           </>
         ) : (
           '编号已用完，请删除或修改已有序号。'

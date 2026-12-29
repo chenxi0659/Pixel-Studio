@@ -235,7 +235,8 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
     syncing = true
     try {
       const { project, view, selectedIds, cropDraft, privacy } = state
-      if (state.tool === 'text' && old?.tool !== 'text') {
+      // The old marquee must not replace the newly activated tool on mouseup.
+      if (state.tool !== old?.tool && state.tool !== 'select' && state.tool !== 'hand') {
         canvas.selection = false
         canvas.renderTop()
       }

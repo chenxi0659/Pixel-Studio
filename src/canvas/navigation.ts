@@ -115,7 +115,7 @@ export function attachNavigation(canvas: Canvas, onPan: () => void) {
   cursor()
   // An older Fabric gesture can reset the cursor after switching tools mid-drag.
   const offRelease = canvas.on('mouse:up', () => {
-    if (useEditor.getState().tool === 'text') cursor()
+    if (useEditor.getState().tool !== 'select') cursor()
   })
   const unsubscribe = useEditor.subscribe((state, old) => {
     if (state.tool !== old.tool) cursor()

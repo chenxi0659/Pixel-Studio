@@ -1,32 +1,15 @@
-import {
-  ArrowUpRight,
-  Circle,
-  Highlighter,
-  Pencil,
-  MoveUpRight,
-  RotateCw,
-  Slash,
-  Square,
-} from 'lucide-react'
+import { ArrowUpRight, RotateCw } from 'lucide-react'
 import type { Annotation, Layer } from '../model'
 import { isInk, inkOpacity } from '../ink'
 import { useEditor } from '../core/store'
 import { ColorControl } from './ColorControl'
+import { DrawingTools, drawingKinds } from './DrawingTools'
 import { Field } from './Field'
 import { Button } from './primitives'
 import { Alignment } from './tools'
 
-const marks = {
-  arrow: { label: '箭头', Icon: MoveUpRight },
-  line: { label: '直线', Icon: Slash },
-  rect: { label: '矩形', Icon: Square },
-  ellipse: { label: '椭圆', Icon: Circle },
-  pen: { label: '自由画笔', Icon: Pencil },
-  highlighter: { label: '荧光笔', Icon: Highlighter },
-}
-
 export function AnnotationIcon({ kind }: { kind: Annotation['kind'] }) {
-  const { Icon, label } = marks[kind]
+  const { Icon, label } = drawingKinds[kind]
   return <Icon className="ps-protected-icon" aria-label={label + '标注'} />
 }
 
@@ -37,7 +20,7 @@ export function AnnotationPanel({ layer }: { layer?: Layer }) {
   const { kind, strokeWidth, color, fill } = style
   const freehand = isInk(kind)
   const closed = kind === 'rect' || kind === 'ellipse'
-  const { Icon, label } = marks[kind]
+  const { Icon, label } = drawingKinds[kind]
   function change(values: Partial<Annotation>) {
     if (!layer) return configureAnnotation(values)
     const current = useEditor.getState().project.layers.find((item) => item.id === layer.id)
@@ -68,23 +51,7 @@ export function AnnotationPanel({ layer }: { layer?: Layer }) {
       </h2>
       {!layer && (
         <>
-          <div className="ps-tabs">
-            {(Object.keys(marks) as Annotation['kind'][]).map((key) => {
-              const { Icon: Shape, label: title } = marks[key]
-              return (
-                <Button
-                  key={key}
-                  size="small"
-                  aria-label={title}
-                  aria-pressed={kind === key}
-                  onClick={() => change({ kind: key })}
-                >
-                  <Shape />
-                  {title}
-                </Button>
-              )
-            })}
-          </div>
+          <DrawingTools active={kind} />
           {freehand ? (
             <p>单击画点，拖动画线。每笔独立成层，按 Esc 取消当前笔迹，按 V 退出绘制。</p>
           ) : (

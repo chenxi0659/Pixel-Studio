@@ -19,7 +19,7 @@ import { collageLayout } from './collage'
 import { createTextLayer, normalizeText, textLayout } from '../text'
 import { expandGroupSelection } from './selection'
 import { checkSize } from './size'
-import type { Editor, Project, View, Layer, Change, TextData, Tool } from '../model'
+import type { Annotation, Editor, Project, View, Layer, Change, TextData, Tool } from '../model'
 
 const drawing = (tool: Tool) => tool === 'annotate' || tool === 'marker'
 
@@ -87,6 +87,8 @@ function withText(layer: Layer, text: TextData): Layer | null {
   return { ...layer, text: normalized, width, height }
 }
 export const useEditor = create<Editor>((set, get) => {
+  // Re-entering a brush via the rail passes through the shape tool first.
+  const brushStyles = new Map<'pen' | 'highlighter', Annotation>()
   const selection = (selectedIds: string[]) => ({
     selectedIds,
     selectedId: selectedIds.at(-1) ?? null,
@@ -96,7 +98,8 @@ export const useEditor = create<Editor>((set, get) => {
     const { tool } = get()
     set({
       ...(tool === 'picker' ? emptyPicker : {}),
-      tool: tool === 'picker' || tool === 'text' || (drawing(tool) && !keepDrawing) ? 'select' : tool,
+      tool:
+        tool === 'picker' || tool === 'text' || (drawing(tool) && !keepDrawing) ? 'select' : tool,
       textFocus: null,
       project,
       ...selection(keepDrawing ? [] : selectedIds),
@@ -295,6 +298,7 @@ export const useEditor = create<Editor>((set, get) => {
   }
   function replaceDocument(project: Project, source: 'file' | 'draft' = 'file') {
     before.length = after.length = 0
+    brushStyles.clear()
     editSession = null
     initial = source === 'file' ? project : null
     set({
@@ -386,12 +390,20 @@ export const useEditor = create<Editor>((set, get) => {
     configureAnnotation: (changes) => {
       const current = get().annotationStyle
       const kind = changes.kind ?? current.kind
-      const switchBrush = kind !== current.kind && (isInk(kind) || isInk(current.kind))
-      const base = !switchBrush
-        ? current
-        : kind === 'highlighter'
-          ? { ...defaultAnnotation, color: '#ffda32', strokeWidth: 24 }
-          : defaultAnnotation
+      let base = current
+      if (kind !== current.kind) {
+        if (isInk(current.kind)) {
+          brushStyles.set(current.kind, current)
+          base = defaultAnnotation
+        }
+        if (isInk(kind)) {
+          base =
+            brushStyles.get(kind) ??
+            (kind === 'highlighter'
+              ? { ...defaultAnnotation, color: '#ffda32', strokeWidth: 24 }
+              : defaultAnnotation)
+        }
+      }
       set({ annotationStyle: normalizeAnnotation({ ...base, ...changes }) })
     },
     addAnnotation: (layer) => {

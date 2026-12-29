@@ -67,6 +67,11 @@ src/native 另提供 guardClose，在 Tauri 关闭请求中判断未保存状态
 - 松手在工作区内才按 `toProject` 反算中心，不乘 DPR，不裁到画板。`EditorShell` 收到 `textFocus` 才打开折叠面板并保持展开，`TextProperties` 聚焦、全选并消费序号。二者都在布局阶段执行，避免首个按键抢先触发快捷键。折叠变化不会影响已提交的项目坐标。双击已有文字复用展开逻辑。
 - 键盘打开帮助等弹窗时，焦点变化中止指针捕获，松手另查模态状态。按 T 中止尚未提交的 Fabric 框选，下一次正常 `mouse:down:before` 恢复框选；旧手势的 `mouse:up` 结束后恢复文字光标。
 
+## 阶段 1E · 统一绘制
+
+- `ui/DrawingTools.tsx` 只显示在新建标注或放置序号面板内。激活项来自 `tool` 和 `annotationStyle.kind`，既有图层仍只编辑自身属性。左栏入口沿用 A 的规则，B/J/N 保留。`EditorShell` 沿用临时展开逻辑。
+- `store.configureAnnotation` 离开某种笔时缓存该笔样式，返回时恢复。`replaceDocument` 清空缓存。样式不进入项目、草稿或历史。`engine.sync` 进入文字、取色或绘制时停掉之前的框选，`navigation` 在旧手势结束时复位光标。
+
 ## Phase 3 基础标注合同
 
 主智能体维护 model、store、keys、绘制与导出。B 在 src/canvas 处理手势，C 在 src/ui 实现面板，F 独立验证 tests/annotations.spec.ts，G 只读。src/annotation.ts 导出 makeAnnotation(style: Annotation, start: UV, end: UV, shift: boolean): Layer | null，UV 在此为项目像素。无效短拖返回 null。直线/箭头为中心原点、本地从左到右、rotation 表示方向，width 为长度，height 为命中高度；矩形/椭圆按包围盒。Shift 约束正方形、圆、45°。drawLayer(ctx,layer) 在图层局部中心绘制，预览须自行平移旋转。annotationStyle 为新绘制默认值，configureAnnotation 更新默认值，已有对象用 patch(id,{annotation:{...}}) 更新。描边 1..64，颜色 #rrggbb，fill 为 null 或颜色，仅矩形/椭圆使用。A 进入 setTool('annotate')，拖动一次 addAnnotation(layer) 自动选中并回 select。验收包含四种形状的实际拖动、编辑、取消、历史、缩放与 PNG 像素。禁止提交构建产物。

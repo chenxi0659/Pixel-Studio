@@ -62,7 +62,7 @@ async function number(page: Page, label: string, value: string) {
 test('four annotations export distinct silhouettes with a reverse arrow and a vertical line', async ({
   page,
 }) => {
-  await button(page, '标注 (A)').click()
+  await button(page, '绘制标注 (A)').click()
   await button(page, '箭头').click()
   await drag(page, -40, -80, -200, -80)
   await choose(page, '直线')

@@ -1157,9 +1157,16 @@ body {
 .ps-annotations p small {
   margin-left: 8px;
 }
-.ps-annotations .ps-tabs .ps-button {
+.ps-drawing-tools {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ps-drawing-tools .ps-button {
+  min-width: 0;
   gap: 5px;
   padding-inline: 4px;
+}
+.ps-drawing-tools .ps-button:last-child {
+  grid-column: 1 / -1;
 }
 .ps-annotations .ps-text-toggle {
   flex: 1;

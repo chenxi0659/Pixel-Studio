@@ -52,7 +52,8 @@ async function pixels(page: Page) {
 }
 
 test('numbering ignores cancelled drags and follows undo and redo branches', async ({ page }) => {
-  await button(page, '序号标记 (N)').click()
+  await button(page, '绘制标注 (A)').click()
+  await button(page, '序号标记').click()
   await gesture(page, [-140, 0])
   await gesture(page, [0, -120], [0, 0], 'cancel')
   await expect(layers(page)).toHaveCount(1)

@@ -5,9 +5,6 @@ import {
   Crop,
   Magnet,
   MoveUpRight,
-  Pencil,
-  Highlighter,
-  ListOrdered,
   Pipette,
   Shield,
   FilePlus2,
@@ -276,10 +273,9 @@ export function Rail({ help, busy }: Pick<Panels, 'help'> & Pick<Actions, 'busy'
       s.project.layers.some((l) => l.id === s.selectedId && !l.locked && l.visible && !!l.assetId),
   )
   const snap = useEditor((s) => s.snap)
-  const kind = useEditor((s) => s.annotationStyle.kind)
   const { setTool, setSnap, beginCrop, configureAnnotation } = useEditor.getState()
-  const startDrawing = (next: typeof kind) => {
-    if (next !== kind) configureAnnotation({ kind: next })
+  const startDrawing = () => {
+    if (isInk(useEditor.getState().annotationStyle.kind)) configureAnnotation({ kind: 'arrow' })
     setTool('annotate')
   }
   return (
@@ -327,44 +323,20 @@ export function Rail({ help, busy }: Pick<Panels, 'help'> & Pick<Actions, 'busy'
       </Button>
       <i />
       <Button
+        hint="绘制标注 (A)"
+        aria-pressed={tool === 'annotate' || tool === 'marker'}
+        disabled={!!busy || cropping || privacy}
+        onClick={startDrawing}
+      >
+        <MoveUpRight />
+      </Button>
+      <Button
         hint="添加文字 (T)"
         aria-pressed={tool === 'text'}
         onClick={() => setTool('text')}
         disabled={!!busy || cropping || privacy}
       >
         <Type />
-      </Button>
-      <Button
-        hint="标注 (A)"
-        aria-pressed={tool === 'annotate' && !isInk(kind)}
-        disabled={!!busy || cropping || privacy}
-        onClick={() => startDrawing(isInk(kind) ? 'arrow' : kind)}
-      >
-        <MoveUpRight />
-      </Button>
-      <Button
-        hint="自由画笔 (B)"
-        aria-pressed={tool === 'annotate' && kind === 'pen'}
-        disabled={!!busy || cropping || privacy}
-        onClick={() => startDrawing('pen')}
-      >
-        <Pencil />
-      </Button>
-      <Button
-        hint="荧光笔 (J)"
-        aria-pressed={tool === 'annotate' && kind === 'highlighter'}
-        disabled={!!busy || cropping || privacy}
-        onClick={() => startDrawing('highlighter')}
-      >
-        <Highlighter />
-      </Button>
-      <Button
-        hint="序号标记 (N)"
-        aria-pressed={tool === 'marker'}
-        disabled={!!busy || cropping || privacy}
-        onClick={() => setTool('marker')}
-      >
-        <ListOrdered />
       </Button>
       <Button
         hint="取色器 (I)"

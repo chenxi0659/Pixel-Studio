@@ -18,7 +18,7 @@
 |---|---|---|
 |3.1 选择、平移、裁剪、图片打码、标注、文字、取色|已实现|`ui/navigation.tsx::Rail`、`core/keys.ts`、`canvas/engine.ts`；文字已按点击落点创建，打码只作用于图片。`editor`、`phase2`、`picker`、`text-placement` 等用例。|
 |3.1 箭头、直线、矩形、椭圆、自由画笔、荧光笔、序号|已实现|`annotation.ts`、`ink.ts`、`marker.ts`；`annotations.spec.ts`、`ink.spec.ts`、`marker.spec.ts` 覆盖绘制、编辑及历史。|
-|3.1 统一绘制入口，右侧选择七类|部分实现|`AnnotationPanel` 可选六类，`MarkerPanel` 独立；左栏仍列 B/J/N。收拢入口时保留快捷键、连续绘制和单次提交差异。|
+|3.1 统一绘制入口，右侧选择七类|已实现|`DrawingTools` 在标注、序号面板共享，左栏只有「绘制标注」。`drawing-tools.spec.ts` 验证窄栏、A/B/J/N、参数保留及旧框选打断，原画笔、序号与取色专项通过。|
 |3.1 去掉左栏重复图片导入|已实现|`c5c12d5` 移除 `Rail` 导入，顶部、Ctrl+I、拖放均工作（`editor.spec.ts`）。保留文件菜单、空画板和图层加图。|
 |3.2 悬停延迟、离开立即隐藏、命中穿透、快速切换|已实现|`f9660a7` 的 `HintProvider` 与定位层 CSS，`tooltip.spec.ts` 5 项和 F 独立 Edge 复验，实测 349/350 ms、首次命中、键鼠交替、菜单与对话框。|
 |3.3 动态属性面板|部分实现|`Inspector` 分派图片、文字、标注、序号、多选、打码区域、取色与裁剪。独立打码、预设、艺术属性依赖新对象。|
