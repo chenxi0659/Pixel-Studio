@@ -1,19 +1,19 @@
-# Pixel Studio 2.0 · 2026-12-29 · 大角度修复，3B 模板开工
+# Pixel Studio 2.0 · 2026-12-29 · 3A 四项复核修复，3B 分区通过
 
-[速读](QUICK_READ.md) · [报告 83](速读报告/2026-12-29-83-旋转修复和模板验收约定.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 84](速读报告/2026-12-29-84-擦角与缩放拆分修复.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
 阶段 3 预设蒙版。3A 修复坐标、处理 G 复核。3B 每组 10 款、共 90 款手工模板，11–100 张动态分区。按实际边界验证唯一性、覆盖、间距和装配，逐组看缩略图。
 
 ## B. 已完成改动
-`main` 3A `23071fd`，文档 `bc35669`，复现 `8972936`，修复 `6c4b885`，未推送。仅草案角度去整圈。3B 接口见[约定](docs/PHASE3.md)。F 独占 `tests/preset-layouts.test.ts`，B 独占 `src/core/presetPartition.ts` 及同目录单测，均在途。
+`main` 3A `6c4b885`、`69a8ad3` 已提交，未推送。G 提出的擦角、穿越、不可逆缩放和拆分描边四项均已修复，G 正复验。B 分区器和 4 项单测随本记录提交。F `tests/preset-layouts.test.ts` 待集成，C 独占 `src/core/presetCatalog.ts` 手工模板，主线负责 `presetLayouts.ts`、缩略图和集成。
 
 ## C. 实测结果
-`6c4b885` 专项 24/24，Edge 1/1，四角度坐标误差 <1e-6，拆分 PNG 原 21,504 像素一致。改动文件 Lint、格式通过。原 458 单测属于 `23071fd`，3B 未验。
+3A 修前 24/28，修后 28/28，Edge 1/1，含装饰与 21,504 像素。分区 4/4。F 的模板 14 项缺模块、0 执行，类型检查因缺 `presetLayouts` 失败，详见[测试](docs/TESTING.md)。
 
 ## D. 下一步
-1. 收 G 只读复核的其余边界；角度回归已通过，无需重做修前复现。
-2. 主线负责 `presetCatalog.ts`、`presetLayouts.ts`、缩略图和集成；先看 B/F 工作区文件，按 3B 约定验收。保持应用、历史和存档不变。
+1. 3A 无需再做修前复现。收 G 复验结论。3B 按[约定](docs/PHASE3.md)接 C 目录、F 测试，完成动态候选和去重。`partitionSlots` 放不下时返回 null。
+2. 逐组检查缩略图，完成独立复核、类型和全套验收。未接入编辑器或存档。
 
 ## E. 约束与排雷
 不重跑 `5e3c27f` 已过四组 Windows 测试。`Project` 唯一文档。`pnpm.cmd`、Python `-B`，Edge 前台分批，宿主中断不计。不碰系统剪贴板、用户进程、旧工作树、原 PDF、pyc；不推送、发布、主动压缩或换模型。每节点同步交接、速读、递增报告、检查点、路线和进度。
