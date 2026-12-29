@@ -1,6 +1,8 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 2D 已验收，接 2E 独立打码层
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 2E 开工
 
-[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 35](../速读报告/2026-12-29-35-迁移桌面验收.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
+[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 36](../速读报告/2026-12-29-36-独立打码开工.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
+
+`main` 接手 `646dd75` 与 `origin/main` 一致，工作区干净；`git diff --stat 58091e8 HEAD` 已核，无应用改动。原始 PDF 与两个 pyc 现已被既有提交跟踪，勿动。pnpm 12.16.1，general/explore 可用，Pirten 两个聊天模型，无公开并发上限。四个默认 general 共享目录只读分析 A 核心、B 坐标、C 界面、E 复制导出。主线开始补迁移像素与独立选择用例；本次仅记录现场，尚无 2E 验收，未推送。下方为历史状态。
 
 ## 代码与进度
 
