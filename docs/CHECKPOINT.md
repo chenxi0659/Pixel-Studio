@@ -1,6 +1,8 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 3D 验收结束，进入 3E
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 3E 开发中
 
-[交接](../HANDOFF.md) · [报告 104](../速读报告/2026-12-29-104-预设绘制全量通过.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+[交接](../HANDOFF.md) · [报告 105](../速读报告/2026-12-29-105-接回父级与未提交接口.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+
+- `main` `b1e3a47` 领先 5，未推送，六份在途见[交接 B](../HANDOFF.md#b-已完成改动)。父级测试 19/19，`typecheck` 仅缺 store 预设接口；下一步及验收见交接 D。Windows、pnpm.cmd、Node、Cargo、Python 可用，Pirten 两款聊天模型，未列并发上限。按文件隔离四名默认 general：B 画布，C 属性/列表，F 事务单测，E 存档测试。主线负责 store、键盘、菜单、文件入口、集成和验收。
 
 - `main` `818d548` 领先 3、干净未推送。`git diff --exit-code 7b311bb HEAD -- src src-tauri scripts tests package.json pnpm-lock.yaml playwright.config.ts` 无差异。Edge `pixels/privacy/files/ui` 后 324/324。3D 无待复跑项，3E 未动源码。两名只读 explore 已结束。下一步见[交接 D](../HANDOFF.md#d-下一步)。
 
