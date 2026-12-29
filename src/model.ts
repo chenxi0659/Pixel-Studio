@@ -154,6 +154,30 @@ export interface Layer {
   opacity: number
   visible: boolean
 }
+/** Axis-aligned edges in parent-local pixels, independent of the picture's UV crop. */
+export interface PresetFrame {
+  readonly left: number
+  readonly top: number
+  readonly right: number
+  readonly bottom: number
+}
+export interface PresetSlot {
+  readonly id: string
+  readonly frame: PresetFrame
+}
+export type PresetHandle = 'move' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw'
+export interface PresetWindow extends PresetSlot {
+  /** The picture centre and dimensions are in the same local space as the frame. */
+  readonly image: Layer & { assetId: string }
+}
+/** Temporary geometry only. Project V1/V2 cannot store a preset. */
+export interface PresetDraft {
+  readonly x: number
+  readonly y: number
+  readonly scale: number
+  readonly backgroundFrame: PresetFrame
+  readonly windows: readonly PresetWindow[]
+}
 export interface Project {
   /** Document schema version. V1 is accepted only while reading legacy data. */
   version: 1 | 2
