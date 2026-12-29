@@ -24,6 +24,12 @@ React 组件读取 src/core/store.ts 的 useEditor（Zustand create<Editor>）�
 - `core/references.ts::imageOwners` 先列图片背景，再按窗口顺序列子图，包含不可见项。素材按内容 ID 去重，历史、剪贴板、归档与打码标记都覆盖这些图片。`copyLayers` 逐图深拷贝、重分配标识，整批尝试平移 24 px；父级重新投影失败时依次尝试单轴、原位。`store.append` 按新增内容选择 V3，版本与图层经同一次预算检查并进入同一条历史。普通文档仍写 V2，紧凑 V1 例外保留。
 - `manifest.ts` 对 V1/V2 丢弃同名 `preset` 扩展，无打码标记时移除所有 `layerState`。V3 内容发生变化时，`budget.ts` 完整校验引用、清单、素材与 ZIP 大小。草稿仍是版本 2 的 IndexedDB 记录，内部可承载 V3 包。`prepareProject(bytes, 'editor')` 在解码、激活文件授权和换文档之前拒绝 V3；直接归档读写供专项验证。自动写入项目仍要求 V2。预设绘制、交互与最后一个预设拆除时的存档策略留到 3D–F。
 
+## 2.0 阶段 3D · 投影与合成
+
+- `drawLayer` 将预设交给 `presetRender.ts`。Fabric 根据实时对象矩阵、视口和 DPR 传入画板变换；`drawProject` 在平移至普通图层前保留画板变换，导出直接传入区域、适配和倍率的计算结果，取色使用单位变换。只支持父级平移和等比缩放，输出可分别缩放两轴。局部点先在 JS 中计算父级投影，再映射到设备像素，避免从已被 Canvas 舍入的动态控制框中心反算固定背景。
+- 固定背景先画，窗口按存储顺序独立裁切。各窗口边缘和轴对齐图片框在设备像素上分别取整；改变窗口大小不会重新拟合图片。`fitPresetBackground` 用原图片框等比覆盖初始背景框，存档与合成共用尺寸校验。子图沿用普通图的裁剪、打码、调色、装饰。父级半透明时 `compositeSurface` 仅分配与当前输出相交的整体外框，合成后一次施加透明度，异常时释放缓冲和恢复上下文。
+- `export/selection.ts` 对每个可见窗口和背景分别与画板求交，再合并边界。`hiddenCoverError` 检查输出集中的可见来源及其打码。Fabric 即使所有窗口移出视口仍检查背景。V3 编辑器限制继续保留至 3E。
+
 ## 原生与测试边界
 
 src/native 另提供 guardClose，在 Tauri 关闭请求中判断未保存状态及文件任务。浏览器关闭通过 beforeunload 提示。src-tauri/src/image_export.rs 的 save_png、save_jpeg、save_webp 接收二进制请求，保存目标由系统对话框决定。没有开放 shell、通用写入或全盘静态路径权限。tests/renderer.ts 将渲染器与素材模块通过同一模块图加载，避免开发服务器热更新生成两份缓存。

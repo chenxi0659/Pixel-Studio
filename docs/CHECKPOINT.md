@@ -1,6 +1,8 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 3D 复核通过
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 3D 双构建通过
 
-[交接](../HANDOFF.md) · [报告 100](../速读报告/2026-12-29-100-远坐标和背景边界.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+[交接](../HANDOFF.md) · [报告 101](../速读报告/2026-12-29-101-桌面构建与恢复回归.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+
+- `main` `a13f738` 干净、未推送，应用与测试同 `7b311bb`。Tauri 默认优化构建通过，EXE `53F587AC…64B98DA4` 未实跑。`.tools/3d-7b311bb-` 的五批 16 文件 106/324，`recovery` 已用 `migrate`、`modes` 补齐。无在途代码。接[交接 D](../HANDOFF.md#d-下一步)，勿重跑双构建或旧 Windows 专项。
 
 - `main` `7b311bb` 领先 91、提交后干净，未推送。`0b05bef` schema 共用 `fitPresetBackground`，F 极值 2/7 → 7/7、独立往返 432；`7b311bb` `composite/render/presetRender/canvas/engine/export/image` 在 JS 合成画板变换后才交给 Canvas。G 复验无阻塞。类型、全量 Lint、15 文件格式、600 单测、前端、Rust fmt 和 24、Python 15 通过。全量 Edge `.tools/3d-7b311bb-` 17/324，接[交接 D](../HANDOFF.md#d-下一步)及桌面构建。无在途分工。报告超过两位时按数值顺延。
 
