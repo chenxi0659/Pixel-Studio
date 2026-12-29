@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
-import type { Draft } from '../src/project/draftStorage'
+import { snapshot } from './draft-record'
 
 const status = (page: Page) => page.locator('.draft-status')
 const dirty = (page: Page) => page.locator('header').getByText('未保存', { exact: true })
@@ -54,33 +54,6 @@ async function openProject(page: Page, buffer: Buffer) {
   await page.keyboard.press('Control+o')
   await (await choosing).setFiles({ name: '新项目.pixproj', mimeType: 'application/zip', buffer })
   await expect(page.locator('.operation')).toHaveCount(0)
-}
-
-function snapshot(page: Page, action: 'read' | 'corrupt' = 'read') {
-  return page.evaluate(async (action) => {
-    const record = await new Promise<Draft | undefined>((resolve, reject) => {
-      const open = indexedDB.open('pixel-studio')
-      open.onerror = () => reject(open.error)
-      open.onsuccess = () => {
-        const database = open.result
-        const mode = action === 'read' ? 'readonly' : 'readwrite'
-        const transaction = database.transaction('drafts', mode)
-        database.close()
-        const store = transaction.objectStore('drafts')
-        const read = store.get('current') as IDBRequest<Draft | undefined>
-        read.onsuccess = () => {
-          if (action === 'corrupt' && read.result) {
-            read.result.blob = new Blob(['broken archive'])
-            store.put(read.result, 'current')
-          }
-        }
-        transaction.onabort = () => reject(transaction.error)
-        transaction.oncomplete = () => resolve(read.result)
-      }
-    })
-    if (!record) return null
-    return { ...record, blob: Array.from(new Uint8Array(await record.blob.arrayBuffer())) }
-  }, action)
 }
 
 async function seed(page: Page) {

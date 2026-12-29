@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 2 · 2026-12-29
 
+- **2D 修前** `0c03fba`：主线六文件单测 76/76、类型与 Lint 通过。`pnpm.cmd e2e tests/migration.spec.ts --workers=1 --reporter=line --output=.tools/2d-before2` 3/4，V2 规范化后超 4 MiB 仍显示「项目已打开」。首次 `.tools/2d-before` 中断未计。F 五文件 56/56，内存验证 225 组版本和清单恰满、超 1 字节；G 模拟解码、IndexedDB、React 和原生失败验证关闭失败回滚、保存后素材释放与四组草稿版本，见[报告 30](../速读报告/2026-12-29-30-迁移边界复现.md)。
 - **2C 最终桌面**：应用 `fa857e9`，`pnpm.cmd tauri build --no-bundle` 成功（主 JS 842.72 kB，有大小提示）。`node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe` 使用独立配置，WebView2 通过 4K 导入调色、锐化模糊、装饰、重叠裁剪柄、拼图、1920×1080 PNG、超长文字拒绝及原选区替换、落点与输入分步撤销、画笔序号切换、删除回选。新增三层组合剪切至空板，纯文本引用粘贴后三个新 ID 与原 ID 无重叠，重选单行命中整组，两次撤销和重做还原各自 ID 与顺序。剪贴板为合成事件，PNG 检查发往原生的尺寸，未写系统剪贴板或实际落盘。原生与 Python 未改，沿用下方报告 21 的结果。
 - **2C 第 5、6 片及总数**：第 5 片 34/34。第 6 片退出 `4294967295`，不计部分输出。按 `pnpm.cmd e2e tests/<文件>.spec.ts … --workers=N --reporter=dot --output=.tools/2c-qa-6-<后缀>` 拆跑：`png`、`privacy`、`sampler`、`tone-composite` 8 项（2 workers，`pixels`），`project` 14 项（1 worker，`project`），`text-placement`、`tooltip`、`transform-budget` 15 项（2 workers，`ui`）。核对本轮 10 份 `.last-run.json` 均为 passed，六片合计 43+34+41+34+34+37=223，覆盖 35 文件。未计旧的字母后缀目录和两次中断的输出。
 - **2C 第 3、4 片**：第 3 片 41/41。第 4 片退出 `4294967295`，不计部分输出。`pnpm.cmd e2e tests/<文件>.spec.ts --workers=1 --reporter=dot --output=.tools/2c-qa-4-<后缀>`，`phase2` 9、`phase3-regressions` 13、`phase3-text` 12 全过，后缀依次 `phase2`、`regressions`、`text`。

@@ -1,18 +1,18 @@
-# Pixel Studio 2.0 · 2026-12-29 · 2D 版本迁移独立回归中
+# Pixel Studio 2.0 · 2026-12-29 · 2D 已复现超限打开，接修复
 
-[速读](QUICK_READ.md) · [报告 29](速读报告/2026-12-29-29-2D版本迁移核心.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md) · [路线](docs/ROADMAP.md)
+[速读](QUICK_READ.md) · [报告 30](速读报告/2026-12-29-30-迁移边界复现.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md) · [路线](docs/ROADMAP.md)
 
 ## A. 目标与验收
 2C 的 V1 引用、组合操作及存档已验收。2D 已完成 V1 项目与草稿记录到 V2 的核心读取迁移，接下来验证旧项目、旧草稿的打开/恢复、重存与像素一致性。原件不在打开流程中改写；错误版本、无效引用或超限迁移不替换当前文档与历史。
 
 ## B. 已完成改动
-`main` 基线 `8c2d603`，本批收录接手时的 2D 代码和测试，未推送。2D 新建文档使用 `Project.version=2`，V1 读取迁移到 V2，清单 `formatVersion` 和草稿外层 `version` 分别维护。V1 规范清单在迁移后超出 V2 预算时保留原始字节，普通新保存写 V2。
+`main` 迁移核心已提交 `0c03fba`，未推送。新增 `tests/migration.spec.ts` 和共享 `tests/draft-record.ts`，独立构造 V1 ZIP 和旧草稿，检查 V2 下载、原图、图层关系、Worker 和导出像素。F/G 只读复核已完成。
 
 ## C. 实测结果
-上一轮记录全量 Vitest `319/319`、类型和 Lint 通过。本次复验六文件 `76/76`，补齐缺失报告 29。2C 的 Edge 223/223、隔离 WebView2、Rust 与 Python 结果见报告 28。2D 的 Edge 和构建待跑。
+修前六文件 `76/76`、类型、Lint 通过。Edge 迁移专项 3/4：超限 V2 意外显示「项目已打开」，其他三项通过。F/G 同样复现，详见报告 30。勿计中断的 `.tools/2d-before`。全量和桌面待跑。
 
 ## D. 下一步
-1. F/G 已启动，只读复核存档预算、打开失败与草稿恢复。主线补 Edge 定向测试，重点验证紧凑 V2 超限拒绝、V1 重存和草稿恢复后的层关系与像素。
+1. 修复 `index.ts` 的 V2 规范化超限、编码入口强改错版和 `pack.ts` 的原始版本检查，修正紧凑 V1 夹具；恢复关闭失败时的草稿原版本和失败任务后的无引用素材回收。定向重跑 `tests/migration.spec.ts` 与相关单测。不重复派 F/G。
 2. 通过回归后运行 `pnpm typecheck`、`pnpm lint`、`pnpm test`、`pnpm e2e`、`pnpm build`，再执行 Tauri `--no-bundle` 与隔离 WebView2 冒烟。若发现版本或预算边界，先修复并重复小阶段交接。
 3. 独立打码层、图层树和右键菜单另排；不要把本轮 V2 版本迁移宣称为这些功能。
 
