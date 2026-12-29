@@ -1,6 +1,8 @@
 # Pixel Studio 2.0 检查点 · 2026-12-29 · 3E 开发中
 
-[交接](../HANDOFF.md) · [报告 105](../速读报告/2026-12-29-105-接回父级与未提交接口.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+[交接](../HANDOFF.md) · [报告 106](../速读报告/2026-12-29-106-临时预览和编辑事务.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+
+- `main` `736ffa0` 未推送。创建以 `presetLayers` 在最高来源处合成，编辑按手势起点累计，撤销后按父层重新定位窗口。父级、历史、预算、复制、项目状态与预设几何 72 项及主线 ESLint 通过。B/C/F/E 在编，G 默认 general 独立只读审查；剩余未提交及类型复验见[交接](../HANDOFF.md)。
 
 - `main` `b1e3a47` 领先 5，未推送，六份在途见[交接 B](../HANDOFF.md#b-已完成改动)。父级测试 19/19，`typecheck` 仅缺 store 预设接口；下一步及验收见交接 D。Windows、pnpm.cmd、Node、Cargo、Python 可用，Pirten 两款聊天模型，未列并发上限。按文件隔离四名默认 general：B 画布，C 属性/列表，F 事务单测，E 存档测试。主线负责 store、键盘、菜单、文件入口、集成和验收。
 
