@@ -5,6 +5,6 @@ Windows 离线图片组合与编辑工具，当前程序 0.1.0。Tauri 2 + React
 - **阶段**：[阶段 1](docs/PHASE1.md) 与阶段 2A–2D 已验收，接手 `646dd75` 的应用仍为 `58091e8`。单测 327、Edge 228、前端和 Windows 构建、隔离 WebView2 冒烟通过。桌面开发版 `src-tauri/target/release/pixel-studio.exe`。
 - **已有**：多图导入、裁剪、单图蒙版与打码、文字、标注、自动拼图、项目/恢复、三格式导出。可读 V1 项目和旧草稿，正常保存写 V2，旧程序无法读取，请另存保留旧件。
 - **在测**：打码按来源图片独立选择与编辑。拼图仍为平铺图层。项目包含原图，选中导出会漏掉未选的遮挡层。
-- **下一步**：[报告 45](速读报告/2026-12-29-45-打码全量通过.md)。`312e95b` 单测 376/376，Edge 专项 11/11，全量 239/239，接桌面。
+- **下一步**：[报告 46](速读报告/2026-12-29-46-打码桌面构建.md)。`312e95b` 单测 376/376，Edge 专项 11/11，全量 239/239，Windows 已构建，接 WebView2 导出像素。
 - **开发依据**：[需求矩阵及冲突](docs/UPGRADE_MATRIX.md) · [阶段 1 实施计划](docs/PHASE1.md) · [路线](docs/ROADMAP.md)。
 - **入口**：[交接](HANDOFF.md) · [长期方案](PIXEL_STUDIO_DEVELOPMENT_PLAN.md) · [检查点](docs/CHECKPOINT.md) · [测试](docs/TESTING.md) · [核心](src/core/store.ts) · [合同](src/model.ts) · [画布](src/canvas/engine.ts) · [界面](src/ui/index.tsx)。

@@ -150,6 +150,46 @@ try {
   await page.keyboard.press('Control+z')
   await expect(page.getByLabel('图片高度')).toHaveValue('200')
   console.log('Native overlapping crop handles and single-step undo passed')
+  // Intercept before testing the guard: a regression must not open a real file dialog.
+  const probe = await page.evaluate(async () => {
+    const originalFetch = window.fetch.bind(window)
+    const ipc = (command) => window.__TAURI_INTERNALS__.convertFileSrc(command, 'ipc')
+    window.pngOutputs = []
+    window.fetch = async (url, options) => {
+      if (url !== ipc('save_png') && url !== ipc('sized_png_smoke_probe'))
+        return originalFetch(url, options)
+      if (url === ipc('save_png')) {
+        const image = await createImageBitmap(new Blob([options.body], { type: 'image/png' }))
+        try {
+          const canvas = document.createElement('canvas')
+          canvas.width = canvas.height = 1
+          const ctx = canvas.getContext('2d')
+          const sample = (dx) => {
+            ctx.clearRect(0, 0, 1, 1)
+            ctx.drawImage(image, image.width / 2 + dx, image.height / 2, 1, 1, 0, 0, 1, 1)
+            return Array.from(ctx.getImageData(0, 0, 1, 1).data)
+          }
+          window.pngOutputs.push({ size: [image.width, image.height], pixels: [sample(0), sample(80)] })
+        } finally {
+          image.close()
+        }
+      }
+      return new Response('true', {
+        headers: { 'Content-Type': 'application/json', 'Tauri-Response': 'ok' },
+      })
+    }
+    return window.__TAURI_INTERNALS__.invoke('sized_png_smoke_probe', new Uint8Array([1]))
+  })
+  expect(probe).toBe(true)
+  const outputs = () => page.evaluate(() => window.pngOutputs)
+  const checkOutput = async (pixels) => {
+    const before = await outputs()
+    await page.keyboard.press('Control+e')
+    await expect.poll(outputs).toEqual([...before, { size: [3840, 2160], pixels }])
+    await expect(page.locator('.operation')).toHaveCount(0)
+  }
+  const solid = [17, 17, 17, 255]
+  const originalPixel = [128, 64, 32, 255]
   await page.keyboard.press('r')
   await page.mouse.move(left, top)
   await page.mouse.down()
@@ -165,16 +205,22 @@ try {
   await page.mouse.up()
   await expect(redaction).toHaveAttribute('data-active', 'true')
   await expect.poll(measure).toEqual([128, 64, 32, 255])
+  await checkOutput([originalPixel, solid])
   await page.keyboard.press('Control+z')
   await expect.poll(measure).toEqual([17, 17, 17, 255])
+  await checkOutput([solid, originalPixel])
   await redaction.getByRole('button', { name: '隐藏打码层' }).click()
   await page.keyboard.press('Control+e')
   await expect(page.locator('.notice')).toContainText('隐藏的打码层')
+  await expect(page.locator('.operation')).toHaveCount(0)
+  expect(await outputs()).toHaveLength(2)
   await page.keyboard.press('Control+z')
+  await checkOutput([solid, originalPixel])
   await page.keyboard.press('Control+z')
   await expect(redaction).toHaveCount(0)
   await expect.poll(measure).toEqual([128, 64, 32, 255])
-  console.log('Native redaction draw, move, hidden export guard and undo passed')
+  await checkOutput([originalPixel, originalPixel])
+  console.log('Native redaction draw, move, hidden export guard and undo with 4K PNG pixels passed')
   await page.evaluate(async () => {
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = 100
@@ -209,31 +255,11 @@ try {
   await expect(page.getByLabel('画布宽度')).toHaveValue('3840')
   await expect(page.getByLabel('画布高度')).toHaveValue('2160')
   console.log('Native collage fit and single-step undo passed')
-  const probe = await page.evaluate(async () => {
-    const originalFetch = window.fetch.bind(window)
-    const ipc = (command) => window.__TAURI_INTERNALS__.convertFileSrc(command, 'ipc')
-    window.fetch = (url, options) => {
-      if (url !== ipc('save_png') && url !== ipc('sized_png_smoke_probe'))
-        return originalFetch(url, options)
-      if (url === ipc('save_png')) {
-        const bytes = new Uint8Array(options.body)
-        const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-        window.sizedPng = [data.getUint32(16), data.getUint32(20)]
-      }
-      return Promise.resolve(
-        new Response('true', {
-          headers: { 'Content-Type': 'application/json', 'Tauri-Response': 'ok' },
-        }),
-      )
-    }
-    return window.__TAURI_INTERNALS__.invoke('sized_png_smoke_probe', new Uint8Array([1]))
-  })
-  expect(probe).toBe(true)
   await page.getByRole('button', { name: '文件', exact: true }).click()
   await page.getByRole('menuitem', { name: '图片导出设置', exact: true }).click()
   await page.getByRole('button', { name: '0.5×', exact: true }).click()
   await page.getByRole('button', { name: '确认导出', exact: true }).click()
-  await expect.poll(() => page.evaluate(() => window.sizedPng)).toEqual([1920, 1080])
+  await expect.poll(async () => (await outputs()).at(-1)?.size).toEqual([1920, 1080])
   await expect(page.getByLabel('画布宽度')).toHaveValue('3840')
   await expect(page.getByLabel('画布高度')).toHaveValue('2160')
   console.log('Native sized PNG delivered expected dimensions without changing the board')

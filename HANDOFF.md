@@ -1,18 +1,20 @@
-# Pixel Studio 2.0 · 2026-12-29 · 2E Edge 239/239，接桌面
+# Pixel Studio 2.0 · 2026-12-29 · 2E Windows 构建完成，接桌面像素
 
-[速读](QUICK_READ.md) · [报告 45](速读报告/2026-12-29-45-打码全量通过.md) · [检查点](docs/CHECKPOINT.md) · [测试](docs/TESTING.md) · [路线](docs/ROADMAP.md)
+[速读](QUICK_READ.md) · [报告 46](速读报告/2026-12-29-46-打码桌面构建.md) · [检查点](docs/CHECKPOINT.md) · [测试](docs/TESTING.md) · [路线](docs/ROADMAP.md)
 
 ## A. 目标与验收
 按[任务书 §4](PIXEL_STUDIO_DEVELOPMENT_PLAN.md)完成阶段 2E 独立打码层：每笔独立操作，跟随来源图片，旧图迁移与重开像素不变，导出防误露，完成全量和 Windows 验收。
 
 ## B. 已完成改动
-`main` 从 `794e902` 续接，未推送。`acbfbe0` 核心、清单与容量，`960d8b7` 剪贴板，`9ddaee1` 画布、几何与输出，`312e95b` 界面及 Edge、桌面用例。F/G 结束，反馈均已处理，代码已提交。
+`main@32634f0` 续接，未推送。应用同 `312e95b`。工作区 `scripts/smoke-windows.mjs` 已加 4K PNG 解码和隐藏时请求计数，待实跑。A/E 与 B/C 两名只读助手并行分析下一项 §6.1。
 
 ## C. 实测结果
 单测 376/376、2E Edge 专项 11/11、类型、Lint、前端构建、Rust fmt 和 11 项、Python 模拟 15 项通过。最终 Edge 36 文件 239/239，16 份完整输出已核对，目录见检查点。
 
 ## D. 下一步
-1. `pnpm.cmd tauri build --no-bundle` 和 `node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe`。检查新版打码绘制、移动、隐藏时拦截和撤销输出。源码同 `312e95b` 无需再跑浏览器或专项。
+`pnpm.cmd tauri build --no-bundle`、`node --check scripts/smoke-windows.mjs` 通过。无需重复构建或浏览器回归。
+
+1. `node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe`。检查绘制、移动、隐藏时拦截和撤销后的 PNG 像素。
 2. 同步桌面验收结果。后续再做通用树、右键与样式。
 
 ## E. 约束与排雷

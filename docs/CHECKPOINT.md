@@ -1,8 +1,10 @@
 # Pixel Studio 2.0 检查点 · 2026-12-29 · 阶段 2E
 
-[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 45](../速读报告/2026-12-29-45-打码全量通过.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
+[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 46](../速读报告/2026-12-29-46-打码桌面构建.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
 
 ## 现场
+
+- `main@32634f0` 续接时干净，领先 14，未推送。`git diff --name-status 312e95b..HEAD` 仅文档。Windows Tauri `--no-bundle` 已构建，`src-tauri/target/release` 下 exe 和 DLL 齐全。`scripts/smoke-windows.mjs` 补两点解码和拦截检查，未提交，`node --check` 通过。下一步直接跑交接 D 的脚本。两名默认 general 共享目录只读分析下一项树结构（核心/存档、面板/交互），无其他写入者。
 
 - `main` 接手 `794e902`，2D 已验收 `58091e8`；2E `acbfbe0` 核心存档、`960d8b7` 剪贴板、`9ddaee1` 画布与输出、`312e95b` UI 和浏览器桌面用例，源码均已提交，未推送。原 PDF 和两份 pyc 已跟踪，不要改动；保留旧工作树和 `.tools/PixelStudio-Export-51fec7b`。
 - Windows、`pnpm.cmd` 12.16.1（PowerShell 不可直接执行 pnpm.ps1），general/explore、Pirten 两个聊天模型，未公开并发上限。上一轮 A 预算、B 几何、C 面板、E 剪贴板已落盘。本轮两名默认 general 共享目录只读：F 独立验证选择、锁与组内剪切，G 审查手势和输出。主线独占写入、Edge、桌面、文档与 Git。
