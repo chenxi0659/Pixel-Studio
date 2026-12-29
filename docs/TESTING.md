@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 3 · 预设蒙版 · 2026-12-29
 
+- **报告 83 · `6c4b885`** 临时装配时按 360° 去整圈，原项目数值保持。`pnpm.cmd test tests/preset.test.ts tests/preset-frames.test.ts` 24/24，报告 82 同一 Edge 命令改用 `.tools/preset83-angle`，1/1。保留原三种角度和缩放，再单测 999999990°、8×，共 12 个点；负角度和原图未改由 Vitest 覆盖。改动文件 ESLint 与 Prettier 通过。
 - **报告 82** `pnpm.cmd e2e tests/preset.spec.ts --workers=1 --reporter=dot --output=.tools/preset82-angle`，加入合法角度 999999990° 和 8× 内容缩放后，Edge 0/1，最大误差 0.0000021113555529241154 px。`bounds.rotation` 先取余，原图框偏移和 Fabric 使用未取余角度。
 - **报告 81 · `23071fd`** 先写用例时 `presetFrames` 与 `preset` 模块尚未创建，两份套件均导入失败、0 项执行。整合后 `pnpm.cmd test tests/preset.test.ts tests/preset-frames.test.ts` 主线与 F 各 23/23，`pnpm.cmd test --reporter=dot` 48 文件 458 项通过。类型、Lint、Prettier 通过。`pnpm.cmd build` 首次退出 4294967295 不计，复跑成功，主 JS 894.47 kB 体积提示。
 - **Edge** `pnpm.cmd e2e tests/preset.spec.ts --workers=1 --reporter=dot --output=.tools/preset81-format` 1/1。独立渲染页，对照 `sourceToLocal` 和 `localToScene` 三角度九个原图点，误差小于 1e-6。使用父级和缩窄窗口裁切普通图片 `drawProject`，与拆分后 `renderPng` 解码结果比对：112×192 个可见像素全部一致，含纯色打码，窗外恢复显示，编辑器状态引用未变。此项验证几何与既有绘制，未操作预设 UI。`pnpm.cmd e2e --list` 41 文件 308 项；原 307 项沿用报告 74–76，不能算作本轮重跑。
