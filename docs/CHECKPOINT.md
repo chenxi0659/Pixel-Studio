@@ -1,8 +1,10 @@
-# Pixel Studio 2.0 检查点 · 2026-12-28 · 1D 联调
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 1D 联调
 
 [工程交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [矩阵](UPGRADE_MATRIX.md) · [阶段 1](PHASE1.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
 
 ## 当前现场
+
+- `main@418d62a`，未推送。1D 运行时代码、测试、说明和冒烟脚本已在工作区，原 PDF 未跟踪。Vitest 205、类型和 Lint 通过，Edge 首轮 37/38，失败快照确认自动恢复框拦截重开，已隔离浏览器配置待重跑。[报告 01](../速读报告/2026-12-29-01-落点联调与草稿隔离.md)。工具显示 general/explore、Pirten 两个聊天模型，未公开并发上限；本轮四个默认 general 分别做 F 边界实测、G 独立审查、C 界面与 A 删除分析；主线统一代码、文档和提交。下方为历史。
 
 - 23:52 `main@453496e`，1D 核心、测试、文档未提交，未推送。`model`、`core/store`、`core/keys` 和六个旧测试文件已改，F 新增文字专项。B/C 分别在画布、界面实现，先核对差异。旧版两条单测和 Edge 五项已复现；当前 `pnpm.cmd test` 202/202，定向 ESLint 通过。联调命令见 [HANDOFF](../HANDOFF.md)，无需重跑旧行为。[报告 28](../速读报告/2026-12-28-28-文字落点核心.md)。
 
