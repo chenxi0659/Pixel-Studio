@@ -1,8 +1,10 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 2G/2H 菜单与指针专项
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 2G/2H 追加七项复现
 
-[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 56](../速读报告/2026-12-29-56-右键误删与拖动取消.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
+[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 57](../速读报告/2026-12-29-57-菜单框选与裁剪七项复现.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
 
 ## 现场
+
+- `main@598b7cf`，领先 25，未推送。本次随记录提交两个 spec 的失败用例。独立审查结论均已由主线在 Edge 复现，见报告 57 和 TESTING；修复前不得按原清单验收。F/C 补充独测在途。直接按交接单 D 修复，不重复跑修前。
 
 - `main@91699ac` 接手领先 24、未推送。工作区 `canvas/engine.ts`、新增 `canvas/WorkspaceCanvas.ts`、`core/layerContext.ts`、`ui/LayerMenu.tsx`、`ui/StylePicker.tsx` 和 `tests/layer-context.spec.ts` 随检查点提交。已核对旧失败记录，专项 8/8，类型、Lint、格式通过。Windows，Node 24.18、pnpm.cmd、Cargo，general/explore、Pirten 两个聊天模型，无公开并发上限。本轮两名默认 general 在共享目录只读复核 G/B 画布、F/C 菜单与独立测试，主线独占写入、Edge、桌面和 Git。接复核反馈、Edge 全量 39 文件 279 项、单测与桌面、说明。以下为历史。
 
