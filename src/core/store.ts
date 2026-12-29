@@ -325,6 +325,10 @@ export const useEditor = create<Editor>((set, get) => {
         rejection = '请单独编辑打码层'
         return old
       }
+      if (Object.hasOwn(patch, 'preset') || old.preset) {
+        rejection = '请通过预设编辑调整窗口和图片'
+        return old
+      }
       const keys = Object.keys(patch) as (keyof Change)[]
       if (old.locked && keys.some((k) => !['name', 'visible', 'locked'].includes(k))) {
         rejection = '请先解锁图层'
@@ -823,6 +827,7 @@ export const useEditor = create<Editor>((set, get) => {
       if (child) return removeChild(child, prepareCut)
       const items = selected(id)
       if (!items.length || items.some((l) => l.locked)) return false
+      if (items.some((l) => l.preset)) return rejectEdit('删除图层', '预设需要先拆分，图片已保留')
       if (items.some((l) => l.redactions?.some((r) => r.layerState?.locked)))
         return rejectEdit('删除图层', '请先解锁关联的打码层')
       const removed = new Set(items.map((layer) => layer.id))

@@ -122,6 +122,8 @@ export interface ImageDecoration {
   shadowBlur: number
 }
 export interface Layer {
+  /** Exclusive V3 payload. Top-level bounds mirror the projected window union. */
+  preset?: PresetMask
   decoration?: Partial<ImageDecoration>
   adjustments?: Partial<Adjustments>
   marker?: Marker
@@ -170,7 +172,7 @@ export interface PresetWindow extends PresetSlot {
   /** The picture centre and dimensions are in the same local space as the frame. */
   readonly image: Layer & { assetId: string }
 }
-/** Temporary geometry only. Project V1/V2 cannot store a preset. */
+/** Local geometry shared by transient previews and V3 masks. */
 export interface PresetDraft {
   readonly x: number
   readonly y: number
@@ -178,15 +180,23 @@ export interface PresetDraft {
   readonly backgroundFrame: PresetFrame
   readonly windows: readonly PresetWindow[]
 }
+export type PresetBackground =
+  | { readonly kind: 'transparent' }
+  | { readonly kind: 'solid'; readonly color: string }
+  | { readonly kind: 'image'; readonly image: PresetWindow['image'] }
+export interface PresetMask extends PresetDraft {
+  readonly background: PresetBackground
+}
 export interface Project {
   /** Document schema version. V1 is accepted only while reading legacy data. */
-  version: 1 | 2
+  version: 1 | 2 | 3
   width: number
   height: number
   layers: Layer[] // bottom first
 }
 export type ProjectV1 = Project & { version: 1 }
 export type ProjectV2 = Project & { version: 2 }
+export type ProjectV3 = Project & { version: 3 }
 export interface View {
   zoom: number
   x: number
@@ -200,7 +210,7 @@ export interface PixelSample {
   alpha: number
 }
 export type ColorTarget = 'selected' | 'fill' | 'annotation' | 'marker'
-export type Change = Partial<Omit<Layer, 'id' | 'assetId' | 'redactions'>>
+export type Change = Partial<Omit<Layer, 'id' | 'assetId' | 'redactions' | 'preset'>>
 export interface Editor {
   setAdjustments: (id: string, changes: Partial<Adjustments>) => void
   previewAdjustments: (id: string, changes: Partial<Adjustments>) => void

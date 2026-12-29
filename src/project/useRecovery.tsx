@@ -74,7 +74,11 @@ export function useRecovery(ready: (restored?: Draft) => void) {
     if (!autosave.current || modeRef.current === 'off') return
     const { name, token, writable } = target.current
     const project = draftProject()
-    const both = modeRef.current === 'both' && writable && project && !usesLegacyManifest(project)
+    const both =
+      modeRef.current === 'both' &&
+      writable &&
+      project?.version === 2 &&
+      !usesLegacyManifest(project)
     autosave.current.update(project, name, both ? token : undefined)
   }
 
@@ -171,7 +175,7 @@ export function useRecovery(ready: (restored?: Draft) => void) {
       } else {
         if (candidate === 'invalid') return
         const bytes = new Uint8Array(await candidate.blob.arrayBuffer())
-        const { project, publishAssets } = await prepareProject(bytes)
+        const { project, publishAssets } = await prepareProject(bytes, 'editor')
         publishAssets()
         useEditor.getState().loadProject(project, 'draft')
         setFile({ name: candidate.name, writable: false })

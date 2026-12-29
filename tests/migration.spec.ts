@@ -445,7 +445,8 @@ test('2D 错版、无效引用或规范化超限不替换当前编辑、草稿�
   const draft = await snapshot(page)
   const before = await download(page, 'Control+e')
   for (const [buffer, error] of [
-    [archive({ formatVersion: 3 }), '不支持此项目文件格式或版本'],
+    [archive({ formatVersion: 4 }), '不支持此项目文件格式或版本'],
+    [archive({ formatVersion: 3 }), '版本不匹配'],
     [archive({ formatVersion: 2 }), '版本不匹配'],
     [archive({ assets: [] }), '素材清单与图层引用不符'],
     [oversizedV2(), '4 MiB'],

@@ -44,6 +44,8 @@ function editedSize(previous: Project, candidate: Project, base: ProjectSize) {
     const old = previous.layers[i]
     const next = candidate.layers[i]
     if (old === next) continue
+    // Even an unchanged parent ID can hide entirely different files, flags or child IDs.
+    if (old.preset || next.preset) return
     if (old.id !== next.id || old.assetId !== next.assetId) return
     // The first or last child flag also changes the top-level manifest marker.
     if (old.redactions !== next.redactions && hasLayerState(old) !== hasLayerState(next)) return

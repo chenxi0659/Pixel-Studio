@@ -1,13 +1,15 @@
 import { validCrop } from '../core/crop'
-import { layerKind } from '../core/references'
+import { presetGeometry } from '../core/preset'
+import { imageOwners, layerKind } from '../core/references'
 import { MAX_COORDINATE } from '../core/size'
-import type { Crop, Layer, Project, ProjectV2 } from '../model'
+import type { Crop, Layer, PresetMask, Project, ProjectV2, ProjectV3 } from '../model'
 import { MAX_MANIFEST_BYTES } from './archive'
 
 export const MAX_LAYERS = 10_000
 const MAX_REDACTIONS = 10_000
 export const CURRENT_DOCUMENT_VERSION = 2 as const
 export const LEGACY_DOCUMENT_VERSION = 1 as const
+export const PRESET_DOCUMENT_VERSION = 3 as const
 
 type Row = Record<string, unknown>
 const row = (value: unknown): value is Row =>
@@ -136,7 +138,43 @@ function image(v: Row) {
   )
 }
 
-function layer(v: unknown): v is Layer {
+function only(v: Row, keys: string[]) {
+  return Object.keys(v).every((key) => keys.includes(key))
+}
+
+function picture(v: unknown) {
+  // Check the payload before descending: neither a nested owner nor a cycle can recurse.
+  return row(v) && layerKind(v) === 'image' && v.groupId === undefined && layer(v)
+}
+
+function background(v: unknown) {
+  if (!row(v)) return false
+  if (v.kind === 'transparent') return only(v, ['kind'])
+  if (v.kind === 'solid') return only(v, ['kind', 'color']) && hex(v.color)
+  return v.kind === 'image' && only(v, ['kind', 'image']) && picture(v.image)
+}
+
+function frame(v: unknown) {
+  return row(v) && only(v, ['left', 'top', 'right', 'bottom'])
+}
+
+function preset(v: unknown): v is PresetMask {
+  if (
+    !row(v) ||
+    !only(v, ['x', 'y', 'scale', 'backgroundFrame', 'background', 'windows']) ||
+    !frame(v.backgroundFrame) ||
+    !background(v.background) ||
+    !Array.isArray(v.windows) ||
+    v.windows.length > 100
+  )
+    return false
+  return v.windows.every(
+    (w: unknown) =>
+      row(w) && only(w, ['id', 'frame', 'image']) && id(w.id) && frame(w.frame) && picture(w.image),
+  )
+}
+
+function layer(v: unknown, allowPreset = false): v is Layer {
   if (
     !row(v) ||
     !id(v.id) ||
@@ -169,6 +207,18 @@ function layer(v: unknown): v is Layer {
     ].some((key) => v[key] !== undefined)
   )
     return false
+  if (kind === 'preset') {
+    if (!allowPreset || v.groupId !== undefined || v.ink !== undefined || !preset(v.preset))
+      return false
+    const bounds = presetGeometry(v.preset)
+    return (
+      v.rotation === 0 &&
+      v.x === bounds.x &&
+      v.y === bounds.y &&
+      v.width === bounds.width &&
+      v.height === bounds.height
+    )
+  }
   if (kind === 'text') return v.ink === undefined && text(v.text)
   if (kind === 'marker') {
     const m = v.marker
@@ -195,7 +245,9 @@ function layer(v: unknown): v is Layer {
 export function validateProject(value: unknown): Project {
   if (
     !row(value) ||
-    (value.version !== LEGACY_DOCUMENT_VERSION && value.version !== CURRENT_DOCUMENT_VERSION)
+    (value.version !== LEGACY_DOCUMENT_VERSION &&
+      value.version !== CURRENT_DOCUMENT_VERSION &&
+      value.version !== PRESET_DOCUMENT_VERSION)
   )
     throw Error('不支持此项目文档版本')
   const { width, height, layers } = value
@@ -210,18 +262,29 @@ export function validateProject(value: unknown): Project {
   )
     throw Error('项目画板尺寸或图层数量超限')
   const ids = new Set<string>()
+  function register(key: string) {
+    if (ids.has(key)) throw Error('项目包含无效或重复图层')
+    ids.add(key)
+    if (ids.size > MAX_LAYERS) throw Error('项目图层数量超限（含预设图片和背景）')
+  }
   for (const item of layers as unknown[]) {
-    if (!layer(item) || ids.has(item.id)) throw Error('项目包含无效或重复图层')
-    ids.add(item.id)
+    if (!layer(item, value.version === PRESET_DOCUMENT_VERSION))
+      throw Error('项目包含无效或重复图层')
+    register(item.id)
+    if (item.preset) for (const owner of imageOwners(item)) register(owner.id)
   }
   return { version: value.version, width, height, layers: layers as Layer[] }
 }
 
 /** Convert a fully validated legacy document without changing any layer payload. */
-export function migrateProject(value: unknown, expectedVersion?: Project['version']): ProjectV2 {
+export function migrateProject(
+  value: unknown,
+  expectedVersion?: Project['version'],
+): ProjectV2 | ProjectV3 {
   const project = validateProject(value)
   if (expectedVersion !== undefined && project.version !== expectedVersion)
     throw Error('项目文档版本与清单版本不匹配')
+  if (project.version === PRESET_DOCUMENT_VERSION) return { ...project, version: project.version }
   const migrated: ProjectV2 = { ...project, version: CURRENT_DOCUMENT_VERSION }
   if (project.version === LEGACY_DOCUMENT_VERSION) validateProject(migrated)
   return migrated

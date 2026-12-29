@@ -57,6 +57,7 @@ export function shape(ctx: CanvasRenderingContext2D, mask: Mask, w: number, h: n
 // Both export and Fabric apply position, rotation and opacity outside this routine.
 export function drawLayer(ctx: CanvasRenderingContext2D, l: Layer) {
   const content = layerContent(l)
+  if (content.kind === 'preset') throw Error('当前版本暂不支持绘制多图预设')
   if (content.kind === 'marker') return drawMarker(ctx, content.value, l.width)
   if (content.kind === 'annotation') {
     ctx.save()

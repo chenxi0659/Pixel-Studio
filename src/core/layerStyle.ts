@@ -55,6 +55,7 @@ export function captureStyle(source: Layer) {
       const { color, strokeWidth } = value
       return { kind, opacity, stroke: { color, strokeWidth } } as const
     }
+    case 'preset':
     case 'marker':
       return { kind, opacity } as const
   }

@@ -188,7 +188,10 @@ function App() {
         if (!selected) return
         // Focus loss while choosing a file may already have pruned undo/redo history.
         collectPending()
-        const { project, publishAssets, formatVersion } = await prepareProject(selected.bytes)
+        const { project, publishAssets, formatVersion } = await prepareProject(
+          selected.bytes,
+          'editor',
+        )
         const writable = !!selected.token && formatVersion === CURRENT_FORMAT_VERSION
         try {
           await activateProject(selected.token, writable)

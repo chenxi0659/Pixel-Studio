@@ -298,9 +298,7 @@ export function Inspector({
           >
             返回整组
           </Button>
-          <small>
-            属性和样式只改当前成员。移动图层、复制图层、删除、排序和对齐作用于整组。
-          </small>
+          <small>属性和样式只改当前成员。移动图层、复制图层、删除、排序和对齐作用于整组。</small>
         </div>
       )}
       {privacy && content?.kind === 'image' ? (
@@ -324,7 +322,7 @@ export function Inspector({
           <AnnotationPanel key={selected[0].id} layer={selected[0]} />
         ) : content.kind === 'text' ? (
           <TextProperties key={selected[0].id} layer={selected[0]} busy={!!busy} />
-        ) : (
+        ) : content.kind === 'image' ? (
           <LayerProperties
             key={selected[0].id}
             layer={selected[0]}
@@ -332,7 +330,7 @@ export function Inspector({
             tab={imageTab.id === selected[0].id ? imageTab.tab : 'transform'}
             setTab={setImageTab}
           />
-        )
+        ) : null
       ) : (
         <MultiProperties selected={selected} />
       )}

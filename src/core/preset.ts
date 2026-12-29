@@ -79,6 +79,24 @@ export function presetBounds(draft: PresetDraft) {
   return projectPresetFrame(draft, frameBounds(draft.windows))
 }
 
+/** Validate stored local geometry without re-fitting pictures to their windows. */
+export function presetGeometry(draft: PresetDraft) {
+  validateSlots(draft.windows)
+  const bg = draft.backgroundFrame
+  if (
+    !bg ||
+    ![bg.left, bg.top, bg.right, bg.bottom].every(inRange) ||
+    bg.right - bg.left < 1 ||
+    bg.bottom - bg.top < 1
+  )
+    throw Error('预设背景范围无效')
+  const { left, top, right, bottom } = presetBounds(checked(draft))
+  const width = right - left
+  const height = bottom - top
+  if (![width, height].every(inRange)) throw Error('预设整体尺寸超出范围')
+  return { x: (left + right) / 2, y: (top + bottom) / 2, width, height, rotation: 0 }
+}
+
 // Reject a preview that could not later be separated into valid picture layers.
 function checked(draft: PresetDraft, items = draft.windows) {
   if (![draft.x, draft.y, draft.scale].every(inRange) || draft.scale <= 0)

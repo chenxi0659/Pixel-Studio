@@ -219,5 +219,5 @@ it('rejects malformed variant and nested numbers before loading', () => {
   ])
     expect(() => validateProject({ ...project, layers: [item] })).toThrow()
   expect(() => validateProject({ ...project, layers: [image, image] })).toThrow()
-  expect(() => validateProject({ ...project, version: 3 })).toThrow()
+  expect(() => validateProject({ ...project, version: 4 })).toThrow()
 })

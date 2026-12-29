@@ -5,7 +5,7 @@ import { checkProjectSize, decodeArchive, exceedsProjectSize } from './archive'
 import { checkEdit, warmProject } from './budget'
 import { parseManifest, LEGACY_FORMAT_VERSION } from './manifest'
 import { packProject, type ProjectSnapshot } from './pack'
-import { MAX_LAYERS } from './schema'
+import { MAX_LAYERS, PRESET_DOCUMENT_VERSION } from './schema'
 
 export { checkTextContent } from './budget'
 
@@ -41,11 +41,14 @@ export async function encodeProject(project: Project) {
   return packProject(captureProject(project))
 }
 
-export async function prepareProject(bytes: Uint8Array) {
+export async function prepareProject(bytes: Uint8Array, target: 'archive' | 'editor' = 'archive') {
   const entries = decodeArchive(bytes)
   const json = entries.get('project.json')
   if (!json) throw Error('项目文件缺少清单')
   const { project, assets, formatVersion } = parseManifest(json)
+  // Both UI entry points must stop before decoding, changing file grants or replacing history.
+  if (target === 'editor' && project.version === PRESET_DOCUMENT_VERSION)
+    throw Error('当前版本暂不支持编辑多图预设项目，请保留原件')
   const files = new Map<string, File>()
   for (const [id, item] of assets) {
     const path = 'assets/' + id

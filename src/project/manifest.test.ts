@@ -87,6 +87,8 @@ describe('versioned project manifest', () => {
   it.each([
     { formatVersion: CURRENT_FORMAT_VERSION, project: legacy },
     { formatVersion: LEGACY_FORMAT_VERSION, project: { ...legacy, version: 2 } },
+    { formatVersion: CURRENT_FORMAT_VERSION, project: { ...legacy, version: 3 } },
+    { formatVersion: 3, project: { ...legacy, version: 2 } },
   ])('rejects a package/document version mismatch', ({ formatVersion, project }) => {
     expect(() =>
       parseManifest(bytes({ format: 'pixel-studio', formatVersion, project, assets })),
@@ -95,8 +97,8 @@ describe('versioned project manifest', () => {
 
   it('rejects unknown document and package versions before reading assets', () => {
     expect(() =>
-      parseManifest(bytes({ format: 'pixel-studio', formatVersion: 3, project: legacy, assets })),
+      parseManifest(bytes({ format: 'pixel-studio', formatVersion: 4, project: legacy, assets })),
     ).toThrow('不支持此项目文件格式或版本')
-    expect(() => migrateProject({ ...legacy, version: 3 })).toThrow('不支持此项目文档版本')
+    expect(() => migrateProject({ ...legacy, version: 4 })).toThrow('不支持此项目文档版本')
   })
 })

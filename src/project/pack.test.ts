@@ -218,7 +218,7 @@ it.each(['合成.png', '', '../路径.png'])(
   },
 )
 
-it.each([undefined, 0, 3, '2', null])(
+it.each([undefined, 0, 4, '2', null])(
   'rejects unsupported version %s on direct encode',
   async (version) => {
     const project = Object.assign(pictures([]), { version })
