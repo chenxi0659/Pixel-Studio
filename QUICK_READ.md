@@ -5,6 +5,6 @@ Windows 离线图片组合与编辑工具，当前程序 0.1.0。Tauri 2 + React
 - **阶段**：[2.0 阶段 1](docs/PHASE1.md) 已验收，应用 `4202fac`，未推送。提示穿透、入口精简、临时工具返回、文字落点、统一绘制和删除回选可用。Edge 194、Vitest 216、Rust 11、前端与 Windows 构建及桌面冒烟通过。
 - **已有**：多图导入、裁剪、单图蒙版与打码、文字、标注、自动拼图、项目/恢复、三格式导出。
 - **差距**：现有打码附属图片，拼图仍为平铺图层。项目包含原图，选中导出会漏掉未选的遮挡层。
-- **在做与下一步**：[修饰键与触摸控制柄](速读报告/2026-12-29-24-修饰键与触摸控制柄.md)。2C 单测 312、指针专项 12 项通过，接 Edge 223 项及桌面。
+- **在做与下一步**：[引用全量前两片](速读报告/2026-12-29-25-引用全量前两片.md)。2C `fa857e9` 单测 312、Edge 77/223 通过，接第 3 片。
 - **开发依据**：[需求矩阵及冲突](docs/UPGRADE_MATRIX.md) · [阶段 1 实施计划](docs/PHASE1.md) · [路线](docs/ROADMAP.md)。
 - **入口**：[交接](HANDOFF.md) · [长期方案](PIXEL_STUDIO_DEVELOPMENT_PLAN.md) · [检查点](docs/CHECKPOINT.md) · [测试](docs/TESTING.md) · [核心](src/core/store.ts) · [合同](src/model.ts) · [画布](src/canvas/engine.ts) · [界面](src/ui/index.tsx)。
