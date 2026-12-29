@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-29 · 2D 全量 157/228，接第 5 片
+# Pixel Studio 2.0 · 2026-12-29 · 2D 全量 228/228，接桌面
 
-[速读](QUICK_READ.md) · [报告 33](速读报告/2026-12-29-33-迁移重开与文字回归.md) · [检查点](docs/CHECKPOINT.md) · [测试](docs/TESTING.md) · [路线](docs/ROADMAP.md)
+[速读](QUICK_READ.md) · [报告 34](速读报告/2026-12-29-34-迁移全量通过.md) · [检查点](docs/CHECKPOINT.md) · [测试](docs/TESTING.md) · [路线](docs/ROADMAP.md)
 
 ## A. 目标与验收
 阶段 2D 将旧项目和草稿读为 V2，保持图层、素材、打码与导出像素。打开不自动改写原件；失败保留当前文档、选择、撤销重做和草稿。
@@ -9,11 +9,11 @@
 `main` 迁移核心 `0c03fba`、边界复现 `0e45722`、修复 `58091e8`，未推送。F/G 独立复核和主线专项已完成。打开和恢复统一拒绝规范化超限的 V2。紧凑 V1 只在原快照且规范重存超限时复用，重验引用、文件元数据与内容。关闭失败回滚保留草稿原版本，保存失败也清理失效的重做素材。
 
 ## C. 实测结果
-修后 Edge 专项 11/11、单测 327/327、类型、Lint、前端构建、Rust fmt 和 11 项、Python 模拟 15 项通过。Edge 全量前四片 43+35+45+34=157/228。桌面新脚本语法检查通过，实际运行待验。
+修后 Edge 专项 11/11、单测 327/327、类型、Lint、前端构建、Rust fmt 和 11 项、Python 模拟 15 项通过。Edge 全量 36 文件 228/228，第 6 片中断后按文件拆跑，8 份通过记录已核。桌面新脚本语法检查通过，实际运行待验。
 
 ## D. 下一步
-1. 续跑 `pnpm.cmd e2e --workers=2 --shard=5/6 --reporter=dot --output=.tools/2d-qa-5`，再将序号和输出尾号改为 6。剩余 34、37 项。前四片不用重跑。
-2. `pnpm.cmd tauri build --no-bundle`，再 `node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe`。确认脚本最后的 V1 草稿保持和 V2 自动保存断言。独立打码层、图层树和右键另排。
+1. 直接 `pnpm.cmd tauri build --no-bundle`，再 `node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe`。确认脚本最后的 V1 草稿保持和 V2 自动保存断言。无需再跑 Edge。
+2. 通过后更新 README 桌面版、各入口与验收记录。独立打码层、图层树和右键另排。
 
 ## E. 约束与排雷
 `Project` 是唯一文档，保留列表挂载。旧程序不读 V2，建议另存。项目与草稿含原图，选中导出排除未选遮挡。Edge 前台串行，`4294967295` 分文件重跑，部分输出不计。勿推送、发布、改旧工作树、暂存原 PDF 或 `scripts/__pycache__/`、使用系统剪贴板或主动压缩、切换模型。每个可验收节点同步本单、速读、递增报告、检查点、路线、进度。
