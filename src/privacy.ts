@@ -2,6 +2,7 @@ import { normalizeAdjustments } from './adjustments'
 import { colorTemperatureFilter } from './colorTemperature'
 import { sharpenFilter } from './detailFilter'
 import type { Adjustments, Layer, Redaction } from './model'
+import { redactionPixelRect, redactionRadius } from './redactionShape'
 
 // One reusable full-resolution surface per layer. Repaint only when its source,
 // filter values or immutable regions change, never on viewport or crop changes.
@@ -52,16 +53,14 @@ function surface(w: number, h: number) {
   if (!ctx || ctx.isContextLost()) throw Error('无法创建图片处理缓冲，请尝试较小的图片')
   return ctx
 }
-function path(region: Redaction, w: number, h: number, brushOutset = 0) {
+function path(region: Redaction, w: number, h: number) {
   const p = new Path2D()
   if (region.kind === 'rect') {
-    const r = region.rect,
-      x = Math.floor(r.x * w),
-      y = Math.floor(r.y * h)
-    p.rect(x, y, Math.ceil((r.x + r.width) * w) - x, Math.ceil((r.y + r.height) * h) - y)
+    const { x, y, width, height } = redactionPixelRect(region.rect, w, h)
+    p.rect(x, y, width, height)
   } else {
     // A union of discs and thick segments also supports one-click dots.
-    const r = region.brushSize / 2 + brushOutset
+    const r = redactionRadius(region)
     for (const [i, point] of region.points.entries()) {
       const x = point.x * w,
         y = point.y * h
@@ -86,9 +85,7 @@ function path(region: Redaction, w: number, h: number, brushOutset = 0) {
 }
 function cover(ctx: CanvasRenderingContext2D, r: Redaction) {
   ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(r.color) ? r.color : '#111111'
-  // Cover every pixel center inside a solid brush stroke completely, even
-  // where antialiasing would otherwise leave part of the source pixel visible.
-  ctx.fill(path(r, ctx.canvas.width, ctx.canvas.height, 1))
+  ctx.fill(path(r, ctx.canvas.width, ctx.canvas.height))
 }
 // Extend edge pixels so the blur kernel never samples transparent black outside the image.
 function blur(ctx: CanvasRenderingContext2D, radius: number) {
@@ -163,12 +160,14 @@ export function protectedSource(
   ctx.filter = filter
   ctx.drawImage(image, 0, 0)
   ctx.filter = 'none'
+  // Cache by the immutable child list, including visibility. Filter only on a miss.
+  const visible = redactions?.filter((r) => !r.layerState?.hidden)
   if (sharpness || radius) {
     // A spatial filter must not spread pixels from beneath a solid cover.
-    for (const r of redactions ?? []) if (r.effect === 'solid') cover(ctx, r)
+    for (const r of visible ?? []) if (r.effect === 'solid') cover(ctx, r)
     applyDetailAdjustments(ctx, sharpness, radius)
   }
-  if (redactions?.length) applyRedactions(ctx, redactions)
+  if (visible?.length) applyRedactions(ctx, visible)
   if (ctx.isContextLost()) throw Error('图片处理失败，已中止输出')
   cache.set(id, { image, regions: redactions, key, ctx })
   pixels += w * h

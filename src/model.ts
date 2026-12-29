@@ -199,6 +199,9 @@ export interface Editor {
   configureAnnotation: (style: Partial<Annotation>) => void
   addAnnotation: (layer: Layer) => void
   privacy: Privacy | null
+  /** The canvas is showing an uncommitted drawing or transform. Never serialized. */
+  redactionGesture: boolean
+  setRedactionGesture: (active: boolean) => void
   beginPrivacy: () => void
   endPrivacy: () => void
   configurePrivacy: (changes: Partial<RedactionOptions & { kind: Region['kind'] }>) => void

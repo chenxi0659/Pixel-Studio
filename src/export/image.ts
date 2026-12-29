@@ -1,8 +1,9 @@
 import { drawProject } from '../composite'
 import type { ExportOptions, Project } from '../model'
+import { resolveRedaction } from '../core/references'
 import { defaultQuality, exportFormats } from './formats'
 import { exportGeometry } from './geometry'
-import { exportSelection } from './selection'
+import { exportSelection, hiddenCoverError } from './selection'
 
 // This renderer has no viewport, editor controls or screen-density multiplier.
 export async function renderImage(
@@ -10,12 +11,18 @@ export async function renderImage(
   options: ExportOptions = { width: project.width, height: project.height },
 ): Promise<Blob> {
   if (options.selectedIds) {
+    if (options.selectedIds.some((id) => resolveRedaction(project.layers, id)))
+      throw new Error('无法单独导出打码层，请选中来源图片')
     const selection = exportSelection(project, options.selectedIds)
     if (!selection) throw new Error('画板内没有可导出的选中对象')
     project = { ...project, layers: selection.layers }
     options = { ...options, region: selection.region }
   }
   const { source, scaleX, scaleY, left, top } = exportGeometry(project, options)
+  // All formats and clipboard PNG share this guard. Selection already includes
+  // the complete child stack of each source, never just the selected covers.
+  const blocked = hiddenCoverError(project.layers)
+  if (blocked) throw new Error(blocked)
   const { format = 'png', quality = defaultQuality } = options
   const { name, mime } = exportFormats[format]
   const canvas = document.createElement('canvas')

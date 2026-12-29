@@ -1,6 +1,7 @@
 import { Point, util, type Canvas, type TMat2D } from 'fabric'
 import type { Layer, Privacy, Region, UV } from '../model'
 import { getAsset } from '../assets'
+import { normalizeDecoration } from '../decoration'
 import { useEditor } from '../core/store'
 import { whole } from '../core/crop'
 import { isImageLayer } from '../core/references'
@@ -29,7 +30,7 @@ export function rectBetween(start: UV, end: UV) {
     height: Math.abs(start.y - end.y),
   }
 }
-function sourcePoint(p: Point, l: Layer, clip: boolean) {
+export function sourcePoint(p: Point, l: Layer, clip: boolean) {
   const q = p.transform(util.invertTransform(sourceToLocal(l)))
   if (!clip) return q
   return { x: Math.max(0, Math.min(1, q.x)), y: Math.max(0, Math.min(1, q.y)) }
@@ -41,6 +42,27 @@ function current() {
 }
 function maskRadians(l: Layer) {
   return l.mask ? ((l.maskAngle ?? 0) * Math.PI) / 180 : 0
+}
+
+function framePath(ctx: CanvasRenderingContext2D, l: Layer) {
+  const { width: w, height: h } = l
+  const radius = l.decoration && normalizeDecoration(l.decoration).radius
+  ctx.beginPath()
+  if (radius) ctx.roundRect(-w / 2, -h / 2, w, h, Math.min(radius, w / 2, h / 2))
+  else ctx.rect(-w / 2, -h / 2, w, h)
+}
+
+// Check the fixed frame and rotated mask before undoing the image's inner pan/zoom.
+export function hitSource(hit: CanvasRenderingContext2D, l: Layer, point: Point) {
+  framePath(hit, l)
+  if (!hit.isPointInPath(point.x, point.y)) return
+  if (l.mask) {
+    shape(hit, l.mask, l.width, l.height)
+    const q = point.rotate(-maskRadians(l))
+    if (!hit.isPointInPath(q.x, q.y)) return
+  }
+  const q = sourcePoint(point, l, false)
+  if (q.x >= 0 && q.x <= 1 && q.y >= 0 && q.y <= 1) return q
 }
 
 function draw(
@@ -56,8 +78,7 @@ function draw(
     h = image.naturalHeight
   const m = sourceToLocal(l)
   ctx.save()
-  ctx.beginPath()
-  ctx.rect(-l.width / 2, -l.height / 2, l.width, l.height)
+  framePath(ctx, l)
   ctx.clip()
   const angle = maskRadians(l)
   ctx.rotate(angle)
@@ -90,15 +111,27 @@ function draw(
   } else {
     const first = region.points[0]
     ctx.globalAlpha = preview ? 0.7 : 0.3
-    if (!preview) ctx.strokeStyle = '#867aff'
+    if (!preview) ctx.fillStyle = ctx.strokeStyle = '#867aff'
     ctx.lineWidth = p.brushSize
     ctx.lineCap = ctx.lineJoin = 'round'
     ctx.beginPath()
-    ctx.moveTo(first.x * w, first.y * h)
-    for (const point of region.points) ctx.lineTo(point.x * w, point.y * h)
-    ctx.stroke()
+    if (region.points.length === 1) {
+      ctx.arc(first.x * w, first.y * h, p.brushSize / 2, 0, 2 * Math.PI)
+      ctx.fill()
+    } else {
+      ctx.moveTo(first.x * w, first.y * h)
+      for (const point of region.points) ctx.lineTo(point.x * w, point.y * h)
+      ctx.stroke()
+    }
   }
   ctx.restore()
+}
+
+// Pointer capture prevents the browser's normal blur. Commit the inspector field
+// before taking the gesture snapshot so the first drag uses the new geometry.
+export function finishFieldEdit() {
+  const field = document.activeElement
+  if (field instanceof HTMLElement && field.matches('input,textarea,select')) field.blur()
 }
 
 export function attachPrivacy(canvas: Canvas) {
@@ -111,6 +144,7 @@ export function attachPrivacy(canvas: Canvas) {
     if (!drag) return
     const id = drag.id
     drag = undefined
+    useEditor.getState().setRedactionGesture(false)
     if (el.hasPointerCapture(id)) el.releasePointerCapture(id)
     canvas.requestRenderAll()
   }
@@ -120,21 +154,16 @@ export function attachPrivacy(canvas: Canvas) {
   el.addEventListener(
     'pointerdown',
     (e) => {
-      const state = current()
-      if (!state || e.button !== 0) return
+      if (e.button !== 0 || !useEditor.getState().privacy) return
       e.stopImmediatePropagation()
       e.preventDefault()
-      if (!e.isPrimary || drag) return
+      if (!e.isPrimary || drag || el.closest('[inert]')) return
+      finishFieldEdit()
+      const state = current()
+      if (!state) return
       const { layer: l, privacy: p } = state
-      const point = local(e, l)
-      if (Math.abs(point.x) > l.width / 2 || Math.abs(point.y) > l.height / 2) return
-      if (l.mask) {
-        shape(hit, l.mask, l.width, l.height)
-        const q = point.rotate(-maskRadians(l))
-        if (!hit.isPointInPath(q.x, q.y)) return
-      }
-      const q = sourcePoint(point, l, false)
-      if (q.x < 0 || q.y < 0 || q.x > 1 || q.y > 1) return
+      const q = hitSource(hit, l, local(e, l))
+      if (!q) return
       const start = { x: q.x, y: q.y }
       drag = {
         id: e.pointerId,
@@ -145,6 +174,7 @@ export function attachPrivacy(canvas: Canvas) {
             : { kind: 'rect', rect: rectBetween(start, start) },
       }
       el.setPointerCapture(e.pointerId)
+      useEditor.getState().setRedactionGesture(true)
       canvas.requestRenderAll()
     },
     options,
@@ -180,12 +210,16 @@ export function attachPrivacy(canvas: Canvas) {
       if (state) update(e, state.layer)
       const { region } = drag
       cancel()
-      if (state) useEditor.getState().addRedaction(region)
+      if (state && e.button === 0 && !el.closest('[inert]'))
+        useEditor.getState().addRedaction(region)
     },
     options,
   )
-  el.addEventListener('lostpointercapture', cancel, options)
-  el.addEventListener('pointercancel', cancel, options)
+  const lost = (e: PointerEvent) => {
+    if (drag?.id === e.pointerId) cancel()
+  }
+  el.addEventListener('lostpointercapture', lost, options)
+  el.addEventListener('pointercancel', lost, options)
   window.addEventListener('blur', cancel, options)
   window.addEventListener(
     'keydown',
@@ -198,14 +232,25 @@ export function attachPrivacy(canvas: Canvas) {
     options,
   )
   const unsubscribe = useEditor.subscribe((s, prev) => {
-    if (s.privacy !== prev.privacy || s.project !== prev.project || s.view !== prev.view) cancel()
+    if (
+      s.privacy !== prev.privacy ||
+      s.project !== prev.project ||
+      s.view !== prev.view ||
+      s.selectedId !== prev.selectedId ||
+      s.tool !== prev.tool
+    )
+      cancel()
     if (!s.privacy && prev.privacy) canvas.setCursor(canvas.defaultCursor)
   })
   const off = canvas.on('after:render', ({ ctx }) => {
     const state = current()
     if (!state || ctx !== canvas.getContext()) return
     const { layer: l, privacy: p } = state
-    const region = drag?.region ?? l.redactions?.find((r) => r.id === p.activeId)
+    const region =
+      drag?.region ??
+      l.redactions?.find(
+        (r) => r.id === p.activeId && !r.layerState?.hidden && !r.layerState?.locked,
+      )
     ctx.save()
     ctx.transform(...canvas.viewportTransform)
     ctx.transform(...localToScene(l))

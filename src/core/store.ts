@@ -525,6 +525,8 @@ export const useEditor = create<Editor>((set, get) => {
   }
   return {
     project: firstProject,
+    redactionGesture: false,
+    setRedactionGesture: (redactionGesture) => set({ redactionGesture }),
     ...selection([]),
     ...idle,
     ...privacyCommands(get, set, current, rejectEdit, (source, item) =>

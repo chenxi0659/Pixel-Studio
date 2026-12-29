@@ -7,6 +7,7 @@ import { useEditor, setViewportSize } from '../core/store'
 import type { Editor, Layer } from '../model'
 import { drawLayer } from '../render'
 import { attachPrivacy } from './privacy'
+import { attachRedactionControls } from './redactionControls'
 import { attachInnerMove } from './innerMove'
 import { attachSnap } from './snap'
 import { attachCrop } from './crop'
@@ -365,16 +366,20 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
     }
     if (picture?.selectable && picture.layer.text)
       useEditor.getState().requestTextEdit(picture.layer.id)
+    else if (picture?.selectable && picture.layer.redactions?.length)
+      redactions.doubleClick(picture.layer, canvas.getScenePoint(e))
   })
   const detach = attachNavigation(canvas, () => {
     picker.cancel()
     textPlacement.cancel()
+    redactions.cancel()
   })
   const textPlacement = attachTextPlacement(canvas)
   const picker = attachPicker(canvas)
   const detachAnnotation = attachAnnotation(canvas)
   const detachCrop = attachCrop(canvas)
   const detachPrivacy = attachPrivacy(canvas)
+  const redactions = attachRedactionControls(canvas, objects)
   const detachInner = attachInnerMove(canvas, () => {
     const active = canvas.getActiveObject()
     return active instanceof Picture && useEditor.getState().selectedIds.length === 1
@@ -398,9 +403,16 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
         return
       }
     }
-    const target = handle ? undefined : canvas.searchPossibleTargets(
-      canvas.getObjects(), canvas.getScenePoint(e),
-    ).target
+    const target = handle
+      ? undefined
+      : canvas.searchPossibleTargets(canvas.getObjects(), canvas.getScenePoint(e)).target
+    if (
+      !toggle &&
+      !handle &&
+      !e.altKey &&
+      redactions.press(e, target instanceof Picture ? target.layer : undefined)
+    )
+      return
     if (toggle && target instanceof Picture) {
       e.preventDefault()
       e.stopImmediatePropagation()
@@ -411,16 +423,22 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
     // a modifier held. No selection event fires, so drop list-only targets before dragging.
     if (active && (!toggle || handle || canvas.findTarget(e).target === active)) {
       const visible = canvas.getActiveObjects().filter((o): o is Picture => o instanceof Picture)
-      if (visible.length < state.selectedIds.length) state.selectMany(visible.map((o) => o.layer.id))
+      if (visible.length < state.selectedIds.length)
+        state.selectMany(visible.map((o) => o.layer.id))
     }
     if (handle) return
     if (!(target instanceof Picture)) {
       // A list-only selection (hidden/locked group) has no Fabric selection: a blank press
       // won't emit selection:cleared. Don't leave an invisible Delete target behind.
       if (
-        state.selectedId && state.tool === 'select' && !state.privacy && !state.cropDraft &&
-        !active && !toggle
-      ) state.select(null)
+        state.selectedId &&
+        state.tool === 'select' &&
+        !state.privacy &&
+        !state.cropDraft &&
+        !active &&
+        !toggle
+      )
+        state.select(null)
       return
     }
     if (target.layer.groupId) {
@@ -458,6 +476,7 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
     picker.dispose()
     detachAnnotation()
     detachPrivacy()
+    redactions.dispose()
     detachInner()
     detachCrop()
     detach()

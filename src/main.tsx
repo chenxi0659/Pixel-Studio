@@ -60,6 +60,11 @@ function App() {
   }
   async function run(label: string, job: () => Promise<void | boolean>) {
     if (running.current) return false
+    // Check the live gesture before capturing a project or requesting clipboard access.
+    if (useEditor.getState().redactionGesture) {
+      notify('请先松手提交打码，或按 Esc 取消当前操作')
+      return false
+    }
     if (useEditor.getState().cropDraft) {
       notify('请先应用或取消裁剪')
       return false
@@ -86,7 +91,7 @@ function App() {
     // Drops arrive at the window even when a modal covers the board.
     if (readFiles && document.querySelector('[role="dialog"], [role="alertdialog"]')) return
     if (useEditor.getState().privacy) {
-      notify('请先完成打码再导入图片')
+      notify('请先按 Esc 退出打码，再导入图片')
       return
     }
     run('正在导入图片', async () => {
@@ -112,7 +117,7 @@ function App() {
   }
   function projectAction(label: string, job: () => Promise<void>) {
     if (useEditor.getState().privacy) {
-      notify('请先完成打码')
+      notify('请先按 Esc 退出打码')
       return
     }
     run(label, job)

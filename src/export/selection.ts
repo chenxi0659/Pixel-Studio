@@ -2,6 +2,12 @@ import { arrowOutline } from '../annotation'
 import { rotation, visibleBounds } from '../core/bounds'
 import type { Layer, Project } from '../model'
 
+/** Check the actual output stack, including every linked child of a selected image. */
+export function hiddenCoverError(layers: readonly Layer[]) {
+  if (layers.some((l) => l.visible && l.opacity && l.redactions?.some((r) => r.layerState?.hidden)))
+    return '图片有隐藏的打码层，请先显示打码层或隐藏来源图片再导出'
+}
+
 // The image frame includes rotated padding, borders and shadows. Text shadow
 // offsets, unlike image decoration offsets, are in board axes after rotation.
 function bounds(layer: Layer) {
