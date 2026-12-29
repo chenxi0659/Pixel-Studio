@@ -123,7 +123,7 @@ test('exposure, warmth and monochrome leave redaction opaque and match the picke
   await page.mouse.down()
   await page.mouse.move(x + 32, y + 20, { steps: 6 })
   await page.mouse.up()
-  await button(page, '完成').click()
+  await page.keyboard.press('Escape')
   await button(page, '调整').click()
   await adjust(page, '曝光', 100)
   await adjust(page, '色温', 75)

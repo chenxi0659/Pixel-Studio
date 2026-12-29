@@ -2,24 +2,28 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import {
   ArrowDown,
   ArrowUp,
+  Brush,
   Copy,
   Eye,
   EyeOff,
   GripVertical,
-  Shield,
   Group,
   Layers,
   Lock,
   LockOpen,
   Plus,
+  RectangleHorizontal,
+  Shield,
+  ShieldAlert,
   Trash2,
   Type,
 } from 'lucide-react'
-import type { Actions, Layer } from '../model'
+import type { Actions, Layer, Privacy, RedactionLayer } from '../model'
 import { getAsset } from '../assets'
-import { layerContent } from '../core/references'
+import { layerContent, redactionLayers } from '../core/references'
 import { useEditor } from '../core/store'
-import { expandGroupSelection } from '../core/selection'
+import { effectNames, hasHiddenRedactions, layerActions } from './layerActions'
+import { RedactionRows } from './RedactionRows'
 import { MarkerDot } from './MarkerPanel'
 import { AnnotationIcon } from './AnnotationPanel'
 import { Button } from './primitives'
@@ -28,6 +32,7 @@ interface PanelProps extends Pick<Actions, 'importImages' | 'busy'> {
   layers: Layer[]
   ids: string[]
   cropping: boolean
+  privacy: Privacy | null
 }
 function dragTarget(e: PointerEvent) {
   const row = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-layer]')
@@ -37,6 +42,10 @@ function dragTarget(e: PointerEvent) {
 }
 
 function thumbnail(layer: Layer) {
+  if (hasHiddenRedactions(layer))
+    return (
+      <ShieldAlert className="ps-protected-icon ps-risk" aria-label="有隐藏的打码层，无法导出" />
+    )
   if (layer.redactions?.length) return <Shield className="ps-protected-icon" aria-label="已打码" />
   const content = layerContent(layer)
   switch (content.kind) {
@@ -51,8 +60,49 @@ function thumbnail(layer: Layer) {
   }
 }
 
-export function LayerPanel({ layers, ids, cropping, busy, importImages }: PanelProps) {
-  const { toggle, select, selectMany, patch, moveTo, duplicate, remove, reorder } =
+function RedactionRow({ child, active }: { child: RedactionLayer; active: boolean }) {
+  const { select, patchRedaction } = useEditor.getState()
+  const { id, value, source, visible, locked, index } = child
+  const Icon = value.kind === 'rect' ? RectangleHorizontal : Brush
+  const name = `${effectNames[value.effect]} ${index + 1}`
+  return (
+    <div
+      className="ps-row ps-redaction-row"
+      data-source-id={source.id}
+      data-redaction={value.id}
+      data-active={active}
+      data-hidden={!visible || !source.visible}
+    >
+      <button
+        type="button"
+        className="ps-name"
+        title={`${name} · ${value.kind === 'rect' ? '矩形' : '画笔'} · ${source.name}`}
+        aria-pressed={active}
+        onClick={() => select(id)}
+      >
+        <Icon />
+        <span>{name}</span>
+      </button>
+      <Button
+        hint={locked ? '解锁打码层' : '锁定打码层'}
+        disabled={!!source.locked}
+        onClick={() => patchRedaction(id, { locked: !locked })}
+      >
+        {locked ? <Lock /> : <LockOpen />}
+      </Button>
+      <Button
+        hint={visible ? '隐藏打码层' : '显示打码层'}
+        disabled={!!source.locked}
+        onClick={() => patchRedaction(id, { visible: !visible })}
+      >
+        {visible ? <Eye /> : <EyeOff />}
+      </Button>
+    </div>
+  )
+}
+
+export function LayerPanel({ layers, ids, cropping, privacy, busy, importImages }: PanelProps) {
+  const { toggle, select, selectMany, patch, moveTo, duplicate, remove, reorder, endPrivacy } =
     useEditor.getState()
   const [editing, setEditing] = useState<string | null>(null)
   const [target, setTarget] = useState<ReturnType<typeof dragTarget>>()
@@ -72,7 +122,12 @@ export function LayerPanel({ layers, ids, cropping, busy, importImages }: PanelP
       cancel()
     }
     const unsubscribe = useEditor.subscribe((state, previous) => {
-      if (state.project !== previous.project || state.selectedIds !== previous.selectedIds) cancel()
+      if (
+        state.project !== previous.project ||
+        state.selectedIds !== previous.selectedIds ||
+        state.privacy !== previous.privacy
+      )
+        cancel()
     })
     window.addEventListener('keydown', keydown, true)
     window.addEventListener('blur', cancel)
@@ -84,32 +139,33 @@ export function LayerPanel({ layers, ids, cropping, busy, importImages }: PanelP
   }, [])
   const active = ids.at(-1)
   const picked = new Set(ids)
-  // Inline text editing narrows selectedIds to one member without dissolving
-  // its group. Structural commands and their lock checks target the whole group.
-  const moving = new Set(expandGroupSelection(layers, ids))
-  const blocked = layers.some((l) => l.locked && moving.has(l.id))
+  const { child, moving, blocked, deleteBlocked, duplicateBlocked } = layerActions(layers, ids)
   // A grip can start a new selection before the row has been selected.
   const lockedGroups = new Set<string>()
   for (const l of layers) if (l.locked && l.groupId) lockedGroups.add(l.groupId)
   const selected = layers.filter((l) => picked.has(l.id))
   const anchor = layers.findIndex((l) => l.id === active)
   function canMove(direction: number) {
-    return (
-      active && !blocked && !moving.has(direction > 0 ? layers[layers.length - 1].id : layers[0].id)
-    )
+    if (!active || blocked || privacy) return false
+    if (child) return !!child.source.redactions?.[child.index + direction]
+    return !moving.has(direction > 0 ? layers[layers.length - 1].id : layers[0].id)
   }
   return (
     <section className="ps-layers" inert={cropping}>
       <h2>
         <Layers />
         图层<span>{layers.length}</span>
-        <Button hint="添加图片图层" disabled={!!busy || cropping} onClick={importImages}>
+        <Button
+          hint="添加图片图层"
+          disabled={!!busy || cropping || !!privacy}
+          onClick={importImages}
+        >
           <Plus />
         </Button>
         <Button
           className="ps-delete-layer"
           hint="删除图层 (Delete)"
-          disabled={!!busy || cropping || !active || blocked}
+          disabled={!!busy || cropping || !!privacy || !active || deleteBlocked}
           onClick={() => active && remove(active)}
         >
           <Trash2 />
@@ -117,139 +173,162 @@ export function LayerPanel({ layers, ids, cropping, busy, importImages }: PanelP
       </h2>
       {layers.length ? (
         <div className="ps-list" ref={list}>
-          {[...layers]
-            .reverse()
-            .map((layer, index) => {
-              const { id, name, visible, locked, groupId } = layer
-              const over = target?.id === id
-              return (
-                <div
-                  key={id}
-                  className="ps-row"
-                  data-layer={id}
-                  data-active={picked.has(id)}
-                  data-hidden={!visible}
-                  data-drop={over ? (target.above ? 'above' : 'below') : undefined}
+          {[...layers].reverse().flatMap((layer, index) => {
+            const { id, name, visible, locked, groupId } = layer
+            const over = target?.id === id
+            return [
+              <div
+                key={id}
+                className="ps-row"
+                data-layer={id}
+                data-active={picked.has(id)}
+                data-hidden={!visible}
+                data-drop={over ? (target.above ? 'above' : 'below') : undefined}
+              >
+                <button
+                  type="button"
+                  aria-label="拖动排序"
+                  title="拖动排序"
+                  className="ps-grip"
+                  disabled={
+                    !!privacy ||
+                    locked ||
+                    (!!groupId && lockedGroups.has(groupId)) ||
+                    (picked.has(id) && blocked)
+                  }
+                  onPointerDown={(e) => {
+                    if (e.button !== 0 || !e.isPrimary || drag.current) return
+                    if (!picked.has(id)) select(id)
+                    e.currentTarget.setPointerCapture(e.pointerId)
+                    drag.current = { grip: e.currentTarget, pointerId: e.pointerId }
+                  }}
+                  onPointerMove={(e) => {
+                    if (drag.current?.pointerId !== e.pointerId) return
+                    const pane = list.current
+                    if (pane) {
+                      const b = pane.getBoundingClientRect()
+                      if (e.clientY < b.top + 15) pane.scrollTop -= 12
+                      if (e.clientY > b.bottom - 15) pane.scrollTop += 12
+                    }
+                    const dest = dragTarget(e)
+                    setTarget(dest && !moving.has(dest.id) ? dest : undefined)
+                  }}
+                  onPointerUp={(e) => {
+                    if (drag.current?.pointerId !== e.pointerId) return
+                    drag.current = null
+                    const dest = dragTarget(e)
+                    if (dest && !moving.has(dest.id)) moveTo(id, dest.id, dest.above)
+                    setTarget(undefined)
+                  }}
+                  onLostPointerCapture={(e) => {
+                    if (drag.current?.pointerId !== e.pointerId) return
+                    drag.current = null
+                    setTarget(undefined)
+                  }}
                 >
+                  <GripVertical />
+                </button>
+                {editing === id ? (
+                  <input
+                    autoFocus
+                    className="ps-rename"
+                    aria-label="图层名称"
+                    defaultValue={name}
+                    onFocus={(e) => e.target.select()}
+                    onKeyDown={(e) => {
+                      if (e.nativeEvent.isComposing) return
+                      if (e.key === 'Escape') {
+                        e.currentTarget.value = name
+                        e.currentTarget.blur()
+                      }
+                      if (e.key === 'Enter') e.currentTarget.blur()
+                    }}
+                    onBlur={(e) => {
+                      const value = e.currentTarget.value.trim()
+                      if (value && value !== name) patch(id, { name: value })
+                      setEditing(null)
+                    }}
+                  />
+                ) : (
                   <button
                     type="button"
-                    aria-label="拖动排序"
-                    title="拖动排序"
-                    className="ps-grip"
-                    disabled={
-                      locked || (!!groupId && lockedGroups.has(groupId)) || (picked.has(id) && blocked)
-                    }
-                    onPointerDown={(e) => {
-                      if (e.button !== 0 || !e.isPrimary || drag.current) return
-                      if (!picked.has(id)) select(id)
-                      e.currentTarget.setPointerCapture(e.pointerId)
-                      drag.current = { grip: e.currentTarget, pointerId: e.pointerId }
+                    className="ps-name"
+                    aria-pressed={picked.has(id)}
+                    title={name + ' · 双击重命名'}
+                    onClick={(e) => {
+                      if (privacy) endPrivacy()
+                      if (child) select(id)
+                      else if (e.ctrlKey || e.metaKey) toggle(id)
+                      else if (e.shiftKey && anchor >= 0) {
+                        const position = layers.length - 1 - index
+                        const range = layers.slice(
+                          Math.min(anchor, position),
+                          Math.max(anchor, position) + 1,
+                        )
+                        selectMany((position < anchor ? range.reverse() : range).map((l) => l.id))
+                      } else select(id)
                     }}
-                    onPointerMove={(e) => {
-                      if (drag.current?.pointerId !== e.pointerId) return
-                      const pane = list.current
-                      if (pane) {
-                        const b = pane.getBoundingClientRect()
-                        if (e.clientY < b.top + 15) pane.scrollTop -= 12
-                        if (e.clientY > b.bottom - 15) pane.scrollTop += 12
-                      }
-                      const dest = dragTarget(e)
-                      setTarget(dest && !moving.has(dest.id) ? dest : undefined)
-                    }}
-                    onPointerUp={(e) => {
-                      if (drag.current?.pointerId !== e.pointerId) return
-                      drag.current = null
-                      const dest = dragTarget(e)
-                      if (dest && !moving.has(dest.id)) moveTo(id, dest.id, dest.above)
-                      setTarget(undefined)
-                    }}
-                    onLostPointerCapture={(e) => {
-                      if (drag.current?.pointerId !== e.pointerId) return
-                      drag.current = null
-                      setTarget(undefined)
+                    onDoubleClick={() => setEditing(id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'F2') setEditing(id)
                     }}
                   >
-                    <GripVertical />
+                    {thumbnail(layer)}
+                    {groupId && <Group aria-label="组合成员" />}
+                    <span>{name}</span>
                   </button>
-                  {editing === id ? (
-                    <input
-                      autoFocus
-                      className="ps-rename"
-                      aria-label="图层名称"
-                      defaultValue={name}
-                      onFocus={(e) => e.target.select()}
-                      onKeyDown={(e) => {
-                        if (e.nativeEvent.isComposing) return
-                        if (e.key === 'Escape') {
-                          e.currentTarget.value = name
-                          e.currentTarget.blur()
-                        }
-                        if (e.key === 'Enter') e.currentTarget.blur()
-                      }}
-                      onBlur={(e) => {
-                        const value = e.currentTarget.value.trim()
-                        if (value && value !== name) patch(id, { name: value })
-                        setEditing(null)
-                      }}
+                )}
+                <Button
+                  hint={
+                    groupId ? (locked ? '解锁组合' : '锁定组合') : locked ? '解锁图层' : '锁定图层'
+                  }
+                  disabled={!!privacy}
+                  onClick={() => patch(id, { locked: !locked })}
+                >
+                  {locked ? <Lock /> : <LockOpen />}
+                </Button>
+                <Button
+                  hint={
+                    groupId
+                      ? visible
+                        ? '隐藏组合'
+                        : '显示组合'
+                      : visible
+                        ? '隐藏图层'
+                        : '显示图层'
+                  }
+                  disabled={!!privacy}
+                  onClick={() => patch(id, { visible: !visible })}
+                >
+                  {visible ? <Eye /> : <EyeOff />}
+                </Button>
+              </div>,
+              layer.redactions?.length ? (
+                <RedactionRows
+                  key={`${id}:rows`}
+                  rows={redactionLayers(layer)}
+                  label={`${name} 的打码层范围`}
+                  activeId={
+                    child?.sourceId === id
+                      ? child.value.id
+                      : id === active
+                        ? privacy?.activeId
+                        : null
+                  }
+                >
+                  {(item) => (
+                    <RedactionRow
+                      key={item.id}
+                      child={item}
+                      active={
+                        item.id === active || (id === active && privacy?.activeId === item.value.id)
+                      }
                     />
-                  ) : (
-                    <button
-                      type="button"
-                      className="ps-name"
-                      aria-pressed={picked.has(id)}
-                      title={name + ' · 双击重命名'}
-                      onClick={(e) => {
-                        if (e.ctrlKey || e.metaKey) toggle(id)
-                        else if (e.shiftKey && anchor >= 0) {
-                          const position = layers.length - 1 - index
-                          const range = layers.slice(
-                            Math.min(anchor, position),
-                            Math.max(anchor, position) + 1,
-                          )
-                          selectMany((position < anchor ? range.reverse() : range).map((l) => l.id))
-                        } else select(id)
-                      }}
-                      onDoubleClick={() => setEditing(id)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'F2') setEditing(id)
-                      }}
-                    >
-                      {thumbnail(layer)}
-                      {groupId && <Group aria-label="组合成员" />}
-                      <span>{name}</span>
-                    </button>
                   )}
-                  <Button
-                    hint={
-                      groupId
-                        ? locked
-                          ? '解锁组合'
-                          : '锁定组合'
-                        : locked
-                          ? '解锁图层'
-                          : '锁定图层'
-                    }
-                    onClick={() => patch(id, { locked: !locked })}
-                  >
-                    {locked ? <Lock /> : <LockOpen />}
-                  </Button>
-                  <Button
-                    hint={
-                      groupId
-                        ? visible
-                          ? '隐藏组合'
-                          : '显示组合'
-                        : visible
-                          ? '隐藏图层'
-                          : '显示图层'
-                    }
-                    onClick={() => patch(id, { visible: !visible })}
-                  >
-                    {visible ? <Eye /> : <EyeOff />}
-                  </Button>
-                </div>
-              )
-            })}
+                </RedactionRows>
+              ) : null,
+            ]
+          })}
         </div>
       ) : (
         <div className="ps-empty">
@@ -275,7 +354,7 @@ export function LayerPanel({ layers, ids, cropping, busy, importImages }: PanelP
           </Button>
           <Button
             hint="复制图层 (Ctrl+D)"
-            disabled={!active || blocked}
+            disabled={!active || duplicateBlocked || !!privacy}
             onClick={() => active && duplicate(active)}
           >
             <Copy />

@@ -12,7 +12,8 @@ import {
   Upload,
 } from 'lucide-react'
 import type { Actions, DraftStatus } from '../model'
-import { isImageLayer } from '../core/references'
+import { isImageLayer, resolveRedaction } from '../core/references'
+import { effectNames } from './layerActions'
 import { useEditor } from '../core/store'
 import { Button, HintProvider, Item, Menu } from './primitives'
 import { TopBar, Rail, Help } from './navigation'
@@ -37,7 +38,12 @@ function BoardOverlay({ busy, importImages }: Pick<Actions, 'busy' | 'importImag
           <ImagePlus />
           <strong>拖放图片到这里</strong>
           <span>支持 PNG、JPEG、WebP 和 BMP</span>
-          <Button variant="default" size="default" onClick={importImages} disabled={!!busy || tool === 'hand'}>
+          <Button
+            variant="default"
+            size="default"
+            onClick={importImages}
+            disabled={!!busy || tool === 'hand'}
+          >
             <Upload />
             导入图片<kbd>Ctrl I</kbd>
           </Button>
@@ -68,6 +74,7 @@ function StatusBar({ draftStatus }: { draftStatus: DraftStatus }) {
   const count = useEditor((s) => s.selectedIds.length)
   const placingText = useEditor((s) => s.tool === 'text')
   const selected = layers.find((layer) => layer.id === id)
+  const child = resolveRedaction(layers, id)
   const zoom = useEditor((s) => s.view.zoom)
   const { zoomTo } = useEditor.getState()
   const label = draftLabel(draftStatus)
@@ -86,6 +93,13 @@ function StatusBar({ draftStatus }: { draftStatus: DraftStatus }) {
           </>
         ) : count > 1 ? (
           <span>已选择 {count} 个图层</span>
+        ) : child ? (
+          <>
+            <i />
+            <span>
+              {effectNames[child.value.effect]} {child.index + 1} · {child.source.name}
+            </span>
+          </>
         ) : (
           selected && (
             <>
@@ -151,6 +165,8 @@ export function EditorShell({
   }, [textFocus])
   const selectedImageId = useEditor((s) => {
     if (s.selectedIds.length !== 1) return null
+    const child = resolveRedaction(s.project.layers, s.selectedId)
+    if (child) return child.sourceId
     const layer = s.project.layers.find((item) => item.id === s.selectedId)
     return isImageLayer(layer) ? layer.id : null
   })
@@ -239,11 +255,7 @@ export function EditorShell({
                 }}
                 onDoubleClick={() => setWidth(288)}
               />
-              <Inspector
-                {...actions}
-                imageTab={imageTab}
-                setImageTab={setImageTab}
-              />
+              <Inspector {...actions} imageTab={imageTab} setImageTab={setImageTab} />
             </div>
           )}
         </div>

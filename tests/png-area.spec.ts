@@ -179,7 +179,7 @@ test('solid redaction and an ellipse mask survive both selection and region expo
   await page.mouse.down()
   await page.mouse.move(x + 8, y + 8, { steps: 6 })
   await page.mouse.up()
-  await button(page, '完成').click()
+  await page.keyboard.press('Escape')
   await button(page, '形状蒙版').click()
   await button(page, '椭圆形').click()
   await settings(page)

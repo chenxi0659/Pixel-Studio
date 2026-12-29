@@ -1,9 +1,10 @@
 import { useId, useMemo, useState } from 'react'
 import { Dialog } from 'radix-ui'
+import { resolveRedaction } from '../core/references'
 import { useEditor } from '../core/store'
 import { defaultQuality, exportFormats } from '../export/formats'
 import { exportError } from '../export/geometry'
-import { exportSelection } from '../export/selection'
+import { exportSelection, hiddenCoverError } from '../export/selection'
 import type { Actions, ExportFit, ExportFormat, ExportOptions, ExportRegion } from '../model'
 import { Button } from './primitives'
 import { resolutions } from './resolutions'
@@ -107,7 +108,8 @@ export function ExportDialog({
 }) {
   const board = useEditor((s) => s.project)
   const ids = useEditor((s) => s.selectedIds)
-  const selection = useMemo(() => exportSelection(board, ids), [board, ids])
+  const child = ids.length === 1 && !!resolveRedaction(board.layers, ids[0])
+  const selection = useMemo(() => (child ? null : exportSelection(board, ids)), [board, ids, child])
   const [scope, setScope] = useState<ExportDraft['scope']>(initial?.scope ?? 'board')
   const partial = scope === 'area'
   const selected = scope === 'selection'
@@ -152,7 +154,10 @@ export function ExportDialog({
   const options =
     format === 'png' ? pngOptions : { ...pngOptions, format, quality: inputNumber(quality) }
   const copyError =
-    selected && !selection ? '画板内没有可导出的选中对象' : exportError(board, pngOptions)
+    selected && !selection
+      ? '画板内没有可导出的选中对象'
+      : (hiddenCoverError(selected ? selection!.layers : board.layers) ??
+        exportError(board, pngOptions))
   const error = copyError ?? (format === 'png' ? null : exportError(board, options))
 
   async function submit(copy: boolean) {
@@ -224,12 +229,19 @@ export function ExportDialog({
                 size="small"
                 aria-pressed={selected}
                 disabled={!selection}
-                title={selection ? '仅导出画板内的选中图层' : '请先选择画板内的可见图层'}
+                title={
+                  child
+                    ? '请先选择打码层的来源图片'
+                    : selection
+                      ? '仅导出画板内的选中图层'
+                      : '请先选择画板内的可见图层'
+                }
                 onClick={() => setScope('selection')}
               >
                 选中对象
               </Button>
             </div>
+            {child && <p>打码层不能单独导出。请返回来源图片，再选择「选中对象」。</p>}
             {selected && selection && (
               <p>
                 {selection.layers.length} 个图层 · 画板内 {selection.region.width} ×{' '}

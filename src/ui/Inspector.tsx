@@ -14,14 +14,14 @@ import {
   Unlink2,
 } from 'lucide-react'
 import type { Actions, Layer } from '../model'
-import { layerContent } from '../core/references'
+import { layerContent, resolveRedaction } from '../core/references'
 import { useEditor } from '../core/store'
 import { getAsset } from '../assets'
 import { Button, Item, Menu } from './primitives'
 
 import { DecorationPanel } from './DecorationPanel'
 import { AdjustmentPanel } from './AdjustmentPanel'
-import { PrivacyPanel } from './PrivacyPanel'
+import { PrivacyPanel, RedactionProperties, RedactionWarning } from './PrivacyPanel'
 import { Field } from './Field'
 import { LayerPanel } from './LayerPanel'
 import { MarkerPanel } from './MarkerPanel'
@@ -118,6 +118,7 @@ function LayerProperties({
           画布属性
         </Button>
       </h2>
+      <RedactionWarning source={layer} />
       {layer.locked ? (
         <p>图层已锁定，在下方图层列表解锁后可编辑。</p>
       ) : (
@@ -272,52 +273,53 @@ export function Inspector({
   const cropping = useEditor((s) => !!s.cropDraft)
   const tool = useEditor((s) => s.tool)
   const privacy = useEditor((s) => s.privacy)
-  const selected = layers.filter((l) => ids.includes(l.id))
+  const picked = new Set(ids)
+  const selected = layers.filter((l) => picked.has(l.id))
+  const child = ids.length === 1 ? resolveRedaction(layers, ids[0]) : undefined
   const content = selected.length === 1 ? layerContent(selected[0]) : undefined
   return (
     <aside className="ps-inspector" aria-label="属性与图层">
       {privacy && content?.kind === 'image' ? (
         <PrivacyPanel layer={selected[0]} privacy={privacy} />
-      ) : (
-        <>
-          {cropping ? (
-            <CropProperties />
-          ) : tool === 'picker' ? (
-            <PickerPanel layer={selected.length === 1 ? selected[0] : undefined} />
-          ) : tool === 'marker' ? (
-            <MarkerPanel />
-          ) : tool === 'annotate' ? (
-            <AnnotationPanel />
-          ) : selected.length === 0 ? (
-            <BoardProperties />
-          ) : content ? (
-            content.kind === 'marker' ? (
-              <MarkerPanel key={selected[0].id} layer={selected[0]} />
-            ) : content.kind === 'annotation' ? (
-              <AnnotationPanel key={selected[0].id} layer={selected[0]} />
-            ) : content.kind === 'text' ? (
-              <TextProperties key={selected[0].id} layer={selected[0]} busy={!!busy} />
-            ) : (
-              <LayerProperties
-                key={selected[0].id}
-                layer={selected[0]}
-                assetId={content.value}
-                tab={imageTab.id === selected[0].id ? imageTab.tab : 'transform'}
-                setTab={setImageTab}
-              />
-            )
-          ) : (
-            <MultiProperties selected={selected} />
-          )}
-          <LayerPanel
-            importImages={importImages}
-            busy={busy}
-            layers={layers}
-            ids={ids}
-            cropping={cropping}
+      ) : cropping ? (
+        <CropProperties />
+      ) : tool === 'picker' ? (
+        <PickerPanel layer={selected.length === 1 ? selected[0] : undefined} />
+      ) : tool === 'marker' ? (
+        <MarkerPanel />
+      ) : tool === 'annotate' ? (
+        <AnnotationPanel />
+      ) : child ? (
+        <RedactionProperties key={child.id} child={child} />
+      ) : selected.length === 0 ? (
+        <BoardProperties />
+      ) : content ? (
+        content.kind === 'marker' ? (
+          <MarkerPanel key={selected[0].id} layer={selected[0]} />
+        ) : content.kind === 'annotation' ? (
+          <AnnotationPanel key={selected[0].id} layer={selected[0]} />
+        ) : content.kind === 'text' ? (
+          <TextProperties key={selected[0].id} layer={selected[0]} busy={!!busy} />
+        ) : (
+          <LayerProperties
+            key={selected[0].id}
+            layer={selected[0]}
+            assetId={content.value}
+            tab={imageTab.id === selected[0].id ? imageTab.tab : 'transform'}
+            setTab={setImageTab}
           />
-        </>
+        )
+      ) : (
+        <MultiProperties selected={selected} />
       )}
+      <LayerPanel
+        importImages={importImages}
+        busy={busy}
+        layers={layers}
+        ids={ids}
+        cropping={cropping}
+        privacy={privacy}
+      />
     </aside>
   )
 }

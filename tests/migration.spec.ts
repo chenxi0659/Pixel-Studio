@@ -202,6 +202,164 @@ test('2E 组内同素材同区域 ID 可独立选择、移动、删除与撤销'
   expect(PNG.sync.read(await download(page, 'Control+e')).data.equals(original)).toBe(true)
 })
 
+function clipboard(page: Page, type: 'copy' | 'cut' | 'paste', token?: string) {
+  return page.evaluate(
+    ({ type, token }) => {
+      const data = new DataTransfer()
+      if (token) data.setData('text/plain', token)
+      document.dispatchEvent(new ClipboardEvent(type, { bubbles: true, clipboardData: data }))
+      return data.getData('text/plain')
+    },
+    { type, token },
+  )
+}
+
+test('2E 剪切组内最后一层打码后缩放视口仍能粘回来源，撤销分两步', async ({ page }) => {
+  await openArchive(page, archive(), 4)
+  const pixels = async () => PNG.sync.read(await download(page, 'Control+e')).data
+  const original = await pixels()
+  const row = page.locator('[data-source-id=b]')
+  await row.locator('.ps-name').click()
+  const token = await clipboard(page, 'cut')
+  expect(token).toMatch(/^Pixel Studio · /)
+  await expect(row).toHaveCount(0)
+  await expect(active(page)).toHaveCount(2)
+  await page.keyboard.press('1')
+  await clipboard(page, 'paste', token)
+  await expect(row).toHaveAttribute('data-active', 'true')
+  await expect(row).not.toHaveAttribute('data-redaction', 'r')
+  await expect(page.locator('[data-source-id=a]')).toHaveAttribute('data-redaction', 'r')
+  expect((await pixels()).equals(original)).toBe(true)
+  await page.keyboard.press('Control+z')
+  await expect(row).toHaveCount(0)
+  await page.keyboard.press('Control+z')
+  await expect(row).toHaveAttribute('data-redaction', 'r')
+  await expect(row).toHaveAttribute('data-active', 'true')
+  await expect(undo(page)).toBeDisabled()
+})
+
+test('2E 双击组内遮挡、复制改色和重排，粘到另一张图后重开保持来源、锁和像素', async ({
+  page,
+  browser,
+}) => {
+  await openArchive(page, archive(), 4)
+  const first = page.locator('[data-source-id=a]')
+  const second = page.locator('[data-source-id=b]')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await page.keyboard.press('1')
+  const box = (await page.locator('.upper-canvas').boundingBox())!
+  await page.mouse.dblclick(box.x + box.width / 2 - 80, box.y + box.height / 2)
+  await expect(first).toHaveAttribute('data-active', 'true')
+  await page.keyboard.press('Control+d')
+  await expect(first).toHaveCount(2)
+  const copy = page.locator('[data-source-id=a]:not([data-redaction=r])')
+  await expect(copy).toHaveAttribute('data-active', 'true')
+  await button('红色').click()
+  const pixels = async () => PNG.sync.read(await download(page, 'Control+e')).data
+  const at = (data: Buffer, x: number) => [
+    ...data.subarray((48 * 256 + x) * 4, (48 * 256 + x + 1) * 4),
+  ]
+  expect(at(await pixels(), 48)).toEqual([222, 67, 67, 255])
+  await button('下移一层').click()
+  await expect(copy).toHaveAttribute('data-active', 'true')
+  expect(at(await pixels(), 48)).toEqual([17, 34, 51, 255])
+  // Pick the lower duplicate explicitly. Its upper sibling and the group must stay put.
+  await copy.locator('.ps-name').click()
+  await page.mouse.move(box.x + box.width / 2 - 80, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 - 68, box.y + box.height / 2, { steps: 4 })
+  await page.mouse.up()
+  await expect(copy).toHaveAttribute('data-active', 'true')
+  const offset = await pixels()
+  expect(at(offset, 36)).toEqual([17, 34, 51, 255])
+  expect(at(offset, 70)).toEqual([222, 67, 67, 255])
+  expect(at(offset, 116)).toEqual([17, 34, 51, 255])
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Control+z')
+  expect(at(await pixels(), 48)).toEqual([222, 67, 67, 255])
+  await page.keyboard.press('Control+y')
+  const token = await clipboard(page, 'copy')
+  expect(token).toMatch(/^Pixel Studio · /)
+  await second.locator('.ps-name').click()
+  await clipboard(page, 'paste', token)
+  await expect(second).toHaveCount(2)
+  const pasted = page.locator('[data-source-id=b]:not([data-redaction=r])')
+  await expect(pasted).toHaveAttribute('data-active', 'true')
+  expect(await pasted.getAttribute('data-redaction')).not.toEqual(
+    await copy.getAttribute('data-redaction'),
+  )
+  await pasted.getByRole('button', { name: '锁定打码层' }).click()
+  const result = await pixels()
+  expect(at(result, 48)).toEqual([17, 34, 51, 255])
+  expect(at(result, 128)).toEqual([222, 67, 67, 255])
+  const saved = await download(page, 'Control+Shift+s')
+  expect(decodeArchive(saved).size).toBe(2)
+  const fresh = await browser.newPage()
+  try {
+    await openArchive(fresh, saved, 4)
+    await expect(fresh.locator('[data-redaction]')).toHaveCount(4)
+    await expect(fresh.locator('[data-source-id=b]').getByLabel('解锁打码层')).toHaveCount(1)
+    expect(PNG.sync.read(await download(fresh, 'Control+e')).data.equals(result)).toBe(true)
+  } finally {
+    await fresh.close()
+  }
+})
+
+test('2E 隐藏与锁定同一子层后草稿恢复仍拒绝导出，显示后恢复原遮挡', async ({ page }) => {
+  await openArchive(page, archive(), 4)
+  const original = PNG.sync.read(await download(page, 'Control+e')).data
+  const row = page.locator('[data-source-id=a][data-redaction=r]')
+  await row.getByRole('button', { name: '隐藏打码层' }).click()
+  await row.getByRole('button', { name: '锁定打码层' }).click()
+  await expect(page.locator('.draft-status')).toContainText('草稿已保存', { timeout: 10000 })
+  const draft = await snapshot(page)
+  const bytes = decodeArchive(Uint8Array.from(draft!.blob)).get('project.json')
+  const saved = JSON.parse(new TextDecoder().decode(bytes))
+  expect(saved.redactionLayers).toBe(1)
+  expect(saved.project.layers[0].redactions[0].layerState).toEqual({ hidden: true, locked: true })
+  await page.reload()
+  await page.getByRole('button', { name: '恢复草稿', exact: true }).click()
+  await idle(page)
+  await expect(row).toHaveAttribute('data-hidden', 'true')
+  await page.keyboard.press('Control+e')
+  await expect(page.locator('.notice')).toContainText('隐藏的打码层')
+  await row.getByRole('button', { name: '解锁打码层' }).click()
+  await row.getByRole('button', { name: '显示打码层' }).click()
+  expect(PNG.sync.read(await download(page, 'Control+e')).data.equals(original)).toBe(true)
+})
+
+test('2E 一万块打码可跳转到最底层，跨页排序、超限拒绝和撤销仍选中同一层', async ({ page }) => {
+  const redactions = Array.from({ length: 10_000 }, (_, i) => ({
+    ...image.redactions![0],
+    id: `r${i}`,
+  }))
+  const layer = { ...image, groupId: undefined, redactions }
+  await openArchive(page, archive({ project: { ...legacy, layers: [layer] } }), 1)
+  const jump = page.getByLabel('同名 的打码层范围')
+  await expect(page.locator('[data-redaction]')).toHaveCount(100)
+  await jump.selectOption('99')
+  const row = page.locator('[data-redaction=r0]')
+  await row.locator('.ps-name').click()
+  await expect(row).toHaveAttribute('data-active', 'true')
+  await page.keyboard.press('Control+d')
+  await expect(page.locator('.notice')).toContainText('10,000')
+  await expect(undo(page)).toBeDisabled()
+  const boundary = page.locator('[data-redaction=r99]')
+  await boundary.locator('.ps-name').click()
+  await page.getByRole('button', { name: '上移一层', exact: true }).click()
+  await expect(jump).toHaveValue('98')
+  await expect(boundary).toHaveAttribute('data-active', 'true')
+  await page.keyboard.press('Control+z')
+  await expect(jump).toHaveValue('99')
+  await expect(boundary).toHaveAttribute('data-active', 'true')
+  await page.getByRole('button', { name: '返回来源' }).click()
+  await page.keyboard.press('r')
+  await page.getByLabel('绘制区域范围').selectOption('99')
+  await page.locator('.ps-region-list .ps-name').last().click()
+  await expect(row).toHaveAttribute('data-active', 'true')
+  await expect(page.locator('.ps-region-list .ps-name')).toHaveCount(100)
+})
+
 test('2D V1 重存为 V2，跨窗口重开保留分组、同源打码和每个导出像素', async ({ page, browser }) => {
   await openArchive(page, archive(), 4)
   await expect(dirty(page)).toHaveCount(0)

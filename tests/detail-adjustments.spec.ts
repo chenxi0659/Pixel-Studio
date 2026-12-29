@@ -36,7 +36,7 @@ async function openImage(page: Page, secret?: number) {
     await page.mouse.down()
     await page.mouse.move(x + 32, y + 20, { steps: 6 })
     await page.mouse.up()
-    await button(page, '完成').click()
+    await page.keyboard.press('Escape')
   }
   await button(page, '调整').click()
   return { x, y }

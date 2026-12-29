@@ -613,7 +613,7 @@ test('文字层禁用裁剪与打码、C/R 无效果；既有图片裁剪回归�
   await expect(page.getByRole('button', { name: '应用裁剪' })).toHaveCount(0)
   await expect(cropButton).toHaveAttribute('aria-pressed', 'false')
   await page.keyboard.press('r')
-  await expect(page.getByRole('button', { name: '完成', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '纯色遮挡', exact: true })).toHaveCount(0)
   await expect(redactButton).toHaveAttribute('aria-pressed', 'false')
   expect((await exportShot(page)).digest).toBe(original.digest)
 

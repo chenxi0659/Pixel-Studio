@@ -78,7 +78,7 @@ test('a saved archive alone restores editable text, redacted copies, effects and
   await page.mouse.down()
   await page.mouse.move(x + 32, y + 20, { steps: 5 })
   await page.mouse.up()
-  await button(page, '完成').click()
+  await page.keyboard.press('Escape')
   await button(page, '装饰').click()
   await number(page, '圆角', 22)
   await number(page, '描边宽度', 6)
@@ -263,7 +263,7 @@ async function reopenSelectedImage(page: Page) {
 
 for (const [tab, tool, exit, control] of [
   ['调整', '裁剪', '取消', '亮度'],
-  ['形状蒙版', '打码', '完成', '心形'],
+  ['形状蒙版', '打码', 'Escape', '心形'],
   ['装饰', '取色器 (I)', '退出取色', '圆角'],
 ] as const) {
   test(`1C ${tab} → ${tool} → ${exit} restores the tab without a document edit`, async ({ page }) => {
@@ -274,7 +274,8 @@ for (const [tab, tool, exit, control] of [
     await button(page, tool).click()
     await expect(button(page, tab)).toHaveCount(0)
     if (tool === '裁剪') await button(page, '1:1').click()
-    await button(page, exit).click()
+    if (exit === 'Escape') await page.keyboard.press(exit)
+    else await button(page, exit).click()
     await expect(button(page, '样图.png')).toHaveAttribute('aria-pressed', 'true')
     await expect(dirty(page)).toHaveCount(0)
     await expect(button(page, '撤销 (Ctrl+Z)')).toBeDisabled()
@@ -303,7 +304,7 @@ test('1C a temporary picker opened from a collapsed inspector preserves the imag
 
 for (const [tool, exit] of [
   ['c', '取消'],
-  ['r', '完成'],
+  ['r', '纯色遮挡'],
 ] as const) {
   test(`1C ${tool} opened from a collapsed inspector restores the image tab`, async ({ page }) => {
     await seed(page)

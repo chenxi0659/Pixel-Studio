@@ -127,7 +127,7 @@ test('JPEG and WebP keep selection redactions without inserting an undo step', a
   await page.mouse.down()
   await page.mouse.move(x + 12, y + 8, { steps: 6 })
   await page.mouse.up()
-  await button(page, '完成').click()
+  await page.keyboard.press('Escape')
   for (const format of formats) {
     await settings(page)
     await button(page, format).click()

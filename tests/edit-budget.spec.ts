@@ -210,7 +210,7 @@ test('2B 打码区域超限不改变原区域，导出像素与有效遮挡相�
   await checkClean(page)
   await expect(original).toHaveCount(1)
   await expect(original).toHaveAttribute('aria-pressed', 'true')
-  await button(page, '完成').click()
+  await page.keyboard.press('Escape')
   const download = page.waitForEvent('download')
   await page.keyboard.press('Control+e')
   const png = PNG.sync.read(await readFile(await (await download).path()))

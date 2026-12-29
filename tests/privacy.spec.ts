@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
+import { settings } from './png-helpers'
 
 // A ramp, a hard edge, and an alternating pattern distinguish each treatment.
 function source(x: number, y: number) {
@@ -72,7 +73,8 @@ test('solid rectangle conceals every interior pixel and deletes without deleting
   expect((await pixels(page))(0, 0)).toEqual(source(0, 0))
   await page.keyboard.press('Control+z')
   expect((await pixels(page))(0, 0)).toEqual(solid)
-  await button(page, '完成').click()
+  await expect(button(page, '完成')).toHaveCount(0)
+  await page.keyboard.press('Escape')
   await expect(page.locator('[data-layer]')).toHaveCount(1)
   await expect(page.locator('[data-layer] img')).toHaveCount(0)
   await expect(page.getByLabel('已打码')).toBeVisible()
@@ -136,7 +138,7 @@ test('a brush stroke is one undo transaction and stays attached to source pixels
   expect(clean(20, -32)).not.toEqual(solid)
   expect(clean(-20, -32)).not.toEqual(solid)
   await page.keyboard.press('Control+y')
-  await button(page, '完成').click()
+  await page.keyboard.press('r')
   await button(page, '恢复原图框').click()
   await button(page, '水平翻转').click()
   await angle.fill('0')
@@ -146,6 +148,195 @@ test('a brush stroke is one undo transaction and stays attached to source pixels
   expect(restored(32, -20)).toEqual(solid)
   expect(restored(-32, 0)).toEqual(source(-32, 0))
   expect(restored(110, 0)).toEqual(source(110, 0))
+})
+
+test('2E 松手即新增；画布拖动和缩放各一步，取消不改像素或重做', async ({ page }) => {
+  await setup(page)
+  await page.keyboard.press('r')
+  await draw(page, -60, -20, -20, 20)
+  const row = page.locator('[data-redaction]')
+  await expect(row).toHaveCount(1)
+  await page.keyboard.press('v')
+  await draw(page, -40, 0, 10, 0)
+  await expect(row).toHaveAttribute('data-active', 'true')
+  const moved = await pixels(page)
+  expect(moved(-40, 0)).toEqual(source(-40, 0))
+  expect(moved(10, 0)).toEqual(solid)
+  expect(moved(45, 25)).toEqual(source(45, 25))
+  await draw(page, 30, 20, 62, 36)
+  expect((await pixels(page))(45, 25)).toEqual(solid)
+  await page.keyboard.press('Control+z')
+  const box = (await page.locator('.upper-canvas').boundingBox())!
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2
+  await page.mouse.move(x + 10, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 90, y, { steps: 6 })
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await expect(row).toHaveAttribute('data-active', 'true')
+  const cancelled = await pixels(page)
+  for (const [u, v] of [
+    [10, 0],
+    [45, 25],
+    [90, 0],
+  ])
+    expect(cancelled(u, v)).toEqual(moved(u, v))
+  await page.keyboard.press('Control+y')
+  expect((await pixels(page))(45, 25)).toEqual(solid)
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Control+z')
+  expect((await pixels(page))(-40, 0)).toEqual(solid)
+  await page.keyboard.press('Control+z')
+  await expect(row).toHaveCount(0)
+  await expect(page.locator('[data-layer]')).toHaveCount(1)
+})
+
+test('2E 绘制中副指针退出不解除导出保护，未失焦的笔宽直接用于绘制和首次拖动', async ({ page }) => {
+  await setup(page)
+  await page.keyboard.press('r')
+  await button(page, '画笔').click()
+  const width = page.getByLabel('画笔大小', { exact: true })
+  await width.fill('80')
+  const canvas = page.locator('.upper-canvas')
+  const box = (await canvas.boundingBox())!
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2
+  const exportButton = page.locator('header').getByText('导出 PNG')
+  let downloads = 0
+  page.on('download', () => downloads++)
+  await page.mouse.move(x - 50, y)
+  await page.mouse.down()
+  await canvas.evaluate((el) => {
+    for (const type of ['pointercancel', 'lostpointercapture']) {
+      el.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, pointerType: 'touch', pointerId: 1234 }),
+      )
+    }
+  })
+  await expect(exportButton).toBeDisabled()
+  await exportButton.evaluate((el: HTMLButtonElement) => el.click())
+  await page.keyboard.press('Control+e')
+  await page.mouse.up()
+  await expect(exportButton).toBeEnabled()
+  await expect(page.locator('[data-redaction]')).toHaveCount(1)
+  await page.locator('[data-redaction] .ps-name').click()
+  await expect(width).toHaveValue('80')
+  expect((await pixels(page))(-50, 32)).toEqual(solid)
+  expect(downloads).toBe(1)
+  await width.fill('16')
+  await draw(page, -50, 0, 50, 0)
+  await expect(width).toHaveValue('16')
+  const moved = await pixels(page)
+  expect(moved(-50, 0)).toEqual(source(-50, 0))
+  expect(moved(50, 0)).toEqual(solid)
+  expect(moved(50, 32)).toEqual(source(50, 32))
+  await page.keyboard.press('Control+z')
+  await expect(width).toHaveValue('16')
+  expect((await pixels(page))(-50, 0)).toEqual(solid)
+  await page.keyboard.press('Control+z')
+  await expect(width).toHaveValue('80')
+})
+
+test('2E 拖动遮挡时拦截导出和删除，松手后只导出最终位置', async ({ page }) => {
+  await setup(page)
+  await page.keyboard.press('r')
+  await draw(page, -80, -20, -40, 20)
+  await page.keyboard.press('Escape')
+  const box = (await page.locator('.upper-canvas').boundingBox())!
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2
+  await page.mouse.move(x - 60, y)
+  await page.mouse.down()
+  await page.mouse.move(x, y, { steps: 4 })
+  let downloads = 0
+  page.on('download', () => downloads++)
+  const exportButton = page.locator('header').getByText('导出 PNG')
+  await expect(exportButton).toBeDisabled()
+  await exportButton.evaluate((el: HTMLButtonElement) => el.click())
+  await page.keyboard.press('Control+e')
+  await page.keyboard.press('Delete')
+  await page.mouse.up()
+  await expect(page.locator('[data-redaction]')).toHaveCount(1)
+  await expect(page.locator('.operation')).toHaveCount(0)
+  const at = await pixels(page)
+  expect(downloads).toBe(1)
+  expect(at(0, 0)).toEqual(solid)
+  expect(at(-60, 0)).toEqual(source(-60, 0))
+})
+
+test('2E 旋转翻转后移动画笔点并用角柄等比缩放，修改强度可撤销', async ({ page }) => {
+  await setup(page)
+  await button(page, '水平翻转').click()
+  const angle = page.getByLabel('旋转角度')
+  await angle.fill('90')
+  await angle.press('Enter')
+  await page.keyboard.press('r')
+  await button(page, '画笔').click()
+  await draw(page, 0, -32, 0, -32)
+  await page.keyboard.press('Escape')
+  await draw(page, 0, -32, 0, 16)
+  await expect(page.getByLabel('画笔大小', { exact: true })).toHaveValue('40')
+  const moved = await pixels(page)
+  expect(moved(0, -32)).not.toEqual(solid)
+  expect(moved(0, 16)).toEqual(solid)
+  expect(moved(30, 46)).not.toEqual(solid)
+  await draw(page, 20, 36, 40, 56)
+  await expect(page.getByLabel('画笔大小', { exact: true })).toHaveValue('60')
+  expect((await pixels(page))(30, 46)).toEqual(solid)
+  await button(page, '模糊').click()
+  const radius = page.getByLabel('模糊半径', { exact: true })
+  await radius.fill('32')
+  await radius.press('Enter')
+  await expect(radius).toHaveValue('32')
+  await page.keyboard.press('Control+z')
+  await expect(radius).toHaveValue('16')
+  await page.keyboard.press('Control+z')
+  expect((await pixels(page))(30, 46)).toEqual(solid)
+})
+
+test('2E 子层与来源锁定阻止误删，隐藏时阻止快捷导出、三种格式与复制', async ({ page }) => {
+  await setup(page)
+  await page.keyboard.press('r')
+  await draw(page, -20, -20, 20, 20)
+  const row = page.locator('[data-redaction]')
+  await row.locator('.ps-name').click()
+  await button(page, '锁定打码层').click()
+  await expect(button(page, '模糊')).toBeDisabled()
+  await page.keyboard.press('Delete')
+  await page.keyboard.press('Shift+ArrowRight')
+  await button(page, '返回来源').click()
+  await expect(button(page, '删除图层 (Delete)')).toBeDisabled()
+  await page.keyboard.press('Delete')
+  await expect(row).toHaveCount(1)
+  await button(page, '解锁打码层').click()
+  await button(page, '锁定图层').click()
+  await row.locator('.ps-name').click()
+  await expect(button(page, '隐藏打码层')).toBeDisabled()
+  await page.keyboard.press('Delete')
+  await expect(row).toHaveCount(1)
+  await button(page, '解锁图层').click()
+  await button(page, '隐藏打码层').click()
+  await expect(button(page, '模糊')).toBeDisabled()
+  let downloads = 0
+  page.on('download', () => downloads++)
+  await page.keyboard.press('Control+e')
+  await expect(page.locator('.notice')).toContainText('隐藏的打码层')
+  await settings(page)
+  await expect(button(page, '选中对象')).toBeDisabled()
+  await button(page, '取消').click()
+  await button(page, '返回来源').click()
+  await settings(page)
+  for (const choice of ['PNG', 'JPEG', 'WebP', '指定区域', '选中对象']) {
+    await button(page, choice).click()
+    await expect(page.getByRole('dialog').getByRole('alert')).toContainText('隐藏的打码层')
+    await expect(button(page, '确认导出')).toBeDisabled()
+    await expect(button(page, '复制为 PNG')).toBeDisabled()
+  }
+  await button(page, '取消').click()
+  expect(downloads).toBe(0)
+  await button(page, '显示打码层').click()
+  expect((await pixels(page))(-15, 0)).toEqual(solid)
 })
 
 test('overlapping effects cannot leak source pixels beneath a solid cover', async ({ page }) => {
