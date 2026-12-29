@@ -17,7 +17,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { Editor, Project } from '../model'
-import { canvasContextTargets } from '../core/layerContext'
+import { canvasContextTargets, trackContextPointers } from '../core/layerContext'
 import { captureStyle, compatibleFields, styleChanges } from '../core/layerStyle'
 import { redactionKey } from '../core/references'
 import { useEditor } from '../core/store'
@@ -43,13 +43,11 @@ function current(state: Editor, ctx: Context) {
   return available(state) && state.project === ctx.project && state.selectedIds === ctx.ids
 }
 
+const inputSelector = 'input,textarea,select,[contenteditable],[role=slider]'
+
 function layerContext(event: MouseEvent): Context | undefined {
   const target = event.target
-  if (
-    !(target instanceof Element) ||
-    target.closest('input,textarea,select,[contenteditable],[role=slider]')
-  )
-    return
+  if (!(target instanceof Element) || target.closest(inputSelector)) return
   const row = target.closest<HTMLElement>('.ps-list .ps-row')
   const data = row?.dataset
   const hit =
@@ -83,6 +81,8 @@ export function useLayerMenu(busy: boolean, showInspector: () => void) {
   const [context, setContext] = useState<Context>()
   const [picker, setPicker] = useState<CopiedStyle>()
   const [copied, setCopied] = useState<CopiedStyle>()
+  const pointers = useRef(new Set<number>())
+  useEffect(() => trackContextPointers(pointers.current), [])
   const epoch = useEditor((s) => s.documentEpoch)
   const valid = useEditor((s) => !context || current(s, context))
   useEffect(() => {
@@ -98,6 +98,16 @@ export function useLayerMenu(busy: boolean, showInspector: () => void) {
     return () => window.removeEventListener('blur', close)
   }, [busy, valid, context])
   return {
+    guard(event: MouseEvent) {
+      const target = event.target
+      if (!pointers.current.size || !(target instanceof Element) || target.closest(inputSelector))
+        return
+      // Stop before the canvas settles fields or resolves a hit.
+      if (target.closest('canvas,.ps-list .ps-row')) {
+        event.preventDefault()
+        event.stopPropagation()
+      }
+    },
     open(event: MouseEvent) {
       if (!busy) setContext(layerContext(event))
     },
@@ -268,6 +278,11 @@ function LayerMenu({
               )}
               <Divider />
             </>
+          )}
+          {a.inline && (
+            <Menu.Label className="ps-menu-label">
+              复制和删除将作用于整组（{a.moving.size} 层）
+            </Menu.Label>
           )}
           {item('复制图层', Copy, !a.duplicateBlocked, (s) => s.duplicate(id), 'Ctrl+D')}
           {item('删除图层', Trash2, !a.deleteBlocked, (s) => s.remove(id), 'Delete')}

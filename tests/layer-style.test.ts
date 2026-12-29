@@ -12,6 +12,7 @@ import { makeInk } from '../src/ink'
 import type { Layer, Project } from '../src/model'
 import { captureProject } from '../src/project'
 import { MAX_MANIFEST_BYTES } from '../src/project/archive'
+import { parseManifest } from '../src/project/manifest'
 import { prepareManifest } from '../src/project/pack'
 import { DEFAULT_TEXT, textLayout } from '../src/text'
 
@@ -280,6 +281,73 @@ it('avoids repeated writes when a legacy stroke is wider than the editable range
   expect(styleChanges(snapshot, [wide], all)).toStrictEqual({})
   const max = { ...arrow, annotation: { ...defaultAnnotation, strokeWidth: 64 } }
   expect(styleChanges(snapshot, [max], all)).toStrictEqual({})
+})
+
+it('keeps zero-span legacy pen axes fixed when pasting a thinner stroke in a batch', () => {
+  const pen = { ...arrow, annotation: { ...defaultAnnotation, kind: 'pen', strokeWidth: 12 } }
+  const layers = [
+    {
+      ...pen,
+      id: 'v',
+      width: 3,
+      height: 120,
+      ink: [
+        { x: 0.5, y: 0 },
+        { x: 0.5, y: 1 },
+      ],
+    },
+    {
+      ...pen,
+      id: 'h',
+      width: 120,
+      height: 10,
+      ink: [
+        { x: 0, y: 0.5 },
+        { x: 1, y: 0.5 },
+      ],
+    },
+    arrow,
+  ]
+  const { project } = parseManifest(
+    new TextEncoder().encode(
+      JSON.stringify({
+        format: 'pixel-studio',
+        formatVersion: 1,
+        assets: [],
+        project: { version: 1, width: 640, height: 480, layers },
+      }),
+    ),
+  )
+  get().loadProject(project)
+  get().selectMany(['h', 'v', arrow.id])
+  const snapshot = captureStyle({ ...arrow, annotation: { ...defaultAnnotation, strokeWidth: 4 } })
+  expect(get().patchMany(styleChanges(snapshot, project.layers, ['stroke']))).toBe(true)
+  const [vertical, horizontal, other] = get().project.layers
+  expect(vertical).toMatchObject({ width: 4, height: 112, ink: project.layers[0].ink })
+  expect(horizontal).toMatchObject({ width: 112, height: 4, ink: project.layers[1].ink })
+  expect(other.annotation?.strokeWidth).toBe(4)
+  get().undo()
+  expect(get().project).toBe(project)
+  expect(get().canUndo).toBe(false)
+})
+
+it('preserves target annotation extensions through style paste, save and reopen', () => {
+  const annotation = { ...defaultAnnotation, custom: { id: 'local', value: 123 } }
+  const project = load([{ ...arrow, annotation }])
+  const snapshot = captureStyle({
+    ...arrow,
+    annotation: { ...defaultAnnotation, color: '#123456' },
+  })
+  expect(get().patchMany(styleChanges(snapshot, project.layers, ['stroke']))).toBe(true)
+  const saved = parseManifest(prepareManifest(captureProject(get().project)))
+  expect(saved.project.layers[0].annotation).toEqual({ ...annotation, color: '#123456' })
+})
+
+it('does not narrow a selection or request focus for a single-member legacy group', () => {
+  load([{ ...text, groupId: 'single' }, arrow])
+  const before = get()
+  before.editGroupMember(text.id)
+  expect(get()).toBe(before)
 })
 
 it('refuses the whole batch one target past the manifest limit and keeps selection and redo', () => {

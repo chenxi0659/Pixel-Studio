@@ -221,7 +221,13 @@ export function EditorShell({
     <HintProvider>
       {/* While a file operation is running, block every pointer, focus and edit path into
           the editor. Keyboard shortcuts are separately gated by actions.busy in keys.ts. */}
-      <div className="ps-shell" inert={busy} aria-busy={busy} onContextMenu={layerMenu.open}>
+      <div
+        className="ps-shell"
+        inert={busy}
+        aria-busy={busy}
+        onContextMenuCapture={layerMenu.guard}
+        onContextMenu={layerMenu.open}
+      >
         <TopBar
           {...actions}
           collapsed={collapsed}

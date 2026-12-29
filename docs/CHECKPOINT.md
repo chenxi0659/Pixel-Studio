@@ -1,8 +1,12 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 2G/2H 专项通过
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 2G/2H 兼容与拖动修复
 
-[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 54](../速读报告/2026-12-29-54-右键与样式专项.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
+[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 55](../速读报告/2026-12-29-55-兼容旧笔迹与拖动保护.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
 
 ## 现场
+
+- G 补充风险：菜单按住右键从复制样式划到删除后释放；画布拖 A 时副指针右键释放、或左右键交叠先松左、或取消后无键移动再点 B。需优先验证是否误删或带入旧变换，暂不交付桌面版。
+
+- `main@cbad4ed`，领先 23，未推送。F 旧笔迹、扩展字段和单成员组已用单测复现并修；主线补小窗提示和 `trackContextPointers` 跨入口防换选，随检查点提交。专项 36/36、Edge 3/3，类型、Lint、Rust 11 和 Python 模拟 15 通过。G 反馈对齐子菜单和样式对话框取消后失焦，接 Edge 回归及同入口副指针，再跑全量和桌面。
 
 - 续接 `main@3274b8e`，领先 22，未推送。交接所列 7 文件已扩展至 23，含两个菜单入口、组内属性保护、`styleChanges` 和桌面测试，随本次检查点提交。`pnpm.cmd typecheck`、Lint、脚本语法、单测 32/32、Edge 专项 18/18 通过。Windows、Node 24.18、pnpm.cmd、Cargo、general/explore、Pirten 两个聊天模型，无公开并发上限；本轮两名默认 general 在共享目录独立复核，F 测试仅可新增 `tests/layer-commands.test.ts`，G 只读审查。主线独占其他文件、Edge、Windows 和 Git。接复核修复、全量、桌面；2F 以下均为历史。
 

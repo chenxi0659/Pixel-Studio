@@ -1,5 +1,5 @@
 import { redactionKey, resolveRedaction, selectionUnitKey } from '../core/references'
-import { blockedGroupIds, expandGroupSelection } from '../core/selection'
+import { canEditGroupMember, expandGroupSelection } from '../core/selection'
 import type { Layer } from '../model'
 
 export const effectNames = { solid: '纯色遮挡', pixelate: '马赛克', blur: '模糊' } as const
@@ -54,10 +54,7 @@ export function contextActions(layers: Layer[], ids: string[], hit: string) {
     units,
     canGroup: !blocked && units > 1 && items.every((l) => l.visible === items[0].visible),
     canUngroup: !blocked && items.some((l) => l.groupId),
-    canEdit:
-      !!group &&
-      items.some((l) => l !== member && l.groupId === group) &&
-      !blockedGroupIds(layers).has(group),
+    canEdit: canEditGroupMember(layers, member),
     inline: !!group && targets.length === 1 && items.length > 1,
     canRaise:
       !blocked &&

@@ -26,7 +26,7 @@ import { changeRedaction, insertRedaction } from './redactionEdits'
 import { copyLayers, objectIdAllocator } from './copyLayers'
 import { collageLayout } from './collage'
 import { createTextLayer, normalizeText, textLayout } from '../text'
-import { blockedGroupIds, expandGroupSelection, selectionAfterRemoval } from './selection'
+import { canEditGroupMember, expandGroupSelection, selectionAfterRemoval } from './selection'
 import { checkProjectEdit, checkTextContent } from '../project'
 import { CURRENT_DOCUMENT_VERSION } from '../project/schema'
 import { checkSize } from './size'
@@ -362,7 +362,9 @@ export const useEditor = create<Editor>((set, get) => {
           return old
       }
       if (next.annotation) {
-        if (patch.annotation) next.annotation = normalizeAnnotation(next.annotation)
+        // Retain extensions from the target project when normalizing editable fields.
+        if (patch.annotation)
+          next.annotation = { ...old.annotation, ...normalizeAnnotation(next.annotation) }
         // A style-only edit (e.g. opacity) must also preserve legacy hit boxes.
         const reshape =
           patch.width !== undefined ||
@@ -374,7 +376,8 @@ export const useEditor = create<Editor>((set, get) => {
           const previous = old.annotation.strokeWidth
           const diameter = next.annotation.strokeWidth
           const axis = (size: number, requested?: number) =>
-            size === previous
+            // Legacy frames can be thinner than the nib. drawInkLayer treats that span as zero.
+            size <= previous
               ? diameter
               : requested === undefined
                 ? size - previous + diameter
@@ -640,7 +643,7 @@ export const useEditor = create<Editor>((set, get) => {
         return
       const { layers } = state.project
       const member = layers.find((l) => l.id === id)
-      if (!member?.groupId || blockedGroupIds(layers).has(member.groupId)) return
+      if (!member || !canEditGroupMember(layers, member)) return
       if (member.text) return state.requestTextEdit(id)
       settleEdit()
       set({ ...selection([id]), textFocus: null })

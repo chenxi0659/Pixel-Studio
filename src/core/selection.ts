@@ -9,6 +9,18 @@ export function blockedGroupIds(layers: readonly Layer[]) {
   return blocked
 }
 
+/** Legacy groups can have just one member, or contain hidden or locked siblings. */
+export function canEditGroupMember(layers: readonly Layer[], member?: Layer) {
+  if (!member?.groupId) return false
+  let sibling = false
+  for (const layer of layers) {
+    if (layer.groupId !== member.groupId) continue
+    if (layer.locked || !layer.visible) return false
+    if (layer.id !== member.id) sibling = true
+  }
+  return sibling
+}
+
 export function editableLayerIds(layers: readonly Layer[]) {
   const blocked = blockedGroupIds(layers)
   return layers

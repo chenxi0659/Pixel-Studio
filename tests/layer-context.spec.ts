@@ -281,6 +281,26 @@ test('2G 组内非文字成员的控制柄先恢复整组，单选编辑时删�
   await expect(button(page, '返回整组')).toBeVisible()
 })
 
+test('2G 小窗切换平移仍显示组内提示，收起面板后右键说明整组操作范围', async ({ page }) => {
+  await page.setViewportSize({ width: 920, height: 620 })
+  await open(page, [marker('a', 160, 'g'), marker('b', 480, 'g')])
+  await context(page, name(page, 'a'))
+  await choose(page, '进入组内编辑')
+  await page.keyboard.press('h')
+  await expect(button(page, '返回整组')).toBeVisible()
+  await page.keyboard.press('v')
+  await button(page, '收起右侧面板').click()
+  await context(page, 160)
+  await expect(menu(page).getByText('复制和删除将作用于整组（2 层）')).toBeVisible()
+  await page.keyboard.press('End')
+  await expect(item(page, '删除图层')).toBeFocused()
+  await expect(item(page, '删除图层')).toBeInViewport({ ratio: 1 })
+  await dismiss(page)
+  await button(page, '展开右侧面板').click()
+  await order(page, ['a'], true)
+  await clean(page)
+})
+
 test('2G 收起右侧面板后从画布进入组内文字，焦点和全选保留给输入框', async ({ page }) => {
   const text = { ...createTextLayer(1, 320, height / 2), id: 'text', groupId: 'g' }
   await open(page, [text, marker('other', 560, 'g')])
@@ -335,6 +355,37 @@ test('2G 数值框的原生右键不提交，右键画布先提交位置再命�
   await expect(x).toHaveValue('320')
   await undo(page)
   await expect(x).toHaveValue('120')
+})
+
+test('2G 画布与列表拖动期间，另一指针不能在另一处开启菜单或换选', async ({ page }) => {
+  await open(page, [marker('a', 120), marker('b', 520)])
+  await name(page, 'a').click()
+  const from = await point(page, 120)
+  const to = await point(page, 520)
+  const grip = row(page, 'a').getByRole('button', { name: '拖动排序' })
+  const secondary = { button: 2, buttons: 2, pointerId: 17, pointerType: 'pen' }
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 25, from.y, { steps: 3 })
+  await name(page, 'b').dispatchEvent('contextmenu', secondary)
+  await expect(menu(page)).toHaveCount(0)
+  await order(page, ['a'], true)
+  await page.mouse.up()
+  await undo(page)
+  await grip.hover()
+  await page.mouse.down()
+  await page.locator('canvas.upper-canvas').dispatchEvent('contextmenu', {
+    ...secondary,
+    clientX: to.x,
+    clientY: to.y,
+  })
+  await expect(menu(page)).toHaveCount(0)
+  await order(page, ['a'], true)
+  await page.mouse.up()
+  await context(page, 520)
+  await dismiss(page)
+  await order(page, ['b'], true)
+  await clean(page)
 })
 
 test('2G 锁定层挡住下层命中，含锁定或隐藏成员的组禁止进入，混选禁止批删', async ({ page }) => {

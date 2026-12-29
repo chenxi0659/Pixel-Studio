@@ -1,6 +1,6 @@
 import { FabricObject, Point } from 'fabric'
 import { afterEach, expect, it, vi } from 'vitest'
-import { canvasContextTargets } from '../core/layerContext'
+import { canvasContextTargets, trackContextPointers } from '../core/layerContext'
 import { redactionLayers } from '../core/references'
 import { useEditor } from '../core/store'
 import type { Layer } from '../model'
@@ -84,6 +84,28 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+it('tracks simultaneous drags across surfaces until release, cancellation or blur', () => {
+  vi.stubGlobal('window', new EventTarget())
+  const pointers = new Set<number>()
+  const detach = trackContextPointers(pointers)
+  function send(type: string, pointerId: number, button = 0) {
+    window.dispatchEvent(Object.assign(new Event(type), { pointerId, button }))
+  }
+  for (const end of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) {
+    send('pointerdown', 7)
+    send('pointerdown', 8)
+    send('pointerdown', 9, 2)
+    expect([...pointers]).toEqual([7, 8])
+    send('pointerup', 7)
+    expect([...pointers]).toEqual([8])
+    send(end, 8)
+    expect(pointers.size).toBe(0)
+  }
+  detach()
+  send('pointerdown', 1)
+  expect(pointers.size).toBe(0)
+})
+
 it('publishes a hit only on contextmenu, after blur, with no selection or gesture side effects', () => {
   const initial = useEditor.getState()
   const state = { ...initial, project: { ...initial.project, layers: [photo] }, select: vi.fn() }
@@ -118,8 +140,6 @@ it('publishes a hit only on contextmenu, after blur, with no selection or gestur
   expect(tool).not.toHaveBeenCalled()
   el.dispatchEvent(Object.assign(new Event('pointerdown'), { button: 0, pointerId: 7 }))
   expect(tool).toHaveBeenCalledOnce()
-  expect(request()).toBeUndefined()
-  window.dispatchEvent(Object.assign(new Event('pointerup'), { pointerId: 7 }))
   expect(request(3)).toBeUndefined()
   busy.mockReturnValueOnce(true)
   expect(request()).toBeUndefined()
@@ -132,13 +152,6 @@ it('publishes a hit only on contextmenu, after blur, with no selection or gestur
   expect(field.blur).not.toHaveBeenCalled()
   expect(request(0)).toBe(photo.id)
   expect(state.select).not.toHaveBeenCalled()
-  for (const end of ['pointercancel', 'lostpointercapture', 'blur']) {
-    el.dispatchEvent(Object.assign(new Event('pointerdown'), { button: 0, pointerId: 8 }))
-    expect(request()).toBeUndefined()
-    const target = end === 'lostpointercapture' ? el : window
-    target.dispatchEvent(Object.assign(new Event(end), { pointerId: 8 }))
-    expect(request()).toBe(photo.id)
-  }
   canvas.getScenePoint = () => new Point(100, 100)
   expect(request()).toBeUndefined()
   detach()

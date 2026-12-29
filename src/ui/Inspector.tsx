@@ -288,7 +288,7 @@ export function Inspector({
       : null
   return (
     <aside className="ps-inspector" aria-label="属性与图层">
-      {member && tool === 'select' && !cropping && !privacy && (
+      {member && tool !== 'picker' && !cropping && !privacy && (
         <div className="ps-member-edit">
           <span title={member.name}>组内编辑 · {member.name}</span>
           <Button
@@ -299,7 +299,7 @@ export function Inspector({
             返回整组
           </Button>
           <small>
-            属性和样式只改当前成员。拖动、方向键、复制图层、删除、排序和对齐作用于整组。
+            属性和样式只改当前成员。移动图层、复制图层、删除、排序和对齐作用于整组。
           </small>
         </div>
       )}

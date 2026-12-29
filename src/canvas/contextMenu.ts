@@ -45,34 +45,22 @@ export function attachCanvasContext(
   const el = canvas.upperCanvasEl
   const abort = new AbortController()
   const capture = { capture: true, signal: abort.signal }
-  const pointers = new Set<number>()
 
   // Register before navigation and all other tools. A right press must not
   // start a pan, cancel a placement, or let Fabric begin tracking the pointer.
   el.addEventListener(
     'pointerdown',
     (e) => {
-      if (e.button !== 2) {
-        pointers.add(e.pointerId)
-        return
-      }
+      if (e.button !== 2) return
       e.preventDefault()
       e.stopImmediatePropagation()
     },
     capture,
   )
-  // Fabric marquees can end outside the canvas. Track other pointers too,
-  // since contextmenu.buttons describes only the pointer requesting the menu.
-  const release = (e: PointerEvent) => pointers.delete(e.pointerId)
-  window.addEventListener('pointerup', release, capture)
-  window.addEventListener('pointercancel', release, capture)
-  el.addEventListener('lostpointercapture', release, capture)
-  window.addEventListener('blur', () => pointers.clear(), { signal: abort.signal })
 
   function blocked() {
     const s = useEditor.getState()
     return (
-      pointers.size ||
       busy() ||
       s.tool !== 'select' ||
       s.cropDraft ||
