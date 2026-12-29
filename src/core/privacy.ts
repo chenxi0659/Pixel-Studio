@@ -1,6 +1,6 @@
 import type { Editor, Layer, Privacy, Redaction, RedactionOptions } from '../model'
 import { validCrop } from './crop'
-import { isImageLayer } from './references'
+import { isImageLayer, redactionKey } from './references'
 import { objectIdAllocator } from './copyLayers'
 import { emptyPicker } from './picker'
 
@@ -21,7 +21,7 @@ export function reconcilePrivacy(settings: Privacy | null, layer?: Layer): Priva
   // The caller has already checked single selection. V1 permits a group with just one image.
   if (!settings || !isImageLayer(layer) || !layer.visible || layer.locked) return null
   const current = layer.redactions?.find((r) => r.id === settings.activeId)
-  return current
+  return current && !current.layerState?.locked && !current.layerState?.hidden
     ? { ...options(current), kind: current.kind, activeId: current.id }
     : { ...settings, activeId: null }
 }
@@ -31,6 +31,7 @@ export function privacyCommands(
   set: (s: Partial<Editor>) => void,
   current: () => Layer | undefined,
   rejectEdit: (action: string, error: unknown) => void,
+  append: (source: Layer, child: Redaction) => boolean,
 ): Pick<
   Editor,
   | 'privacy'
@@ -55,7 +56,7 @@ export function privacyCommands(
       if (p) set({ privacy: reconcilePrivacy({ ...p, activeId: id }, current()) })
     },
     configurePrivacy: (changes) => {
-      const { privacy: p, patch } = get(),
+      const { privacy: p } = get(),
         l = current()
       if (!p || !l) return
       const next = { ...p, ...changes }
@@ -71,20 +72,10 @@ export function privacyCommands(
         set({ privacy: next })
         return
       }
-      const active = l.redactions?.find((r) => r.id === next.activeId)
-      if (
-        !active ||
-        Object.entries(options(next)).every(
-          ([key, value]) => active[key as keyof RedactionOptions] === value,
-        )
-      )
-        return
-      patch(l.id, {
-        redactions: l.redactions?.map((r) => (r === active ? { ...r, ...options(next) } : r)),
-      })
+      get().patchRedaction(redactionKey(l.id, next.activeId), options(next))
     },
     addRedaction: (region) => {
-      const { privacy: p, patch } = get(),
+      const { privacy: p } = get(),
         l = current()
       if (!p || !l) return
       if (
@@ -96,18 +87,16 @@ export function privacyCommands(
         return
       let id: string
       try {
-        id = objectIdAllocator([l])()
+        id = objectIdAllocator(get().project.layers)()
       } catch (error) {
         return rejectEdit('新增打码区域', error)
       }
       const item: Redaction = { ...structuredClone(region), ...options(p), id }
-      if (patch(l.id, { redactions: [...(l.redactions ?? []), item] }))
-        get().selectRedaction(item.id)
+      if (append(l, item)) get().selectRedaction(item.id)
     },
     removeRedaction: (id) => {
       const l = current()
-      if (!get().privacy || !l?.redactions?.some((r) => r.id === id)) return
-      get().patch(l.id, { redactions: l.redactions.filter((r) => r.id !== id) })
+      if (get().privacy && l) get().remove(redactionKey(l.id, id))
     },
   }
 }

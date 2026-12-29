@@ -15,7 +15,14 @@ import {
 } from '../marker'
 import { cropFrame, fitRatio, fullFrame, validCrop, whole } from './crop'
 import { layout } from './layout'
-import { collectAssetIds, isImageLayer, selectionUnitKey } from './references'
+import {
+  collectAssetIds,
+  isImageLayer,
+  redactionKey,
+  resolveRedaction,
+  selectionUnitKey,
+} from './references'
+import { changeRedaction, insertRedaction } from './redactionEdits'
 import { copyLayers, objectIdAllocator } from './copyLayers'
 import { collageLayout } from './collage'
 import { createTextLayer, normalizeText, textLayout } from '../text'
@@ -31,6 +38,7 @@ import type {
   ImageDecoration,
   Layer,
   Project,
+  RedactionLayer,
   TextData,
   Tool,
   View,
@@ -38,7 +46,12 @@ import type {
 
 const drawing = (tool: Tool) => tool === 'annotate' || tool === 'marker'
 
-const blank = (): Project => ({ version: CURRENT_DOCUMENT_VERSION, width: 1920, height: 1080, layers: [] })
+const blank = (): Project => ({
+  version: CURRENT_DOCUMENT_VERSION,
+  width: 1920,
+  height: 1080,
+  layers: [],
+})
 type Snapshot = Pick<Editor, 'project' | 'selectedIds'>
 const before: Snapshot[] = [],
   after: Snapshot[] = []
@@ -303,6 +316,15 @@ export const useEditor = create<Editor>((set, get) => {
       const update = updateFor(old.id)
       const patch = common ? { ...update, ...common } : update
       if (!patch) return old
+      // A spread of a partial Layer can contain extra keys even with the narrowed Change type.
+      if (Object.hasOwn(patch, 'id') || Object.hasOwn(patch, 'assetId')) {
+        rejection = '不能修改图层标识或替换来源素材'
+        return old
+      }
+      if (Object.hasOwn(patch, 'redactions')) {
+        rejection = '请单独编辑打码层'
+        return old
+      }
       const keys = Object.keys(patch) as (keyof Change)[]
       if (old.locked && keys.some((k) => !['name', 'visible', 'locked'].includes(k))) {
         rejection = '请先解锁图层'
@@ -403,7 +425,9 @@ export const useEditor = create<Editor>((set, get) => {
   function current(): Layer | undefined {
     const s = get()
     return s.selectedIds.length === 1
-      ? s.project.layers.find((l) => l.id === s.selectedId && !l.locked && l.visible && isImageLayer(l))
+      ? s.project.layers.find(
+          (l) => l.id === s.selectedId && !l.locked && l.visible && isImageLayer(l),
+        )
       : undefined
   }
   function editAdjustments(id: string, changes: Partial<Adjustments>, finish = false) {
@@ -446,6 +470,38 @@ export const useEditor = create<Editor>((set, get) => {
     layers.splice(i + Number(above), 0, ...items)
     if (layers.some((l, i) => l !== project.layers[i])) commit({ ...project, layers })
   }
+  function moveChild(child: RedactionLayer, to: number) {
+    const { source, index, locked } = child
+    const items = source.redactions!
+    if (source.locked || locked || index === to || to < 0 || to >= items.length) return
+    const redactions = items.slice()
+    redactions.splice(index, 1)
+    redactions.splice(to, 0, child.value)
+    commit(replaceLayer(get().project, { ...source, redactions }), { action: '调整打码层顺序' })
+  }
+  function removeChild(child: RedactionLayer, prepareCut?: () => boolean) {
+    const { source, index, locked } = child
+    if (source.locked || locked || (prepareCut && !source.visible)) return false
+    const { project, selectedIds } = get()
+    const redactions = source.redactions!.filter((_, i) => i !== index)
+    const next = replaceLayer(project, { ...source, redactions })
+    const prepare =
+      prepareCut &&
+      (() => {
+        try {
+          const copy = insertRedaction(project.layers, { ...source, redactions }, child.value)
+          checkProjectEdit(next, replaceLayer(next, copy.layer))
+        } catch (error) {
+          return rejectEdit('剪切打码层', error)
+        }
+        return prepareCut()
+      })
+    return commit(next, {
+      selectedIds: selectedIds.includes(child.id) ? expand([source.id]) : selectedIds,
+      action: prepareCut ? '剪切打码层' : '删除打码层',
+      prepareCut: prepare,
+    })
+  }
   function replaceDocument(project: Project, source: 'file' | 'draft' = 'file') {
     before.length = after.length = 0
     brushStyles.clear()
@@ -471,7 +527,36 @@ export const useEditor = create<Editor>((set, get) => {
     project: firstProject,
     ...selection([]),
     ...idle,
-    ...privacyCommands(get, set, current, rejectEdit),
+    ...privacyCommands(get, set, current, rejectEdit, (source, item) =>
+      commit(
+        replaceLayer(get().project, {
+          ...source,
+          redactions: [...(source.redactions ?? []), item],
+        }),
+        { action: '新增打码区域' },
+      ),
+    ),
+    patchRedaction: (id, changes) => {
+      const { project } = get()
+      const child = resolveRedaction(project.layers, id)
+      const next = child && changeRedaction(child, changes)
+      return !!next && commit(replaceLayer(project, next), { action: '修改打码层' })
+    },
+    pasteRedaction: (sourceId, item) => {
+      const { project } = get()
+      const source = project.layers.find((l) => l.id === sourceId)
+      if (!isImageLayer(source) || !source.visible || source.locked)
+        return rejectEdit('粘贴打码层', '请选中一张可见且未锁定的图片')
+      try {
+        const { layer, id } = insertRedaction(project.layers, source, item)
+        return commit(replaceLayer(project, layer), {
+          selectedIds: [redactionKey(sourceId, id)],
+          action: '粘贴打码层',
+        })
+      } catch (error) {
+        return rejectEdit('粘贴打码层', error)
+      }
+    },
     previewAdjustments: editAdjustments,
     finishAdjustments: (cancel = false) => {
       if (editSession?.kind === 'adjustments') settleEdit(cancel)
@@ -540,9 +625,10 @@ export const useEditor = create<Editor>((set, get) => {
     selectMany: (ids) => {
       if (get().cropDraft) return
       settleEdit()
-      const next = expand(ids)
+      const child = ids.length === 1 && resolveRedaction(get().project.layers, ids[0])
+      const next = child ? [child.id] : expand(ids)
       const { selectedIds: prev, tool } = get()
-      if (next.length !== prev.length || next.some((id, i) => id !== prev[i]))
+      if (get().privacy || next.length !== prev.length || next.some((id, i) => id !== prev[i]))
         set({
           ...selection(next),
           privacy: null,
@@ -552,6 +638,10 @@ export const useEditor = create<Editor>((set, get) => {
     },
     toggle: (id) => {
       const { selectedIds, selectMany } = get()
+      if (resolveRedaction(get().project.layers, id)) {
+        selectMany(selectedIds.includes(id) ? [] : [id])
+        return
+      }
       const targets = expand([id])
       selectMany(
         selectedIds.includes(id)
@@ -702,32 +792,55 @@ export const useEditor = create<Editor>((set, get) => {
     },
     add: append,
     remove: (id, prepareCut) => {
-      const { project, selectedIds } = get(),
-        items = selected(id)
+      const { project, selectedIds } = get()
+      const child = resolveRedaction(project.layers, id)
+      if (child) return removeChild(child, prepareCut)
+      const items = selected(id)
       if (!items.length || items.some((l) => l.locked)) return false
+      if (items.some((l) => l.redactions?.some((r) => r.layerState?.locked)))
+        return rejectEdit('删除图层', '请先解锁关联的打码层')
       const removed = new Set(items.map((layer) => layer.id))
       const layers = project.layers.filter((layer) => !removed.has(layer.id))
       // A short legacy ID can grow to a UUID. Before replacing the clipboard, ensure
       // the remapped selection fits by itself on an empty board of the same size.
-      const prepare = prepareCut && (() => {
-        try {
-          const { version, width, height } = project
-          checkProjectEdit(project, { version, width, height, layers: copyLayers(items, [], 'paste') })
-        } catch (error) {
-          return rejectEdit('剪切图层', error)
-        }
-        return prepareCut()
-      })
+      const prepare =
+        prepareCut &&
+        (() => {
+          try {
+            const { version, width, height } = project
+            checkProjectEdit(project, {
+              version,
+              width,
+              height,
+              layers: copyLayers(items, [], 'paste'),
+            })
+          } catch (error) {
+            return rejectEdit('剪切图层', error)
+          }
+          return prepareCut()
+        })
       return commit(
         { ...project, layers },
         {
-          selectedIds: selectionAfterRemoval(project.layers, selectedIds, removed),
+          selectedIds: selectionAfterRemoval(
+            project.layers,
+            selectedIds.map((key) => {
+              const owner = resolveRedaction(project.layers, key)?.sourceId
+              return owner && removed.has(owner) ? owner : key
+            }),
+            removed,
+          ),
           action: prepareCut ? '剪切图层' : '删除图层',
           prepareCut: prepare,
         },
       )
     },
     duplicate: (id) => {
+      const child = resolveRedaction(get().project.layers, id)
+      if (child) {
+        if (!child.locked) get().pasteRedaction(child.sourceId, child.value)
+        return
+      }
       const sources = selected(id)
       if (!sources.length || sources.some((l) => l.locked)) return
       let items: Layer[]
@@ -738,10 +851,19 @@ export const useEditor = create<Editor>((set, get) => {
       }
       append(items, 'duplicate')
     },
-    moveTo: (id, target, above) => move(selected(id), target, above),
+    moveTo: (id, target, above) => {
+      const { layers } = get().project
+      const child = resolveRedaction(layers, id)
+      if (!child) return move(selected(id), target, above)
+      const dest = resolveRedaction(layers, target)
+      if (dest?.source === child.source && id !== target)
+        moveChild(child, dest.index + Number(above) - Number(child.index < dest.index))
+    },
     reorder: (id, direction) => {
-      const { layers } = get().project,
-        items = selected(id)
+      const { layers } = get().project
+      const child = resolveRedaction(layers, id)
+      if (child) return moveChild(child, child.index + direction)
+      const items = selected(id)
       if (!items.length) return
       const at = layers.indexOf(direction === 1 ? items[items.length - 1] : items[0])
       const target = layers[at + direction]

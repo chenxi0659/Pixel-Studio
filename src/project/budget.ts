@@ -2,6 +2,7 @@ import type { Layer, Project } from '../model'
 import { checkProjectSize, MAX_MANIFEST_BYTES, type ProjectSize } from './archive'
 import { measureManifest, type ProjectSnapshot } from './pack'
 import { validateProject } from './schema'
+import { hasLayerState } from './manifest'
 
 // Immutable editor snapshots share unchanged layers. Keep only counts, never JSON or source files.
 const projects = new WeakMap<Project, ProjectSize>()
@@ -44,6 +45,8 @@ function editedSize(previous: Project, candidate: Project, base: ProjectSize) {
     const next = candidate.layers[i]
     if (old === next) continue
     if (old.id !== next.id || old.assetId !== next.assetId) return
+    // The first or last child flag also changes the top-level manifest marker.
+    if (old.redactions !== next.redactions && hasLayerState(old) !== hasLayerState(next)) return
     changed.push(i)
   }
 

@@ -1,5 +1,7 @@
 import type { Actions } from '../model'
 import { isInk } from '../ink'
+import { resolveRedaction } from './references'
+import { nudgeRegion } from './redactionEdits'
 import { editableLayerIds, expandGroupSelection } from './selection'
 import { useEditor } from './store'
 export function shortcut(event: KeyboardEvent, actions: Actions) {
@@ -35,7 +37,7 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
   if (e.privacy && !mod && !['1', '0', 'h', 'v'].includes(key)) {
     if (key === 'enter' && event.target instanceof HTMLElement && event.target.closest('button'))
       return
-    if (key === 'escape' || key === 'enter' || key === 'delete') {
+    if (key === 'escape' || key === 'enter' || key === 'r' || key === 'delete') {
       event.preventDefault()
       if (!event.repeat && !actions.busy) {
         if (key === 'delete') {
@@ -103,10 +105,14 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
     arrowup: [0, -step],
     arrowdown: [0, step],
   }
-  const layer = e.project.layers.find((l) => l.id === id)
-  if (!mod && layer && Object.hasOwn(shift, key)) {
+  if (!mod && id && Object.hasOwn(shift, key)) {
     event.preventDefault()
     const [dx, dy] = shift[key]
+    const child = resolveRedaction(e.project.layers, id)
+    if (child) {
+      if (!actions.busy) e.patchRedaction(id, { region: nudgeRegion(child, dx, dy) })
+      return
+    }
     const selected = new Set(expandGroupSelection(e.project.layers, e.selectedIds))
     const items = e.project.layers.filter((l) => selected.has(l.id))
     if (!actions.busy && !items.some((l) => l.locked))

@@ -1,4 +1,4 @@
-import type { Annotation, Layer, Marker, TextData } from '../model'
+import type { Annotation, Layer, Marker, RedactionLayer, TextData } from '../model'
 
 type Content =
   | { kind: 'image'; value: string }
@@ -30,6 +30,43 @@ export function layerContent(layer: Layer): Content {
 
 export function isImageLayer(layer?: Layer): layer is Layer & { assetId: string } {
   return !!layer?.assetId && layerKind(layer) === 'image'
+}
+
+// Persisted IDs never contain ':'. No allocation or rewriting of legacy IDs on open.
+export function redactionKey(sourceId: string, localId: string) {
+  return `redaction:${sourceId}:${localId}`
+}
+
+function child(source: RedactionLayer['source'], index: number): RedactionLayer {
+  const value = source.redactions![index]
+  return {
+    kind: 'redaction',
+    id: redactionKey(source.id, value.id),
+    sourceId: source.id,
+    source,
+    value,
+    index,
+    visible: !value.layerState?.hidden,
+    locked: !!value.layerState?.locked,
+  }
+}
+
+export function redactionLayers(source: Layer): RedactionLayer[] {
+  if (!isImageLayer(source) || !source.redactions) return []
+  return source.redactions.map((_, index) => child(source, index))
+}
+
+export function resolveRedaction(
+  layers: readonly Layer[],
+  id?: string | null,
+): RedactionLayer | undefined {
+  if (!id?.startsWith('redaction:')) return
+  const parts = id.split(':')
+  if (parts.length !== 3) return
+  const source = layers.find((layer) => layer.id === parts[1])
+  if (!isImageLayer(source)) return
+  const index = source.redactions?.findIndex((r) => r.id === parts[2]) ?? -1
+  return index < 0 ? undefined : child(source, index)
 }
 
 /** Include hidden/off-board layers and retain first-use order for the V1 manifest. */

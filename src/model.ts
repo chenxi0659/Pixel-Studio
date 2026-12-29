@@ -55,7 +55,26 @@ export interface UV {
   y: number
 }
 export type Region = { kind: 'rect'; rect: Crop } | { kind: 'brush'; points: UV[] }
-export type Redaction = Region & RedactionOptions & { id: string }
+/** Compact child record. Local IDs are unique within one image, including in V1. */
+export type Redaction = Region &
+  RedactionOptions & {
+    id: string
+    layerState?: { hidden?: true; locked?: true }
+  }
+/** Resolved document node. Source and identity are derived, never duplicated in a project. */
+export interface RedactionLayer {
+  kind: 'redaction'
+  id: string
+  sourceId: string
+  source: Layer & { assetId: string }
+  value: Redaction
+  index: number
+  visible: boolean
+  locked: boolean
+}
+export type RedactionChange = Partial<RedactionOptions & { visible: boolean; locked: boolean }> & {
+  region?: Region
+}
 export interface Privacy extends RedactionOptions {
   kind: Region['kind']
   activeId: string | null
@@ -111,6 +130,7 @@ export interface Layer {
   annotation?: Annotation
   /** Present on text layers instead of an image asset. */
   text?: TextData
+  /** Ordered child layers, encoded relative to this source image (bottom first). */
   redactions?: Redaction[]
   locked?: boolean
   groupId?: string
@@ -156,7 +176,7 @@ export interface PixelSample {
   alpha: number
 }
 export type ColorTarget = 'selected' | 'fill' | 'annotation' | 'marker'
-export type Change = Partial<Omit<Layer, 'id' | 'assetId'>>
+export type Change = Partial<Omit<Layer, 'id' | 'assetId' | 'redactions'>>
 export interface Editor {
   setAdjustments: (id: string, changes: Partial<Adjustments>) => void
   previewAdjustments: (id: string, changes: Partial<Adjustments>) => void
@@ -185,6 +205,8 @@ export interface Editor {
   selectRedaction: (id: string | null) => void
   addRedaction: (region: Region) => void
   removeRedaction: (id: string) => void
+  patchRedaction: (id: string, changes: RedactionChange) => boolean
+  pasteRedaction: (sourceId: string, item: Redaction) => boolean
   selectedIds: string[]
   selectMany: (ids: string[]) => void
   toggle: (id: string) => void

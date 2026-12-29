@@ -1,5 +1,6 @@
 import { validAssetMime, validAssetName } from '../assets/fileInfo'
 import { collectAssetIds } from '../core/references'
+import type { Layer } from '../model'
 import {
   assetId,
   CURRENT_DOCUMENT_VERSION,
@@ -12,6 +13,23 @@ export const LEGACY_FORMAT_VERSION = 1 as const
 
 function object(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+export function hasLayerState(layer: Layer) {
+  return !!layer.redactions?.some((r) => r.layerState !== undefined)
+}
+
+// Old readers accepted extra region fields. Only an explicitly marked V2 file
+// can hide a child: a legacy extension must never uncover previously protected pixels.
+function readLayerState(manifest: Record<string, unknown>) {
+  if (manifest.formatVersion === CURRENT_FORMAT_VERSION && manifest.redactionLayers === 1) return
+  if (manifest.redactionLayers !== undefined) throw Error('不支持此打码图层版本')
+  const project = manifest.project
+  if (!object(project) || !Array.isArray(project.layers)) return
+  for (const layer of project.layers as unknown[]) {
+    if (!object(layer) || !Array.isArray(layer.redactions)) continue
+    for (const r of layer.redactions as unknown[]) if (object(r)) delete r.layerState
+  }
 }
 
 /** Opening a V1 project and reusing its compact JSON must accept the same references. */
@@ -29,6 +47,7 @@ export function parseManifest(bytes: Uint8Array) {
       manifest.formatVersion !== CURRENT_FORMAT_VERSION)
   )
     throw Error('不支持此项目文件格式或版本')
+  readLayerState(manifest)
   const project = migrateProject(
     manifest.project,
     manifest.formatVersion === LEGACY_FORMAT_VERSION

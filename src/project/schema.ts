@@ -62,6 +62,9 @@ function redactions(v: unknown) {
     if (!row(r) || !id(r.id) || seen.has(r.id)) return false
     seen.add(r.id)
     return (
+      maybe(r.layerState, (state) =>
+        partial(state, { hidden: (flag) => flag === true, locked: (flag) => flag === true }),
+      ) &&
       one(r.effect, ['solid', 'pixelate', 'blur']) &&
       hex(r.color) &&
       num(r.strength, 2, 80) &&

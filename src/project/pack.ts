@@ -2,7 +2,12 @@ import type { Project } from '../model'
 import { assetContentId, validAssetMime, validAssetName } from '../assets/fileInfo'
 import { collectAssetIds } from '../core/references'
 import { checkProjectSize, encodeArchive, exceedsProjectSize, measureArchive } from './archive'
-import { parseManifest, CURRENT_FORMAT_VERSION, LEGACY_FORMAT_VERSION } from './manifest'
+import {
+  parseManifest,
+  CURRENT_FORMAT_VERSION,
+  LEGACY_FORMAT_VERSION,
+  hasLayerState,
+} from './manifest'
 import { migrateProject } from './schema'
 
 export interface ProjectSnapshot {
@@ -65,6 +70,7 @@ export function measureManifest(snapshot: ProjectSnapshot) {
     JSON.stringify({
       format: 'pixel-studio',
       formatVersion: CURRENT_FORMAT_VERSION,
+      ...(document.layers.some(hasLayerState) && { redactionLayers: 1 }),
       project: document,
       assets,
     }),
