@@ -370,6 +370,8 @@ describe('damaged preset input', () => {
     ['a grouped parent', ({ parent }) => (parent.groupId = 'g')],
     ['a grouped window image', ({ left }) => (left.groupId = 'g')],
     ['a grouped background', ({ background }) => (background.groupId = 'g')],
+    ['a full positive background turn', ({ background }) => (background.rotation = 360)],
+    ['a full negative background turn', ({ background }) => (background.rotation = -360)],
     ['a window sharing the parent ID', ({ right, parent }) => (right.id = parent.id)],
     ['duplicate window IDs', ({ windows }) => Object.assign(windows[1], { id: windows[0].id })],
     ['duplicate picture IDs', ({ left, right }) => (left.id = right.id)],
