@@ -1,8 +1,10 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 2G/2H 兼容与拖动修复
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 2G/2H 菜单与指针专项
 
-[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 55](../速读报告/2026-12-29-55-兼容旧笔迹与拖动保护.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
+[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 56](../速读报告/2026-12-29-56-右键误删与拖动取消.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
 
 ## 现场
+
+- `main@91699ac` 接手领先 24、未推送。工作区 `canvas/engine.ts`、新增 `canvas/WorkspaceCanvas.ts`、`core/layerContext.ts`、`ui/LayerMenu.tsx`、`ui/StylePicker.tsx` 和 `tests/layer-context.spec.ts` 随检查点提交。已核对旧失败记录，专项 8/8，类型、Lint、格式通过。Windows，Node 24.18、pnpm.cmd、Cargo，general/explore、Pirten 两个聊天模型，无公开并发上限。本轮两名默认 general 在共享目录只读复核 G/B 画布、F/C 菜单与独立测试，主线独占写入、Edge、桌面和 Git。接复核反馈、Edge 全量 39 文件 279 项、单测与桌面、说明。以下为历史。
 
 - G 补充风险：菜单按住右键从复制样式划到删除后释放；画布拖 A 时副指针右键释放、或左右键交叠先松左、或取消后无键移动再点 B。需优先验证是否误删或带入旧变换，暂不交付桌面版。
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { DropdownMenu as Menu } from 'radix-ui'
 import {
   AlignLeft,
@@ -45,6 +45,11 @@ function current(state: Editor, ctx: Context) {
 
 const inputSelector = 'input,textarea,select,[contenteditable],[role=slider]'
 
+// Radix otherwise turns a release over a different item into a click, even for button 2.
+function guardRelease(event: PointerEvent) {
+  if (event.button !== 0 || !event.isPrimary) event.stopPropagation()
+}
+
 function layerContext(event: MouseEvent): Context | undefined {
   const target = event.target
   if (!(target instanceof Element) || target.closest(inputSelector)) return
@@ -79,7 +84,7 @@ function layerContext(event: MouseEvent): Context | undefined {
  * the style clipboard keeps the chosen appearance until the document changes. */
 export function useLayerMenu(busy: boolean, showInspector: () => void) {
   const [context, setContext] = useState<Context>()
-  const [picker, setPicker] = useState<CopiedStyle>()
+  const [picker, setPicker] = useState<{ source: CopiedStyle; origin?: HTMLElement | null }>()
   const [copied, setCopied] = useState<CopiedStyle>()
   const pointers = useRef(new Set<number>())
   useEffect(() => trackContextPointers(pointers.current), [])
@@ -117,14 +122,15 @@ export function useLayerMenu(busy: boolean, showInspector: () => void) {
           <LayerMenu
             ctx={context}
             copied={copied}
-            copy={setPicker}
+            copy={(source) => setPicker({ source, origin: context.origin })}
             close={() => setContext(undefined)}
             showInspector={showInspector}
           />
         )}
         {picker && !busy && (
           <StylePicker
-            source={picker}
+            source={picker.source}
+            origin={picker.origin}
             finish={(next) => {
               if (next) setCopied(next)
               setPicker(undefined)
@@ -203,6 +209,7 @@ function LayerMenu({
           align="start"
           collisionPadding={8}
           sideOffset={2}
+          onPointerUpCapture={guardRelease}
           onContextMenu={(e) => e.preventDefault()}
           onCloseAutoFocus={(e) => {
             e.preventDefault()
@@ -233,6 +240,9 @@ function LayerMenu({
                     className="ps-menu ps-layer-menu"
                     collisionPadding={8}
                     sideOffset={3}
+                    onEscapeKeyDown={() => {
+                      escaped.current = true
+                    }}
                   >
                     <Menu.Label className="ps-menu-label">
                       {a.units === 1 ? '对齐画布' : `对齐所选 ${a.units} 个对象`}

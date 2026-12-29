@@ -374,6 +374,11 @@ test('2G 画布与列表拖动期间，另一指针不能在另一处开启菜�
   await undo(page)
   await grip.hover()
   await page.mouse.down()
+  for (const id of ['a', 'b']) {
+    await name(page, id).dispatchEvent('contextmenu', secondary)
+    await expect(menu(page)).toHaveCount(0)
+    await order(page, ['a'], true)
+  }
   await page.locator('canvas.upper-canvas').dispatchEvent('contextmenu', {
     ...secondary,
     clientX: to.x,
@@ -387,6 +392,91 @@ test('2G 画布与列表拖动期间，另一指针不能在另一处开启菜�
   await order(page, ['b'], true)
   await clean(page)
 })
+
+test('2G 菜单中按住右键划过删除再释放不会执行命令', async ({ page }) => {
+  await open(page, [marker('a', 120), marker('b', 520)])
+  await context(page, name(page, 'a'))
+  await item(page, '复制样式').hover()
+  await page.mouse.down({ button: 'right' })
+  await item(page, '删除图层').hover()
+  await page.mouse.up({ button: 'right' })
+  await expect(page.locator('[data-layer]')).toHaveCount(2)
+  await dismiss(page)
+  await clean(page)
+})
+
+for (const command of ['复制样式', '对齐与分布']) {
+  test(`2G 从${command}按 Esc 后可直接按 F2 重命名`, async ({ page }) => {
+    await open(page, [marker('a', 120)])
+    const origin = name(page, 'a')
+    await context(page, origin)
+    if (command === '复制样式') {
+      await choose(page, command)
+      await expect(page.getByRole('dialog')).toBeVisible()
+    } else {
+      await item(page, command).focus()
+      await page.keyboard.press('ArrowRight')
+      await expect(item(page, '左对齐')).toBeFocused()
+    }
+    await dismiss(page)
+    await expect(origin).toBeFocused()
+    await page.keyboard.press('F2')
+    await expect(field(page, '图层名称')).toBeFocused()
+    await clean(page)
+  })
+}
+
+for (const end of ['左右键交叠', '指针取消', '失焦', '副指针右键']) {
+  test(`2G 拖动遇到${end}后，空手移动再点其他层不会带走原图层`, async ({ page }) => {
+    await open(page, [marker('a', 120), marker('b', 520)])
+    const a = await point(page, 120)
+    const b = await point(page, 520)
+    const canvas = page.locator('canvas.upper-canvas')
+    await page.mouse.move(a.x, a.y)
+    await page.mouse.down()
+    await page.mouse.move(a.x + 30, a.y, { steps: 3 })
+    if (end === '左右键交叠') {
+      await page.mouse.down({ button: 'right' })
+      await page.mouse.up()
+      await page.mouse.up({ button: 'right' })
+    } else {
+      if (end === '失焦') await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+      else if (end === '指针取消')
+        await canvas.dispatchEvent('pointercancel', { pointerId: 1, isPrimary: true })
+      else {
+        const pen = {
+          pointerType: 'pen',
+          pointerId: 17,
+          isPrimary: true,
+          button: 2,
+          clientX: b.x,
+          clientY: b.y,
+        }
+        await canvas.dispatchEvent('pointerdown', { ...pen, buttons: 2 })
+        await canvas.dispatchEvent('pointermove', { ...pen, buttons: 2 })
+        await canvas.dispatchEvent('pointerup', pen)
+        await page.mouse.move(a.x + 50, a.y)
+      }
+      await page.mouse.up()
+    }
+    await expect(menu(page)).toHaveCount(0)
+    await page.mouse.move(b.x, b.y, { steps: 4 })
+    await page.mouse.click(b.x, b.y)
+    await order(page, ['b'], true)
+    await name(page, 'a').click()
+    const x = Number(await field(page, '位置 X').inputValue())
+    if (end === '副指针右键') {
+      expect(x).toBeGreaterThan(130)
+      expect(x).toBeLessThan(220)
+      await undo(page)
+    } else {
+      expect(x).toBe(120)
+      await clean(page)
+    }
+    await context(page, 120)
+    await dismiss(page)
+  })
+}
 
 test('2G 锁定层挡住下层命中，含锁定或隐藏成员的组禁止进入，混选禁止批删', async ({ page }) => {
   await open(page, [

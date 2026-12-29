@@ -21,9 +21,11 @@ const labels: Record<StyleField, string> = {
 
 export function StylePicker({
   source,
+  origin,
   finish,
 }: {
   source: CopiedStyle
+  origin?: HTMLElement | null
   finish: (style?: CopiedStyle) => void
 }) {
   const [picked, setPicked] = useState(source.fields)
@@ -31,7 +33,14 @@ export function StylePicker({
     <Dialog.Root open onOpenChange={(open) => !open && finish()}>
       <Dialog.Portal>
         <Dialog.Overlay className="ps-overlay" />
-        <Dialog.Content className="ps-style-picker">
+        <Dialog.Content
+          className="ps-style-picker"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            if (origin?.isConnected && !origin.closest('[inert]'))
+              origin.focus({ preventScroll: true })
+          }}
+        >
           <Dialog.Title>
             <Paintbrush />
             复制样式

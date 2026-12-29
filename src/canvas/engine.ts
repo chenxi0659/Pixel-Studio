@@ -1,7 +1,8 @@
 import { attachAnnotation } from './annotation'
 import { MarkerBufferError, markerDiameter } from '../marker'
 import { inkAxes } from './inkGesture'
-import { ActiveSelection, Canvas, FabricObject, config, util } from 'fabric'
+import { ActiveSelection, FabricObject, config, util } from 'fabric'
+import { WorkspaceCanvas } from './WorkspaceCanvas'
 import { blockedGroupIds } from '../core/selection'
 import { useEditor, setViewportSize } from '../core/store'
 import type { Editor, Layer } from '../model'
@@ -74,7 +75,7 @@ function checkerboard() {
 export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing: boolean) => void) {
   const element = document.createElement('canvas')
   host.append(element)
-  const canvas = new Canvas(element, {
+  const canvas = new WorkspaceCanvas(element, {
     selection: true,
     selectionColor: '#7165f520',
     selectionBorderColor: accent,
@@ -372,6 +373,7 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
     else if (picture?.selectable && picture.layer.redactions?.length)
       redactions.doubleClick(picture.layer, canvas.getScenePoint(e))
   })
+  const detachGestures = canvas.guardGestures(() => sync(useEditor.getState()))
   const detachContext = attachCanvasContext(
     canvas,
     objects,
@@ -489,6 +491,7 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
     detachInner()
     detachCrop()
     navigation.dispose()
+    detachGestures()
     detachContext()
     window.removeEventListener('resize', resize)
     observer.disconnect()
