@@ -1,5 +1,9 @@
 # 验收方法
 
+## 2.0 阶段 2 · 2026-12-29
+
+- **2A**：接手专项 `pnpm.cmd test tests/layer-budget.test.ts src/native/paste.test.ts src/native/clipboard.test.ts` 23/23，原有 16 个失败用例转绿。G 内存复核发现超限图片部分导入和旧剪贴板原件滞留，修复后 `pnpm.cmd test --exclude tests/edit-budget.test.ts` 232/232（排除在途 2B）、Lint 通过；`pnpm.cmd e2e tests/import-budget.spec.ts tests/layer-budget.spec.ts tests/editor.spec.ts --workers=2 --output=.tools/2a-import --reporter=dot` 15/15。含合成外部粘贴大小、PNG 头部尺寸检查、整批回收后重试、替换快照释放 URL、旧项目贴近上限的提示与画布像素。没有使用真实系统剪贴板或分配超限图片。
+
 ## 2.0 阶段 1 · 2026-12-29
 
 - **最终桌面** `4202fac`：`pnpm.cmd tauri build --no-bundle` 通过，主 JS 835.45 kB 有大小提示。`node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe` 隔离 WebView2 通过 4K 调色、撤销、装饰、重叠裁剪柄、拼图、指定尺寸 PNG、文字落点和聚焦、创建与编辑分步撤销、七类绘制入口、画笔与序号切换、删除序号回选画笔和撤销重做。合成外部图片事件，未使用真实系统剪贴板。下方收口中的记录为历史。

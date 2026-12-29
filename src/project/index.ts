@@ -3,7 +3,7 @@ import { getAsset, prepareProjectAssets } from '../assets'
 import { validAssetMime, validAssetName } from '../assets/fileInfo'
 import { decodeArchive } from './archive'
 import { packProject, prepareManifest, type ProjectSnapshot } from './pack'
-import { assetId, validateProject } from './schema'
+import { assetId, MAX_LAYERS, validateProject } from './schema'
 
 function referenced(project: Project) {
   return new Set(project.layers.flatMap((l) => (l.assetId ? [l.assetId] : [])))
@@ -16,9 +16,17 @@ export function captureProject(project: Project): ProjectSnapshot {
   }
 }
 
-/** Check the combined, deduplicated project before import or paste can change history. */
-export function checkLayerAddition(project: Project, items: Layer[]) {
-  prepareManifest(captureProject({ ...project, layers: [...project.layers, ...items] }))
+export function checkLayerCount(count: number) {
+  if (count > MAX_LAYERS)
+    throw Error(`每个项目最多 ${MAX_LAYERS.toLocaleString('en-US')} 个图层，请先删除不需要的图层`)
+}
+
+/** Return the exact candidate checked against the save and draft limits. */
+export function prepareLayerAddition(project: Project, items: Layer[]): Project {
+  checkLayerCount(project.layers.length + items.length)
+  const candidate = { ...project, layers: [...project.layers, ...items] }
+  prepareManifest(captureProject(candidate))
+  return candidate
 }
 
 export async function encodeProject(project: Project) {

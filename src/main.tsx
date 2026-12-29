@@ -3,13 +3,13 @@ import { createRoot } from 'react-dom/client'
 import './style.css'
 import { EditorShell } from './ui'
 import { Workspace } from './canvas'
-import { pickImages, saveImage, listenDrop, guardClose } from './native'
-import { draftProject, retainedIds, useEditor } from './core/store'
+import { checkImportSize, pickImages, saveImage, listenDrop, guardClose } from './native'
+import { draftProject, onEditError, retainedIds, useEditor } from './core/store'
 import { shortcut } from './core/keys'
 import { attachClipboard, clipboardAssetIds, copyPng } from './native/clipboard'
 import { collect, importLayer } from './assets'
 import { pickProject, writeProject } from './native/project'
-import { checkLayerAddition, encodeProject, prepareProject } from './project'
+import { checkLayerCount, encodeProject, prepareProject } from './project'
 import { useRecovery } from './project/useRecovery'
 import { renderImage } from './export/image'
 import { exportFormats } from './export/formats'
@@ -69,25 +69,20 @@ function App() {
     }
     run('正在导入图片', async () => {
       const inputs = await (readFiles ?? pickImages)()
+      if (!inputs.length) return
       const { project, add } = useEditor.getState()
-      const items: Layer[] = [],
-        errors: string[] = []
+      checkLayerCount(project.layers.length + inputs.length)
+      checkImportSize(inputs)
+      const items: Layer[] = []
       for (const file of inputs) {
         try {
           items.push(await importLayer(file, project, items.length))
         } catch (e) {
-          errors.push(file.name + ' · ' + message(e))
+          // run() collects every uncommitted image in its finally block.
+          throw Error(`本批图片未导入：${file.name} · ${message(e)}`)
         }
       }
-      if (items.length) {
-        checkLayerAddition(project, items)
-        add(items)
-      }
-      if (errors.length)
-        notify(
-          errors.slice(0, 3).join(' / ') +
-            (errors.length > 3 ? ' 等 ' + errors.length + ' 个错误' : ''),
-        )
+      return add(items)
     })
   }
   function projectAction(label: string, job: () => Promise<void>) {
@@ -194,6 +189,7 @@ function App() {
     window.addEventListener('keydown', keys)
     return () => window.removeEventListener('keydown', keys)
   })
+  useEffect(() => onEditError(notify), [])
   useEffect(() => {
     const unsub = useEditor.subscribe((s, old) => {
       if (s.project !== old.project && !running.current) collectUnused()
@@ -202,6 +198,7 @@ function App() {
       (files) => load(async () => files),
       () => running.current,
       notify,
+      collectUnused,
     )
     const drop = listenDrop(load).catch((e) => notify(message(e)))
     const close = guardClose(

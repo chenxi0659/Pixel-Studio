@@ -9,13 +9,8 @@ const editor = vi.hoisted(() => ({
   project: { version: 1, width: 640, height: 480, layers: [] as Layer[] },
   remove: vi.fn(),
   add: vi.fn(),
-  selectMany: vi.fn(),
 }))
 vi.mock('../core/store', () => ({ useEditor: { getState: () => editor } }))
-// Use real project validation and ZIP sizing without allocating 256 MiB in the test.
-vi.mock('../assets', () => ({
-  getAsset: () => ({ file: { name: 'image.png', type: 'image/png', size: 64 * 1024 * 1024 } }),
-}))
 
 function layer(id: string): Layer {
   return {
@@ -116,23 +111,9 @@ it('preserves stacking and crop, pins assets before cutting, and remaps groups p
   expect(a.groupId).toBe(b.groupId)
   expect(a.groupId).not.toBe('original')
   expect(a.groupId).not.toBe(editor.add.mock.calls[1][0][0].groupId)
-  expect(editor.selectMany).toHaveBeenCalledWith([a.id, b.id])
+  expect(editor.add).toHaveBeenCalledTimes(2)
+  expect(editor.add).toHaveBeenNthCalledWith(1, [a, b], 'paste')
   expect(new Set([a.id, b.id, 'a', 'b']).size).toBe(4)
-})
-it('checks the combined project before cross-document paste and counts shared assets once', () => {
-  dispatch('copy')
-  editor.project.layers = [layer('c'), layer('d')]
-  expect(dispatch('paste')).toBe(true)
-  expect(notify).toHaveBeenLastCalledWith(expect.stringMatching(/无法粘贴图层.*256 MiB/))
-  expect(editor.add).not.toHaveBeenCalled()
-  expect(editor.selectMany).not.toHaveBeenCalled()
-  expect(editor.project.layers.map((l) => l.id)).toEqual(['c', 'd'])
-
-  // Reusing one source keeps the same two-layer paste below the archive limit.
-  editor.project.layers = [layer('c'), { ...layer('d'), assetId: 'a'.repeat(64) }]
-  dispatch('paste')
-  expect(editor.add).toHaveBeenCalledOnce()
-  expect(editor.selectMany).toHaveBeenCalledOnce()
 })
 it('ignores stale text and prefers external images', () => {
   dispatch('copy')

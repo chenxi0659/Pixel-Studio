@@ -1,4 +1,5 @@
 import { beforeEach, expect, it } from 'vitest'
+import { imageAssetId } from './image-fixture'
 import type { Layer } from '../src/model'
 import { draftProject, useEditor } from '../src/core/store'
 import { validateProject } from '../src/project/schema'
@@ -6,7 +7,7 @@ import { validateProject } from '../src/project/schema'
 const image: Layer = {
   id: 'a',
   name: '素材.png',
-  assetId: 'a'.repeat(64),
+  assetId: imageAssetId,
   x: 20,
   y: 30,
   width: 80,

@@ -1,4 +1,6 @@
 import { beforeEach, expect, it } from 'vitest'
+import { imageAssetId } from './image-fixture'
+import { DEFAULT_TEXT } from '../src/text'
 import { useEditor } from '../src/core/store'
 import type { CollageOptions, Layer } from '../src/model'
 
@@ -7,7 +9,7 @@ function picture(id: string, width: number, height: number): Layer {
   return {
     id,
     name: id,
-    assetId: id,
+    assetId: imageAssetId,
     x: 0,
     y: 0,
     width,
@@ -19,7 +21,7 @@ function picture(id: string, width: number, height: number): Layer {
 }
 const first = picture('wide', 160, 80)
 const second = picture('tall', 60, 120)
-const caption = { ...picture('other', 100, 50), assetId: undefined }
+const caption = { ...picture('other', 100, 50), assetId: undefined, text: DEFAULT_TEXT }
 const options: CollageOptions = {
   mode: 'horizontal',
   size: 80,

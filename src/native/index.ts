@@ -17,12 +17,25 @@ const extensions = [...formats.keys()]
 const maxFileSize = 64 * 1024 * 1024
 const maxBatchSize = 256 * 1024 * 1024
 
-function validateFile(name: string, size: number, total: number) {
-  const mime = formats.get(name.split('.').pop()?.toLowerCase() ?? '')
-  if (!mime) throw new Error('仅支持 PNG、JPEG、WebP 和 BMP 图片。')
+function checkFileSize(size: number, total: number) {
   if (!size) throw new Error('文件为空。')
   if (size > maxFileSize) throw new Error('单张图片不能超过 64 MiB。')
   if (total + size > maxBatchSize) throw new Error('单次导入不能超过 256 MiB，请分批导入。')
+}
+
+// Clipboard images may have no extension. Check the whole batch before decoding anything.
+export function checkImportSize(files: readonly File[]) {
+  let total = 0
+  for (const file of files) {
+    checkFileSize(file.size, total)
+    total += file.size
+  }
+}
+
+function validateFile(name: string, size: number, total: number) {
+  const mime = formats.get(name.split('.').pop()?.toLowerCase() ?? '')
+  if (!mime) throw new Error('仅支持 PNG、JPEG、WebP 和 BMP 图片。')
+  checkFileSize(size, total)
   return mime
 }
 

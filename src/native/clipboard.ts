@@ -1,6 +1,5 @@
 import { expandGroupSelection } from '../core/selection'
 import { useEditor } from '../core/store'
-import { checkLayerAddition } from '../project'
 import type { Layer } from '../model'
 
 const format = 'application/x-pixel-studio-layers'
@@ -73,6 +72,7 @@ export function attachClipboard(
   load: (files: File[]) => void,
   busy: () => boolean,
   notify: (message: string) => void,
+  onReplace?: () => void,
 ): () => void {
   function handle(event: ClipboardEvent) {
     const data = event.clipboardData
@@ -106,14 +106,7 @@ export function attachClipboard(
         return
       event.preventDefault()
       const items = pastedLayers(snapshot.layers)
-      try {
-        checkLayerAddition(editor.project, items)
-      } catch (error) {
-        notify('无法粘贴图层：' + (error instanceof Error ? error.message : String(error)))
-        return
-      }
-      editor.add(items)
-      if (items.length > 1) editor.selectMany(items.map((item) => item.id))
+      editor.add(items, 'paste')
       return
     }
 
@@ -149,6 +142,7 @@ export function attachClipboard(
     snapshot = { token, layers: structuredClone(layers) }
     // Publish asset references before remove() triggers synchronous collection.
     if (cut) editor.remove(editor.selectedId)
+    else onReplace?.()
     notify((cut ? '已剪切 ' : '已复制 ') + layers.length + ' 个图层')
   }
 

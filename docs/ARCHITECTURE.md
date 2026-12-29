@@ -136,5 +136,10 @@ src/native/project.ts 封装浏览器文件选择和下载、Tauri 读写。Rust
 
 - `src/export/formats.ts` 统一 MIME、扩展名和默认质量。`renderImage` 先校验预算，按目标像素离屏合成，JPEG 在裁切前铺满白色。`toBlob` 后校验类型、长度和上下文，拒绝静默降级到 PNG，最终释放画布。Rust 仅允许主窗口为指定格式提交字节，检查签名、基本结构及目标扩展名。
 - `src/native/clipboard.ts` 在用户点击时提交持有 PNG Promise 的 `ClipboardItem`。合成完成后最多继续等待系统 30 秒，超时解除编辑互斥；系统写入真正结束前继续阻止新的图片复制和内部图层复制、剪切。`ExportDraft` 只含本次表单值。失败或原生取消后，文档与选中项未变时可重用。
-- `listenDrop` 同步把读取函数交给 `load`，先确认对话框及任务互斥，再发起原生 stat/readFile。浏览器在拖放事件内保留文件引用。`checkLayerAddition` 在导入和内部粘贴前复用 `prepareManifest` 校验合并后的项目和去重包大小，拒绝时不写历史。
+- `listenDrop` 同步把读取函数交给 `load`，先确认对话框及任务互斥，再发起原生 stat/readFile。浏览器在拖放事件内保留文件引用。阶段 2A 起导入和内部粘贴与其他新增命令共用下述校验。
 - `drawMarker` 在半透明缓冲丢失时清空缓存并抛 `MarkerBufferError`。Fabric 的 `Picture._render` 仅对该异常重试一次，失败时保持后续图层正常绘制，按帧显示和清除预览警告。离屏导出和取色将错误交回调用方。
+
+## 2.0 阶段 2A · 新增图层与项目容量
+
+- `store.append` 在结束输入或滑块会话之前检查整个候选文档。`prepareLayerAddition` 以实际清单和 ZIP 目录计算去重后的保存大小。拒绝经 `onEditError` 通知界面，保留 Zustand 状态与重做栈。`add` 返回接受结果；导入选择最后一层或组，粘贴与复制在同一事务选中整批，连续绘制维持原工具。
+- 文件选择、拖放和外部图片粘贴都在解码前检查层数、单图与总字节数。解码或项目校验失败整批放弃，`run` 的 `finally` 释放无引用素材。替换内部复制快照立即重算保留集合；剪切由删除提交触发回收。历史、当前文档与内部快照仍持有的原件继续保留。

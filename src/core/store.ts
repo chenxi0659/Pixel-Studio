@@ -18,6 +18,7 @@ import { keyOf, layout } from './layout'
 import { collageLayout } from './collage'
 import { createTextLayer, normalizeText, textLayout } from '../text'
 import { expandGroupSelection, selectionAfterRemoval } from './selection'
+import { prepareLayerAddition } from '../project'
 import { checkSize } from './size'
 import type { Annotation, Editor, Project, View, Layer, Change, TextData, Tool } from '../model'
 
@@ -34,6 +35,14 @@ let size = { width: 0, height: 0 }
 type ImageEdit = 'adjustments' | 'decoration'
 let editSession: { kind: 'text' | ImageEdit; id: string; before: Snapshot } | null = null
 let textFocusSeq = 0
+// A rejected command must not publish a document, selection or history update.
+const errorListeners = new Set<(message: string) => void>()
+export function onEditError(listener: (message: string) => void) {
+  errorListeners.add(listener)
+  return () => {
+    errorListeners.delete(listener)
+  }
+}
 const snapshot = ({ project, selectedIds }: Editor) => ({ project, selectedIds })
 const clamp = (n: number) => Math.min(16, Math.max(0.02, n))
 function viewport(project: Project, view: View, value: number | 'fit'): View {
@@ -146,6 +155,23 @@ export const useEditor = create<Editor>((set, get) => {
     if (before.length > 80) before.shift()
     after.length = 0
     restore({ project, selectedIds }, keepDrawing)
+  }
+  function append(items: Layer[], mode: 'last' | 'paste' | 'duplicate' | 'draw' = 'last') {
+    const { project, cropDraft } = get()
+    if (!items.length || cropDraft) return false
+    let candidate: Project
+    try {
+      candidate = prepareLayerAddition(project, items)
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error)
+      const action = mode === 'paste' ? '粘贴' : mode === 'duplicate' ? '复制' : '新增'
+      for (const notify of errorListeners) notify(`无法${action}图层：${detail}`)
+      return false
+    }
+    const last = keyOf(items[items.length - 1])
+    const targets = mode === 'last' ? items.filter((l) => keyOf(l) === last) : items
+    commit(candidate, targets.map((l) => l.id), mode === 'draw')
+    return true
   }
   function previewImageEdit(kind: ImageEdit, layer: Layer, updates: Partial<Layer>) {
     if (editSession?.kind !== kind || editSession.id !== layer.id) {
@@ -384,7 +410,7 @@ export const useEditor = create<Editor>((set, get) => {
       const number = nextMarkerNumber(project.layers)
       if (!number) return
       const marker = makeMarker(markerStyle, number, point)
-      commit({ ...project, layers: [...project.layers, marker] }, [], true)
+      append([marker], 'draw')
     },
     annotationStyle: defaultAnnotation,
     configureAnnotation: (changes) => {
@@ -413,9 +439,7 @@ export const useEditor = create<Editor>((set, get) => {
       let index = 1
       while (names.has(layer.name + ' ' + index)) index++
       const named = { ...layer, name: layer.name + ' ' + index }
-      if (layer.ink) {
-        commit({ ...state.project, layers: [...state.project.layers, named] }, [], true)
-      } else state.add([named])
+      append([named], layer.ink ? 'draw' : 'last')
     },
     dirty: false,
     canUndo: false,
@@ -456,7 +480,7 @@ export const useEditor = create<Editor>((set, get) => {
         return null
       const index = state.project.layers.filter((l) => l.text).length + 1
       const layer = createTextLayer(index, x, y)
-      commit({ ...state.project, layers: [...state.project.layers, layer] }, [layer.id])
+      if (!append([layer])) return null
       set({ textFocus: { id: layer.id, seq: ++textFocusSeq } })
       return layer.id
     },
@@ -622,15 +646,7 @@ export const useEditor = create<Editor>((set, get) => {
       const { x, y, width, height } = fullFrame(l)
       change({ [l.id]: { x, y, width, height, crop: undefined } })
     },
-    add: (items) => {
-      if (!items.length) return
-      const { project } = get()
-      const last = items[items.length - 1]
-      commit(
-        { ...project, layers: [...project.layers, ...items] },
-        items.filter((l) => keyOf(l) === keyOf(last)).map((l) => l.id),
-      )
-    },
+    add: append,
     remove: (id) => {
       const { project, selectedIds } = get(),
         items = selected(id)
@@ -640,10 +656,10 @@ export const useEditor = create<Editor>((set, get) => {
       commit({ ...project, layers }, selectionAfterRemoval(project.layers, selectedIds, removed))
     },
     duplicate: (id) => {
-      if (selected(id).some((l) => l.locked)) return
-      const { project } = get(),
-        groups = new Map<string, string>()
-      const items = selected(id).map((l) => {
+      const sources = selected(id)
+      if (sources.some((l) => l.locked)) return
+      const groups = new Map<string, string>()
+      const items = sources.map((l) => {
         if (l.groupId && !groups.has(l.groupId)) groups.set(l.groupId, crypto.randomUUID())
         return {
           ...l,
@@ -658,11 +674,7 @@ export const useEditor = create<Editor>((set, get) => {
           y: l.y + 24,
         }
       })
-      if (items.length)
-        commit(
-          { ...project, layers: [...project.layers, ...items] },
-          items.map((l) => l.id),
-        )
+      append(items, 'duplicate')
     },
     moveTo: (id, target, above) => move(selected(id), target, above),
     reorder: (id, direction) => {

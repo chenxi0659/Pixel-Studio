@@ -1,11 +1,13 @@
 import { beforeEach, expect, it } from 'vitest'
+import { imageAssetId } from './image-fixture'
+import { DEFAULT_TEXT } from '../src/text'
 import { useEditor } from '../src/core/store'
 import { normalizeAdjustments, neutral } from '../src/adjustments'
 import type { Layer } from '../src/model'
 const state = useEditor.getState
 const image: Layer = {
   id: 'a',
-  assetId: 'source',
+  assetId: imageAssetId,
   name: 'a',
   x: 1,
   y: 1,
@@ -78,7 +80,11 @@ it('settles preview before a competing command and keeps the copy independent', 
 
 it('excludes locked, hidden, unselected and non-image layers', () => {
   const e = state()
-  for (const flags of [{ locked: true }, { visible: false }, { assetId: undefined }]) {
+  for (const flags of [
+    { locked: true },
+    { visible: false },
+    { assetId: undefined, text: DEFAULT_TEXT },
+  ]) {
     const target = { ...image, ...flags, id: crypto.randomUUID() }
     e.add([target])
     e.setAdjustments(target.id, { brightness: 50 })

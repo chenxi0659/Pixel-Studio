@@ -227,7 +227,8 @@ export interface Editor {
   reorder: (id: string, direction: 1 | -1) => void
   remove: (id: string) => void
   duplicate: (id: string) => void
-  add: (layers: Layer[]) => void
+  /** A paste selects the full batch; import selects the last layer or group. */
+  add: (layers: Layer[], mode?: 'paste') => boolean
   undo: () => void
   redo: () => void
   reset: () => void

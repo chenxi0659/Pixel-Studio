@@ -24,7 +24,9 @@ function entryLimit(name: string) {
 }
 
 function checkEntry(name: string, size: number) {
-  if (size < 1 || size > entryLimit(name)) invalid('条目大小超出范围')
+  const limit = entryLimit(name)
+  if (name === 'project.json' && size > limit) invalid('清单条目大小超过 4 MiB，请减少图层或内容')
+  if (size < 1 || size > limit) invalid('条目大小超出范围')
 }
 
 const crcTable = Uint32Array.from({ length: 256 }, (_, byte) => {
@@ -46,7 +48,8 @@ function dataView(bytes: Uint8Array) {
 }
 
 export function archiveLayout(entries: ReadonlyMap<string, { byteLength: number }>) {
-  if (!entries.has('project.json') || entries.size > maxEntries) invalid('条目数量或清单无效')
+  if (!entries.has('project.json')) invalid('缺少清单')
+  if (entries.size > maxEntries) invalid(`条目数量超过 ${maxEntries}，请减少不同的图片素材`)
   let directoryStart = 0
   let directorySize = 0
   for (const [name, bytes] of entries) {

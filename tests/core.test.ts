@@ -1,9 +1,10 @@
 import { beforeEach, expect, it } from 'vitest'
+import { imageAssetId } from './image-fixture'
 import { useEditor, setViewportSize, retainedIds, checkSize } from '../src/core/store'
 import type { Layer } from '../src/model'
 const state = useEditor.getState
 const item: Layer = {
-  assetId: 'original',
+  assetId: imageAssetId,
   id: 'a',
   name: 'A',
   width: 80,
@@ -28,7 +29,7 @@ it('transacts a batch, preserves original references, restores transforms and fo
   e.undo()
   expect(state().project.layers).toEqual([])
   expect(state().dirty).toBe(false)
-  expect(retainedIds()).toContain('original')
+  expect(retainedIds()).toContain(imageAssetId)
   for (let i = 0; i < 4; i++) e.redo()
   expect(state().project).toBe(end)
   e.undo()

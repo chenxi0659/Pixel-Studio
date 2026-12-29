@@ -1,10 +1,11 @@
 import { beforeEach, expect, it } from 'vitest'
+import { imageAssetId } from './image-fixture'
 import { useEditor } from '../src/core/store'
 import type { Layer, Region } from '../src/model'
 const state = useEditor.getState
 const layer: Layer = {
   id: 'a',
-  assetId: 'source',
+  assetId: imageAssetId,
   name: 'Image',
   x: 50,
   y: 50,

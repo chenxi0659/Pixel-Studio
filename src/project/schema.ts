@@ -1,6 +1,8 @@
 import { validCrop } from '../core/crop'
 import type { Crop, Layer, Project } from '../model'
 
+export const MAX_LAYERS = 10_000
+
 type Row = Record<string, unknown>
 const row = (value: unknown): value is Row =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -187,7 +189,7 @@ export function validateProject(value: unknown): Project {
     !Number.isInteger(height) ||
     width * height > 33554432 ||
     !Array.isArray(layers) ||
-    layers.length > 10000
+    layers.length > MAX_LAYERS
   )
     throw Error('项目画板尺寸或图层数量超限')
   const ids = new Set<string>()

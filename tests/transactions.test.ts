@@ -1,4 +1,5 @@
 import { beforeEach, expect, it } from 'vitest'
+import { imageAssetId } from './image-fixture'
 import { useEditor } from '../src/core/store'
 import { cropFrame, fullFrame, fitRatio, whole } from '../src/core/crop'
 import { DEFAULT_TEXT } from '../src/text'
@@ -8,7 +9,7 @@ function layer(id: string, x = 100): Layer {
   return {
     id,
     name: id,
-    assetId: id,
+    assetId: imageAssetId,
     x,
     y: 200,
     width: 160,

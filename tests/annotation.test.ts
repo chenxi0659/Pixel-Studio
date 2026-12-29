@@ -1,4 +1,5 @@
 import { beforeEach, expect, it } from 'vitest'
+import { imageAssetId } from './image-fixture'
 import { defaultAnnotation, makeAnnotation, normalizeAnnotation } from '../src/annotation'
 import { retainedIds, useEditor } from '../src/core/store'
 
@@ -98,7 +99,7 @@ it('adds an independent asset-free layer in one transaction and excludes image t
 it('does not allow drawing over crop, editing locked marks or committing after cancel', () => {
   const e = state()
   const l = arrow()
-  e.add([{ ...l, annotation: undefined, assetId: 'image' }])
+  e.add([{ ...l, annotation: undefined, assetId: imageAssetId }])
   e.beginCrop()
   e.setTool('annotate')
   expect(state().tool).toBe('select')
