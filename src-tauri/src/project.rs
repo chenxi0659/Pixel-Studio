@@ -1,6 +1,7 @@
+use sha2::{Digest, Sha256};
 use std::{
     fs::File,
-    io::Read,
+    io::{self, Read, Write},
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicU64, Ordering},
@@ -10,17 +11,116 @@ use std::{
 use tauri::ipc::{InvokeBody, Request, Response};
 use tauri_plugin_dialog::{DialogExt, FilePath};
 
-use crate::{atomic_write::atomic_write, has_extension};
+use crate::{atomic_write::write_staged, has_extension};
 
 const MAX_PROJECT_BYTES: u64 = 256 * 1024 * 1024;
 const PROJECT_TOKEN: &str = "x-pixel-project-token";
+const PROJECT_CHANGED: &str = "项目文件已在外部更改或移走，请另存为";
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 
-#[derive(Clone)]
+#[cfg(windows)]
+type FileId = (u32, u32, u32);
+
+#[cfg(windows)]
+fn file_id(file: &File) -> io::Result<FileId> {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::Storage::FileSystem::{
+        GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION,
+    };
+
+    let mut info = BY_HANDLE_FILE_INFORMATION::default();
+    // SAFETY: the borrowed file remains open and info is writable for the call.
+    if unsafe { GetFileInformationByHandle(file.as_raw_handle(), &mut info) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok((
+        info.dwVolumeSerialNumber,
+        info.nFileIndexHigh,
+        info.nFileIndexLow,
+    ))
+}
+
+#[cfg(unix)]
+type FileId = (u64, u64, Option<std::time::SystemTime>);
+
+#[cfg(unix)]
+fn file_id(file: &File) -> io::Result<FileId> {
+    use std::os::unix::fs::MetadataExt;
+    let info = file.metadata()?;
+    Ok((info.dev(), info.ino(), info.created().ok()))
+}
+
+struct FileVersion {
+    id: FileId,
+    len: u64,
+    digest: [u8; 32],
+}
+
+impl FileVersion {
+    fn capture(file: &File, bytes: &[u8]) -> io::Result<Self> {
+        Ok(Self {
+            id: file_id(file)?,
+            len: bytes.len() as u64,
+            digest: Sha256::digest(bytes).into(),
+        })
+    }
+
+    fn matches(&self, path: &Path) -> io::Result<bool> {
+        let info = path.symlink_metadata()?;
+        if !info.is_file() || info.len() != self.len {
+            return Ok(false);
+        }
+        let mut options = File::options();
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            use windows_sys::Win32::Storage::FileSystem::FILE_SHARE_READ;
+            // Deny competing writes and moves while hashing the current contents.
+            options.share_mode(FILE_SHARE_READ);
+        }
+        let file = options.read(true).open(path)?;
+        if file_id(&file)? != self.id {
+            return Ok(false);
+        }
+        let mut reader = file.take(self.len + 1);
+        let mut digest = Sha256::new();
+        let mut buf = [0; 64 * 1024];
+        loop {
+            let n = reader.read(&mut buf)?;
+            if n == 0 {
+                break;
+            }
+            digest.update(&buf[..n]);
+        }
+        if reader.limit() != 1 || digest.finalize()[..] != self.digest {
+            return Ok(false);
+        }
+        #[cfg(unix)]
+        {
+            // A Unix rename can replace the path while our handle still reads the old file.
+            use std::os::unix::fs::MetadataExt;
+            let stamp = |m: &std::fs::Metadata| (m.dev(), m.ino(), m.ctime(), m.ctime_nsec());
+            if stamp(&path.symlink_metadata()?) != stamp(&info) {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+}
+
 struct Grant {
     token: String,
     path: PathBuf,
+    version: FileVersion,
     allow_autosave: bool,
+}
+
+impl Grant {
+    fn overwrite(&mut self, bytes: &[u8]) -> Result<(), String> {
+        self.version = write_project(&self.path, bytes, Some(&self.version))?;
+        self.allow_autosave = true;
+        Ok(())
+    }
 }
 
 enum SaveTarget<'a> {
@@ -43,17 +143,25 @@ impl Grants {
         let path = file.into_path().map_err(|e| e.to_string())?;
         check_path(&path)?;
         let (file, len) = read_project(&path)?;
-        let grant = new_grant(path);
-        let header = serde_json::to_vec(&metadata(&grant)).map_err(|e| e.to_string())?;
+        let token = new_token();
+        let header = serde_json::to_vec(&metadata(&path, &token)).map_err(|e| e.to_string())?;
         let offset = 4 + header.len();
         let mut response = Vec::with_capacity(offset + len as usize);
         response.extend_from_slice(&(header.len() as u32).to_le_bytes());
         response.extend_from_slice(&header);
-        file.take(MAX_PROJECT_BYTES + 1)
+        (&file)
+            .take(MAX_PROJECT_BYTES + 1)
             .read_to_end(&mut response)
             .map_err(|e| format!("读取项目失败：{e}"))?;
         check_size((response.len() - offset) as u64)?;
-        self.candidate = Some(grant);
+        let version = FileVersion::capture(&file, &response[offset..])
+            .map_err(|e| format!("无法读取项目：{e}"))?;
+        self.candidate = Some(Grant {
+            token,
+            path,
+            version,
+            allow_autosave: false,
+        });
         Ok(response)
     }
 
@@ -72,19 +180,19 @@ impl Grants {
         Ok(())
     }
 
-    fn current(&self, token: &str) -> Result<&Grant, String> {
+    fn current(&mut self, token: &str) -> Result<&mut Grant, String> {
         self.active
-            .as_ref()
+            .as_mut()
             .filter(|grant| grant.token == token)
             .ok_or_else(|| "项目保存凭据已失效，请使用另存为".into())
     }
 
-    fn autosave(&self, token: Option<&str>, bytes: &[u8]) -> Result<(), String> {
+    fn autosave(&mut self, token: Option<&str>, bytes: &[u8]) -> Result<(), String> {
         let grant = self.current(token.ok_or("缺少项目保存凭据")?)?;
         if !grant.allow_autosave {
             return Err("请先手动保存此项目".into());
         }
-        write_project(&grant.path, bytes)
+        grant.overwrite(bytes)
     }
 
     fn save(
@@ -92,17 +200,25 @@ impl Grants {
         target: SaveTarget<'_>,
         bytes: &[u8],
     ) -> Result<Option<serde_json::Value>, String> {
-        let mut grant = match target {
-            SaveTarget::Current(token) => self.current(token)?.clone(),
+        let grant = match target {
+            SaveTarget::Current(token) => {
+                let grant = self.current(token)?;
+                grant.overwrite(bytes)?;
+                grant
+            }
             SaveTarget::SaveAs(Some(file)) => {
-                new_grant(file.into_path().map_err(|e| e.to_string())?)
+                let path = file.into_path().map_err(|e| e.to_string())?;
+                let version = write_project(&path, bytes, None)?;
+                self.active.insert(Grant {
+                    token: new_token(),
+                    path,
+                    version,
+                    allow_autosave: true,
+                })
             }
             SaveTarget::SaveAs(None) => return Ok(None),
         };
-        write_project(&grant.path, bytes)?;
-        grant.allow_autosave = true;
-        let result = metadata(&grant);
-        self.active = Some(grant);
+        let result = metadata(&grant.path, &grant.token);
         self.candidate = None;
         Ok(Some(result))
     }
@@ -117,12 +233,8 @@ impl ProjectAccess {
     }
 }
 
-fn new_grant(path: PathBuf) -> Grant {
-    Grant {
-        token: NEXT_ID.fetch_add(1, Ordering::Relaxed).to_string(),
-        path,
-        allow_autosave: false,
-    }
+fn new_token() -> String {
+    NEXT_ID.fetch_add(1, Ordering::Relaxed).to_string()
 }
 
 fn check_window(window: &tauri::Window) -> Result<(), String> {
@@ -140,10 +252,10 @@ fn check_path(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn metadata(grant: &Grant) -> serde_json::Value {
+fn metadata(path: &Path, token: &str) -> serde_json::Value {
     serde_json::json!({
-        "name": grant.path.file_name().unwrap_or_default().to_string_lossy(),
-        "token": grant.token,
+        "name": path.file_name().unwrap_or_default().to_string_lossy(),
+        "token": token,
     })
 }
 
@@ -195,9 +307,41 @@ fn project_token<'a>(request: &'a Request<'_>) -> Result<Option<&'a str>, String
         .transpose()
 }
 
-fn write_project(path: &Path, bytes: &[u8]) -> Result<(), String> {
+fn write_project(
+    path: &Path,
+    bytes: &[u8],
+    previous: Option<&FileVersion>,
+) -> Result<FileVersion, String> {
     check_path(path)?;
-    atomic_write(path, bytes, "项目").map_err(|e| format!("保存项目失败：{e}"))
+    let result = write_staged(
+        path,
+        "项目",
+        |file| file.write_all(bytes),
+        |staged| {
+            // Never reopen the path to establish a new grant after rename: another
+            // process might already have replaced the file we just wrote.
+            let next = FileVersion::capture(staged, bytes)?;
+            if let Some(previous) = previous {
+                if !previous.matches(path)? {
+                    return Ok(None);
+                }
+            }
+            Ok(Some(next))
+        },
+    );
+    match result {
+        Ok(Some(version)) => Ok(version),
+        Ok(None) => Err(PROJECT_CHANGED.into()),
+        // A missing parent directory can also prevent staging in the first place.
+        Err(e)
+            if previous.is_some()
+                && e.kind() == io::ErrorKind::NotFound
+                && matches!(path.try_exists(), Ok(false)) =>
+        {
+            Err(PROJECT_CHANGED.into())
+        }
+        Err(e) => Err(format!("保存项目失败：{e}")),
+    }
 }
 
 #[tauri::command]
@@ -269,7 +413,7 @@ pub async fn save_project(
 mod tests {
     use super::SaveTarget::{Current, SaveAs};
     use super::*;
-    use crate::atomic_write::test_support::TestDirectory;
+    use crate::atomic_write::{atomic_write, test_support::TestDirectory};
     use std::fs;
 
     // ZIP STORE containing project.json = {}. Manifest validation belongs to the frontend.
@@ -288,6 +432,103 @@ mod tests {
     fn deny_writes(grants: &mut Grants, token: &str) {
         assert!(grants.autosave(Some(token), ZIP).is_err());
         assert!(grants.save(Current(token), ZIP).is_err());
+    }
+
+    fn assert_conflict(grants: &mut Grants, token: &str) {
+        let expected = "项目文件已在外部更改或移走，请另存为";
+        let auto = grants.autosave(Some(token), ZIP);
+        let manual = grants.save(Current(token), ZIP);
+        assert_eq!(auto.unwrap_err(), expected);
+        assert_eq!(manual.unwrap_err(), expected);
+    }
+
+    #[test]
+    fn external_replacement_invalidates_the_opened_file_even_with_identical_bytes() {
+        for replacement in [b"other", b"first"] {
+            let dir = TestDirectory::create();
+            let path = dir.0.join("current.pixproj");
+            let moved = dir.0.join("moved.pixproj");
+            fs::write(&path, b"first").unwrap();
+            let mut grants = Grants::default();
+            let token = open(&mut grants, &path);
+            // The file can change during frontend validation, before activation.
+            fs::rename(&path, &moved).unwrap();
+            fs::write(&path, replacement).unwrap();
+            grants.activate(Some(&token), Some(true)).unwrap();
+            assert_conflict(&mut grants, &token);
+            assert_eq!(fs::read(&path).unwrap(), replacement);
+            assert_eq!(fs::read(&moved).unwrap(), b"first");
+            assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 2);
+        }
+    }
+
+    #[test]
+    fn external_in_place_edit_with_same_size_and_timestamp_requires_save_as() {
+        let dir = TestDirectory::create();
+        let path = dir.0.join("current.pixproj");
+        let save_as = || SaveAs(Some(FilePath::Path(path.clone())));
+        let mut grants = Grants::default();
+        let mut edited = vec![0; 128 * 1024 + 1];
+        let first = grants.save(save_as(), &edited).unwrap().unwrap();
+        let token = first["token"].as_str().unwrap();
+        let modified = fs::metadata(&path).unwrap().modified().unwrap();
+        // Flip only the final byte, past the first two digest buffers.
+        *edited.last_mut().unwrap() ^= 1;
+        fs::write(&path, &edited).unwrap();
+        File::options()
+            .write(true)
+            .open(&path)
+            .unwrap()
+            .set_modified(modified)
+            .unwrap();
+        assert_conflict(&mut grants, token);
+        assert_eq!(fs::read(&path).unwrap(), edited);
+        assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 1);
+
+        let saved = grants.save(save_as(), ZIP).unwrap().unwrap();
+        assert_ne!(first["token"], saved["token"]);
+        assert_eq!(fs::read(&path).unwrap(), ZIP);
+        grants.autosave(saved["token"].as_str(), ZIP).unwrap();
+    }
+
+    #[test]
+    fn external_removal_after_successive_saves_does_not_recreate_the_project() {
+        let dir = TestDirectory::create();
+        let path = dir.0.join("current.pixproj");
+        fs::write(&path, b"opened").unwrap();
+        let mut grants = Grants::default();
+        let token = open(&mut grants, &path);
+        grants.activate(Some(&token), Some(true)).unwrap();
+        grants.autosave(Some(&token), b"auto").unwrap();
+        grants.save(Current(&token), b"manual").unwrap();
+        grants.autosave(Some(&token), ZIP).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), ZIP);
+        fs::remove_file(&path).unwrap();
+        assert_conflict(&mut grants, &token);
+        assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn moving_the_parent_directory_is_a_conflict_only_for_an_existing_grant() {
+        let dir = TestDirectory::create();
+        let parent = dir.0.join("before");
+        let moved = dir.0.join("after");
+        fs::create_dir(&parent).unwrap();
+        let path = parent.join("current.pixproj");
+        fs::write(&path, b"original").unwrap();
+        let mut grants = Grants::default();
+        let token = open(&mut grants, &path);
+        grants.activate(Some(&token), Some(true)).unwrap();
+        fs::rename(&parent, &moved).unwrap();
+        assert_conflict(&mut grants, &token);
+        let error = grants
+            .save(SaveAs(Some(FilePath::Path(path))), ZIP)
+            .unwrap_err();
+        assert!(error.starts_with("保存项目失败："));
+        assert_eq!(
+            fs::read(moved.join("current.pixproj")).unwrap(),
+            b"original"
+        );
     }
 
     #[test]
@@ -376,7 +617,8 @@ mod tests {
                 .share_mode(0x01 | 0x02)
                 .open(&path)
                 .unwrap();
-            assert!(grants.save(Current(&token), ZIP).is_err());
+            let error = grants.save(Current(&token), ZIP).unwrap_err();
+            assert!(error.starts_with("保存项目失败："));
             assert!(grants.autosave(Some(&token), ZIP).is_err());
             drop(lock);
             assert_eq!(fs::read(&path).unwrap(), b"original");
