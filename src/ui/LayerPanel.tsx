@@ -35,6 +35,7 @@ import { layerTree } from './layerTree'
 import { BranchToggle, GroupRow } from './LayerBranch'
 import type { LayerFolds } from './useLayerFolds'
 import { RedactionRows } from './RedactionRows'
+import { PresetRows } from './PresetRows'
 import { MarkerDot } from './MarkerPanel'
 import { AnnotationIcon } from './AnnotationPanel'
 import { Button } from './primitives'
@@ -261,7 +262,7 @@ export function LayerPanel({
             const { layer, index } = row
             const { id, name, visible, locked, groupId } = layer
             const over = target?.id === id && !target.header
-            const key = `source:${id}`
+            const key = layer.preset ? `preset:${id}` : `source:${id}`
             const expanded = !folds.collapsed.has(key)
             return [
               <div
@@ -335,6 +336,13 @@ export function LayerPanel({
                     toggle={() => fold(key)}
                   />
                 )}
+                {layer.preset && (
+                  <BranchToggle
+                    label={`${name} 的子图（${layer.preset.windows.length}）`}
+                    expanded={expanded}
+                    toggle={() => fold(key)}
+                  />
+                )}
                 {editing?.epoch === epoch && editing.id === id ? (
                   <input
                     autoFocus
@@ -398,6 +406,7 @@ export function LayerPanel({
                   {visible ? <Eye /> : <EyeOff />}
                 </Button>
               </div>,
+              expanded && layer.preset ? <PresetRows key={key} parent={layer} /> : null,
               expanded && layer.redactions?.length ? (
                 <RedactionRows
                   key={`${id}:rows`}

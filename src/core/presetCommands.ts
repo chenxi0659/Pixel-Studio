@@ -63,12 +63,8 @@ export function presetCommands(
     },
     selectPresetWindow(windowId, target) {
       const { presetEdit, presetGesture } = get()
-      if (
-        !presetEdit ||
-        presetGesture ||
-        !presetEdit.parent.preset.windows.some((w) => w.id === windowId)
-      )
-        return
+      const item = presetEdit?.parent.preset.windows.find((w) => w.id === windowId)
+      if (!presetEdit || presetGesture || !item || !item.image.visible || item.image.locked) return
       if (presetEdit.windowId !== windowId || presetEdit.target !== target)
         set({ presetEdit: { ...presetEdit, windowId, target } })
     },

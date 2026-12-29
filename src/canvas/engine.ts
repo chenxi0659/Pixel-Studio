@@ -1,14 +1,16 @@
 import { attachAnnotation } from './annotation'
 import { MarkerBufferError, markerDiameter } from '../marker'
 import { inkAxes } from './inkGesture'
-import { ActiveSelection, FabricObject, config, util } from 'fabric'
+import { ActiveSelection, FabricObject, config, util, type Point } from 'fabric'
 import { WorkspaceCanvas } from './WorkspaceCanvas'
+import { presetLayers } from '../core/presetEdit'
 import { blockedGroupIds } from '../core/selection'
 import { useEditor, setViewportSize } from '../core/store'
-import type { Editor, Layer } from '../model'
+import type { Change, Editor, Layer } from '../model'
 import { drawLayer } from '../render'
 import { attachPrivacy, finishFieldEdit } from './privacy'
 import { attachRedactionControls } from './redactionControls'
+import { attachPresetControls, hitPresetBackground, presetWindowAt } from './presetControls'
 import { attachInnerMove } from './innerMove'
 import { attachSnap } from './snap'
 import { attachCrop } from './crop'
@@ -47,6 +49,12 @@ class Picture extends FabricObject {
       Boolean(
         this.layer.preset || this.layer.decoration?.padding || this.layer.decoration?.shadow,
       ) || super.isOnScreen()
+    )
+  }
+  override containsPoint(point: Point) {
+    return (
+      super.containsPoint(point) ||
+      (!!this.layer.preset && hitPresetBackground(this.layer.preset, point))
     )
   }
   private presetBoard() {
@@ -162,11 +170,13 @@ export function mountWorkspace(host: HTMLDivElement, setMissingLayer: (missing: 
           ? inkAxes(layer.width, layer.height, layer.annotation.strokeWidth)
           : { x: true, y: kind !== 'line' && kind !== 'arrow' }
       const corners = axes.x && axes.y
+      const sides = !layer.marker && !layer.preset
       obj.setControlsVisibility({
-        ml: axes.x && !layer.marker,
-        mr: axes.x && !layer.marker,
-        mt: axes.y && !layer.marker,
-        mb: axes.y && !layer.marker,
+        ml: axes.x && sides,
+        mr: axes.x && sides,
+        mt: axes.y && sides,
+        mb: axes.y && sides,
+        mtr: !layer.preset,
         tl: corners,
         tr: corners,
         bl: corners,
@@ -180,6 +190,7 @@ export function mountWorkspace(host: HTMLDivElement, setMissingLayer: (missing: 
         scaleX: 1,
         scaleY: 1,
         angle: layer.rotation,
+        lockRotation: !!layer.preset,
         skewX: 0,
         skewY: 0,
         flipX: false,
@@ -208,7 +219,7 @@ export function mountWorkspace(host: HTMLDivElement, setMissingLayer: (missing: 
   // Fabric finishes a pending marquee on document pointerup. Re-enable it only
   // on the next Fabric press, even if T is cancelled before this release.
   canvas.on('mouse:down:before', () => {
-    canvas.selection = true
+    canvas.selection = !useEditor.getState().presetEdit
   })
   // The centreline cannot have negative extent. Clamp while Fabric still knows
   // the opposite handle, otherwise the fixed end drifts when the drag ends.
@@ -258,11 +269,16 @@ export function mountWorkspace(host: HTMLDivElement, setMissingLayer: (missing: 
       state.selectedIds === old.selectedIds
     )
       return
+    if (state.presetEdit && !old?.presetEdit) canvas.cancelGesture()
     syncing = true
     try {
-      const { project, view, selectedIds, cropDraft, privacy } = state
+      const { project, view, selectedIds, cropDraft, privacy, presetEdit } = state
+      canvas.skipTargetFind = !!presetEdit
       // The old marquee must not replace the newly activated tool on mouseup.
-      if (state.tool !== old?.tool && state.tool !== 'select' && state.tool !== 'hand') {
+      if (
+        (presetEdit && !old?.presetEdit) ||
+        (state.tool !== old?.tool && state.tool !== 'select' && state.tool !== 'hand')
+      ) {
         canvas.selection = false
         canvas.renderTop()
       }
@@ -277,18 +293,27 @@ export function mountWorkspace(host: HTMLDivElement, setMissingLayer: (missing: 
         canvas.setViewportTransform([view.zoom, 0, 0, view.zoom, view.x, view.y])
       const rebuild =
         !!old?.privacy !== !!privacy ||
+        old?.presetEdit?.parent.id !== presetEdit?.parent.id ||
         interrupted ||
         old?.project !== project ||
         !!old?.cropDraft !== !!cropDraft
       if (rebuild) {
         canvas.discardActiveObject()
-        reconcile(project.layers)
+        reconcile(presetEdit ? presetLayers(project.layers, presetEdit) : project.layers)
         if (cropDraft && state.selectedId) objects.get(state.selectedId)?.set('visible', false)
+      } else if (presetEdit && old?.presetEdit?.parent !== presetEdit.parent) {
+        // The temporary parent keeps its place in the stack for the entire
+        // session. A drag must not rebuild thousands of unrelated pictures.
+        const parent = presetEdit.parent
+        const picture = objects.get(parent.id)!
+        picture.layer = parent
+        picture.set({ left: parent.x, top: parent.y, width: parent.width, height: parent.height })
+        picture.setCoords()
       }
       const hidden = hideHandles(state.tool)
       if (rebuild || selectedIds !== old?.selectedIds || hidden !== hideHandles(old?.tool)) {
         const desired =
-          cropDraft || privacy || hidden
+          cropDraft || privacy || hidden || presetEdit
             ? []
             : selectedIds
                 .map((id) => objects.get(id))
@@ -302,13 +327,21 @@ export function mountWorkspace(host: HTMLDivElement, setMissingLayer: (missing: 
         }
         const group = canvas.getActiveObject()
         if (group instanceof ActiveSelection) {
-          group.set(style)
+          const moveOnly = desired.some((obj) => obj.layer.preset)
+          group.set({
+            ...style,
+            hasControls: !moveOnly,
+            lockScalingX: moveOnly,
+            lockScalingY: moveOnly,
+            lockRotation: moveOnly,
+          })
           group.setControlsVisibility({ mt: false, mb: false, ml: false, mr: false })
           group.setCoords()
         }
         // Arbitrary group scaling would shear individually rotated layers.
         canvas.uniScaleKey =
-          group instanceof ActiveSelection || (group instanceof Picture && group.layer.marker)
+          group instanceof ActiveSelection ||
+          (group instanceof Picture && (group.layer.marker || group.layer.preset))
             ? null
             : 'shiftKey'
       }
@@ -318,7 +351,7 @@ export function mountWorkspace(host: HTMLDivElement, setMissingLayer: (missing: 
     }
   }
   function selectionChanged() {
-    if (syncing) return
+    if (syncing || useEditor.getState().presetEdit) return
     const selected = canvas.getActiveObjects().filter((o): o is Picture => o instanceof Picture)
     useEditor.getState().selectMany(selected.map((o) => o.layer.id))
   }
@@ -327,9 +360,11 @@ export function mountWorkspace(host: HTMLDivElement, setMissingLayer: (missing: 
   canvas.on('selection:cleared', selectionChanged)
   canvas.on('object:modified', ({ target }) => {
     transforming = false
-    if (syncing) return
+    if (syncing || useEditor.getState().presetEdit) return
     const items = target instanceof ActiveSelection ? target.getObjects() : [target]
-    const changes: Record<string, Partial<Layer>> = Object.create(null)
+    const moveOnly =
+      target instanceof ActiveSelection && items.some((o) => o instanceof Picture && o.layer.preset)
+    const changes: Record<string, Change> = Object.create(null)
     for (const obj of items) {
       if (!(obj instanceof Picture)) continue
       const {
@@ -339,6 +374,13 @@ export function mountWorkspace(host: HTMLDivElement, setMissingLayer: (missing: 
         scaleX,
         scaleY,
       } = util.qrDecompose(obj.calcTransformMatrix())
+      if (moveOnly || obj.layer.preset) {
+        changes[obj.layer.id] =
+          moveOnly || scaleX === 1
+            ? { x, y }
+            : { x, y, width: obj.width * scaleX, height: obj.height * scaleX }
+        continue
+      }
       const sameAngle = Math.abs(Math.sin(((angle - obj.layer.rotation) * Math.PI) / 360)) < 1e-10
       if (obj.layer.text) {
         const sx = Math.abs(scaleX),
@@ -379,17 +421,21 @@ export function mountWorkspace(host: HTMLDivElement, setMissingLayer: (missing: 
     })
   })
   canvas.on('mouse:dblclick', ({ target, e }) => {
-    const { tool } = useEditor.getState()
-    if (tool === 'annotate' || tool === 'marker' || tool === 'picker' || tool === 'text') return
+    const s = useEditor.getState()
+    if (s.tool !== 'select' || s.presetEdit || s.cropDraft || s.privacy || navigation.active())
+      return
     let picture = target instanceof Picture ? target : undefined
     if (target instanceof ActiveSelection) {
       const hit = canvas.searchPossibleTargets(target.getObjects(), canvas.getScenePoint(e)).target
       if (hit instanceof Picture) picture = hit
     }
-    if (picture?.selectable && picture.layer.text)
-      useEditor.getState().requestTextEdit(picture.layer.id)
-    else if (picture?.selectable && picture.layer.redactions?.length)
-      redactions.doubleClick(picture.layer, canvas.getScenePoint(e))
+    if (!picture?.selectable) return
+    const layer = picture.layer
+    if (layer.preset) {
+      const id = presetWindowAt(layer.preset, canvas.getScenePoint(e))
+      if (s.editPreset(layer.id) && id) s.selectPresetWindow(id, 'window')
+    } else if (layer.text) s.requestTextEdit(layer.id)
+    else if (layer.redactions?.length) redactions.doubleClick(layer, canvas.getScenePoint(e))
   })
   const detachGestures = canvas.guardGestures(() => sync(useEditor.getState()))
   const detachContext = attachCanvasContext(
@@ -398,11 +444,17 @@ export function mountWorkspace(host: HTMLDivElement, setMissingLayer: (missing: 
     () => transforming || navigation.active(),
     (layer, scene, active) => redactions.contextHit(layer, scene, active),
   )
-  const navigation = attachNavigation(canvas, () => {
-    picker.cancel()
-    textPlacement.cancel()
-    redactions.cancel()
-  })
+  const navigation = attachNavigation(
+    canvas,
+    () => {
+      presets.cancel()
+      picker.cancel()
+      textPlacement.cancel()
+      redactions.cancel()
+    },
+    (e, factor) => presets.zoomContent(e, factor),
+  )
+  const presets = attachPresetControls(canvas)
   const textPlacement = attachTextPlacement(canvas)
   const picker = attachPicker(canvas)
   const detachAnnotation = attachAnnotation(canvas)
@@ -505,6 +557,7 @@ export function mountWorkspace(host: HTMLDivElement, setMissingLayer: (missing: 
     canvas.upperCanvasEl.removeEventListener('pointerdown', choose, true)
     textPlacement.dispose()
     picker.dispose()
+    presets.dispose()
     detachAnnotation()
     detachPrivacy()
     redactions.dispose()

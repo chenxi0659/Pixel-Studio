@@ -2,7 +2,11 @@ import type { Canvas } from 'fabric'
 import { useEditor } from '../core/store'
 import { zoomAt } from './coordinates'
 
-export function attachNavigation(canvas: Canvas, onPan: () => void) {
+export function attachNavigation(
+  canvas: Canvas,
+  onPan: () => void,
+  zoomContent: (event: WheelEvent, factor: number) => boolean,
+) {
   const target = canvas.upperCanvasEl
   const abort = new AbortController()
   const { signal } = abort
@@ -66,6 +70,11 @@ export function attachNavigation(canvas: Canvas, onPan: () => void) {
   target.addEventListener(
     'pointerdown',
     (e) => {
+      if (pan || useEditor.getState().presetGesture) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        return
+      }
       if (!e.isPrimary || (!hand() && e.button !== 1)) return
       e.preventDefault()
       e.stopImmediatePropagation()
@@ -102,16 +111,14 @@ export function attachNavigation(canvas: Canvas, onPan: () => void) {
     (e) => {
       e.preventDefault()
       e.stopImmediatePropagation()
-      if (pan || e.buttons) return
+      if (pan || e.buttons || useEditor.getState().presetGesture) return
       const { view, setView } = useEditor.getState()
       const bounds = target.getBoundingClientRect()
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? bounds.height : 1
+      const factor = Math.exp(-e.deltaY * unit * 0.0018)
+      if (!hand() && zoomContent(e, factor)) return
       setView(
-        zoomAt(
-          { x: e.clientX - bounds.left, y: e.clientY - bounds.top },
-          view,
-          view.zoom * Math.exp(-e.deltaY * unit * 0.0018),
-        ),
+        zoomAt({ x: e.clientX - bounds.left, y: e.clientY - bounds.top }, view, view.zoom * factor),
       )
     },
     { ...capture, passive: false },

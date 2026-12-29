@@ -27,6 +27,8 @@ import { LayerPanel } from './LayerPanel'
 import type { LayerFolds } from './useLayerFolds'
 import { MarkerPanel } from './MarkerPanel'
 import { PresetProperties } from './PresetProperties'
+import { PresetEditor } from './PresetEditor'
+import { PresetWindowList } from './PresetRows'
 import { PickerPanel } from './PickerPanel'
 import { AnnotationPanel } from './AnnotationPanel'
 import { TextProperties } from './TextPanel'
@@ -277,6 +279,15 @@ export function Inspector({
   const cropping = useEditor((s) => !!s.cropDraft)
   const tool = useEditor((s) => s.tool)
   const privacy = useEditor((s) => s.privacy)
+  const edit = useEditor((s) => s.presetEdit)
+  if (edit) {
+    return (
+      <aside className="ps-inspector" aria-label="属性与图层">
+        <PresetEditor edit={edit} />
+        <PresetWindowList edit={edit} />
+      </aside>
+    )
+  }
   const picked = new Set(ids)
   const selected = layers.filter((l) => picked.has(l.id))
   const child = ids.length === 1 ? resolveRedaction(layers, ids[0]) : undefined

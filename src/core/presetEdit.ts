@@ -59,11 +59,18 @@ export function startPreset(
 export function resumePreset(layer: Layer | undefined, windowId?: string): PresetEdit | null {
   if (!layer?.preset || layer.locked || !layer.visible) return null
   const { preset } = layer
-  if (windowId !== undefined && !preset.windows.some((item) => item.id === windowId)) return null
+  const item =
+    windowId === undefined
+      ? preset.windows.find(({ image }) => image.visible && !image.locked)
+      : preset.windows.find((candidate) => candidate.id === windowId)
+  // A hidden or locked child remains part of the saved preset, but it is not an
+  // editable target. When opening from the parent row choose the first usable
+  // child so the editor never starts with a dead selection.
+  if (!item || !item.image.visible || item.image.locked) return null
   return {
     mode: 'edit',
     parent: { ...layer, preset },
-    windowId: windowId ?? preset.windows[0].id,
+    windowId: item.id,
     target: windowId === undefined ? 'window' : 'image',
   }
 }

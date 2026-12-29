@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 import { canCollage } from '../collageOptions'
 import { CollagePanel } from './CollagePanel'
+import { PresetChooser } from './PresetChooser'
 import { selectionUnitKey } from '../core/references'
 import { useEditor } from '../core/store'
 import type { Layer, Mask, Align } from '../model'
@@ -87,13 +88,16 @@ export function MultiProperties({ selected }: { selected: Layer[] }) {
         </Button>
       </h2>
       {canCollage(selected) ? (
-        <CollagePanel
-          selectionKey={JSON.stringify(selected.map((l) => l.id))}
-          allSelected={allSelected}
-        />
+        <>
+          <PresetChooser selected={selected} />
+          <CollagePanel
+            selectionKey={JSON.stringify(selected.map((l) => l.id))}
+            allSelected={allSelected}
+          />
+        </>
       ) : (
         <small className="ps-collage-help">
-          自动拼图需选择 2–100 张可见、未锁定且未组合的图片。
+          快速拼图和自动拼图需选择 2–100 张可见、未锁定且未组合的图片。
         </small>
       )}
       {selected.some((l) => l.locked) ? (

@@ -1,4 +1,4 @@
-import { LayoutDashboard } from 'lucide-react'
+import { LayoutDashboard, Pencil } from 'lucide-react'
 import { useEditor } from '../core/store'
 import type { Layer, PresetMask } from '../model'
 import { Field } from './Field'
@@ -8,7 +8,8 @@ import { Alignment } from './tools'
 
 export function PresetProperties({ layer, mask }: { layer: Layer; mask: PresetMask }) {
   const { id, width, height, x, y, opacity } = layer
-  const { patch, select } = useEditor.getState()
+  const { patch, select, editPreset } = useEditor.getState()
+  const selecting = useEditor((s) => s.tool === 'select' || s.tool === 'hand')
   return (
     <section className="ps-properties">
       <h2>
@@ -19,10 +20,20 @@ export function PresetProperties({ layer, mask }: { layer: Layer; mask: PresetMa
         </Button>
       </h2>
       <RedactionWarning source={layer} />
-      {layer.locked ? (
-        <p>预设已锁定，在下方图层列表解锁后可编辑。</p>
+      {layer.locked || !layer.visible ? (
+        <p>请先在图层列表{layer.locked ? '解锁' : '显示'}预设。</p>
       ) : (
         <>
+          <Button
+            size="default"
+            variant="default"
+            className="ps-preset-choose"
+            disabled={!selecting}
+            onClick={() => editPreset(id)}
+          >
+            <Pencil />
+            编辑预设
+          </Button>
           <p>
             位置 <small>窗口外框中心点</small>
           </p>

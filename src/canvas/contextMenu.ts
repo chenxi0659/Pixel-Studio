@@ -63,6 +63,7 @@ export function attachCanvasContext(
     return (
       busy() ||
       s.tool !== 'select' ||
+      s.presetEdit ||
       s.cropDraft ||
       s.privacy ||
       s.redactionGesture ||

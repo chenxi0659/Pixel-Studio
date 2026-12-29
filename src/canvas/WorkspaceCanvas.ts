@@ -1,10 +1,26 @@
-import { Canvas, type TPointerEvent } from 'fabric'
+import { ActiveSelection, Canvas, type FabricObject, type Point, type TPointerEvent } from 'fabric'
+import type { Layer } from '../model'
+
+type Target = FabricObject & { layer?: Layer }
 
 /** Fabric 7 listens on document during a transform. A mouse and a pen can both be
  * primary, but only the pointer that began the gesture may move or finish it. */
 export class WorkspaceCanvas extends Canvas {
   private owner?: number
   private restore?: () => void
+
+  // Fabric normally tests only the control polygon. A preset can also paint a
+  // fixed background outside that polygon, even as part of a multi-selection.
+  override _checkTarget(obj: Target, point: Point) {
+    if (obj.layer?.preset) return obj.visible && obj.evented && obj.containsPoint(point)
+    if (super._checkTarget(obj, point)) return true
+    return (
+      obj instanceof ActiveSelection &&
+      obj.visible &&
+      obj.evented &&
+      obj.getObjects().some((item: Target) => item.layer?.preset && item.containsPoint(point))
+    )
+  }
 
   guardGestures(restore: () => void) {
     this.restore = restore
