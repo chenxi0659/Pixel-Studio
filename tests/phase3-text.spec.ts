@@ -132,6 +132,7 @@ async function gotoReady(page: Page): Promise<void> {
 
 async function addTextByButton(page: Page): Promise<void> {
   await page.getByRole('button', { name: '添加文字 (T)' }).click()
+  await page.locator('.upper-canvas').click()
   await expect(page.getByLabel('文字内容')).toBeFocused()
 }
 
@@ -160,10 +161,12 @@ async function canvasCentre(page: Page): Promise<{ x: number; y: number }> {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
 }
 
-test('T 新增并全选，多行中文一次撤销，字号独立撤销，再次编辑聚焦', async ({ page }) => {
+test('T 点击画布新增并全选，多行中文一次撤销，字号独立撤销，再次编辑聚焦', async ({ page }) => {
   await gotoReady(page)
   await page.waitForTimeout(50)
   await page.keyboard.press('t')
+  await expect(page.locator('[data-layer]')).toHaveCount(0)
+  await page.locator('.upper-canvas').click()
   const textarea = page.getByLabel('文字内容')
   await expect(textarea).toBeVisible()
   await expect(textarea).toBeFocused()
@@ -529,8 +532,7 @@ test('文字图层拖拽排序后覆盖顺序改变，锁/隐/删保护及撤销
   await page.getByLabel('文字内容').fill('文字层')
   await page.getByLabel('文字背景').check()
   await setColor(page, '背景颜色', '#d9480f')
-  await page.getByRole('button', { name: '添加文字 (T)' }).click()
-  await expect(page.getByLabel('文字内容')).toBeFocused()
+  await addTextByButton(page)
   await page.getByLabel('文字内容').fill('文字层')
   await page.getByLabel('文字背景').check()
   await setColor(page, '背景颜色', '#1971c2')
@@ -816,8 +818,7 @@ test('组内双击文字可独立编辑并保持组合，撤销重做后仍可�
   await page.getByLabel('文字内容').fill('组内文字一')
   await setNumber(page, '位置 X', '700')
   await setNumber(page, '位置 Y', '420')
-  await page.getByRole('button', { name: '添加文字 (T)' }).click()
-  await expect(page.getByLabel('文字内容')).toBeFocused()
+  await addTextByButton(page)
   await page.getByLabel('文字内容').fill('组内文字二')
   await setNumber(page, '位置 X', '1220')
   await setNumber(page, '位置 Y', '650')

@@ -16,7 +16,7 @@
 
 |需求|状态|证据与下一步|
 |---|---|---|
-|3.1 选择、平移、裁剪、图片打码、标注、文字、取色|部分实现|`ui/navigation.tsx::Rail`、`core/keys.ts`、`canvas/engine.ts`；已有七类入口，文字直接创建，打码只作用于图片。`editor`、`phase2`、`picker` 等用例。|
+|3.1 选择、平移、裁剪、图片打码、标注、文字、取色|已实现|`ui/navigation.tsx::Rail`、`core/keys.ts`、`canvas/engine.ts`；文字已按点击落点创建，打码只作用于图片。`editor`、`phase2`、`picker`、`text-placement` 等用例。|
 |3.1 箭头、直线、矩形、椭圆、自由画笔、荧光笔、序号|已实现|`annotation.ts`、`ink.ts`、`marker.ts`；`annotations.spec.ts`、`ink.spec.ts`、`marker.spec.ts` 覆盖绘制、编辑及历史。|
 |3.1 统一绘制入口，右侧选择七类|部分实现|`AnnotationPanel` 可选六类，`MarkerPanel` 独立；左栏仍列 B/J/N。收拢入口时保留快捷键、连续绘制和单次提交差异。|
 |3.1 去掉左栏重复图片导入|已实现|`c5c12d5` 移除 `Rail` 导入，顶部、Ctrl+I、拖放均工作（`editor.spec.ts`）。保留文件菜单、空画板和图层加图。|
@@ -38,8 +38,8 @@
 
 |需求|状态|证据与下一步|
 |---|---|---|
-|5.1 只切模式、画布点击创建、重复点工具不新建|未实现|`Tool` 没有 text；`Rail`、T 直调 `store.addText()`，位置是视口中心。C 实测连续点击产生 1→2 层。旧测试也依赖即建行为。|
-|5.1 创建后聚焦、继续编辑|部分实现|`textFocus`、`TextProperties` 已在面板挂载时聚焦全选，支持双击编辑和会话撤销。`phase3-text.spec.ts`、`phase3-regressions.spec.ts`。落点改造需补面板折叠和输入法场景。|
+|5.1 只切模式、画布点击创建、重复点工具不新建|已实现|1D `text`、`attachTextPlacement`、`store.addText(point)`；`text-placement.spec.ts` 实测取消、缩放平移、分数 DPR 和原选择恢复。|
+|5.1 创建后聚焦、继续编辑|已实现|`EditorShell` 持久展开、`textFocus` 和 `TextProperties` 聚焦全选，支持双击编辑和会话撤销。`phase3-text.spec.ts`、`phase3-regressions.spec.ts`、`text-placement.spec.ts`。完整中文输入法仍需实机专项。|
 |5.2 中英文字体、五类、搜索、实时预览、收藏、回退、字重、授权|部分实现|`text.ts::FONT_OPTIONS` 六个系统字体名，CSS `sans-serif` 回退及 400/700；项目无内置字体文件。任务书 10 英文、5 中文候选均待逐项许可、再分发和字形核验，无库管理、受控回退及预览。|
 |5.3 6–1000 项目单位、预设、输入、滑块、微调|部分实现|`TextPanel` 数字框、`normalizeText`、`project/schema.ts` 均限 6–600；`engine.ts` 缩放改字号。须同步扩界、补预设和滑杆，再验保存与旧版兼容。|
 |5.4 字体、字号、颜色、行距、对齐、粗斜体、下划线、描边、阴影、透明度|已实现|`TextData`、`Layer.opacity`、`drawTextBody`，`text.test.ts`、`phase3-text.spec.ts`。保留文字度量和共享绘制。|
@@ -134,7 +134,7 @@
 |---|---|---|
 |1 基础工具|部分实现|旧 Edge 工具用例通过，见 §3 新交互差距。|
 |2 独立打码|未实现|仅有图片内区域，需 §4 全链路。|
-|3 文字创建和输入|部分实现|旧输入通过，缺点击放置和真实中文输入法复核。|
+|3 文字创建和输入|部分实现|1D 点击放置、折叠输入、中文多行和历史通过，待真实中文输入法复核。|
 |4 删除和右键|部分实现|删除命令已有，缺回选与双入口菜单。|
 |5 预设创建、编辑、拆分、复制、删除|未实现|补 §7 生命周期和保存往返。|
 |6 窗口和整体变换|未实现|补连续防穿越、矩阵和往返像素。|

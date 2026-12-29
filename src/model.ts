@@ -145,7 +145,7 @@ export interface View {
   x: number
   y: number
 }
-export type Tool = 'select' | 'hand' | 'annotate' | 'marker' | 'picker'
+export type Tool = 'select' | 'hand' | 'text' | 'annotate' | 'marker' | 'picker'
 export interface PixelSample {
   x: number
   y: number
@@ -212,7 +212,7 @@ export interface Editor {
   markSaved: (project: Project) => void
   select: (id: string | null) => void
   textFocus: { id: string; seq: number } | null
-  addText: () => string | null
+  addText: (point: UV) => string | null
   setText: (id: string, text: TextData) => void
   beginTextEdit: (id: string) => void
   updateTextDraft: (id: string, text: TextData) => void

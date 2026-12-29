@@ -47,6 +47,27 @@ it('restores a draft without a saved revision, even after undoing a new edit', (
   expect(draftProject()).toBeNull()
 })
 
+it('keeps text placement out of drafts, crop, privacy and replacement projects', () => {
+  const e = get()
+  e.add([image])
+  const saved = get().project
+  e.markSaved(saved)
+  e.beginCrop()
+  e.setTool('text')
+  expect(get().tool).toBe('select')
+  e.cancelCrop()
+  e.beginPrivacy()
+  e.setTool('text')
+  expect(get().tool).toBe('select')
+  e.endPrivacy()
+  e.setTool('text')
+  expect(get().selectedId).toBe(image.id)
+  expect(draftProject()).toBeNull()
+  e.loadProject(saved)
+  expect(e.addText({ x: 5, y: 15 })).toBeNull()
+  expect(get()).toMatchObject({ tool: 'select', selectedIds: [], canUndo: false, dirty: false })
+})
+
 it('excludes cancellable image previews but includes typing before blur', () => {
   get().add([image])
   const original = get().project
@@ -59,7 +80,8 @@ it('excludes cancellable image previews but includes typing before blur', () => 
   get().finishDecoration()
   expect(draftProject()).toBe(get().project)
   expect(draftProject()).not.toBe(original)
-  const textId = get().addText()!
+  get().setTool('text')
+  const textId = get().addText({ x: 150, y: 75 })!
   const text = get().project.layers.at(-1)!.text!
   get().beginTextEdit(textId)
   get().updateTextDraft(textId, { ...text, content: '正在编辑' })

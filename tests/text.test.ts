@@ -8,11 +8,42 @@ const textOf = (): TextData => state().project.layers[0].text!
 
 beforeEach(() => state().reset())
 
-it('adds a centred text layer with focus and one undo step', () => {
+function placeText() {
+  state().setTool('text')
+  return state().addText({ x: 960, y: 540 })!
+}
+
+it('only accepts a finite placement in text mode and restores the previous selection', () => {
   const e = state()
-  const id = e.addText()
+  const previous = placeText()
+  const saved = state().project
+  e.markSaved(saved)
+  const point = { x: -3.5, y: 87.25 }
+  expect(e.addText(point)).toBeNull()
+  e.setTool('text')
+  e.setTool('text')
+  expect(e.addText({ x: NaN, y: 2 })).toBeNull()
+  expect(e.addText({ x: 3, y: Infinity })).toBeNull()
+  expect(state()).toMatchObject({ dirty: false, tool: 'text', textFocus: null, selectedId: previous })
+  expect(state().project).toBe(saved)
+  const id = e.addText(point)
+  expect(state().project.layers[1]).toMatchObject({ id, ...point })
+  expect(state().tool).toBe('select')
+  expect(e.addText(point)).toBeNull()
+  e.undo()
+  expect(state().project).toBe(saved)
+  expect(state()).toMatchObject({ selectedIds: [previous], dirty: false, textFocus: null })
+  e.redo()
+  expect(state()).toMatchObject({ selectedIds: [id], dirty: true, textFocus: null })
+})
+
+it('adds a text layer centred on the project point with focus and one undo step', () => {
+  const e = state()
+  e.setTool('text')
+  const id = e.addText({ x: 438.5, y: 220 })
   expect(id).toBeTruthy()
   const layer = state().project.layers[0]
+  expect(layer).toMatchObject({ x: 438.5, y: 220 })
   expect(layer.id).toBe(id)
   expect(layer.name).toBe('文字 1')
   expect(layer.assetId).toBeUndefined()
@@ -32,7 +63,7 @@ it('adds a centred text layer with focus and one undo step', () => {
 
 it('coalesces a live text-edit session into one undo step', () => {
   const e = state()
-  const id = e.addText()!
+  const id = placeText()
   e.consumeTextFocus(state().textFocus!.seq)
   const before = state().project
   e.beginTextEdit(id)
@@ -56,7 +87,7 @@ it('coalesces a live text-edit session into one undo step', () => {
 
 it('makes style changes their own undo step after typed content', () => {
   const e = state()
-  const id = e.addText()!
+  const id = placeText()
   e.consumeTextFocus(state().textFocus!.seq)
   const initial = state().project
   e.beginTextEdit(id)
@@ -84,7 +115,7 @@ it('makes style changes their own undo step after typed content', () => {
 
 it('keeps locked, hidden and non-text-only commands off text layers', () => {
   const e = state()
-  const id = e.addText()!
+  const id = placeText()
   e.consumeTextFocus(state().textFocus!.seq)
   e.patch(id, { locked: true })
   const locked = state().project
@@ -108,7 +139,7 @@ it('keeps locked, hidden and non-text-only commands off text layers', () => {
 
 it('edits only unlocked text and rejects no-op style writes', () => {
   const e = state()
-  const id = e.addText()!
+  const id = placeText()
   e.consumeTextFocus(state().textFocus!.seq)
   const start = state().project
   e.setText(id, { ...textOf() })
@@ -126,7 +157,7 @@ it('edits only unlocked text and rejects no-op style writes', () => {
 
 it('duplicates text data independently and clamps display ranges', () => {
   const e = state()
-  const id = e.addText()!
+  const id = placeText()
   e.consumeTextFocus(state().textFocus!.seq)
   e.duplicate(id)
   const [original, copy] = state().project.layers
@@ -197,9 +228,9 @@ it('scales Canvas shadow blur and offsets with the active CTM', () => {
 
 it('applies group-level delete and duplicate to every member while inline-editing one', () => {
   const e = state()
-  const a = e.addText()!
+  const a = placeText()
   e.consumeTextFocus(state().textFocus!.seq)
-  const b = e.addText()!
+  const b = placeText()
   e.consumeTextFocus(state().textFocus!.seq)
   e.selectMany([a, b])
   e.group()
@@ -228,9 +259,9 @@ it('applies group-level delete and duplicate to every member while inline-editin
 
 it('aligns and ungroups the whole group from a single-member inline-edit selection', () => {
   const e = state()
-  const a = e.addText()!
+  const a = placeText()
   e.consumeTextFocus(state().textFocus!.seq)
-  const b = e.addText()!
+  const b = placeText()
   e.consumeTextFocus(state().textFocus!.seq)
   e.selectMany([a, b])
   e.group()

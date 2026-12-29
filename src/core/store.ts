@@ -93,9 +93,11 @@ export const useEditor = create<Editor>((set, get) => {
   })
   const idle = { cropDraft: null, cropRatio: null }
   function restore({ project, selectedIds }: Snapshot, keepDrawing = false) {
+    const { tool } = get()
     set({
-      ...(get().tool === 'picker' ? { ...emptyPicker, tool: 'select' as const } : {}),
-      ...(drawing(get().tool) && !keepDrawing ? { tool: 'select' as const } : {}),
+      ...(tool === 'picker' ? emptyPicker : {}),
+      tool: tool === 'picker' || tool === 'text' || (drawing(tool) && !keepDrawing) ? 'select' : tool,
+      textFocus: null,
       project,
       ...selection(keepDrawing ? [] : selectedIds),
       privacy:
@@ -275,7 +277,6 @@ export const useEditor = create<Editor>((set, get) => {
       if (items.some((l) => l.visible !== items[0].visible)) return
     } else if (!items.some((l) => l.groupId)) return
     change(Object.fromEntries(items.map((l) => [l.id, { groupId }])))
-    if (get().textFocus) set({ textFocus: null })
   }
   function current(): Layer | undefined {
     const s = get()
@@ -413,13 +414,13 @@ export const useEditor = create<Editor>((set, get) => {
       if (get().cropDraft) return
       settleEdit()
       const next = expand(ids)
-      const prev = get().selectedIds
+      const { selectedIds: prev, tool } = get()
       if (next.length !== prev.length || next.some((id, i) => id !== prev[i]))
         set({
           ...selection(next),
           privacy: null,
           textFocus: null,
-          ...(next.length && drawing(get().tool) ? { tool: 'select' as const } : {}),
+          tool: tool === 'text' || (next.length && drawing(tool)) ? 'select' : tool,
         })
     },
     toggle: (id) => {
@@ -431,16 +432,17 @@ export const useEditor = create<Editor>((set, get) => {
           : [...selectedIds, id],
       )
     },
-    addText: () => {
+    addText: ({ x, y }) => {
       const state = get()
-      if (state.cropDraft || state.privacy) return null
+      if (
+        state.tool !== 'text' ||
+        state.cropDraft ||
+        state.privacy ||
+        !Number.isFinite(x) ||
+        !Number.isFinite(y)
+      )
+        return null
       const index = state.project.layers.filter((l) => l.text).length + 1
-      const x = size.width
-        ? (size.width / 2 - state.view.x) / state.view.zoom
-        : state.project.width / 2
-      const y = size.height
-        ? (size.height / 2 - state.view.y) / state.view.zoom
-        : state.project.height / 2
       const layer = createTextLayer(index, x, y)
       commit({ ...state.project, layers: [...state.project.layers, layer] }, [layer.id])
       set({ textFocus: { id: layer.id, seq: ++textFocusSeq } })
@@ -508,8 +510,8 @@ export const useEditor = create<Editor>((set, get) => {
     },
     setTool: (tool) => {
       if (editSession && editSession.kind !== 'text') settleEdit()
-      if (tool === 'picker') {
-        if (get().cropDraft || get().privacy || get().tool === 'picker') return
+      if (tool === 'picker' || tool === 'text') {
+        if (get().cropDraft || get().privacy || get().tool === tool) return
         settleEdit()
         set({ tool, ...emptyPicker, textFocus: null })
       } else if (drawing(tool)) {

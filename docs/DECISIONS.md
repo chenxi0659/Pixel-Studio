@@ -34,7 +34,8 @@
 - 一个 textarea 聚焦编辑会话（begin→update×N→end/blur）合并为一步撤销，快照只存在 tab 私有 textSession，不发到 project；会话中样式 setText 会先 settle 再独立 commit。textFocus 是一次性聚焦信号（带 seq、consume 后清空），非文档/历史状态；undo/redo、选择变化等会 settle 会话。
 - 组内双击编辑不完全解组：requestTextEdit 只把 selection 缩为单成员，保留 groupId；TextPanel 据此显示。结构命令用 src/core/selection.ts::expandGroupSelection 扩成整组（方向键、复制/剪切、selected() 的删除/复制/排序/对齐/解组、LayerPanel 上下移的边界判断与拖拽落点排除）。canvas 左键按下若组未整组选中，先 state.select 恢复整组再让 Fabric 开始变换。ungroup 允许清单成员残留组，防止孤儿组。组内 inline 单成员状态下，TextPanel 的位置、旋转、不透明度按对象级属性只改该成员；其余结构命令与画布拖动按整组生效。TextPanel 顶部显示组内编辑提示，避免把对象级字段误解为整组修改。
 - 文字角点缩放按 scale 偏离 1 更大的轴换算 fontSize，再 normalizeText/textLayout 重建框，不拉伸字形；与 x/y/rotation 一同在 object:modified 一次 patch。Shift 等比与普通缩放共用路径。
-- 背景/描边/阴影颜色控件在对应开关关闭时 disabled（默认 #000000 只在勾选后生效），避免改色静默开启功能并多一步撤销。锁定文字只显示锁定提示；文字缩略图暂用 Type 图标而非内容预览，留待后续。T 与工具栏入口 addText；textarea 聚焦时全局快捷键让位原生输入。
+- 背景/描边/阴影颜色控件在对应开关关闭时 disabled（默认 #000000 只在勾选后生效），避免改色静默开启功能并多一步撤销。锁定文字只显示锁定提示；文字缩略图暂用 Type 图标而非内容预览，留待后续。textarea 聚焦时全局快捷键让位原生输入。
+- 2.0 阶段 1D：T 与文字按钮只切换工具，保留此前选择，取消时可继续操作原图层。沿用无限工作区和中心点定位，允许画板外落点，保留小数精度。按下时尚不能区分单击与拖动，故在松手确认后提交一次创建，再展开输入面板。项目替换、撤销与重做不重放聚焦请求。
 - 已接受限制（review task-9）：拖拽缩放过程中阴影随临时 CTM 放大，松手锁定 fontSize 后回到固定 shadow 数值并略回缩；导出始终使用最终参数。textPadding 随字号增大，阴影不扩充命中框。
 - CI 验收不把单一 GPU 后端的阴影纯色像素数当不变量：Windows Actions runner 无 GPU，Edge 软件栅格把柔和阴影的 RGB 分散到相邻通道。文字测试改用 near8 容差阴影计数、启用阴影前无阴影基线与阴影质心右下/右边界扩展断言，保留 opaque/empty/partial 的 strict parity 与逐通道 ≤2 容差。
 

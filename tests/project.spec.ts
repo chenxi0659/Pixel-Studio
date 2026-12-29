@@ -63,7 +63,7 @@ async function png(page: Page) {
 
 test('a saved archive alone restores editable text, redacted copies, effects and exact PNG pixels', async ({
   page,
-  context,
+  browser,
 }) => {
   const source = await seed(page)
   await button(page, '实际像素 (1)').click()
@@ -90,6 +90,7 @@ test('a saved archive alone restores editable text, redacted copies, effects and
   await button(page, '调整').click()
   await number(page, '亮度', -50)
   await button(page, '添加文字 (T)').click()
+  await page.locator('.upper-canvas').click()
   const text = '像素 Studio'
   await field(page, '文字内容').fill(text)
   await field(page, '文字内容').blur()
@@ -104,7 +105,8 @@ test('a saved archive alone restores editable text, redacted copies, effects and
   expect(buffer.indexOf(source)).toBeGreaterThan(0)
   expect(buffer.indexOf(source)).toBe(buffer.lastIndexOf(source))
   await page.close()
-  const fresh = await context.newPage()
+  // An archive must work without the source profile's autosaved draft or cached assets.
+  const fresh = await browser.newPage()
   await fresh.goto('/')
   await expect(layers(fresh)).toHaveCount(0)
   const opening = fresh.waitForEvent('filechooser')
@@ -131,6 +133,7 @@ test('a saved archive alone restores editable text, redacted copies, effects and
   await fresh.keyboard.press('Control+z')
   await expect(dirty(fresh)).toHaveCount(0)
   expect((await png(fresh)).equals(before)).toBe(true)
+  await fresh.close()
 })
 
 test('save-as keeps the opened project’s asset filename when image bytes are already cached', async ({

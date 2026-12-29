@@ -12,10 +12,9 @@ export function attachNavigation(canvas: Canvas, onPan: () => void) {
   const hand = () => space || useEditor.getState().tool === 'hand'
   const cursor = () => {
     const { tool } = useEditor.getState()
-    const idle =
-      tool === 'annotate' || tool === 'marker' || tool === 'picker'
-        ? 'crosshair'
-        : canvas.defaultCursor
+    let idle = canvas.defaultCursor
+    if (tool === 'text') idle = 'text'
+    else if (tool === 'annotate' || tool === 'marker' || tool === 'picker') idle = 'crosshair'
     canvas.setCursor(pan ? 'grabbing' : hand() ? 'grab' : idle)
   }
   const stop = () => {
@@ -114,10 +113,15 @@ export function attachNavigation(canvas: Canvas, onPan: () => void) {
     { ...capture, passive: false },
   )
   cursor()
+  // An older Fabric gesture can reset the cursor after switching tools mid-drag.
+  const offRelease = canvas.on('mouse:up', () => {
+    if (useEditor.getState().tool === 'text') cursor()
+  })
   const unsubscribe = useEditor.subscribe((state, old) => {
     if (state.tool !== old.tool) cursor()
   })
   return () => {
+    offRelease()
     unsubscribe()
     abort.abort()
     stop()

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import {
   Check,
   ChevronDown,
@@ -65,6 +65,7 @@ function StatusBar({ draftStatus }: { draftStatus: DraftStatus }) {
   const { width, height, layers } = useEditor((s) => s.project)
   const id = useEditor((s) => s.selectedId)
   const count = useEditor((s) => s.selectedIds.length)
+  const placingText = useEditor((s) => s.tool === 'text')
   const selected = layers.find((layer) => layer.id === id)
   const zoom = useEditor((s) => s.view.zoom)
   const { zoomTo } = useEditor.getState()
@@ -77,7 +78,12 @@ function StatusBar({ draftStatus }: { draftStatus: DraftStatus }) {
         <i />
         <Layers />
         {layers.length} 个图层
-        {count > 1 ? (
+        {placingText ? (
+          <>
+            <i />
+            <span role="status">单击画布添加文字，按 Esc 取消</span>
+          </>
+        ) : count > 1 ? (
           <span>已选择 {count} 个图层</span>
         ) : (
           selected && (
@@ -137,6 +143,11 @@ export function EditorShell({
   ...actions
 }: Actions & { children: ReactNode; draftStatus: DraftStatus }) {
   const [hidden, setCollapsed] = useState(false)
+  const textFocus = useEditor((s) => s.textFocus)
+  useLayoutEffect(() => {
+    // Mount the input before the next keystroke and keep it open after focus is consumed.
+    if (textFocus) setCollapsed(false)
+  }, [textFocus])
   const selectedImageId = useEditor((s) => {
     if (s.selectedIds.length !== 1) return null
     const layer = s.project.layers.find((item) => item.id === s.selectedId)

@@ -1,5 +1,10 @@
 # 验收方法
 
+## 2.0 阶段 1 · 2026-12-29
+
+- **1D**：`pnpm.cmd e2e tests/text-placement.spec.ts` 修前 5/8，`.tools/v2-1d-edges-before`。修后与 `tests/project.spec.ts` 合跑 22/22，全新配置打开项目、编辑并逐像素验证。又补关闭帮助/退出文字先于松手，`tests/text-placement.spec.ts tests/phase3-text.spec.ts tests/phase3-regressions.spec.ts --workers=2 --output=.tools/1d-fix2 --reporter=dot` 27/27。首次三文件混跑中断 `4294967295` 不计。`pnpm.cmd typecheck`、`lint`、`test` 205/205、`build` 通过，主 JS 834.82 kB，保留大小提示。F 独立 Vitest 34 项及内存事件检查，G 只读审查。未测真实中文 IME。
+- **1E 旧版**：`pnpm.cmd e2e tests/drawing-tools.spec.ts --workers=1 --output=.tools/1e-before --reporter=dot` 两项均失败：左栏仍有三个独立按钮，统一入口不存在。
+
 ## 2.0 阶段 1 · 2026-12-28
 
 - **1C**：`tests/project.spec.ts` 14/14，覆盖调整/裁剪、形状蒙版/打码、装饰/取色返回原标签，折叠面板下三类临时工具恢复，换图、同图层 ID 重开、不同项目重置，临时工具无脏状态/撤销记录，以及未选中图层行直接拖排和撤销。Edge 全套按文件前台串行拆分为 44 + 52 + 37 + 43 = **176/176**：第 1 片 44/44；第 2 片导出 16、画笔 6、序号 8、透明滤镜 2、Phase 2 独立 11、Phase 2 9；第 3 片 Phase 3 19、恢复 12、取色 6；第 4 片 PNG 17、打码 4、项目 14、取样/合成/提示 8。并行整片尝试及首次 Tauri 构建出现 Windows 宿主退出码 `4294967295`，无断言或编译错误；改前台串行后上述 Edge、Tauri 构建均完成。最终 `pnpm.cmd typecheck`、`lint`、`test`（200/200）、`build`、`cargo fmt --manifest-path src-tauri/Cargo.toml --check`、`cargo test --locked --manifest-path src-tauri/Cargo.toml`（11/11）、`pnpm.cmd tauri build --no-bundle` 和 `node scripts/smoke-windows.mjs src-tauri/target/release/pixel-studio.exe` 通过。Vite 主 JS 832.65 kB，保留 >500 kB 提示。冒烟包含 4K 调整/撤销、曝光/色温/黑白、锐化/模糊、装饰、重叠裁剪/撤销、自动拼图和尺寸导出。

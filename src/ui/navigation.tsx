@@ -328,7 +328,8 @@ export function Rail({ help, busy }: Pick<Panels, 'help'> & Pick<Actions, 'busy'
       <i />
       <Button
         hint="添加文字 (T)"
-        onClick={() => useEditor.getState().addText()}
+        aria-pressed={tool === 'text'}
+        onClick={() => setTool('text')}
         disabled={!!busy || cropping || privacy}
       >
         <Type />
@@ -411,7 +412,7 @@ const keys = [
   ['重画裁剪框', 'Shift + 拖动'],
   ['移动蒙版内部图片', 'Ctrl + Alt + 拖动'],
   ['暂停吸附', 'Alt + 拖动'],
-  ['添加文字', 'T'],
+  ['添加文字', 'T 后单击画布'],
   ['编辑文字', '双击文字'],
   ['绘制标注 / 取消', 'A / Esc'],
   ['序号标记', 'N'],

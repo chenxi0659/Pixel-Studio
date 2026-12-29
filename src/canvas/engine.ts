@@ -12,8 +12,10 @@ import { attachSnap } from './snap'
 import { attachCrop } from './crop'
 import { attachPicker } from './picker'
 import { attachNavigation } from './navigation'
+import { attachTextPlacement } from './textPlacement'
 import { normalizeText, textLayout } from '../text'
 
+const hideHandles = (tool?: Editor['tool']) => tool === 'picker' || tool === 'text'
 const accent = '#7165f5'
 const style = {
   originX: 'center' as const,
@@ -179,6 +181,11 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
   canvas.on('before:transform', () => {
     transforming = true
   })
+  // Fabric finishes a pending marquee on document pointerup. Re-enable it only
+  // on the next Fabric press, even if T is cancelled before this release.
+  canvas.on('mouse:down:before', () => {
+    canvas.selection = true
+  })
   // The centreline cannot have negative extent. Clamp while Fabric still knows
   // the opposite handle, otherwise the fixed end drifts when the drag ends.
   canvas.on('object:scaling', ({ target, transform }) => {
@@ -228,6 +235,10 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
     syncing = true
     try {
       const { project, view, selectedIds, cropDraft, privacy } = state
+      if (state.tool === 'text' && old?.tool !== 'text') {
+        canvas.selection = false
+        canvas.renderTop()
+      }
       const interrupted =
         transforming && (project !== old?.project || selectedIds !== old?.selectedIds)
       if (interrupted) {
@@ -247,10 +258,10 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
         reconcile(project.layers)
         if (cropDraft && state.selectedId) objects.get(state.selectedId)?.set('visible', false)
       }
-      const picking = state.tool === 'picker'
-      if (rebuild || selectedIds !== old?.selectedIds || picking !== (old?.tool === 'picker')) {
+      const hidden = hideHandles(state.tool)
+      if (rebuild || selectedIds !== old?.selectedIds || hidden !== hideHandles(old?.tool)) {
         const desired =
-          cropDraft || privacy || picking
+          cropDraft || privacy || hidden
             ? []
             : selectedIds
                 .map((id) => objects.get(id))
@@ -337,7 +348,7 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
   })
   canvas.on('mouse:dblclick', ({ target, e }) => {
     const { tool } = useEditor.getState()
-    if (tool === 'annotate' || tool === 'marker' || tool === 'picker') return
+    if (tool === 'annotate' || tool === 'marker' || tool === 'picker' || tool === 'text') return
     let picture = target instanceof Picture ? target : undefined
     if (target instanceof ActiveSelection) {
       const hit = canvas.searchPossibleTargets(target.getObjects(), canvas.getScenePoint(e)).target
@@ -345,7 +356,11 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
     }
     if (picture?.layer.text) useEditor.getState().requestTextEdit(picture.layer.id)
   })
-  const detach = attachNavigation(canvas, () => picker.cancel())
+  const detach = attachNavigation(canvas, () => {
+    picker.cancel()
+    textPlacement.cancel()
+  })
+  const textPlacement = attachTextPlacement(canvas)
   const picker = attachPicker(canvas)
   const detachAnnotation = attachAnnotation(canvas)
   const detachCrop = attachCrop(canvas)
@@ -397,6 +412,7 @@ export function mountWorkspace(host: HTMLDivElement, setMissingMarker: (missing:
     window.removeEventListener('keydown', interrupt, true)
     unsubscribe()
     canvas.upperCanvasEl.removeEventListener('pointerdown', choose, true)
+    textPlacement.dispose()
     picker.dispose()
     detachAnnotation()
     detachPrivacy()

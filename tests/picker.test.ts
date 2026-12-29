@@ -141,7 +141,8 @@ it('applies RGB to highlighter ink without inheriting sample alpha or changing g
 
 it('leaves text layout intact and clears previews on reset or exit', () => {
   const e = state()
-  e.addText()
+  e.setTool('text')
+  e.addText({ x: 300, y: 400 })
   const l = state().project.layers[0]
   e.setTool('picker')
   e.pickPixel(sample)

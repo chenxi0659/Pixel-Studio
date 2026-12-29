@@ -17,8 +17,9 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
     mod = event.ctrlKey || event.metaKey
   const e = useEditor.getState(),
     id = e.selectedId
-  // The picker keeps a color target but temporarily hides its transform handles.
-  if (e.tool === 'picker' && !mod && (key === 'delete' || key.startsWith('arrow'))) {
+  // Both modes preserve the previous selection while its handles are hidden.
+  const preserveSelection = e.tool === 'picker' || e.tool === 'text'
+  if (preserveSelection && !mod && (key === 'delete' || key.startsWith('arrow'))) {
     event.preventDefault()
     return
   }
@@ -81,14 +82,12 @@ export function shortcut(event: KeyboardEvent, actions: Actions) {
         },
         c: e.beginCrop,
         r: e.beginPrivacy,
-        t: () => {
-          e.addText()
-        },
+        t: () => e.setTool('text'),
         h: () => e.setTool('hand'),
         0: () => e.zoomTo('fit'),
         1: () => e.zoomTo(1),
         escape: () => {
-          if (e.tool !== 'picker') e.select(null)
+          if (!preserveSelection) e.select(null)
           e.setTool('select')
         },
         delete: () => id && e.remove(id),

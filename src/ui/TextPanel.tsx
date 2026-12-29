@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import {
   Bold,
   ChevronDown,
@@ -29,7 +29,7 @@ export function TextProperties({ layer, busy }: { layer: Layer; busy: boolean })
   const textarea = useRef<HTMLTextAreaElement>(null)
   const text = layer.text
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!text || !textFocus || textFocus.id !== layer.id || busy || layer.locked) return
     const node = textarea.current
     if (!node) return

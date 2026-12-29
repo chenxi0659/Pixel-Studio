@@ -9,7 +9,7 @@
 |1A §3.2 提示遮挡 · 已验收|`ui/index.tsx` 接入 `primitives.tsx::HintProvider`，单个 350 ms 计时器，`editor.css` 只让提示及其定位层穿透。|`f9660a7`，`tests/tooltip.spec.ts` 5 项覆盖遮挡、相邻延迟、快速移动、键鼠交替、Esc、按住及菜单。|
 |1B §3.1/6.1 精简入口 · 专项通过|`navigation.tsx::Rail` 移除重复导入；`LayerPanel.tsx` 删除移至标题、去掉重复文字入口；`editor.css` 将底栏 `last-child` 危险色改为删除专属。|`c5c12d5`，`editor.spec.ts` 9 项含顶部、Ctrl+I、拖放导入；删除位置、空选、锁定混选、忙碌和裁剪保护；危险色、删除撤销。|
 |1C §3.3 临时工具返回 · 已验收|`EditorShell` 持有当前图片 ID 与 `ImageTab`，`Inspector`/`LayerProperties` 使用受控标签；状态不进入项目、自动保存或历史。|`tests/project.spec.ts` 14 项覆盖调整/装饰/蒙版返回、折叠下三类工具、换图、同 ID 重开、不同项目、撤销/重做及未选中行拖排；Edge 全量 176/176，桌面冒烟通过。|
-|1D §5.1 文字落点 · 联调中|`model.Tool` 增加瞬时文字模式，T 和左栏只切模式；`canvas` 在平移之后、普通选择之前捕获有效点击，用 `toProject` 定位；复用 `createTextLayer`、`textFocus`、`TextProperties`。|`text.test.ts` 与 `phase3-text`、`phase3-regressions`、`project` 等旧测试同步迁移，保留原输入、像素和重开断言。反复点工具、Esc、空格平移及取消不建层；缩放/平移/分数 DPR 单击只建一次，自动聚焦，折叠时也能输入，创建与输入各一步。|
+|1D §5.1 文字落点 · 专项通过|`model.Tool` 增加瞬时文字模式，T 和左栏只切模式；`canvas` 在平移之后、普通选择之前捕获有效点击，用 `toProject` 定位；复用 `createTextLayer`、`textFocus`、`TextProperties`。|文字专项 8 项、旧文字 19 项、项目 14 项通过。反复点工具、Esc、帮助、框选打断、空格平移及取消不建层；缩放/平移/分数 DPR 单击只建一次，自动聚焦，折叠时也能立即输入，创建与输入各一步。|
 |1E §3.1 统一绘制 · 待做|`Rail` 保留绘制主入口，右侧让 `AnnotationPanel` 与 `MarkerPanel` 共享七类切换。保留 A/B/J/N、序号递增、形状单次和笔迹连续行为。|`annotations`、`ink`、`marker`、`picker` Edge 逐一验证鼠标/快捷键、Esc 取消、已有层属性、撤销和实际输出；920×620 可操作。|
 |1F §6.2 删除后的选择 · 待做|`core/selection.ts` 计算候选，`store.remove` 与删除一次提交；按删除前实际层级最高的被删成员向下扫描，跳过已删和锁定层，候选扩组，无则清空。|`transactions.test.ts`、`phase2-independent`、`phase3-regressions`、剪贴板测试覆盖逆序非连续多选、无下层、锁定混选、组内文字、剪切成败、撤销重做及保存点；删除非选中层保留原选择。|
 

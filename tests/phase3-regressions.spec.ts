@@ -105,6 +105,7 @@ async function gotoReady(page: Page): Promise<void> {
 
 async function addTextByButton(page: Page): Promise<void> {
   await page.getByRole('button', { name: '添加文字 (T)' }).click()
+  await page.locator('.upper-canvas').click()
   await expect(page.getByLabel('文字内容')).toBeFocused()
 }
 

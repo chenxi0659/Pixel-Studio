@@ -48,10 +48,10 @@ src/native 另提供 guardClose，在 Tauri 关闭请求中判断未保存状态
 - 合同：src/model.ts 的 TextData 描述纯文本内容、字体、字号、颜色、粗体/斜体/下划线、对齐、行间距，以及可选背景/描边/阴影及参数。Layer 使用可选 text?: TextData 与 assetId?: string（文字层无图片素材）。Editor 增加 textFocus: {id,seq}|null 及 addText、setText、beginTextEdit、updateTextDraft、endTextEdit、requestTextEdit、consumeTextFocus。文字层复用普通 Layer 的 x/y/width/height/rotation/opacity/visibility/group，不新建第二套图层模型。
 - 布局与绘制：src/text.ts 的 normalizeText 规范化范围（fontSize 6..600、lineHeight 0.6..4、strokeWidth 0..40、shadowBlur 0..100、offset ±100、#rrggbb 小写）；textLayout 逐行用 Canvas TextMetrics 的实际 ink 边界加 textPadding(text)=max(8,fontSize/6) 与描边外扩计算图层框。drawTextBody 是预览（engine.ts Picture._render 与 render.ts drawLayer）和 1× 导出的唯一文字绘制入口：背景铺满图层框，文字按对齐与行距绘制，描边、阴影、下划线顺序固定。不硬 clip，阴影可超出图层框。
 - 阴影与缩放：Canvas2D 的 shadowBlur/offset 按设备像素解释，不随视图 CTM 缩放。textShadowScale(ctx) 读取 getTransform() 两轴长度：offset 按轴缩放，blur 取 sqrt(x*y) 几何平均。fit≈47.1%、75%、100% 下预览与导出按 view 映射一致（e2e 误差 ≤3 CSS px）。非均匀 CTM 的 blur 为近似值。已接受限制：拖拽缩放时 CTM 还含临时对象 scale，阴影会在拖动中随临时缩放放大，松手后按固定的 shadow offset/blur 重绘而略回缩；导出始终使用最终参数。缩放只改 fontSize，不同步改 shadow/stroke 数值。
-- 文字编辑与历史：addText 在视口中心创建默认文字并选中、发 textFocus。textarea onFocus 调 beginTextEdit 保存快照，onChange 只 updateTextDraft 更新 project/dirty，blur/End 调 endTextEdit 将整个输入会话合并为一步历史；会话中的样式改动会先 settle 再作为独立一步 commit。textFocus 是带 seq、消费即清的一次性聚焦信号，不属于文档、不进历史。文字修改后 textLayout 重新计算图层框；内容与样式均经 normalizeText。
+- 文字编辑与历史：2.0 阶段 1D 起，`addText(point)` 只在文字模式下接收有限的项目坐标，以该点为中心创建默认文字、选中新层、回到选择工具并发出 `textFocus`。textarea onFocus 调 beginTextEdit 保存快照，onChange 只 updateTextDraft 更新 project/dirty，blur/End 调 endTextEdit 将整个输入会话合并为一步历史；会话中的样式改动会先 settle 再作为独立一步 commit。textFocus 是带 seq、消费即清的一次性聚焦信号，不属于文档、不进历史。文字修改后 textLayout 重新计算图层框；内容与样式均经 normalizeText。
 - 组内编辑：双击已成组的文字时，engine 用 searchPossibleTargets 找组内实际 Picture 再 requestTextEdit；它临时把 selection 缩为该成员但保留 groupId 与 textFocus，避免 selectMany 扩成整组而隐藏 TextPanel。src/core/selection.ts 的 expandGroupSelection 供方向键、剪贴板 copy/cut、store.selected() 的删除/复制/排序/对齐/解组及 LayerPanel 的上下移边界判断与拖拽落点排除共用，保证单成员选中时整组生效；canvas 普通 pointerdown 若该组尚未整组选中会先恢复整组选择再开始 Fabric 变换，避免静默拆组。regroup 允许对单成员残留组 ungroup，避免孤儿组。组内 inline 编辑时，TextPanel 的位置、旋转、不透明度是对象级属性，只改该成员；TextPanel 顶部有「组内编辑」提示，说明哪些字段只改当前文字、哪些命令仍作用于整组。LayerPanel 的上下移边界与拖拽落点同样用 expandGroupSelection 按整组判断。
 - 缩放与样式：文字角点缩放不拉伸字形缓存。object:modified 取 scale 偏离 1 更大的轴计算 fontSize factor，normalizeText→textLayout 重算 width/height，与 x/y/rotation 一并提交一步；Shift 等比缩放同样处理。TextPanel 的背景/描边/阴影颜色控件在对应开关关闭时 disabled，避免改色静默启用特效并多一步撤销；锁定文字只显示锁定提示。
-- 互斥与入口：store.current() 不返回文字层，selected 为文字时 beginCrop/beginPrivacy 无效果，裁剪与打码入口禁用；文字层无 assetId，不参与素材回收。T 与 Rail 的「添加文字」按钮调用 addText（crop/privacy 模式拒绝）；LayerPanel 标题在 2.0 阶段 1B 改为加图、删除，仍用 Type 图标和 aria-label 标示文字图层。textarea 聚焦时全局快捷键让位原生输入，blur 后恢复。
+- 互斥与入口：store.current() 不返回文字层，selected 为文字时 beginCrop/beginPrivacy 无效果，裁剪与打码入口禁用；文字层无 assetId，不参与素材回收。T 与 Rail 的「添加文字」按钮切到 `text`（crop/privacy 模式拒绝），保留当前选择，Esc/V 返回；LayerPanel 标题在 2.0 阶段 1B 改为加图、删除，仍用 Type 图标和 aria-label 标示文字图层。textarea 聚焦时全局快捷键让位原生输入，blur 后恢复。
 - 验收：tests/text.test.ts 的 9 条单测覆盖文字状态、布局、规范化、缩放、历史与组级命令；tests/phase3-text.spec.ts 12 条与 tests/phase3-regressions.spec.ts 7 条端到端覆盖真实输入、样式、对齐行距、三特效、移动/缩放、复制/排序/锁隐删、裁剪打码互斥、预览导出、多档阴影缩放与组内编辑整组命令。完整实测见 TESTING.md。
 
 ## Phase 1 · 1C 临时工具返回
@@ -60,6 +60,12 @@ src/native 另提供 guardClose，在 Tauri 关闭请求中判断未保存状态
 - `Inspector` 在裁剪、打码和取色时会替换属性视图，右侧折叠时会卸载整个 Inspector；两种卸载都不会丢失 EditorShell 中的标签。单选图片 ID 变化时重置为 `transform`，当前实现依赖 `loadProject/reset` 先清空选择，因此同 ID 重开也会重置。
 - 不给整个 Inspector、侧栏或 LayerPanel 加 key；图片属性子组件仍按图片 ID 保留局部重挂载边界，图层列表 DOM 保持稳定以保护未选中行的指针捕获和拖排。
 - `tests/project.spec.ts` 覆盖三类临时工具、折叠下裁剪/打码/取色、换图、同 ID 重开、不同项目、无历史副作用以及未选中行直接拖排。
+
+## 阶段 1D · 文字落点
+
+- `engine.ts` 依次安装导航、`attachTextPlacement` 和其他画布交互。文字模式保留选择但隐藏控制柄，导航先处理空格和中键，文字模式拦截普通选择、双击与变换。主指针左键按下后捕获；移动超过 4 CSS px（含合并采样）、捕获中断、失焦、平移、切换工具/视口/项目均取消本次落点。
+- 松手在工作区内才按 `toProject` 反算中心，不乘 DPR，不裁到画板。`EditorShell` 收到 `textFocus` 才打开折叠面板并保持展开，`TextProperties` 聚焦、全选并消费序号。二者都在布局阶段执行，避免首个按键抢先触发快捷键。折叠变化不会影响已提交的项目坐标。双击已有文字复用展开逻辑。
+- 键盘打开帮助等弹窗时，焦点变化中止指针捕获，松手另查模态状态。按 T 中止尚未提交的 Fabric 框选，下一次正常 `mouse:down:before` 恢复框选；旧手势的 `mouse:up` 结束后恢复文字光标。
 
 ## Phase 3 基础标注合同
 
