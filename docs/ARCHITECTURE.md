@@ -17,6 +17,10 @@ React 组件读取 src/core/store.ts 的 useEditor（Zustand create<Editor>）�
 
 src/native 另提供 guardClose，在 Tauri 关闭请求中判断未保存状态及文件任务。浏览器关闭通过 beforeunload 提示。src-tauri/src/image_export.rs 的 save_png、save_jpeg、save_webp 接收二进制请求，保存目标由系统对话框决定。没有开放 shell、通用写入或全盘静态路径权限。tests/renderer.ts 将渲染器与素材模块通过同一模块图加载，避免开发服务器热更新生成两份缓存。
 
+### Windows 启动（§12.2）
+
+`src-tauri/src/instance.rs` 在 Tauri 创建窗口前获取 `Local` 命名互斥量。作用域来自 WebView2 数据目录的规范路径摘要；开发和 CI 有独立目录，显式相对路径先按 EXE 目录解析。主线程持有句柄到退出。在 `setup` 中给 `main` 加带 PID 的窗口属性。重复启动等待互斥量或枚举匹配属性和 PID 的窗口，最小化才还原，优先请求聚焦其活动弹窗，Windows 拒绝前台请求时尝试闪烁提示。首进程尚未建窗或正在退出时最多等 6 秒，超时退出以免重复创建编辑器。该机制不传递文件、参数或文档状态；浏览器仍由 Web Lock 保护草稿。
+
 ## Phase 2 公共约定
 
 主智能体维护 src/model.ts、src/core、src/render.ts、src/export、入口和全局配置。B 管 src/canvas，C 管 src/ui，E 管 src/native 下剪贴板模块，F 独立 tests，G 只读。每个模块在独立分支或专属文件内工作。验收包括真实交互、旋转非等比裁剪、蒙版像素、批量撤销、锁定与组合、剪贴板和原有回归。

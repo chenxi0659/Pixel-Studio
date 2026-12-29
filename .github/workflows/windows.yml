@@ -60,6 +60,7 @@ jobs:
         timeout-minutes: 2
         run: |
           $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--disable-gpu'
+          $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
           & ./src-tauri/target/release/pixel-studio.exe | Tee-Object -Variable output
           $output
           if ($LASTEXITCODE -ne 0 -or $output -notcontains 'WebView2 check: 3840x2160') { throw 'Missing successful WebView2 result' }

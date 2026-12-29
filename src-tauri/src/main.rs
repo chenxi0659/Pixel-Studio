@@ -5,6 +5,8 @@
 
 mod atomic_write;
 mod image_export;
+#[cfg(windows)]
+mod instance;
 mod project;
 
 use std::path::Path;
@@ -25,7 +27,18 @@ fn smoke_result(result: String) {
 }
 
 fn main() {
+    #[cfg(windows)]
+    let Some((_guard, marker)) = instance::enter().expect("无法检查 Pixel Studio 编辑窗口") else {
+        return;
+    };
     let builder = tauri::Builder::default();
+    #[cfg(windows)]
+    let builder = builder.setup(move |app| {
+        use tauri::Manager;
+        let main = app.get_webview_window("main").ok_or("缺少编辑窗口")?;
+        instance::register(main.hwnd()?.0, &marker)?;
+        Ok(())
+    });
     #[cfg(feature = "ci-smoke")]
     let builder = builder
         .on_page_load(|webview, payload| {

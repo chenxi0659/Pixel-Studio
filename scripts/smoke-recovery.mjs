@@ -45,11 +45,12 @@ async function editorCommand(app, action) {
     if (!$child -or $editor.Path -ne $env:PIXEL_SMOKE_EXE) { throw 'Unexpected editor process' }
     ${action}
   `
-  await promisify(execFile)(
+  const { stdout } = await promisify(execFile)(
     'powershell.exe',
     ['-NoProfile', '-NonInteractive', '-Command', command],
     { windowsHide: true, timeout, env: { ...editorEnv, PIXEL_SMOKE_EXE: executable } },
   )
+  return stdout.trim()
 }
 
 async function connect(app, port) {
@@ -342,6 +343,44 @@ async function verifyEmpty(page) {
   expect(await draftTime(page)).toBeNull()
 }
 
+async function simultaneousLaunches() {
+  // A second profile may start its own editor, even while the first one is minimized.
+  const other = await mkdtemp(join(profile, 'other-'))
+  const pair = [other, other + '\\.'].map((folder) =>
+    spawn(executable, [], {
+      cwd: other,
+      windowsHide: true,
+      stdio: 'ignore',
+      env: { ...editorEnv, WEBVIEW2_USER_DATA_FOLDER: folder },
+    }),
+  )
+  try {
+    const signal = globalThis.AbortSignal.timeout(timeout)
+    const result = await Promise.race(pair.map((child) => once(child, 'exit', { signal })))
+    expect(result[0]).toBe(0)
+    const running = pair.filter((child) => child.exitCode === null)
+    expect(running).toHaveLength(1)
+    await editorCommand(
+      running[0],
+      `
+      while (!$editor.HasExited) {
+        $editor.Refresh()
+        if ($editor.MainWindowHandle -ne [IntPtr]::Zero) { exit 0 }
+        Start-Sleep -Milliseconds 100
+      }
+      throw 'Independent profile did not open an editor'
+    `,
+    )
+    console.log('Simultaneous launches in a separate profile opened one editor')
+  } finally {
+    for (const child of pair) {
+      if (child.exitCode === null && child.signalCode === null && child.kill()) {
+        await once(child, 'exit', { signal: globalThis.AbortSignal.timeout(timeout) })
+      }
+    }
+  }
+}
+
 async function verifyRelaunch(page, app, stamp) {
   const windowApi = `
     Add-Type -Name Native -Namespace PixelSmoke -MemberDefinition @'
@@ -349,14 +388,40 @@ async function verifyRelaunch(page, app, stamp) {
       public static extern bool ShowWindowAsync(System.IntPtr hwnd, int command);
       [System.Runtime.InteropServices.DllImport("user32.dll")]
       public static extern bool IsIconic(System.IntPtr hwnd);
+      [System.Runtime.InteropServices.DllImport("user32.dll")]
+      public static extern uint GetWindowThreadProcessId(System.IntPtr hwnd, out uint pid);
 '@
-    $hwnd = $editor.MainWindowHandle
-    if (!$hwnd) { throw 'Missing editor window' }
   `
-  await editorCommand(app, `${windowApi}
+  const original = await editorCommand(
+    app,
+    `${windowApi}
+    $hwnd = $editor.MainWindowHandle
+    if ($hwnd -eq [IntPtr]::Zero -or $editor.MainWindowTitle -ne 'Pixel Studio') { throw 'Missing editor window' }
     [void][PixelSmoke.Native]::ShowWindowAsync($hwnd, 6)
     while (![PixelSmoke.Native]::IsIconic($hwnd)) { Start-Sleep -Milliseconds 50 }
-  `)
+    $hwnd.ToString()
+  `,
+  )
+  if (!/^\d+$/.test(original)) throw Error('Unexpected editor handle')
+  const sameWindow = `${windowApi}
+    $hwnd = [IntPtr]${original}
+    [uint32]$owner = 0
+    [void][PixelSmoke.Native]::GetWindowThreadProcessId($hwnd, [ref]$owner)
+    if ($owner -ne $editor.Id) { throw 'Original window changed' }
+  `
+  await editorCommand(
+    app,
+    `${sameWindow}
+    if (![PixelSmoke.Native]::IsIconic($hwnd)) { throw 'Test editor did not stay minimized' }
+  `,
+  )
+  await simultaneousLaunches()
+  await editorCommand(
+    app,
+    `${sameWindow}
+    if (![PixelSmoke.Native]::IsIconic($hwnd)) { throw 'Other profile restored the test editor' }
+  `,
+  )
   // A regression can open a real second editor. Only stop our own child handle.
   const second = spawn(executable, [], {
     cwd: profile,
@@ -371,7 +436,10 @@ async function verifyRelaunch(page, app, stamp) {
       expect(code).toBe(0)
     } catch (error) {
       if (second.exitCode === null) {
-        await editorCommand(second, `if ($editor.MainWindowHandle) { throw 'Second editor window opened' }`)
+        await editorCommand(
+          second,
+          `if ($editor.MainWindowHandle -ne [IntPtr]::Zero) { throw 'Second editor window opened' }`,
+        )
       }
       throw error
     }
@@ -380,9 +448,12 @@ async function verifyRelaunch(page, app, stamp) {
       await once(second, 'exit', { signal: globalThis.AbortSignal.timeout(timeout) })
     }
   }
-  await editorCommand(app, `${windowApi}
+  await editorCommand(
+    app,
+    `${sameWindow}
     while ([PixelSmoke.Native]::IsIconic($hwnd)) { Start-Sleep -Milliseconds 50 }
-  `)
+  `,
+  )
   await expect(dirty(page)).toBeVisible()
   expect(await saved(page)).toBe(stamp)
   await expect(page.getByLabel('亮度', { exact: true })).toHaveValue('-50')
