@@ -126,6 +126,82 @@ function checkV2(bytes: Uint8Array, layers = legacy.layers) {
   })
 }
 
+test('2E 旧图的非对称遮挡经裁剪、翻转、旋转、整组移动和重开后逐像素一致', async ({
+  page,
+  browser,
+}) => {
+  // Crop to the central half, then flip horizontally and rotate clockwise. The
+  // upper-left protected quarter in source space lands at the bottom right.
+  const layers = legacy.layers.map((layer) =>
+    layer.id === 'a'
+      ? {
+          ...layer,
+          crop: { x: 0.25, y: 0.25, width: 0.5, height: 0.5 },
+          flipX: true,
+          rotation: 90,
+          redactions: [
+            {
+              ...image.redactions![0],
+              kind: 'rect' as const,
+              rect: { x: 0.25, y: 0.25, width: 0.25, height: 0.25 },
+            },
+          ],
+        }
+      : layer,
+  )
+  await openArchive(page, archive({ project: { ...legacy, layers } }), 4)
+  const read = async (p: Page) => PNG.sync.read(await download(p, 'Control+e')).data
+  const at = (data: Buffer, x: number, y: number) => [
+    ...data.subarray((y * 256 + x) * 4, (y * 256 + x + 1) * 4),
+  ]
+  const initial = await read(page)
+  const cover = [17, 34, 51, 255]
+  expect(at(initial, 60, 60)).toEqual(cover)
+  expect(at(initial, 36, 60)).toEqual([80, 120, 160, 255])
+  expect(at(initial, 60, 36)).toEqual([80, 120, 160, 255])
+  await page.locator('[data-layer=a] .ps-name').click()
+  await page.keyboard.press('Shift+ArrowRight')
+  const moved = await read(page)
+  expect(at(moved, 52, 60)).toEqual([80, 120, 160, 255])
+  expect(at(moved, 84, 60)).toEqual(cover)
+  expect(at(moved, 150, 48)).toEqual(cover)
+  await page.keyboard.press('Control+z')
+  expect((await read(page)).equals(initial)).toBe(true)
+  await page.keyboard.press('Control+y')
+  expect((await read(page)).equals(moved)).toBe(true)
+  const fresh = await browser.newPage()
+  try {
+    await openArchive(fresh, await download(page, 'Control+Shift+s'), 4)
+    expect((await read(fresh)).equals(moved)).toBe(true)
+  } finally {
+    await fresh.close()
+  }
+})
+
+test('2E 组内同素材同区域 ID 可独立选择、移动、删除与撤销', async ({ page }) => {
+  await openArchive(page, archive(), 4)
+  const row = page.locator('[data-source-id=a][data-redaction=r]')
+  const original = PNG.sync.read(await download(page, 'Control+e')).data
+  await expect(row).toHaveCount(1)
+  await row.locator('.ps-name').click()
+  await expect(row).toHaveAttribute('data-active', 'true')
+  await expect(active(page)).toHaveCount(0)
+  await page.keyboard.press('Shift+ArrowRight')
+  const moved = PNG.sync.read(await download(page, 'Control+e')).data
+  const pixel = (x: number) => [...moved.subarray((48 * 256 + x) * 4, (48 * 256 + x + 1) * 4)]
+  expect(pixel(36)).toEqual([80, 120, 160, 255])
+  expect(pixel(70)).toEqual([17, 34, 51, 255])
+  expect(pixel(116)).toEqual([17, 34, 51, 255])
+  await page.keyboard.press('Delete')
+  await expect(row).toHaveCount(0)
+  await expect(page.locator('[data-layer]')).toHaveCount(4)
+  await expect(page.locator('[data-source-id=b][data-redaction=r]')).toHaveCount(1)
+  await page.keyboard.press('Control+z')
+  await expect(row).toHaveAttribute('data-active', 'true')
+  await page.keyboard.press('Control+z')
+  expect(PNG.sync.read(await download(page, 'Control+e')).data.equals(original)).toBe(true)
+})
+
 test('2D V1 重存为 V2，跨窗口重开保留分组、同源打码和每个导出像素', async ({ page, browser }) => {
   await openArchive(page, archive(), 4)
   await expect(dirty(page)).toHaveCount(0)

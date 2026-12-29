@@ -1,8 +1,10 @@
-# Pixel Studio 2.0 检查点 · 2026-12-29 · 2E 开工
+# Pixel Studio 2.0 检查点 · 2026-12-29 · 2E 旧图基准与选择复现
 
-[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 36](../速读报告/2026-12-29-36-独立打码开工.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
+[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 37](../速读报告/2026-12-29-37-旧图像素基准与选择复现.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
 
-`main` 接手 `646dd75` 与 `origin/main` 一致，工作区干净；`git diff --stat 58091e8 HEAD` 已核，无应用改动。原始 PDF 与两个 pyc 现已被既有提交跟踪，勿动。pnpm 12.16.1，general/explore 可用，Pirten 两个聊天模型，无公开并发上限。四个默认 general 共享目录只读分析 A 核心、B 坐标、C 界面、E 复制导出。主线开始补迁移像素与独立选择用例；本次仅记录现场，尚无 2E 验收，未推送。下方为历史状态。
+`main` 接手 `646dd75` 与 `origin/main` 一致，源码同 `58091e8`；PDF 和 pyc 已跟踪，勿动。`904e03d` 开工，未推送。pnpm 12.16.1，general/explore 可用，Pirten 两个聊天模型，无公开并发上限。四个默认 general 先分析再共享目录隔离写入：A `tests/redaction-budget.test.ts`，B `src/canvas`，C `src/ui` 及其 CSS，E `src/native/clipboard.ts` 和独立单测。主线独占其余代码、Edge、桌面、文档、Git。
+
+`tests/migration.spec.ts` 修前 Edge 1/2，见报告 37，勿再复现。合同 `src/model.ts`、`core/references.ts` 未提交；`RedactionLayer` 使用复合身份，`selectedId` 只选该子层，不扩组。存档保持原紧凑结构，显隐锁定用可选 `layerState`。接 `store`、`keys`、`schema`、`privacy`、`export/image`；核实在途文件，按交接 D 复验。下列均为历史。
 
 ## 代码与进度
 
