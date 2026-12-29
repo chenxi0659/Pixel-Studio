@@ -1,18 +1,18 @@
-# Pixel Studio 2.0 · 2026-12-29 · 3C 草稿与复核
+# Pixel Studio 2.0 · 2026-12-29 · 3C 修复与全量首批
 
-[速读](QUICK_READ.md) · [报告 93](速读报告/2026-12-29-93-草稿往返与存档边界复现.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 94](速读报告/2026-12-29-94-预设粘贴和存档修复.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
 阶段 3 预设蒙版。3C 对项目、草稿、子图与背景原图、打码状态、复制和历史做往返与失败隔离。约定见 [3C](docs/PHASE3.md#3c-存档约定)。
 
 ## B. 已完成改动
-`main` `2c575f4` 复制与归档，`f10c4fc` Edge 草稿、恢复与打开保护，未推送。V3 仅供内部存档，未开放预设编辑。F 的 `tests/preset-history.test.ts` 未提交。
+`main` `6b55950` 跨项目粘贴与历史 → `092b9c2` 存档修复 → `6bd2a2a` 补背景角度边界测试，未推送。F/G 已复验，无遗留开发文件。编辑器未开放预设。
 
 ## C. 实测结果
-3C 复制与存档 59/59；`preset-storage` 2/3 → 3/3，类型及单文件 ESLint、格式通过。G 和主线复现两处异常快照：空位写为 null，重开才拒绝；大角度坐标偏差 0.493273 px。[实测](docs/TESTING.md)。
+类型、Lint、局部格式、584 单测、前端构建、Rust fmt 与 24 项、Python 15 项、Tauri 默认构建通过。Edge `.tools/3c-94-list.json` 43 文件 317 项；`presets` 21/317 已过（含 migration 11/11）。`storage` 宿主中断不计，详见[实测](docs/TESTING.md)。
 
 ## D. 下一步
-1. `src/project/schema.ts` 拦截稀疏打码、笔迹和未约简的 V3 子图角度，保留旧版兼容；补单测，G 复验。整合 F 历史，内部跨项目粘贴按需升版，剪切、删除预设继续拦截到 3F。再跑 3C 全量，含 `migration`。
+1. 只续跑 `.tools/3c-94-` 未覆盖项，先 `phase4-recovery` 和 `autosave-modes`。不再跑 `migration`、`preset`、`preset-storage`、`preset-thumbnails`。以 317 个用例 ID 核对，完成 3C 总验收后接 3D。
 2. 不重做 `ee0abfc` 的模板、探针、构建和 314 项；后续新版本批次另起目录，保留逐项清单。
 
 ## E. 约束与排雷
