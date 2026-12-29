@@ -55,18 +55,20 @@ describe('draft storage', () => {
   it('reads and replaces only the current record without persisting extra fields', async () => {
     const named = { ...draft, name: '草稿.pixproj' }
     const { open, database, store } = mockDatabase([named])
-    expect(await readDraft()).toEqual(named)
+    const read = await readDraft()
+    expect(read).toEqual(named)
+    expect(read).toMatchObject({ version: 1 })
     expect(open).toHaveBeenCalledWith('pixel-studio', 1)
     expect(store.getAll).toHaveBeenCalledWith('current', 1)
     const extended = { ...draft, extra: true }
     await writeDraft(extended)
-    expect(store.put).toHaveBeenCalledWith(draft, 'current')
+    expect(store.put).toHaveBeenCalledWith({ ...draft, version: 2 }, 'current')
     expect(store.delete).not.toHaveBeenCalled()
     expect(database.close).toHaveBeenCalledTimes(2)
   })
 
   it.each([
-    { version: 2 },
+    { version: 3 },
     { name: '../private.pixproj' },
     { name: 123 },
     { savedAt: NaN },

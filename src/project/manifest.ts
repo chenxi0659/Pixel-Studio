@@ -1,6 +1,9 @@
 import { validAssetMime, validAssetName } from '../assets/fileInfo'
 import { collectAssetIds } from '../core/references'
-import { assetId, validateProject } from './schema'
+import { assetId, CURRENT_DOCUMENT_VERSION, LEGACY_DOCUMENT_VERSION, migrateProject, validateProject } from './schema'
+
+export const CURRENT_FORMAT_VERSION = 2 as const
+export const LEGACY_FORMAT_VERSION = 1 as const
 
 function object(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -14,9 +17,19 @@ export function parseManifest(bytes: Uint8Array) {
   } catch {
     throw Error('项目清单无法读取')
   }
-  if (!object(manifest) || manifest.format !== 'pixel-studio' || manifest.formatVersion !== 1)
+  if (
+    !object(manifest) ||
+    manifest.format !== 'pixel-studio' ||
+    (manifest.formatVersion !== LEGACY_FORMAT_VERSION && manifest.formatVersion !== CURRENT_FORMAT_VERSION)
+  )
     throw Error('不支持此项目文件格式或版本')
-  const project = validateProject(manifest.project)
+  const rawProject = validateProject(manifest.project)
+  if (
+    (manifest.formatVersion === LEGACY_FORMAT_VERSION && rawProject.version !== LEGACY_DOCUMENT_VERSION) ||
+    (manifest.formatVersion === CURRENT_FORMAT_VERSION && rawProject.version !== CURRENT_DOCUMENT_VERSION)
+  )
+    throw Error('项目文档版本与清单版本不匹配')
+  const project = migrateProject(rawProject)
   const ids = collectAssetIds(project.layers)
   if (!Array.isArray(manifest.assets) || manifest.assets.length !== ids.size)
     throw Error('项目素材清单与图层引用不符')
@@ -35,5 +48,5 @@ export function parseManifest(bytes: Uint8Array) {
       throw Error('项目素材条目无效')
     assets.set(item.id, { name: item.name, mime: item.mime, size: item.size })
   }
-  return { project, assets }
+  return { project, assets, formatVersion: manifest.formatVersion }
 }

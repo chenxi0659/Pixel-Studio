@@ -62,15 +62,19 @@ function App() {
     busyRef.current = label
     setBusy(label)
     notify('')
+    let succeeded = false
     try {
-      return (await job()) !== false
+      succeeded = (await job()) !== false
+      return succeeded
     } catch (e) {
       notify(message(e))
       return false
     } finally {
       running.current = false
       busyRef.current = null
-      collectUnused()
+      // Imports may publish decoded images before a later item fails. Opening a project must
+      // leave the current asset registry untouched when validation or migration rejects it.
+      if (succeeded || label === '正在导入图片') collectUnused()
       setBusy(null)
     }
   }
@@ -164,7 +168,6 @@ function App() {
           return
         const selected = await pickProject(projectToken.current)
         if (!selected) return
-        prepareForDecode()
         const { project, publishAssets } = await prepareProject(selected.bytes)
         publishAssets()
         useEditor.getState().loadProject(project)

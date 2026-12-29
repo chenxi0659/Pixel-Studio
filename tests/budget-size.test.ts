@@ -153,7 +153,7 @@ it('requires a three-byte saving after a V1 exponent expands and negative zero c
       { ...createTextLayer(2, 10, 10), name: '原稿' },
     ],
   }
-  const json = new TextDecoder().decode(prepareManifest(captureProject(project)))
+  const json = JSON.stringify({ format: 'pixel-studio', formatVersion: 1, project, assets: [] })
   const compact = json.replace('"x":0.000001', '"x":1e-6').replace('"y":0', '"y":-0')
   expect(json.length - compact.length).toBe(3)
   const padding = 'x'.repeat(MAX_MANIFEST_BYTES - Buffer.byteLength(compact))

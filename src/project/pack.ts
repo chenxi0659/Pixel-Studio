@@ -2,8 +2,8 @@ import type { Project } from '../model'
 import { assetContentId, validAssetMime, validAssetName } from '../assets/fileInfo'
 import { collectAssetIds } from '../core/references'
 import { checkProjectSize, encodeArchive, measureArchive } from './archive'
-import { parseManifest } from './manifest'
-import { validateProject } from './schema'
+import { parseManifest, CURRENT_FORMAT_VERSION } from './manifest'
+import { migrateProject } from './schema'
 
 export interface ProjectSnapshot {
   project: Project
@@ -27,9 +27,9 @@ function checkSnapshotFiles({ project, files }: ProjectSnapshot) {
   return sizes
 }
 
-/** Compact V1 files retain the old JSON bytes only when their metadata still matches. */
+/** A legacy compact file may retain its old JSON bytes only when its metadata still matches. */
 function checkOriginalManifest(snapshot: ProjectSnapshot, manifest: Uint8Array) {
-  const current = validateProject(snapshot.project)
+  const current = migrateProject(snapshot.project)
   const sizes = checkSnapshotFiles(snapshot)
   sizes.set('project.json', manifest)
   checkProjectSize(measureArchive(sizes).size)
@@ -46,7 +46,7 @@ function checkOriginalManifest(snapshot: ProjectSnapshot, manifest: Uint8Array) 
 
 /** Keep the exact save representation and its STORE overhead together. No image reads here. */
 export function measureManifest(snapshot: ProjectSnapshot) {
-  const document = validateProject(snapshot.project)
+  const document = migrateProject(snapshot.project)
   const sizes = checkSnapshotFiles(snapshot)
   const assets = snapshot.files.map(({ id, file }) => ({
     id,
@@ -55,7 +55,7 @@ export function measureManifest(snapshot: ProjectSnapshot) {
     size: file.size,
   }))
   const manifest = new TextEncoder().encode(
-    JSON.stringify({ format: 'pixel-studio', formatVersion: 1, project: document, assets }),
+    JSON.stringify({ format: 'pixel-studio', formatVersion: CURRENT_FORMAT_VERSION, project: document, assets }),
   )
   sizes.set('project.json', manifest)
   return { manifest, size: measureArchive(sizes).size }

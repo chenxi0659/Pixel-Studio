@@ -1,7 +1,8 @@
 import { MAX_ARCHIVE_BYTES } from './archive'
 
 export interface Draft {
-  version: 1
+  /** Storage record version; the embedded project archive has its own format version. */
+  version: 1 | 2
   name: string | null
   savedAt: number
   blob: Blob
@@ -9,12 +10,13 @@ export interface Draft {
 
 const storeName = 'drafts'
 const draftKey = 'current'
+export const CURRENT_DRAFT_VERSION = 2 as const
 
 function parseDraft(value: unknown): Draft | 'invalid' {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return 'invalid'
   const { version, name, savedAt, blob } = value as Partial<Draft>
   if (
-    version !== 1 ||
+    (version !== 1 && version !== CURRENT_DRAFT_VERSION) ||
     (name !== null &&
       (typeof name !== 'string' ||
         name.length > 1024 ||
@@ -106,7 +108,7 @@ export async function readDraft(): Promise<Draft | 'invalid' | null> {
 export async function writeDraft(draft: Draft): Promise<void> {
   const record = parseDraft(draft)
   if (record === 'invalid') throw new Error('本地草稿数据无效')
-  await transact('readwrite', (store) => store.put(record, draftKey))
+  await transact('readwrite', (store) => store.put({ ...record, version: CURRENT_DRAFT_VERSION }, draftKey))
 }
 
 export async function removeDraft(): Promise<void> {

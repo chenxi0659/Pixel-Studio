@@ -1,11 +1,13 @@
 import { validCrop } from '../core/crop'
 import { layerKind } from '../core/references'
 import { MAX_COORDINATE } from '../core/size'
-import type { Crop, Layer, Project } from '../model'
+import type { Crop, Layer, Project, ProjectV2 } from '../model'
 import { MAX_MANIFEST_BYTES } from './archive'
 
 export const MAX_LAYERS = 10_000
 const MAX_REDACTIONS = 10_000
+export const CURRENT_DOCUMENT_VERSION = 2 as const
+export const LEGACY_DOCUMENT_VERSION = 1 as const
 
 type Row = Record<string, unknown>
 const row = (value: unknown): value is Row =>
@@ -188,7 +190,8 @@ function layer(v: unknown): v is Layer {
 }
 
 export function validateProject(value: unknown): Project {
-  if (!row(value) || value.version !== 1) throw Error('不支持此项目文档版本')
+  if (!row(value) || (value.version !== LEGACY_DOCUMENT_VERSION && value.version !== CURRENT_DOCUMENT_VERSION))
+    throw Error('不支持此项目文档版本')
   const { width, height, layers } = value
   if (
     !num(width, 1, 8192) ||
@@ -205,5 +208,14 @@ export function validateProject(value: unknown): Project {
     if (!layer(item) || ids.has(item.id)) throw Error('项目包含无效或重复图层')
     ids.add(item.id)
   }
-  return { version: 1, width, height, layers: layers as Layer[] }
+  return { version: value.version, width, height, layers: layers as Layer[] }
+}
+
+/** Convert a fully validated legacy document without changing any layer payload. */
+export function migrateProject(value: unknown): ProjectV2 {
+  const project = validateProject(value)
+  const migrated = { ...project, version: CURRENT_DOCUMENT_VERSION } as ProjectV2
+  const validated = validateProject(migrated)
+  if (validated.version !== CURRENT_DOCUMENT_VERSION) throw Error('项目迁移结果版本无效')
+  return validated as ProjectV2
 }

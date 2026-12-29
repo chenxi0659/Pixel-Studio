@@ -135,11 +135,14 @@ export interface Layer {
   visible: boolean
 }
 export interface Project {
-  version: 1
+  /** Document schema version. V1 is accepted only while reading legacy data. */
+  version: 1 | 2
   width: number
   height: number
   layers: Layer[] // bottom first
 }
+export type ProjectV1 = Project & { version: 1 }
+export type ProjectV2 = Project & { version: 2 }
 export interface View {
   zoom: number
   x: number

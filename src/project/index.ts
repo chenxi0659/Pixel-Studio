@@ -3,13 +3,13 @@ import { collectAssetIds } from '../core/references'
 import { getAsset, prepareProjectAssets } from '../assets'
 import { decodeArchive, MAX_ARCHIVE_BYTES, MAX_MANIFEST_BYTES } from './archive'
 import { checkEdit, warmProject } from './budget'
-import { parseManifest } from './manifest'
+import { parseManifest, LEGACY_FORMAT_VERSION } from './manifest'
 import { packProject, type ProjectSnapshot } from './pack'
 import { MAX_LAYERS } from './schema'
 
 export { checkTextContent } from './budget'
 
-// Only a non-canonical V1 document that would grow past a limit needs its original JSON.
+// Only a legacy document that would grow past a limit needs its original JSON.
 // Keep it outside the document, with exactly the lifetime of that immutable history entry.
 const compactManifests = new WeakMap<Project, Uint8Array>()
 
@@ -34,14 +34,16 @@ export function checkProjectEdit(previous: Project, candidate: Project): void {
 }
 
 export async function encodeProject(project: Project) {
-  return packProject(captureProject(project))
+  // A direct caller may still hold a V1 fixture. New writes always use the current contract.
+  const current = project.version === 2 ? project : { ...project, version: 2 as const }
+  return packProject(captureProject(current))
 }
 
 export async function prepareProject(bytes: Uint8Array) {
   const entries = decodeArchive(bytes)
   const json = entries.get('project.json')
   if (!json) throw Error('项目文件缺少清单')
-  const { project, assets } = parseManifest(json)
+  const { project, assets, formatVersion } = parseManifest(json)
   const files = new Map<string, File>()
   for (const [id, item] of assets) {
     const path = 'assets/' + id
@@ -54,7 +56,10 @@ export async function prepareProject(bytes: Uint8Array) {
     throw Error('项目包含未登记素材')
   // Assets are still staged. A loaded file can have the same content ID but different metadata.
   const size = warmProject({ project, files: Array.from(files, ([id, file]) => ({ id, file })) })
-  if (size.manifestBytes > MAX_MANIFEST_BYTES || size.archiveBytes > MAX_ARCHIVE_BYTES) {
+  if (
+    formatVersion === LEGACY_FORMAT_VERSION &&
+    (size.manifestBytes > MAX_MANIFEST_BYTES || size.archiveBytes > MAX_ARCHIVE_BYTES)
+  ) {
     // decodeArchive returns views of the entire ZIP. Copy only the verified manifest.
     compactManifests.set(project, Uint8Array.from(json))
   }

@@ -37,7 +37,7 @@ import type {
 
 const drawing = (tool: Tool) => tool === 'annotate' || tool === 'marker'
 
-const blank = (): Project => ({ version: 1, width: 1920, height: 1080, layers: [] })
+const blank = (): Project => ({ version: 2, width: 1920, height: 1080, layers: [] })
 type Snapshot = Pick<Editor, 'project' | 'selectedIds'>
 const before: Snapshot[] = [],
   after: Snapshot[] = []

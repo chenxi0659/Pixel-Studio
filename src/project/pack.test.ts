@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { collect, getAsset, importLayer } from '../assets'
 import type { Project } from '../model'
-import { decodeArchive, MAX_MANIFEST_BYTES } from './archive'
+import { decodeArchive, encodeArchive, MAX_MANIFEST_BYTES } from './archive'
 import { captureProject, prepareProject } from './index'
 import { packProject, prepareManifest, type ProjectSnapshot } from './pack'
 
@@ -99,7 +99,7 @@ describe.each([false, true])('snapshot files (compact V1: %s)', (compact) => {
     if (compact) expect(entries.get('project.json')).toEqual(snapshot.original?.manifest)
     const opened = await prepareProject(packed)
     opened.publishAssets()
-    expect(opened.project).toEqual(snapshot.project)
+    expect(opened.project).toEqual({ ...snapshot.project, version: 2 })
     expect(captureProject(opened.project).files).toHaveLength(2)
   })
 
@@ -194,7 +194,7 @@ it.each(['合成.png', '', '../路径.png'])(
     collect(new Set())
     expect(() => getAsset(layer.assetId!)).toThrow('找不到图片素材')
     const restored = await prepareProject(await packing)
-    expect(restored.project).toEqual(snapshot.project)
+    expect(restored.project).toEqual({ ...snapshot.project, version: 2 })
     restored.publishAssets()
     const original = getAsset(layer.assetId!).file
     expect(original.name).toBe(name === '合成.png' ? name : '未命名图片')
@@ -202,3 +202,42 @@ it.each(['合成.png', '', '../路径.png'])(
     expect(new Uint8Array(await original.arrayBuffer())).toEqual(bytes)
   },
 )
+
+it('opens a legacy V1 archive, keeps its pixels, and writes a V2 archive on resave', async () => {
+  mockDecode()
+  const pixels = new PNG({ width: 1, height: 1 })
+  pixels.data.set([24, 53, 72, 255])
+  const body = Uint8Array.from(PNG.sync.write(pixels))
+  const id = createHash('sha256').update(body).digest('hex')
+  const project = pictures([id])
+  const legacyManifest = new TextEncoder().encode(
+    JSON.stringify({
+      format: 'pixel-studio',
+      formatVersion: 1,
+      project,
+      assets: [{ id, name: 'legacy.png', mime: 'image/png', size: body.length }],
+    }),
+  )
+  const legacyArchive = encodeArchive(
+    new Map([
+      ['project.json', legacyManifest],
+      ['assets/' + id, body],
+    ]),
+  )
+
+  const opened = await prepareProject(legacyArchive)
+  expect(opened.project.version).toBe(2)
+  opened.publishAssets()
+  const saved = await packProject(captureProject(opened.project))
+  const entries = decodeArchive(saved)
+  const manifest = JSON.parse(new TextDecoder().decode(entries.get('project.json')!)) as {
+    formatVersion: number
+    project: Project
+  }
+  expect(manifest.formatVersion).toBe(2)
+  expect(manifest.project.version).toBe(2)
+  expect(entries.get('assets/' + id)).toEqual(body)
+
+  const reopened = await prepareProject(saved)
+  expect(reopened.project).toEqual(opened.project)
+})

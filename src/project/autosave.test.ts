@@ -67,7 +67,7 @@ it('coalesces edits, ignores unchanged documents and bounds continuous input', a
   }
   expect(session.encodeDraft).toHaveBeenCalledExactlyOnceWith(project(10), expect.any(AbortSignal))
   expect(session.writeDraft).toHaveBeenCalledWith({
-    version: 1,
+    version: 2,
     name: '工作.pixproj',
     savedAt: Date.now(),
     blob: packed,

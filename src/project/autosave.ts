@@ -118,7 +118,7 @@ export function createAutosave(
         const blob = await io.encodeDraft(project, signal)
         if (signal.aborted || project !== current) return true
         mayHaveDraft = true
-        await io.writeDraft({ version: 1, name: snapshotName, savedAt, blob })
+        await io.writeDraft({ version: 2, name: snapshotName, savedAt, blob })
         if (!signal.aborted && project === current) report({ kind: 'saved', savedAt })
         return true
       } catch (error) {
