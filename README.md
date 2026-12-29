@@ -4,7 +4,7 @@ Windows 优先的离线桌面图片编辑器。当前开发版 0.1.0 支持在�
 
 ## 2.0 升级进度
 
-现有程序版本为 0.1.0。阶段 1、阶段 2 和 Windows 单实例、自动保存与恢复已通过专项验收。阶段 3 将增加多图预设蒙版；当前可用单图形状蒙版和自动拼图。接手请先读[交接](HANDOFF.md)与[速读](QUICK_READ.md)，再核对[长期方案](PIXEL_STUDIO_DEVELOPMENT_PLAN.md)、[完成度矩阵](docs/UPGRADE_MATRIX.md)及[路线](docs/ROADMAP.md)。
+现有程序版本为 0.1.0。阶段 1、阶段 2 和 Windows 单实例、自动保存与恢复已通过专项验收。[阶段 3](docs/PHASE3.md) 的多图窗口几何、90 款手工布局和 11–100 张动态候选已通过专项测试，编辑器和项目文件尚未接入。当前可用单图形状蒙版和自动拼图。接手请先读[交接](HANDOFF.md)与[速读](QUICK_READ.md)，再核对[长期方案](PIXEL_STUDIO_DEVELOPMENT_PLAN.md)、[完成度矩阵](docs/UPGRADE_MATRIX.md)及[路线](docs/ROADMAP.md)。
 
 本源码版可从顶部「导入图片」、Ctrl+I 或拖放添加图片。左栏点「绘制标注」后，在右侧选择箭头、直线、矩形、椭圆、自由画笔、荧光笔或序号标记。图层标题右侧可加图和删除，支持 Ctrl+Z 撤销。工具提示悬停 350 毫秒后显示，移出即收起。
 
