@@ -1,8 +1,10 @@
 # Pixel Studio 2.0 检查点 · 2026-12-29 · 阶段 2F
 
-[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 50](../速读报告/2026-12-29-50-折叠复核修复.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
+[交接](../HANDOFF.md) · [速读](../QUICK_READ.md) · [报告 51](../速读报告/2026-12-29-51-折叠历史与像素回归.md) · [矩阵](UPGRADE_MATRIX.md) · [进度](PROGRESS.md) · [实测](TESTING.md)
 
 ## 现场
+
+- `main@922390b` 代码已提交、未推送，当前仅同步文档。Edge 修后 210/252，余下七份见交接单。编译和桌面仍待跑。
 
 - `main@bfca354` 后修复 `LayerPanel`、`useLayerFolds` 和两份 Edge 测试，随本检查点提交，未推送。F/G 本轮已结束，见 TESTING。类型、Lint 已过，修后全量 84/252，接 `layer-budget` 起 23 文件，再跑单测、构建及隔离桌面。
 

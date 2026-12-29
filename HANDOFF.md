@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-29 · 2F 复核修复后 84/252
+# Pixel Studio 2.0 · 2026-12-29 · 2F 修后 210/252
 
-[速读](QUICK_READ.md) · [报告 50](速读报告/2026-12-29-50-折叠复核修复.md) · [检查点](docs/CHECKPOINT.md) · [测试](docs/TESTING.md) · [路线](docs/ROADMAP.md)
+[速读](QUICK_READ.md) · [报告 51](速读报告/2026-12-29-51-折叠历史与像素回归.md) · [检查点](docs/CHECKPOINT.md) · [测试](docs/TESTING.md) · [路线](docs/ROADMAP.md)
 
 ## A. 目标与验收
 按[任务书 §6.1](PIXEL_STUDIO_DEVELOPMENT_PLAN.md)推进 2F：组合和图片的子层可展开折叠，保留原始层序、选择、拖排、锁定、警告和历史。折叠无文档副作用。
@@ -9,10 +9,10 @@
 `main` `0430c38` 与补测 `bfca354`，未推送。F/G 两份复核已收齐。修复展开组标题拖排、分段 Ctrl 选择、单文字组意外展开，补可见区跟随和三项测试。
 
 ## C. 实测结果
-修复后类型、Lint、Edge 专项 2+1，`.tools/2f-qa-` 后缀 `1`、`2a`、`2b` 共 43+17+24。旧 `2f-final-*` 不计。脚本语法已过。
+修复 `922390b`，类型、Lint、Edge 专项 2+1，`.tools/2f-qa-` 后缀 `1/2a/2b/3tree/3b/3c/4a/4b/5a/5b` 完整通过 210 项。脚本语法已过。
 
 ## D. 下一步
-1. 接 `layer-budget` 起 23 文件（按文件名从小到大），单测、前端与桌面实跑。主线独占 Edge 和 Git。
+1. 只剩 Edge `privacy`、`project`、`sampler`、`text-placement`、`tone-composite`、`tooltip`、`transform-budget`，再跑单测、前端与桌面。主线独占 Edge 和 Git。
 2. 接 §6.3 画布和列表右键、置顶置底与组内编辑，然后 §6.4 选择性复制样式。
 
 ## E. 约束与排雷

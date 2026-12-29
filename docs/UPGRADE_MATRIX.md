@@ -51,7 +51,7 @@
 |---|---|---|
 |6.1 显隐、锁定、拖排、重命名|已实现|`LayerPanel`、`store.change/moveTo/reorder`，`phase2.spec.ts`、`phase2-independent.spec.ts`；组成员同步锁定/显隐。2C `layer-references.spec.ts` 覆盖旧混合组、Esc 或撤销取消拖排、混选拖动后只删除实际目标。|
 |6.1 顶部删除、移除重复文字按钮|已实现|`c5c12d5`，标题加图与删除，删除独立危险色。`editor.spec.ts` 覆盖锁定混选、忙碌、裁剪、批量撤销。|
-|6.1 父子折叠|未实现|列表逆序展示扁平 `groupId`，阶段 2 随对象模型增加树。|
+|6.1 父子折叠|已实现|`922390b`：组合按段共享折叠，图片下独立折叠打码层。`layer-tree`、`phase3-regressions` 验证键盘、跟随、同 ID 重开与拖排。后续预设蒙版另验。|
 |6.2 删除后向下选最近可选层，跳锁、到底清空、多选按最上方|已实现|`selectionAfterRemoval` + `store.remove`，按实际删除集合回选与扩组，成功剪切共用。`transactions`、`project-state`、`clipboard`、`phase2-independent`、`phase3-regressions` 覆盖选择与历史。|
 |6.3 组合/解组、复制、删除、上移/下移、对齐/分布|已实现|已有命令与快捷键或面板入口。2C `fa857e9` 验证 V1 层与组同名时的对齐和组合、打码副本重开、组内控制柄和历史。隔离 WebView2 验证组合合成剪切再粘贴，见[测试](TESTING.md)。限定为命令能力。|
 |6.3 画布和列表右键、置顶/底、组内编辑|部分实现|无两处自定义菜单和直接置顶/底命令；双击组内文字可编辑，通用组内编辑缺失。复用原命令，保留输入焦点保护。|

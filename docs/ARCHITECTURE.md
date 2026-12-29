@@ -37,6 +37,10 @@ src/native 另提供 guardClose，在 Tauri 关闭请求中判断未保存状态
 - 忙时互斥：src/ui/index.tsx 的 EditorShell 在 actions.busy 为真时给根节点加 inert 和 aria-busy，文件任务（导入、导出）期间由浏览器阻断 shell 的指针、焦点与修改；键盘仍由 src/core/keys.ts 的 actions.busy 门控。Radix 菜单 portal 挂到 body，不在 inert 子树内，所以 TopBar 的四个编辑菜单项和帮助项还显式按 busy 禁用，并有 portal+drop e2e。
 - 蒙版内移的指针归属：src/canvas/innerMove.ts 只在单选、带 mask 且 findTarget 命中该对象的 Ctrl+Alt pointerdown 上 preventDefault/stopImmediatePropagation；其余点击交给 src/canvas/engine.ts 的 Ctrl/Shift 选择切换。
 
+## 2.0 阶段 2F · 图层面板
+
+`ui/layerTree.ts` 逆序扫描真实层栈，为同组的每个连续段生成标题，段间共享计数、选择、锁定、隐藏与打码风险。`useLayerFolds` 在 EditorShell 保存带类型前缀的折叠键；提交替换文档后 `documentEpoch` 递增，清空折叠并重置列表。组内单选或打码目标变化时只展开所需分支，`LayerPanel` 滚动到目标并保留焦点。展开标题只接收段首落点，折叠标题按上下半部映射到段首或段尾；仍由 `moveTo` 提交。
+
 ## 2.0 阶段 2E · 关联打码层
 
 - 文档按来源图保存 `Layer.redactions`，顺序从底到顶。`core/references.ts` 由来源 ID 和图片内唯一的局部 ID 派生 `RedactionLayer`；`redaction:来源ID:局部ID` 只用于编辑器选择，持久 ID 不允许冒号。`resolveRedaction` 用当前快照解析，不把来源副本、派生键或 Fabric 对象写入项目。普通选择扩组，单选打码层不扩组。绘制工具的 `privacy.activeId` 是当前图片的局部 ID。
