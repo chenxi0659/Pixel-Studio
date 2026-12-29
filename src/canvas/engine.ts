@@ -49,12 +49,25 @@ class Picture extends FabricObject {
       ) || super.isOnScreen()
     )
   }
+  private presetBoard() {
+    // Keep the live Fabric transform, including an active selection, in doubles.
+    // The centre changes as windows move; subtract it before scaling by the view.
+    const [sx, , , sy, x, y] = this.calcTransformMatrix()
+    const [zoomX, , , zoomY, left, top] = this.getViewportTransform()
+    const dpr = this.getCanvasRetinaScaling()
+    return {
+      a: dpr * zoomX * sx,
+      d: dpr * zoomY * sy,
+      e: dpr * (left + zoomX * (x - sx * this.layer.x)),
+      f: dpr * (top + zoomY * (y - sy * this.layer.y)),
+    }
+  }
   override _render(ctx: CanvasRenderingContext2D) {
     // Fabric restores its transform and alpha only if _render returns normally.
     // A lost marker buffer has not touched ctx yet. Retry with a fresh surface once.
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        return drawLayer(ctx, this.layer)
+        return drawLayer(ctx, this.layer, this.layer.preset ? this.presetBoard() : undefined)
       } catch (error) {
         if (this.layer.preset) break
         if (!(error instanceof MarkerBufferError)) throw error

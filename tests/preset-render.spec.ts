@@ -191,6 +191,67 @@ test('3D 父级半透明只作用于合成结果一次，保留子图自身透�
   ])
 })
 
+test('3D 大局部坐标抵消后取色和输出不变，半像素两侧归属准确', async ({ page }) => {
+  const redImage = await picture(page, [red])
+  const greenImage = await picture(page, [green])
+  const offset = 900_000_000
+  const draft = createPresetDraft(
+    [redImage, greenImage],
+    [0, 1].map((i) => ({
+      id: `w${i}`,
+      frame: {
+        left: offset + 32 * i,
+        right: offset + 32 * (i + 1),
+        top: offset,
+        bottom: offset + 32,
+      },
+    })),
+  )
+  const projected = { ...draft, x: -offset, y: -offset }
+  await render(page, scene(projected), [
+    [0, 0, red],
+    [31, 31, red],
+    [32, 0, green],
+    [63, 31, green],
+    [64, 16, clear],
+  ])
+  for (const shift of [0.499999, 0.5, 0.500001]) {
+    const [png] = await render(page, scene({ ...projected, x: -offset + shift }), [[32, 16]])
+    expect(at(png, 32, 16), `shift ${shift}`).toEqual(shift < 0.5 ? green : red)
+  }
+})
+
+test('3D 仅移动右窗时纯色和图片背景左缘在 1.25× 保持不动', async ({ page }) => {
+  const left = await picture(page, [red])
+  const right = await picture(page, [green])
+  const image = await picture(page, [blue])
+  const draft = createPresetDraft(
+    [left, right],
+    [0, 1].map((i) => ({
+      id: `w${i}`,
+      frame: { left: 32 * i, right: 32 * (i + 1), top: 0, bottom: 32 },
+    })),
+  )
+  const inset = editPresetWindow({ ...draft, x: 8.4 }, 'w0', 'w', { x: 10, y: 0 })
+  const backgrounds: PresetBackground[] = [
+    { kind: 'solid', color: '#0000ff' },
+    { kind: 'image', image },
+  ]
+  for (const bg of backgrounds) {
+    for (const x of [0, 0.01, 0.015]) {
+      const project = scene(editPresetWindow(inset, 'w1', 'move', { x, y: 0 }), bg)
+      const bytes = await page.evaluate(async (project) => {
+        const path = '/tests/renderer.ts'
+        const { renderImage }: typeof import('./renderer') = await import(path)
+        const blob = await renderImage(project, { width: 320, height: 200 })
+        return [...new Uint8Array(await blob.arrayBuffer())]
+      }, project)
+      const png = PNG.sync.read(Buffer.from(bytes))
+      expect([at(png, 10, 20), at(png, 11, 20)], `${bg.kind} ${x}`).toEqual([clear, blue])
+    }
+  }
+})
+
 test('3D 小数平移和等比缩放后，四窗横竖共边与交点在两档 PNG 均无透明缝', async ({ page }) => {
   const a = await picture(page, [red]),
     b = await picture(page, [blue])

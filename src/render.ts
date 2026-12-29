@@ -9,7 +9,7 @@ import { drawInkLayer } from './ink'
 import { drawMarker } from './marker'
 import { normalizeDecoration } from './decoration'
 import { drawDecoratedImage } from './decorationRender'
-import { drawPreset } from './presetRender'
+import { boardFromCentre, drawPreset, type BoardTransform } from './presetRender'
 
 export function shape(ctx: CanvasRenderingContext2D, mask: Mask, w: number, h: number) {
   const a = w / 2,
@@ -56,10 +56,10 @@ export function shape(ctx: CanvasRenderingContext2D, mask: Mask, w: number, h: n
   ctx.closePath()
 }
 // Both export and Fabric apply position, rotation and opacity outside this routine.
-export function drawLayer(ctx: CanvasRenderingContext2D, l: Layer) {
+export function drawLayer(ctx: CanvasRenderingContext2D, l: Layer, board?: BoardTransform) {
   const content = layerContent(l)
   if (content.kind === 'preset')
-    return drawPreset(ctx, l, content.value, (surface, image) =>
+    return drawPreset(ctx, board ?? boardFromCentre(ctx, l), content.value, (surface, image) =>
       drawPicture(surface, image, image.assetId),
     )
   if (content.kind === 'marker') return drawMarker(ctx, content.value, l.width)

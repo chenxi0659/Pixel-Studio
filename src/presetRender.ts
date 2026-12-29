@@ -5,22 +5,38 @@ import type { Layer, PresetFrame, PresetMask, PresetWindow } from './model'
 
 type Picture = PresetWindow['image']
 type Part = { clip: Path2D; content: Picture | string }
+export type BoardTransform = Pick<DOMMatrixReadOnly, 'a' | 'd' | 'e' | 'f'>
+
+// Canvas may round translations to float32. Project local coordinates before
+// handing them to Canvas so a distant control box cannot move a fixed background.
+function projection(preset: PresetMask, board: BoardTransform) {
+  return {
+    a: board.a * preset.scale,
+    d: board.d * preset.scale,
+    x: (u: number) => board.a * (preset.x + preset.scale * u) + board.e,
+    y: (v: number) => board.d * (preset.y + preset.scale * v) + board.f,
+  }
+}
 
 // Canvas can antialias both drawImage and the picture's own crop. Align the
 // rectangular picture frame to the window pixel grid, independent of the size
 // of that window (resizing it must only change the outer clip).
-function positionPicture(ctx: CanvasRenderingContext2D, matrix: DOMMatrix, image: Picture) {
+function positionPicture(
+  ctx: CanvasRenderingContext2D,
+  matrix: ReturnType<typeof projection>,
+  image: Picture,
+) {
   const { cos, sin } = rotation(image.rotation)
   let { a, d } = matrix
-  let x = a * image.x + matrix.e
-  let y = d * image.y + matrix.f
+  let x = matrix.x(image.x)
+  let y = matrix.y(image.y)
   if (image.rotation % 90 === 0) {
     const w = cos ? image.width : image.height
     const h = cos ? image.height : image.width
-    const left = Math.round(x - (a * w) / 2)
-    const top = Math.round(y - (d * h) / 2)
-    const right = Math.round(x + (a * w) / 2)
-    const bottom = Math.round(y + (d * h) / 2)
+    const left = Math.round(matrix.x(image.x - w / 2))
+    const top = Math.round(matrix.y(image.y - h / 2))
+    const right = Math.round(matrix.x(image.x + w / 2))
+    const bottom = Math.round(matrix.y(image.y + h / 2))
     if (right > left && bottom > top) {
       x = (left + right) / 2
       y = (top + bottom) / 2
@@ -31,18 +47,20 @@ function positionPicture(ctx: CanvasRenderingContext2D, matrix: DOMMatrix, image
   ctx.transform(a * cos, d * sin, -a * sin, d * cos, x, y)
 }
 
-/** The caller has already positioned the dynamic window union at its centre. */
+/** Direct callers of drawLayer position the context at the layer centre. */
+export function boardFromCentre(ctx: CanvasRenderingContext2D, layer: Layer): BoardTransform {
+  const { a, d, e, f } = ctx.getTransform()
+  return { a, d, e: e - a * layer.x, f: f - d * layer.y }
+}
+
 export function drawPreset(
   target: CanvasRenderingContext2D,
-  layer: Layer,
+  board: BoardTransform,
   preset: PresetMask,
   drawPicture: (ctx: CanvasRenderingContext2D, image: Picture) => void,
 ) {
-  const { background, backgroundFrame, windows, scale } = preset
-  const matrix = target
-    .getTransform()
-    .translate(preset.x - layer.x, preset.y - layer.y)
-    .scale(scale)
+  const { background, backgroundFrame, windows } = preset
+  const matrix = projection(preset, board)
   const parts: Part[] = []
   let left = target.canvas.width,
     top = target.canvas.height,
@@ -53,12 +71,10 @@ export function drawPreset(
     if (typeof content !== 'string' && (!content.visible || !content.opacity)) return
     // Snap each shared edge in output space. Independent antialiased clips would
     // show the background through two adjacent opaque windows at fractional zoom.
-    const x = (u: number) => Math.round(matrix.a * u + matrix.e)
-    const y = (v: number) => Math.round(matrix.d * v + matrix.f)
-    const l = Math.max(0, x(frame.left))
-    const t = Math.max(0, y(frame.top))
-    const r = Math.min(target.canvas.width, x(frame.right))
-    const b = Math.min(target.canvas.height, y(frame.bottom))
+    const l = Math.max(0, Math.round(matrix.x(frame.left)))
+    const t = Math.max(0, Math.round(matrix.y(frame.top)))
+    const r = Math.min(target.canvas.width, Math.round(matrix.x(frame.right)))
+    const b = Math.min(target.canvas.height, Math.round(matrix.y(frame.bottom)))
     if (l >= r || t >= b) return
     const clip = new Path2D()
     clip.rect(l, t, r - l, b - t)

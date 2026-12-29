@@ -42,8 +42,10 @@ export async function renderImage(
       ctx.rect(left, top, source.width * scaleX, source.height * scaleY)
       ctx.clip()
     }
-    ctx.setTransform(scaleX, 0, 0, scaleY, left - source.x * scaleX, top - source.y * scaleY)
-    drawProject(ctx, project)
+    const e = left - source.x * scaleX
+    const f = top - source.y * scaleY
+    ctx.setTransform(scaleX, 0, 0, scaleY, e, f)
+    drawProject(ctx, project, { a: scaleX, d: scaleY, e, f })
     return await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob(
         (blob) => {

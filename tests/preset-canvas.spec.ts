@@ -53,9 +53,11 @@ test('窗口移出视口后背景仍参与预览与选中导出，缓冲丢失�
         { id: 'right', frame: { left: 60, top: 20, right: 100, bottom: 80 } },
       ],
     )
+    // A far-away control centre loses whole pixels when rounded by Canvas. The
+    // background still spans exactly [27,107) in the preview and selection.
     for (const id of ['right', 'left'])
-      draft = editPresetWindow(draft, id, 'move', { x: 600, y: 0 })
-    const preset: PresetMask = { ...draft, background: { kind: 'solid', color: '#ff0000' } }
+      draft = editPresetWindow(draft, id, 'move', { x: 500_000_007, y: 0 })
+    const preset: PresetMask = { ...draft, x: 7, background: { kind: 'solid', color: '#ff0000' } }
     const parent: Layer = {
       ...presetGeometry(preset),
       preset,
@@ -74,7 +76,14 @@ test('窗口移出视口后背景仍参与预览与选中导出，缓冲丢失�
         Array.from(
           screen.getImageData((x + 16) * devicePixelRatio, 62 * devicePixelRatio, 1, 1).data,
         )
-      return { bg: at(48), next: at(136), warning, alpha: screen.globalAlpha }
+      return {
+        bg: at(48),
+        first: at(28),
+        last: at(106),
+        next: at(136),
+        warning,
+        alpha: screen.globalAlpha,
+      }
     }
     const initial = await frame()
     const sampler = createSampler()
@@ -143,6 +152,8 @@ test('窗口移出视口后背景仍参与预览与选中导出，缓冲丢失�
   expect(result.recovered.warning).toBe(false)
   expect(result.initial.warning).toBe(false)
   expect(result.initial.bg[0]).toBeGreaterThan(result.initial.bg[1] + 100)
+  expect(result.initial.first[0]).toBeGreaterThan(result.initial.first[1] + 100)
+  expect(result.initial.last[0]).toBeGreaterThan(result.initial.last[1] + 100)
   expect(result.failed.bg[1]).toBeGreaterThan(230)
   expect(result.failed.warning).toBe(true)
   for (const state of [result.initial, result.failed, result.recovered]) {
