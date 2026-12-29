@@ -1,152 +1,33 @@
 import { Buffer } from 'node:buffer'
-import { execFile, spawn } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import console from 'node:console'
 import { once } from 'node:events'
-import { mkdtemp, realpath, rm } from 'node:fs/promises'
-import { createServer } from 'node:net'
-import { tmpdir } from 'node:os'
-import { basename, dirname, isAbsolute, join, relative } from 'node:path'
-import process from 'node:process'
-import { promisify } from 'node:util'
-import { chromium, expect } from '@playwright/test'
+import { mkdtemp } from 'node:fs/promises'
+import { join } from 'node:path'
+import { expect } from '@playwright/test'
 import { PNG } from 'pngjs'
+import { createWebView, timeout } from './smoke-webview.mjs'
 
-if (process.platform !== 'win32' || basename(process.argv[2] ?? '') !== 'pixel-studio.exe') {
-  throw Error(
-    'Usage on Windows: node scripts/smoke-recovery.mjs src-tauri/target/release/pixel-studio.exe',
-  )
-}
-
-const executable = await realpath(process.argv[2])
-if (basename(executable) !== 'pixel-studio.exe') throw Error('Unexpected editor executable')
-const timeout = 20000
 const grant = { name: 'synthetic.pixproj', token: 'recovery-test-only' }
-const editorEnv = Object.fromEntries(
-  Object.entries(process.env).filter(([key]) => !/^WEBVIEW2_/i.test(key)),
-)
-const tempRoot = await realpath(tmpdir())
-const profile = await mkdtemp(join(tempRoot, 'pixel-recovery-'))
-let browserFolder
+const webview = await createWebView()
+const { executable, editorEnv, profile, editorCommand } = webview
 
-async function checkTempDirectory() {
-  if (dirname(profile) !== tempRoot || (await realpath(profile)) !== profile) {
-    throw Error('Unexpected temporary profile path; refusing to use or remove it')
-  }
-}
-
-async function editorCommand(app, action) {
-  if (app.exitCode !== null || app.signalCode !== null || app.killed) {
-    throw Error('Test editor is not running')
-  }
-  const command = `
-    $ErrorActionPreference = 'Stop'
-    $editor = Get-Process -Id ${app.pid}
-    $child = Get-CimInstance Win32_Process -Filter 'ProcessId = ${app.pid} AND ParentProcessId = ${process.pid}' -Property ProcessId
-    if (!$child -or $editor.Path -ne $env:PIXEL_SMOKE_EXE) { throw 'Unexpected editor process' }
-    ${action}
-  `
-  const { stdout } = await promisify(execFile)(
-    'powershell.exe',
-    ['-NoProfile', '-NonInteractive', '-Command', command],
-    { windowsHide: true, timeout, env: { ...editorEnv, PIXEL_SMOKE_EXE: executable } },
-  )
-  return stdout.trim()
-}
-
-async function connect(app, port) {
-  await editorCommand(
-    app,
-    `while (!$editor.HasExited) {
-      $listener = Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort ${port} -State Listen -ErrorAction SilentlyContinue
-      if ($listener) {
-        $children = Get-CimInstance Win32_Process -Filter 'ParentProcessId = ${app.pid}' -Property ProcessId,Name
-        $webviews = $children | Where-Object { $_.Name -eq 'msedgewebview2.exe' }
-        if ($webviews.ProcessId -notcontains $listener.OwningProcess) { throw 'Unexpected WebView2 listener' }
-        exit 0
-      }
-      Start-Sleep -Milliseconds 200
-    }
-    throw 'Editor exited during startup'`,
-  )
-  return chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout })
-}
-
-async function checkProfile(browser) {
-  const session = await browser.newBrowserCDPSession()
-  const result = await session.send('Browser.getBrowserCommandLine')
-  await session.detach()
-  const prefix = '--user-data-dir='
-  const folders = result.arguments.filter((arg) => arg.startsWith(prefix))
-  const folder = folders[0]?.slice(prefix.length).replaceAll(/\x22/g, '')
-  if (
-    folders.length !== 1 ||
-    !isAbsolute(folder) ||
-    !['', 'EBWebView'].includes(relative(profile, folder)) ||
-    relative(folder, await realpath(folder)) ||
-    (browserFolder && relative(browserFolder, folder))
-  ) {
-    throw Error('Refusing to automate a WebView2 profile outside the temporary test directory')
-  }
-  browserFolder = folder
-}
-
-async function runEditor(recovering, test, closeNormally = false) {
-  await checkTempDirectory()
-  const server = createServer()
-  server.listen(0, '127.0.0.1')
-  await once(server, 'listening')
-  const port = server.address().port
-  await new Promise((done) => server.close(done))
-  const app = spawn(executable, [], {
-    cwd: profile,
-    windowsHide: true,
-    stdio: 'ignore',
-    env: {
-      ...editorEnv,
-      WEBVIEW2_USER_DATA_FOLDER: profile,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--enable-automation --remote-debugging-port=${port}`,
+function runEditor(recovering, test, closeNormally = false) {
+  return webview.runEditor(
+    async (page, app) => {
+      await page.evaluate(installSaveProbe, { recovering, grant })
+      return test(page, app)
     },
-  })
-  await once(app, 'spawn')
-  const running = () => app.exitCode === null && app.signalCode === null
-  const interrupt = () => running() && app.kill('SIGKILL')
-  async function forceStop() {
-    if (!app.killed && !interrupt()) throw Error('Failed to stop the test editor')
-    await once(app, 'exit', { signal: globalThis.AbortSignal.timeout(timeout) })
-  }
-  process.once('SIGINT', interrupt)
-  let browser
-  try {
-    browser = await connect(app, port)
-    await checkProfile(browser)
-    const context = browser.contexts()[0]
-    const page = context.pages()[0] ?? (await context.waitForEvent('page', { timeout }))
-    page.setDefaultTimeout(timeout)
-    await page.waitForURL(/^https?:\/\/tauri\.localhost\//)
-    await page.evaluate(installSaveProbe, { recovering, grant })
-    const result = await test(page, app)
-    if (!running() || app.killed) throw Error('Editor exited before the end of the test')
-    if (closeNormally) await verifyClose(page, app)
-    else await forceStop()
-    return result
-  } finally {
-    process.off('SIGINT', interrupt)
-    try {
-      if (running()) await forceStop()
-      if (browser) await expect.poll(() => browser.isConnected(), { timeout }).toBe(false)
-    } finally {
-      await browser?.close()
-    }
-  }
+    closeNormally ? verifyClose : undefined,
+  )
 }
 
 function installSaveProbe({ recovering, grant }) {
-  const { window, navigator, Response, Headers } = globalThis
+  const { window, Response, Headers } = globalThis
   const ipc = (command) => window.__TAURI_INTERNALS__.convertFileSrc(command, 'ipc')
   const originalFetch = window.fetch.bind(window)
   const capture = { saves: [], png: null, closeRequests: 0, discard: false }
   window.recoverySmoke = capture
-  Object.defineProperty(navigator, 'clipboard', { value: undefined })
   const reply = (value) =>
     new Response(JSON.stringify(value), {
       headers: { 'Content-Type': 'application/json', 'Tauri-Response': 'ok' },
@@ -534,7 +415,6 @@ try {
   await runEditor(true, (page) => verifyRecovery(page, draft), true)
   await runEditor(false, verifyEmpty)
 } finally {
-  await checkTempDirectory()
-  await rm(profile, { recursive: true, force: true, maxRetries: 12, retryDelay: 200 })
+  await webview.cleanup()
 }
 console.log('WebView2 recovery passed: unsaved, no reused grant, editable, undo and PNG pixels')

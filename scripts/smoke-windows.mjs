@@ -1,44 +1,13 @@
-import { spawn } from 'node:child_process'
-import { mkdtemp } from 'node:fs/promises'
-import { createServer } from 'node:net'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
-import { setTimeout as delay } from 'node:timers/promises'
-import { chromium, expect } from '@playwright/test'
+import console from 'node:console'
+import { expect } from '@playwright/test'
 import { decodeArchive, encodeArchive } from '../src/project/archive.ts'
+import { checkEditorPage, createWebView } from './smoke-webview.mjs'
 
-// Use a fresh WebView2 profile and a port allocated to this test instance.
-const profile = await mkdtemp(join(tmpdir(), 'pixel-webview-'))
-const server = createServer()
-await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve))
-const port = server.address().port
-await new Promise((resolve) => server.close(resolve))
-const endpoint = 'http://127.0.0.1:' + port
-const app = spawn(resolve(process.argv[2]), [], {
-  windowsHide: true,
-  stdio: 'inherit',
-  env: {
-    ...process.env,
-    WEBVIEW2_USER_DATA_FOLDER: profile,
-    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=' + port,
-  },
-})
-let browser
-try {
-  for (let i = 0; i < 100; i++) {
-    if (app.exitCode !== null) throw Error('Editor exited with code ' + app.exitCode)
-    const ready = await fetch(endpoint + '/json/version', { signal: AbortSignal.timeout(1000) })
-      .then((r) => r.ok)
-      .catch(() => false)
-    if (ready) {
-      browser = await chromium.connectOverCDP(endpoint, { timeout: 10000 })
-      break
-    }
-    await delay(300)
-  }
-  if (!browser) throw Error('WebView2 did not start')
-  const context = browser.contexts()[0]
-  const page = context.pages()[0] ?? (await context.waitForEvent('page', { timeout: 15000 }))
+async function verifyWindows(page) {
+  await expect(page.locator('.ps-shell[aria-busy=false]')).toBeVisible({ timeout: 15000 })
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.locator('[data-layer]')).toHaveCount(0)
+  await expect(page.locator('.draft-status')).toHaveAttribute('data-kind', 'idle')
   await expect(page.locator('canvas.upper-canvas')).toBeVisible({ timeout: 15000 })
   await page.getByLabel('尺寸预设').click()
   await page.getByRole('menuitem', { name: /4K/ }).click()
@@ -169,7 +138,10 @@ try {
             ctx.drawImage(image, image.width / 2 + dx, image.height / 2, 1, 1, 0, 0, 1, 1)
             return Array.from(ctx.getImageData(0, 0, 1, 1).data)
           }
-          window.pngOutputs.push({ size: [image.width, image.height], pixels: [sample(0), sample(80)] })
+          window.pngOutputs.push({
+            size: [image.width, image.height],
+            pixels: [sample(0), sample(80)],
+          })
         } finally {
           image.close()
         }
@@ -331,9 +303,11 @@ try {
     await expect(layerMenu).toBeHidden()
   }
   const menuState = () =>
-    layerMenu.getByRole('menuitem').evaluateAll((items) =>
-      items.map((item) => [item.textContent, item.matches(':disabled, [aria-disabled="true"]')]),
-    )
+    layerMenu
+      .getByRole('menuitem')
+      .evaluateAll((items) =>
+        items.map((item) => [item.textContent, item.matches(':disabled, [aria-disabled="true"]')]),
+      )
   await marker.click()
   await expectSelection(4, markerId)
   const markerOrder = await layerIds()
@@ -460,8 +434,11 @@ try {
   const legacy = { ...manifest, formatVersion: 1, project: { ...manifest.project, version: 1 } }
   entries.set('project.json', new TextEncoder().encode(JSON.stringify(legacy)))
   const original = await draft([...encodeArchive(entries)])
-  page.once('dialog', (dialog) => dialog.accept())
+  page.once('dialog', (dialog) =>
+    dialog.type() === 'beforeunload' ? dialog.accept() : dialog.dismiss(),
+  )
   await page.reload()
+  await checkEditorPage(page)
   await button('恢复草稿').click()
   await expect(members).toHaveCount(3)
   await expect(button('撤销 (Ctrl+Z)')).toBeDisabled()
@@ -535,7 +512,11 @@ try {
   await expect(opacity).toHaveValue('100')
   await expectSavedLayers(project.layers)
   console.log('WebView2 member edit, opacity-only group paste and separate undo steps passed')
+}
+
+const webview = await createWebView()
+try {
+  await webview.runEditor(verifyWindows)
 } finally {
-  app.kill()
-  await browser?.close()
+  await webview.cleanup()
 }
