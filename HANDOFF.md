@@ -1,18 +1,18 @@
-# Pixel Studio 2.0 · 2026-12-29 · 1D 专项验收，接 1E
+# Pixel Studio 2.0 · 2026-12-29 · 1E 联调，1F 已复现
 
-[速读](QUICK_READ.md) · [报告 03](速读报告/2026-12-29-03-文字落点与三处打断.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md) · [实施计划](docs/PHASE1.md)
+[速读](QUICK_READ.md) · [报告 04](速读报告/2026-12-29-04-绘制联调与删除复现.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md) · [实施计划](docs/PHASE1.md)
 
 ## A. 总目标与验收
 [方案](PIXEL_STUDIO_DEVELOPMENT_PLAN.md)阶段 1。1D 文字单击落点与输入分步撤销已通过专项。1E 左栏一个绘制入口、右栏七类可切换，保留快捷键、连续放置、取消和既有属性。
 
 ## B. 已完成工作
-`main`，接手 `1ce600e` → 清单 `70a7399` → 本次 1D 代码及检查点同提交，未推送。1A–C 已验收。文字模式 `attachTextPlacement` 在平移后捕获有效点击，`store.addText(point)` 在松手时创建并聚焦，`EditorShell`/`TextProperties` 在布局阶段展开和全选。焦点切换和弹窗打断按压；`engine` 停止旧框选，下一次正常按下恢复。`project.spec.ts` 从全新浏览器配置重开项目包。
+`main@ec9ad72` 已含 1D，未推送。接手时 1E `DrawingTools`、两面板、左栏、样式、旧按钮定位及三个专项已在工作区，1F 两个单测文件和两个浏览器测试文件也已有用例；均未提交，保留。桌面脚本含 1E，E 在补 1F。
 
 ## C. 验证结果
-1D 修前 Edge 5/8；修后项目 14 + 文字 8 全过；增测关闭帮助、Esc 早于松手后文字 8 + 旧文字 19 全过。类型、Lint、单测 205/205、前端构建通过。F 单测 34 项、事件模拟及 G 复审完成。1E 修前两项失败证据 `.tools/1e-before`，无需重现。阶段全量和本版桌面构建、冒烟待 1F 后统一验收。
+本轮类型与 Lint 通过。Edge 绘制及标注 8/9，启动草稿检查期间首键被拦，已改等按钮可用，待复验。画笔等合跑宿主中断，分文件跑。F 实测 1F 旧版 18/23，5 项失败均为未回选，无需重跑旧版。1D 历史结果见报告 03。
 
 ## D. 未完成事项与下一步
-1. 按 `tests/drawing-tools.spec.ts`（未跟踪，保留）实施 1E。另迁移 `annotations.spec.ts` 和 `marker.spec.ts` 旧按钮定位，跑绘制、画笔、序号、取色与 920×620 窄栏。
+1. 复验 `drawing-tools` 与 `ink`、`marker`、`picker`，审查并提交 1E，勿遗漏未跟踪的组件和测试。
 2. 1F 以实际删除集合最高成员为起点向下找，跳锁定/隐藏及其组，扩候选组；删除无关目标保留原选择，剪切共用删除。验收历史、保存点及合成剪贴板。
 3. 阶段收口按 `docs/TESTING.md` 跑全量、Rust、桌面与 WebView2。
 
