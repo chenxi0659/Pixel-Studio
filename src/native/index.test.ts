@@ -47,6 +47,47 @@ describe('desktop boundary', () => {
     expect(native.confirm).not.toHaveBeenCalled()
     expect(native.destroy).toHaveBeenCalledOnce()
   })
+  it('waits for an in-flight project write before deciding whether to confirm discard', async () => {
+    let dirty: object | null = null
+    let release!: () => void
+    const prepare = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve
+        }),
+    )
+    const resume = vi.fn()
+    const clear = vi.fn().mockResolvedValue(true)
+    native.confirm.mockResolvedValueOnce(false)
+    await guardClose(() => dirty, clear, undefined, undefined, { prepare, resume })
+    const closing = requestClose()
+    await requestClose()
+    expect(prepare).toHaveBeenCalledOnce()
+    expect(clear).not.toHaveBeenCalled()
+    expect(native.destroy).not.toHaveBeenCalled()
+    dirty = revision // The file just changed to an older snapshot while the editor was clean.
+    release()
+    await closing
+    expect(native.confirm).toHaveBeenCalledOnce()
+    expect(clear).not.toHaveBeenCalled()
+    expect(resume).toHaveBeenCalledOnce()
+  })
+  it('skips discard when the pending write catches up and resumes on failed cleanup', async () => {
+    let dirty: object | null = revision
+    const resume = vi.fn()
+    const clear = vi.fn().mockResolvedValue(false)
+    await guardClose(() => dirty, clear, undefined, undefined, {
+      prepare: async () => {
+        dirty = null
+      },
+      resume,
+    })
+    await requestClose()
+    expect(native.confirm).not.toHaveBeenCalled()
+    expect(clear).toHaveBeenCalledWith(false)
+    expect(resume).toHaveBeenCalledOnce()
+    expect(native.destroy).not.toHaveBeenCalled()
+  })
   it('does not prompt or discard during an export, and allows a fresh request afterwards', async () => {
     const clear = vi.fn().mockResolvedValue(true)
     let exporting = true

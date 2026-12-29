@@ -17,6 +17,126 @@ function harness(recovered: Project | null = null) {
   return { ...io, report, ...createAutosave(report, recovered, io) }
 }
 
+function dual() {
+  const draft = vi.fn(async (_draft: storage.Draft) => {})
+  const remove = vi.fn(async () => {})
+  const write = vi.fn(async (_bytes: Uint8Array, _token: string) => {})
+  const saved = vi.fn((_project: Project) => {})
+  const report = vi.fn()
+  const session = createAutosave(
+    report,
+    null,
+    { encodeDraft: async () => packed, writeDraft: draft, removeDraft: remove },
+    { write, saved },
+  )
+  return { ...session, draft, remove, write, saved, report }
+}
+
+it('commits the same bytes to recovery before writing and retains them at the new save point', async () => {
+  const s = dual()
+  const edit = project(2)
+  s.saved.mockImplementationOnce(() => s.update(null, 'A', 'target'))
+  s.update(edit, 'A', 'target')
+  await vi.advanceTimersByTimeAsync(4000)
+  expect(s.draft).toHaveBeenCalledOnce()
+  const bytes = new Uint8Array(await s.draft.mock.calls[0][0].blob.arrayBuffer())
+  expect(s.write).toHaveBeenCalledExactlyOnceWith(bytes, 'target')
+  expect(s.saved.mock.calls[0][0]).toBe(edit)
+  expect(s.remove).not.toHaveBeenCalled()
+  expect(s.report).toHaveBeenLastCalledWith({ kind: 'project', savedAt: expect.any(Number) })
+  await s.clear('discard')
+  expect(s.remove).toHaveBeenCalledOnce()
+})
+
+it('moves the save point even if undo returned to the old one during native IO', async () => {
+  const s = dual()
+  const original = project(1)
+  const edit = project(2)
+  let release!: () => void
+  s.write.mockImplementationOnce(
+    () =>
+      new Promise<void>((resolve) => {
+        release = resolve
+      }),
+  )
+  s.saved.mockImplementation((written) => s.update(written === edit ? original : null, 'A', 'a'))
+  s.update(edit, 'A', 'a')
+  await vi.advanceTimersByTimeAsync(1500)
+  s.update(null, 'A', 'a')
+  await vi.advanceTimersByTimeAsync(2000)
+  release()
+  await vi.advanceTimersByTimeAsync(2000)
+  expect(s.saved.mock.calls.flat()).toEqual([edit, original])
+  expect(s.remove).not.toHaveBeenCalled()
+  expect(s.draft).toHaveBeenCalledTimes(2)
+})
+
+it('cancels a project write still waiting for local recovery on target or mode change', async () => {
+  const s = dual()
+  let commit!: () => void
+  s.draft.mockImplementationOnce(
+    () =>
+      new Promise<void>((resolve) => {
+        commit = resolve
+      }),
+  )
+  s.update(project(2), 'A', 'a')
+  await vi.advanceTimersByTimeAsync(1500)
+  s.cancel()
+  commit()
+  await s.settled()
+  expect(s.write).not.toHaveBeenCalled()
+  expect(s.saved).not.toHaveBeenCalled()
+  expect(s.remove).not.toHaveBeenCalled()
+})
+
+it('blocks file operations only on dispatched native writes and drops queued writes', async () => {
+  const s = dual()
+  let release!: () => void
+  s.write.mockImplementationOnce(
+    () =>
+      new Promise<void>((resolve) => {
+        release = resolve
+      }),
+  )
+  const edit = project(2)
+  s.update(edit, 'A', 'a')
+  await vi.advanceTimersByTimeAsync(1500)
+  s.update(project(3), 'A', 'a')
+  await vi.advanceTimersByTimeAsync(1500)
+  const proceed = vi.fn()
+  const drain = s.pause().then(proceed)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(proceed).not.toHaveBeenCalled()
+  release()
+  await drain
+  expect(s.saved).toHaveBeenCalledExactlyOnceWith(edit)
+  expect(s.write).toHaveBeenCalledOnce()
+  s.resume()
+  s.update(project(4), 'B', 'b')
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(s.write).toHaveBeenLastCalledWith(expect.any(Uint8Array), 'b')
+})
+
+it('stops before native IO on a draft failure and keeps the draft on a native failure', async () => {
+  const s = dual()
+  s.draft.mockRejectedValueOnce(Error('quota'))
+  s.update(project(2), 'A', 'a')
+  s.flush()
+  expect(await s.settled()).toBe(false)
+  expect(s.write).not.toHaveBeenCalled()
+  s.write.mockRejectedValueOnce(Error('busy'))
+  s.flush()
+  expect(await s.settled()).toBe(false)
+  expect(s.write).toHaveBeenCalledOnce()
+  expect(s.saved).not.toHaveBeenCalled()
+  expect(s.remove).not.toHaveBeenCalled()
+  expect(s.report).toHaveBeenLastCalledWith({
+    kind: 'error',
+    message: expect.stringContaining('项目写入失败'),
+  })
+})
+
 beforeEach(() => {
   vi.useFakeTimers()
 })
