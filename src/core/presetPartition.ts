@@ -40,6 +40,8 @@ function allocate(children: Measured[], axis: Axis, pixels: number) {
     rest: -1,
   }))
   let total = children.reduce((sum, child) => sum + child.weight, 0)
+  // This bounds every cross-product used to compare and allocate the shares.
+  if (!Number.isFinite(pixels * total)) throw Error('分区权重过大')
   let extra = pixels
   const sizes: number[] = []
 

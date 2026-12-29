@@ -13,6 +13,11 @@ React 组件读取 src/core/store.ts 的 useEditor（Zustand create<Editor>）�
 
 验收覆盖 4K 三档缩放像素一致、透明非标画板、画外裁切、文件拖放、属性同步与拖动撤回，详见 PRODUCT 第 14 节。
 
+## 2.0 阶段 3A/3B · 临时几何与布局
+
+- `model.ts::PresetDraft` 保存父局部窗口、独立图片变换和初始背景框。`core/preset.ts` 按传入顺序等比覆盖旋转后的窗口，父级只接受平移和等比缩放。`presetFrames.ts` 沿手势路径判断各轴交叠时间，接触时贴齐，极近的事件用双精度浮点数的整数系数比较。移窗带图，缩窗只改边界。拆分先合成内移、内部缩放与父变换，再用 `fullFrame` 还原未裁剪图片。当前只处理临时对象，未写入项目。
+- `core/presetCatalog.ts` 包含 2–10 张的 90 棵行列分区树。`presetLayouts.ts` 对 11–100 张枚举可行行列数，按最短边降序、最坏长宽比上界升序选均衡网格；封面先留约 2/5，再按实际剩余区域选网格。`presetPartition.ts` 递归计算子树下限，按权重分配像素，余数相同时按声明顺序。去重对四边坐标副本排序，保留首个候选的装配顺序。`ui/PresetThumbnail.tsx` 只画几何，不读素材。
+
 ## 原生与测试边界
 
 src/native 另提供 guardClose，在 Tauri 关闭请求中判断未保存状态及文件任务。浏览器关闭通过 beforeunload 提示。src-tauri/src/image_export.rs 的 save_png、save_jpeg、save_webp 接收二进制请求，保存目标由系统对话框决定。没有开放 shell、通用写入或全盘静态路径权限。tests/renderer.ts 将渲染器与素材模块通过同一模块图加载，避免开发服务器热更新生成两份缓存。

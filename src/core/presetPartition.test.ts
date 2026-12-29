@@ -29,3 +29,9 @@ it('fits exactly at the nested minimum and rejects either axis one pixel short',
   expect(partitionSlots(root, 6, 4, 2)).toBeNull()
   expect(partitionSlots(root, 7, 3, 2)).toBeNull()
 })
+
+it('rejects overflowing weights before they produce invalid coordinates', () => {
+  const tooLarge = columns(Number.MAX_VALUE, 1)
+  expect(() => partitionSlots(tooLarge, 100, 100, 0)).toThrow(/权重/)
+  expect(() => partitionSlots(rows(tooLarge, 1), 100, 100, 0)).toThrow(/权重/)
+})
