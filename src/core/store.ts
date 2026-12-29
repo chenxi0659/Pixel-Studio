@@ -28,7 +28,7 @@ import { collageLayout } from './collage'
 import { createTextLayer, normalizeText, textLayout } from '../text'
 import { canEditGroupMember, expandGroupSelection, selectionAfterRemoval } from './selection'
 import { checkProjectEdit, checkTextContent } from '../project'
-import { CURRENT_DOCUMENT_VERSION } from '../project/schema'
+import { CURRENT_DOCUMENT_VERSION, PRESET_DOCUMENT_VERSION } from '../project/schema'
 import { checkSize } from './size'
 import type {
   Adjustments,
@@ -234,8 +234,10 @@ export const useEditor = create<Editor>((set, get) => {
     }
     const last = selectionUnitKey(items[items.length - 1])
     const targets = mode === 'last' ? items.filter((l) => selectionUnitKey(l) === last) : items
+    // A cross-document paste must validate the V3 candidate and its assets as one undo step.
+    const version = items.some((item) => item.preset) ? PRESET_DOCUMENT_VERSION : project.version
     return commit(
-      { ...project, layers: [...project.layers, ...items] },
+      { ...project, version, layers: [...project.layers, ...items] },
       {
         selectedIds: targets.map((l) => l.id),
         keepDrawing: mode === 'draw',
