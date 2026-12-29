@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 2 · 2026-12-29
 
+- **2E 续接** `794e902` 加工作区：`pnpm.cmd typecheck`、`pnpm.cmd lint` 通过。`pnpm.cmd e2e tests/privacy.spec.ts tests/migration.spec.ts --grep 2E --workers=1 --reporter=dot --output=.tools/2e-resume-guard` 9/9（含拖动中 Ctrl+E 和 Delete、组内复制排序重开、隐藏锁定草稿、10,000 层分页）。`pnpm.cmd test tests/privacy-state.test.ts tests/redaction-budget.test.ts src/native/redactionClipboard.test.ts src/native/redactionCut.test.ts src/canvas/redactionGeometry.test.ts --reporter=dot` 46/47，仅粗笔贴边收缩的固定角失败。
 - **2E 手势与复核** `cb9ed5c` 后工作区：`pnpm.cmd test tests/redaction-budget.test.ts src/native/redactionClipboard.test.ts --reporter=dot` 17/19，补显式标记、首次锁定 49 字节及未标记旧字段后 21/21。`typecheck`、`lint` 通过。`pnpm.cmd e2e tests/privacy.spec.ts --grep 2E --workers=1 --reporter=dot --output=.tools/2e-gestures` 初版 3/3，新增 `--grep 拖动遮挡` 在 `.tools/2e-guard-red` 0/1，收到 2 次下载。`privacy-state.test.ts` 3/4，子层 toggle 仍选来源。F 使用内存探针核实 384 组位移、30 组标记与首次及后续锁定字节，聚焦 106 项通过；G 内存复核 48 组变换、快捷键和细笔迹边界。均未操作系统剪贴板。
 - **2E 接手** `45fc470` 加工作区：`pnpm.cmd typecheck`、`pnpm.cmd e2e tests/migration.spec.ts --grep 2E --workers=1 --reporter=line --output=.tools/2e-resume2` 2/2，通过旧图像素和同 ID 子层独立移动、删除、撤销。`.tools/2e-resume` 退出 4294967295 未计。
 - **2E 修前**：`pnpm.cmd e2e tests/migration.spec.ts --grep 2E --workers=1 --reporter=line --output=.tools/2e-red` 1/2。旧图变换、撤销重做和另存重开逐像素相同，`[data-source-id=a][data-redaction=r]` 缺失。此前 `.tools/2e-before` 中断未计。
