@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 3G 启动专项通过，正在集成
+# Pixel Studio 2.0 · 2026-12-30 · 3G 集成复验
 
-[速读](QUICK_READ.md) · [报告 27](速读报告/2026-12-30-27-接回启动页与十二项实测.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 28](速读报告/2026-12-30-28-启动隔离与草稿超时复验.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
 
@@ -8,15 +8,15 @@
 
 ## B. 已完成改动
 
-`main` `c9f0747` 领先 16，未推送。接手时已有 **43 份修改、6 个新文件**，均未提交：`src/main.tsx`、store、native、PresetChooser、Rust、5 个桌面脚本、29 份旧测试已改。新增 `src-tauri/src/project/recent.rs`、`src/ui/StartScreen.tsx`、`src/ui/start.css`、`tests/enterEditor.ts`、`tests/startup{,-create}.spec.ts`。已接线，无需再建页面、写第一版测试或迁移入口。当前仅提交接回记录。
+`main` `a084458` 领先 17，未推送。接手时 **49 份修改、7 个新文件** 未提交。报告 27 后已加主题初始化、拖放和粘贴隔离、100 张拼图、同名最近项、暂停双写提示、删除超时复查及测试。无需重做。新文件：`src-tauri/src/project/recent.rs`、`src/ui/{StartScreen.tsx,start.css,theme.ts}`、`tests/{enterEditor.ts,startup.spec.ts,startup-create.spec.ts}`。
 
 ## C. 实测结果
 
-`pnpm.cmd typecheck` 首次宿主中断，单独重试通过，Lint 通过。`.tools/3g-handoff-27` 启动两套 Edge 12/12，含窄窗自定义新建、恢复分流、模拟 IPC、导入取消/损坏和预设撤销重做。旧 `3g-before-create` 缺启动页的失败已解决。3F 已验收，3G 全量、构建和桌面待验。
+`pnpm.cmd typecheck`、`git diff --check`、`.tools/3g-resume-28` 启动 Edge 两套 18/18 通过，覆盖 `3g-discard-red` 失败的两项。已格式化四个新改文件。原生、旧测试格式及整体验收待核。
 
 ## D. 下一步
 
-收 G 入口与草稿、E Rust 复核及原生测试、F 迁移复核及 Python 结果。主线检查格式与完整性、处理问题、分模块提交；补启动前拖放/粘贴隔离。代码稳定后从新提交生成独立 `3g-` 清单，按 ID 逐批核对，跑单测、构建及隔离 `scripts/smoke-export-windows.mjs … --recent`。按报告更新实测，勿拿 3F 结果抵 3G。
+核对 Rust `unavailable_index_at_startup_does_not_erase_saved_history_later`、收 G/E/F 复核并处理问题。按模块提交后生成独立 `3g-` 清单，按 ID 核验，跑单测、双构建及隔离 `scripts/smoke-export-windows.mjs … --recent`。
 
 ## E. 约束与排雷
 
