@@ -1,0 +1,4955 @@
+{
+  "version": "@iconify/json@2.2.574",
+  "tarball": "https://registry.npmjs.org/@iconify/json/-/json-2.2.574.tgz",
+  "integrity": "sha512-u7mqQ3qYpJIFicbme9j9JN0VdveY3OzTL77Cnvj0m3E87MKjRlL7ZAVZZJmOZ0o10IA/toMC5S6jXQLgXvDW1w==",
+  "collections": {
+    "material-symbols": {
+      "name": "Material Symbols",
+      "author": {
+        "name": "Google",
+        "url": "https://github.com/google/material-design-icons"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://github.com/google/material-design-icons/blob/master/LICENSE"
+      },
+      "count": 15828,
+      "path": "package/json/material-symbols.json",
+      "evidence": "licenses/58d1e17ffe5109a7.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/google/material-design-icons@master/LICENSE",
+      "sha256LF": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
+    },
+    "material-symbols-light": {
+      "name": "Material Symbols Light",
+      "author": {
+        "name": "Google",
+        "url": "https://github.com/google/material-design-icons"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://github.com/google/material-design-icons/blob/master/LICENSE"
+      },
+      "count": 15893,
+      "path": "package/json/material-symbols-light.json",
+      "evidence": "licenses/58d1e17ffe5109a7.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/google/material-design-icons@master/LICENSE",
+      "sha256LF": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
+    },
+    "ic": {
+      "name": "Google Material Icons",
+      "author": {
+        "name": "Material Design Authors",
+        "url": "https://github.com/material-icons/material-icons"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://github.com/material-icons/material-icons/blob/master/LICENSE"
+      },
+      "count": 10955,
+      "path": "package/json/ic.json",
+      "evidence": "licenses/58d1e17ffe5109a7.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/material-icons/material-icons@master/LICENSE",
+      "sha256LF": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
+    },
+    "mdi": {
+      "name": "Material Design Icons",
+      "author": {
+        "name": "Pictogrammers",
+        "url": "https://github.com/Templarian/MaterialDesign"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://github.com/Templarian/MaterialDesign/blob/master/LICENSE"
+      },
+      "count": 7447,
+      "path": "package/json/mdi.json",
+      "evidence": "licenses/3bae6305bcaa6d10.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/Templarian/MaterialDesign@master/LICENSE",
+      "sha256LF": "3bae6305bcaa6d10219b999f65c342034c2d40b1c0e8567fa08605e73ccba829"
+    },
+    "mdi-light": {
+      "name": "Material Design Light",
+      "author": {
+        "name": "Pictogrammers",
+        "url": "https://github.com/Templarian/MaterialDesignLight"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0"
+      },
+      "count": 284,
+      "path": "package/json/mdi-light.json",
+      "evidence": "licenses/cfc7749b96f63bd3.txt",
+      "retrievedFrom": "https://www.apache.org/licenses/LICENSE-2.0",
+      "sha256LF": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "line-md": {
+      "name": "Material Line Icons",
+      "author": {
+        "name": "Vjacheslav Trushkin",
+        "url": "https://github.com/cyberalien/line-md"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/cyberalien/line-md/blob/main/license.txt"
+      },
+      "count": 1218,
+      "path": "package/json/line-md.json",
+      "evidence": "licenses/2b88bafca347c6a1.txt",
+      "retrievedFrom": "https://api.github.com/repos/cyberalien/line-md/contents/license.txt",
+      "sha256LF": "2b88bafca347c6a12c33612fa51c5efbdd00c2753ed67fc474d7a6af9c61e430"
+    },
+    "solar": {
+      "name": "Solar",
+      "author": {
+        "name": "480 Design",
+        "url": "https://www.figma.com/community/file/1166831539721848736"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 10152,
+      "path": "package/json/solar.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "tabler": {
+      "name": "Tabler Icons",
+      "author": {
+        "name": "Paweł Kuna",
+        "url": "https://github.com/tabler/tabler-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/tabler/tabler-icons/blob/master/LICENSE"
+      },
+      "count": 7056,
+      "path": "package/json/tabler.json",
+      "evidence": "licenses/b740a1d46122672d.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/tabler/tabler-icons@master/LICENSE",
+      "sha256LF": "b740a1d46122672da62833e97f7e7c8a13fa85cbc7445b584b297cc00dde93db"
+    },
+    "iconoven": {
+      "name": "IconOven",
+      "author": {
+        "name": "Appic Marketing",
+        "url": "https://iconoven.com/icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT"
+      },
+      "count": 18236,
+      "path": "package/json/iconoven.json",
+      "referenceOnly": "licenses/MIT.txt"
+    },
+    "coolicons": {
+      "name": "coolicons",
+      "author": {
+        "name": "Kryston Schwarze",
+        "url": "https://github.com/krystonschwarze/coolicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/krystonschwarze/coolicons/blob/main/LICENSE"
+      },
+      "count": 31260,
+      "path": "package/json/coolicons.json",
+      "evidence": "licenses/35d8a4a8e1793b26.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/krystonschwarze/coolicons@main/LICENSE",
+      "sha256LF": "35d8a4a8e1793b261198949d213583904b11e3826be8618ae9b9dbc6b70f50cc"
+    },
+    "nodo": {
+      "name": "Nodo Icons",
+      "author": {
+        "name": "Nodo Icons",
+        "url": "https://github.com/NodoIcons/nodoicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/NodoIcons/nodoicons/blob/main/LICENSE"
+      },
+      "count": 5000,
+      "path": "package/json/nodo.json",
+      "evidence": "licenses/70acc60cac60166d.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/NodoIcons/nodoicons@main/LICENSE",
+      "sha256LF": "70acc60cac60166d592655ed97b29a62d83d5005d1a757bde72f26bbb128c880"
+    },
+    "qingicon": {
+      "name": "QingIcon",
+      "author": {
+        "name": "Asorn",
+        "url": "https://github.com/asorn/qingicon-open"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://github.com/asorn/qingicon-open/blob/main/LICENSE"
+      },
+      "count": 3971,
+      "path": "package/json/qingicon.json",
+      "evidence": "licenses/c71d239df91726fc.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/asorn/qingicon-open@main/LICENSE",
+      "sha256LF": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    "iconaut": {
+      "name": "Iconaut",
+      "author": {
+        "name": "Iconaut",
+        "url": "https://github.com/iconaut-design/icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/iconaut-design/icons/blob/main/LICENSE"
+      },
+      "count": 7572,
+      "path": "package/json/iconaut.json",
+      "evidence": "licenses/518174202b877655.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/iconaut-design/icons@main/LICENSE",
+      "sha256LF": "518174202b87765534b21c82db347827d030ce0a320de5c02c30403c156538cf"
+    },
+    "boxicons": {
+      "name": "Boxicons",
+      "author": {
+        "name": "Boxicons",
+        "url": "https://github.com/box-icons/boxicons-core"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/box-icons/boxicons-core/blob/main/LICENSE"
+      },
+      "count": 3768,
+      "path": "package/json/boxicons.json",
+      "evidence": "licenses/dca215a1be0e0c7e.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/box-icons/boxicons-core@main/LICENSE",
+      "sha256LF": "dca215a1be0e0c7ea96fe338a869bcd313313049d8bdc3da9f2822fa293193e4"
+    },
+    "mingcute": {
+      "name": "MingCute Icon",
+      "author": {
+        "name": "MingCute Design",
+        "url": "https://github.com/Richard9394/MingCute"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://github.com/Richard9394/MingCute/blob/main/LICENSE"
+      },
+      "count": 4526,
+      "path": "package/json/mingcute.json",
+      "evidence": "licenses/cfc7749b96f63bd3.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/Richard9394/MingCute@main/LICENSE",
+      "sha256LF": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "keyline-icons": {
+      "name": "Keyline Icons",
+      "author": {
+        "name": "Keyline Icons",
+        "url": "https://github.com/keyline-icons/keyline-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/keyline-icons/keyline-icons/blob/main/LICENSE"
+      },
+      "count": 22552,
+      "path": "package/json/keyline-icons.json",
+      "evidence": "licenses/c9eaf07fee7f7eed.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/keyline-icons/keyline-icons@main/LICENSE",
+      "sha256LF": "c9eaf07fee7f7eed72daec177408132b0a48eca8db0c831e1f7bf28e3b1ccefc"
+    },
+    "ri": {
+      "name": "Remix Icon",
+      "author": {
+        "name": "Remix Design",
+        "url": "https://github.com/cyberalien/RemixIcon"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://github.com/cyberalien/RemixIcon/blob/master/License"
+      },
+      "count": 3188,
+      "path": "package/json/ri.json",
+      "evidence": "licenses/c71d239df91726fc.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/cyberalien/RemixIcon@master/License",
+      "sha256LF": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    "mynaui": {
+      "name": "Myna UI Icons",
+      "author": {
+        "name": "Praveen Juge",
+        "url": "https://github.com/praveenjuge/mynaui-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/praveenjuge/mynaui-icons/blob/main/LICENSE"
+      },
+      "count": 2622,
+      "path": "package/json/mynaui.json",
+      "evidence": "licenses/eebf4868e5d0ea0d.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/praveenjuge/mynaui-icons@main/LICENSE",
+      "sha256LF": "eebf4868e5d0ea0dda86648bb1cd0caa67a3fca0c49fa15cf469b9896e6b0ff9"
+    },
+    "andrsrxn": {
+      "name": "andrsrxn/icons",
+      "author": {
+        "name": "Andrés Raxón",
+        "url": "https://github.com/andrsrxn/icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/andrsrxn/icons/blob/main/LICENSE"
+      },
+      "count": 3317,
+      "path": "package/json/andrsrxn.json",
+      "evidence": "licenses/7ff1b49c11426337.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/andrsrxn/icons@main/LICENSE",
+      "sha256LF": "7ff1b49c114263378588536273b397cb93d4fa189e24140887fada43ed7be1e2"
+    },
+    "noviair-light": {
+      "name": "NoviAir Light",
+      "author": {
+        "name": "Novissium",
+        "url": "https://github.com/Novissium/NoviAir"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 2001,
+      "path": "package/json/noviair-light.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "noviair": {
+      "name": "NoviAir",
+      "author": {
+        "name": "Novissium",
+        "url": "https://github.com/Novissium/NoviAir"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 2001,
+      "path": "package/json/noviair.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "griddy-icons": {
+      "name": "Griddy Icons",
+      "author": {
+        "name": "Zuzana Benova",
+        "url": "https://github.com/griddy-icons/griddy-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/griddy-icons/griddy-icons/blob/main/LICENSE"
+      },
+      "count": 2010,
+      "path": "package/json/griddy-icons.json",
+      "evidence": "licenses/d846224433aad7b9.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/griddy-icons/griddy-icons@main/LICENSE",
+      "sha256LF": "d846224433aad7b94225d3041ca98b9db07dc8b83fe661f2685fc49b7bb2000b"
+    },
+    "iconamoon": {
+      "name": "IconaMoon",
+      "author": {
+        "name": "Dariush Habibpour",
+        "url": "https://github.com/dariushhpg1/IconaMoon"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 1781,
+      "path": "package/json/iconamoon.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "iconoir": {
+      "name": "Iconoir",
+      "author": {
+        "name": "Luca Burgio",
+        "url": "https://github.com/iconoir-icons/iconoir"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/iconoir-icons/iconoir/blob/main/LICENSE"
+      },
+      "count": 1671,
+      "path": "package/json/iconoir.json",
+      "evidence": "licenses/869b60da1ada5b89.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/iconoir-icons/iconoir@main/LICENSE",
+      "sha256LF": "869b60da1ada5b896d1f285c3c24ca193d612e308d1710a77a58f2f572eb4fa2"
+    },
+    "lucide": {
+      "name": "Lucide",
+      "author": {
+        "name": "Lucide Contributors",
+        "url": "https://github.com/lucide-icons/lucide"
+      },
+      "declared": {
+        "title": "ISC",
+        "spdx": "ISC",
+        "url": "https://github.com/lucide-icons/lucide/blob/main/LICENSE"
+      },
+      "count": 2212,
+      "path": "package/json/lucide.json",
+      "evidence": "licenses/b495047bd93a9b06.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/lucide-icons/lucide@main/LICENSE",
+      "sha256LF": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57"
+    },
+    "lucide-extended": {
+      "name": "Lucide Extended",
+      "author": {
+        "name": "Applifted",
+        "url": "https://github.com/applifted/lucide-extended"
+      },
+      "declared": {
+        "title": "ISC",
+        "spdx": "ISC",
+        "url": "https://github.com/applifted/lucide-extended/blob/main/LICENSE"
+      },
+      "count": 3169,
+      "path": "package/json/lucide-extended.json",
+      "evidence": "licenses/b4657b9d24f1d345.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/applifted/lucide-extended@main/LICENSE",
+      "sha256LF": "b4657b9d24f1d345dd3074ca85e2e228894d846354a010242d23c237a0feb063"
+    },
+    "lucide-lab": {
+      "name": "Lucide Lab",
+      "author": {
+        "name": "Lucide Contributors",
+        "url": "https://github.com/lucide-icons/lucide-lab"
+      },
+      "declared": {
+        "title": "ISC",
+        "spdx": "ISC",
+        "url": "https://github.com/lucide-icons/lucide-lab/blob/main/LICENSE"
+      },
+      "count": 373,
+      "path": "package/json/lucide-lab.json",
+      "evidence": "licenses/1e7290b35280a048.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/lucide-icons/lucide-lab@main/LICENSE",
+      "sha256LF": "1e7290b35280a048667bbf0ebabac1c7fd52a75300e8b2946ac165715997f2bc"
+    },
+    "biskit": {
+      "name": "Biskit",
+      "author": {
+        "name": "Nikita Alekseiev",
+        "url": "https://github.com/alekseevnn/biskit-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/alekseevnn/biskit-icons/blob/main/LICENSE"
+      },
+      "count": 1361,
+      "path": "package/json/biskit.json",
+      "evidence": "licenses/921b0e6ffa0fd12e.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/alekseevnn/biskit-icons@main/LICENSE",
+      "sha256LF": "921b0e6ffa0fd12e27c663b30ddc929ad9d0294675dd8da7a497b581d1671926"
+    },
+    "uil": {
+      "name": "Unicons",
+      "author": {
+        "name": "Iconscout",
+        "url": "https://github.com/Iconscout/unicons"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://github.com/Iconscout/unicons/blob/master/LICENSE"
+      },
+      "count": 1215,
+      "path": "package/json/uil.json",
+      "evidence": "licenses/9068e666d32dd0f5.txt",
+      "retrievedFrom": "https://api.github.com/repos/Iconscout/unicons/contents/LICENSE",
+      "sha256LF": "9068e666d32dd0f5fbf5ffa62d7340875bd274e9077f463c642d6cfba94d9acd"
+    },
+    "tdesign": {
+      "name": "TDesign Icons",
+      "author": {
+        "name": "TDesign",
+        "url": "https://github.com/Tencent/tdesign-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/Tencent/tdesign-icons/blob/main/LICENSE"
+      },
+      "count": 2358,
+      "path": "package/json/tdesign.json",
+      "evidence": "licenses/b3dbcb89dcf4a11a.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/Tencent/tdesign-icons@main/LICENSE",
+      "sha256LF": "b3dbcb89dcf4a11abf1b70d043795a3da0c458af16fefd2ff315d9ff5875312f"
+    },
+    "si": {
+      "name": "Sargam Icons",
+      "author": {
+        "name": "Abhimanyu Rana",
+        "url": "https://github.com/planetabhi/sargam-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/planetabhi/sargam-icons/blob/main/LICENSE.txt"
+      },
+      "count": 1299,
+      "path": "package/json/si.json",
+      "evidence": "licenses/65b204493bcb48ee.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/planetabhi/sargam-icons@main/LICENSE.txt",
+      "sha256LF": "65b204493bcb48eeed27d18bfbe9b6f8268b5549d80d3b1c649feaccfba8d338"
+    },
+    "majesticons": {
+      "name": "Majesticons",
+      "author": {
+        "name": "Gerrit Halfmann",
+        "url": "https://github.com/halfmage/majesticons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/halfmage/majesticons/blob/main/LICENSE"
+      },
+      "count": 760,
+      "path": "package/json/majesticons.json",
+      "evidence": "licenses/3384c6c2fd1aaaa1.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/halfmage/majesticons@main/LICENSE",
+      "sha256LF": "3384c6c2fd1aaaa1f3be9bfd69a63ba858106d54ea7399f06685fd1e5264eb21"
+    },
+    "gg": {
+      "name": "css.gg",
+      "author": {
+        "name": "Astrit",
+        "url": "https://github.com/astrit/css.gg"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/astrit/css.gg/blob/master/LICENSE"
+      },
+      "count": 704,
+      "path": "package/json/gg.json",
+      "evidence": "licenses/f7586d81d2e0df56.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/astrit/css.gg/LICENSE",
+      "sha256LF": "f7586d81d2e0df56428bde77b9b5e01780833a5d89991178625ebc11bdb88f87"
+    },
+    "flowbite": {
+      "name": "Flowbite Icons",
+      "author": {
+        "name": "Themesberg",
+        "url": "https://github.com/themesberg/flowbite-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/themesberg/flowbite-icons/blob/main/LICENSE"
+      },
+      "count": 751,
+      "path": "package/json/flowbite.json",
+      "evidence": "licenses/b3282d91fbf0ac51.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/themesberg/flowbite-icons@main/LICENSE",
+      "sha256LF": "b3282d91fbf0ac51c848c7f18fc82b67a1ffbcfaada35af81cfa0fd8966101d3"
+    },
+    "vadivam": {
+      "name": "Vadivam",
+      "author": {
+        "name": "Praveen Juge",
+        "url": "https://github.com/praveenjuge/vadivam"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/praveenjuge/vadivam/blob/main/LICENSE"
+      },
+      "count": 2204,
+      "path": "package/json/vadivam.json",
+      "evidence": "licenses/eebf4868e5d0ea0d.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/praveenjuge/vadivam@main/LICENSE",
+      "sha256LF": "eebf4868e5d0ea0dda86648bb1cd0caa67a3fca0c49fa15cf469b9896e6b0ff9"
+    },
+    "basil": {
+      "name": "Basil",
+      "author": {
+        "name": "Craftwork",
+        "url": "https://www.figma.com/community/file/931906394678748246"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 493,
+      "path": "package/json/basil.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "pixelarticons": {
+      "name": "Pixelarticons",
+      "author": {
+        "name": "Gerrit Halfmann",
+        "url": "https://github.com/halfmage/pixelarticons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/halfmage/pixelarticons/blob/master/LICENSE"
+      },
+      "count": 1036,
+      "path": "package/json/pixelarticons.json",
+      "evidence": "licenses/eb113ac500654249.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/halfmage/pixelarticons@master/LICENSE",
+      "sha256LF": "eb113ac5006542496193a0641f8e90dcaf392e5025540ba45c2ee042af3ae51d"
+    },
+    "pixel": {
+      "name": "Pixel Icon",
+      "author": {
+        "name": "HackerNoon",
+        "url": "https://github.com/hackernoon/pixel-icon-library"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 578,
+      "path": "package/json/pixel.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "akar-icons": {
+      "name": "Akar Icons",
+      "author": {
+        "name": "Arturo Wibawa",
+        "url": "https://github.com/artcoholic/akar-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/artcoholic/akar-icons/blob/master/LICENSE"
+      },
+      "count": 454,
+      "path": "package/json/akar-icons.json",
+      "evidence": "licenses/87500dbc60dd758d.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/artcoholic/akar-icons@master/LICENSE",
+      "sha256LF": "87500dbc60dd758dc91c72927a647ed4fdb162effc6dbc2073a2c9f51ba695c0"
+    },
+    "proicons": {
+      "name": "ProIcons",
+      "author": {
+        "name": "ProCode",
+        "url": "https://github.com/ProCode-Software/proicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/ProCode-Software/proicons/blob/main/LICENSE"
+      },
+      "count": 544,
+      "path": "package/json/proicons.json",
+      "evidence": "licenses/1668412af87d0d96.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/ProCode-Software/proicons@main/LICENSE",
+      "sha256LF": "1668412af87d0d966a578e84560f392a1a3a60a01d47bc08c022b8f074e0efb6"
+    },
+    "typcn": {
+      "name": "Typicons",
+      "author": {
+        "name": "Stephen Hutchings",
+        "url": "https://github.com/stephenhutchings/typicons.font"
+      },
+      "declared": {
+        "title": "CC BY-SA 4.0",
+        "spdx": "CC-BY-SA-4.0",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "count": 336,
+      "path": "package/json/typcn.json",
+      "evidence": "licenses/28a9529c7d0bb4dc.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt",
+      "sha256LF": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+    },
+    "meteor-icons": {
+      "name": "Meteor Icons",
+      "author": {
+        "name": "zkreations",
+        "url": "https://github.com/zkreations/icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/zkreations/icons/blob/main/LICENSE"
+      },
+      "count": 525,
+      "path": "package/json/meteor-icons.json",
+      "evidence": "licenses/596c34b2d01c62a9.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/zkreations/icons@main/LICENSE",
+      "sha256LF": "596c34b2d01c62a93b1e34d3639d56706e19cd9fccc80682d052e3d5cae65c05"
+    },
+    "prime": {
+      "name": "Prime Icons",
+      "author": {
+        "name": "PrimeTek",
+        "url": "https://github.com/primefaces/primeicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/primefaces/primeicons/blob/master/LICENSE"
+      },
+      "count": 313,
+      "path": "package/json/prime.json",
+      "evidence": "licenses/140e5886a54d897d.txt",
+      "retrievedFrom": "https://api.github.com/repos/primefaces/primeicons/contents/LICENSE",
+      "sha256LF": "140e5886a54d897d852dbf7eeffd2c464467eddfcb04374241f90c61658493bd"
+    },
+    "circum": {
+      "name": "Circum Icons",
+      "author": {
+        "name": "Klarr Agency",
+        "url": "https://github.com/Klarr-Agency/Circum-Icons"
+      },
+      "declared": {
+        "title": "Mozilla Public License 2.0",
+        "spdx": "MPL-2.0",
+        "url": "https://github.com/Klarr-Agency/Circum-Icons/blob/main/LICENSE"
+      },
+      "count": 288,
+      "path": "package/json/circum.json",
+      "evidence": "licenses/4b89d4518bd135ab.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/Klarr-Agency/Circum-Icons@main/LICENSE",
+      "sha256LF": "4b89d4518bd135ab4ee154a7bce722246b57a98c3d7efc1a09409898160c2bd1"
+    },
+    "fe": {
+      "name": "Feather Icon",
+      "author": {
+        "name": "Megumi Hano",
+        "url": "https://github.com/feathericon/feathericon"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/feathericon/feathericon/blob/master/LICENSE"
+      },
+      "count": 255,
+      "path": "package/json/fe.json",
+      "evidence": "licenses/28d055822742fc96.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/feathericon/feathericon@master/LICENSE",
+      "sha256LF": "28d055822742fc96b860d1218040f9a276f1b159acb54d43785b63f150b9efdc"
+    },
+    "eos-icons": {
+      "name": "EOS Icons",
+      "author": {
+        "name": "SUSE UX/UI team",
+        "url": "https://gitlab.com/SUSE-UIUX/eos-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://gitlab.com/SUSE-UIUX/eos-icons/-/blob/master/LICENSE"
+      },
+      "count": 253,
+      "path": "package/json/eos-icons.json",
+      "referenceOnly": "licenses/MIT.txt"
+    },
+    "bitcoin-icons": {
+      "name": "Bitcoin Icons",
+      "author": {
+        "name": "Bitcoin Design Community",
+        "url": "https://github.com/BitcoinDesign/Bitcoin-Icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/BitcoinDesign/Bitcoin-Icons/blob/main/LICENSE-MIT"
+      },
+      "count": 330,
+      "path": "package/json/bitcoin-icons.json",
+      "evidence": "licenses/bf1e4b844f1ebd0c.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/BitcoinDesign/Bitcoin-Icons@main/LICENSE-MIT",
+      "sha256LF": "bf1e4b844f1ebd0c159df189fdbad0d9604e653257880cb2ef97bb3106f5fe9b"
+    },
+    "humbleicons": {
+      "name": "Humbleicons",
+      "author": {
+        "name": "Jiří Zralý",
+        "url": "https://github.com/zraly/humbleicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/zraly/humbleicons/blob/master/license"
+      },
+      "count": 286,
+      "path": "package/json/humbleicons.json",
+      "evidence": "licenses/70d00f3871c9335b.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/zraly/humbleicons@master/license",
+      "sha256LF": "70d00f3871c9335b19fcc9fb9d22e4bbe6db27109b42c37beb88d90f7c438fb6"
+    },
+    "uim": {
+      "name": "Unicons Monochrome",
+      "author": {
+        "name": "Iconscout",
+        "url": "https://github.com/Iconscout/unicons"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://github.com/Iconscout/unicons/blob/master/LICENSE"
+      },
+      "count": 298,
+      "path": "package/json/uim.json",
+      "evidence": "licenses/9068e666d32dd0f5.txt",
+      "retrievedFrom": "https://api.github.com/repos/Iconscout/unicons/contents/LICENSE",
+      "sha256LF": "9068e666d32dd0f5fbf5ffa62d7340875bd274e9077f463c642d6cfba94d9acd"
+    },
+    "uit": {
+      "name": "Unicons Thin Line",
+      "author": {
+        "name": "Iconscout",
+        "url": "https://github.com/Iconscout/unicons"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://github.com/Iconscout/unicons/blob/master/LICENSE"
+      },
+      "count": 216,
+      "path": "package/json/uit.json",
+      "evidence": "licenses/9068e666d32dd0f5.txt",
+      "retrievedFrom": "https://api.github.com/repos/Iconscout/unicons/contents/LICENSE",
+      "sha256LF": "9068e666d32dd0f5fbf5ffa62d7340875bd274e9077f463c642d6cfba94d9acd"
+    },
+    "uis": {
+      "name": "Unicons Solid",
+      "author": {
+        "name": "Iconscout",
+        "url": "https://github.com/Iconscout/unicons"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://github.com/Iconscout/unicons/blob/master/LICENSE"
+      },
+      "count": 190,
+      "path": "package/json/uis.json",
+      "evidence": "licenses/9068e666d32dd0f5.txt",
+      "retrievedFrom": "https://api.github.com/repos/Iconscout/unicons/contents/LICENSE",
+      "sha256LF": "9068e666d32dd0f5fbf5ffa62d7340875bd274e9077f463c642d6cfba94d9acd"
+    },
+    "gridicons": {
+      "name": "Gridicons",
+      "author": {
+        "name": "Automattic",
+        "url": "https://github.com/Automattic/gridicons"
+      },
+      "declared": {
+        "title": "GPL 2.0",
+        "spdx": "GPL-2.0-only",
+        "url": "https://github.com/Automattic/gridicons/blob/trunk/LICENSE.md"
+      },
+      "count": 207,
+      "path": "package/json/gridicons.json",
+      "evidence": "licenses/f5dbc8865e0acf45.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/Automattic/gridicons@trunk/LICENSE.md",
+      "sha256LF": "f5dbc8865e0acf45e8ce9f2b1e3942f63c7d16a22ba2d0a762bf9eea774bd013"
+    },
+    "doodle-icons": {
+      "name": "Oreo Doodle Icons",
+      "author": {
+        "name": "Nicole Tang",
+        "url": "https://github.com/oreo-design/doodle-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/oreo-design/doodle-icons/blob/main/LICENSE"
+      },
+      "count": 204,
+      "path": "package/json/doodle-icons.json",
+      "evidence": "licenses/1e421a86e86d79a0.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/oreo-design/doodle-icons@main/LICENSE",
+      "sha256LF": "1e421a86e86d79a09920314e2b3768f5d44c8a50e71d991ba0af131b511a8e35"
+    },
+    "mi": {
+      "name": "Mono Icons",
+      "author": {
+        "name": "Mono",
+        "url": "https://github.com/mono-company/mono-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/mono-company/mono-icons/blob/master/LICENSE.md"
+      },
+      "count": 180,
+      "path": "package/json/mi.json",
+      "evidence": "licenses/e334b3c64b09ec92.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/mono-company/mono-icons@master/LICENSE.md",
+      "sha256LF": "e334b3c64b09ec92f52f5cb397515fd536f703a852ccdbd1435e00eb099592f9"
+    },
+    "cuida": {
+      "name": "Cuida Icons",
+      "author": {
+        "name": "Sysvale",
+        "url": "https://github.com/Sysvale/cuida-icons"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://github.com/Sysvale/cuida-icons/blob/main/LICENSE"
+      },
+      "count": 182,
+      "path": "package/json/cuida.json",
+      "evidence": "licenses/c71d239df91726fc.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/Sysvale/cuida-icons@main/LICENSE",
+      "sha256LF": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    "weui": {
+      "name": "WeUI Icon",
+      "author": {
+        "name": "WeUI",
+        "url": "https://github.com/weui/weui-icon"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT"
+      },
+      "count": 162,
+      "path": "package/json/weui.json",
+      "referenceOnly": "licenses/MIT.txt"
+    },
+    "duo-icons": {
+      "name": "Duoicons",
+      "author": {
+        "name": "fernandcf",
+        "url": "https://github.com/fazdiu/duo-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/fazdiu/duo-icons/blob/master/LICENSE"
+      },
+      "count": 91,
+      "path": "package/json/duo-icons.json",
+      "evidence": "licenses/51d30ee8707d3217.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/fazdiu/duo-icons@master/LICENSE",
+      "sha256LF": "51d30ee8707d321704064856a7e0bc3821880b4fee7c540093fa784015b5d30b"
+    },
+    "svg-spinners": {
+      "name": "SVG Spinners",
+      "author": {
+        "name": "Utkarsh Verma",
+        "url": "https://github.com/n3r4zzurr0/svg-spinners"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/n3r4zzurr0/svg-spinners/blob/main/LICENSE"
+      },
+      "count": 46,
+      "path": "package/json/svg-spinners.json",
+      "evidence": "licenses/712f8f614e9a23cc.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/n3r4zzurr0/svg-spinners@main/LICENSE",
+      "sha256LF": "712f8f614e9a23cc754a21d72ea443f1166077e4ee0e6c3b6f9fa576a6d37254"
+    },
+    "iconmind": {
+      "name": "IconMind",
+      "author": {
+        "name": "IconMind",
+        "url": "https://github.com/Iconmind/iconmind"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/Iconmind/iconmind/blob/main/LICENSE"
+      },
+      "count": 31722,
+      "path": "package/json/iconmind.json",
+      "evidence": "licenses/e945abde7f72e303.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/Iconmind/iconmind@main/LICENSE",
+      "sha256LF": "e945abde7f72e3033dfbc4e60fc76c7d2db031d49f3ffb23bd1ea64d015ec1f8"
+    },
+    "uix": {
+      "name": "UIX Icons Regular",
+      "author": {
+        "name": "MD Rakib Shekh",
+        "url": "https://github.com/mdrakibshekh/uix-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/mdrakibshekh/uix-icons/blob/main/LICENSE"
+      },
+      "count": 23322,
+      "path": "package/json/uix.json",
+      "evidence": "licenses/b5e80d15d1266de4.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/mdrakibshekh/uix-icons@main/LICENSE",
+      "sha256LF": "b5e80d15d1266de4ab5f23997f1b25c369fa9b06e41875bb58144f7603a8732e"
+    },
+    "uix-sharp": {
+      "name": "UIX Icons Sharp",
+      "author": {
+        "name": "MD Rakib Shekh",
+        "url": "https://github.com/mdrakibshekh/uix-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/mdrakibshekh/uix-icons/blob/main/LICENSE"
+      },
+      "count": 23322,
+      "path": "package/json/uix-sharp.json",
+      "evidence": "licenses/b5e80d15d1266de4.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/mdrakibshekh/uix-icons@main/LICENSE",
+      "sha256LF": "b5e80d15d1266de4ab5f23997f1b25c369fa9b06e41875bb58144f7603a8732e"
+    },
+    "uix-solid": {
+      "name": "UIX Icons Solid",
+      "author": {
+        "name": "MD Rakib Shekh",
+        "url": "https://github.com/mdrakibshekh/uix-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/mdrakibshekh/uix-icons/blob/main/LICENSE"
+      },
+      "count": 23322,
+      "path": "package/json/uix-solid.json",
+      "evidence": "licenses/b5e80d15d1266de4.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/mdrakibshekh/uix-icons@main/LICENSE",
+      "sha256LF": "b5e80d15d1266de4ab5f23997f1b25c369fa9b06e41875bb58144f7603a8732e"
+    },
+    "kineticons": {
+      "name": "Kineticons",
+      "author": {
+        "name": "Waseem Anjum",
+        "url": "https://github.com/fabwaseem/kineticons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/fabwaseem/kineticons/blob/main/LICENSE"
+      },
+      "count": 8550,
+      "path": "package/json/kineticons.json",
+      "evidence": "licenses/1841e1415e2f5959.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/fabwaseem/kineticons@main/LICENSE",
+      "sha256LF": "1841e1415e2f5959d53a01a38ecd9f6b05dba9ac9b2218809ec43c3f5c35f1e1"
+    },
+    "fmicon": {
+      "name": "FM Icons",
+      "author": {
+        "name": "Prashant Sharma",
+        "url": "https://github.com/Kakahaja07/fmicon"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://github.com/Kakahaja07/fmicon#licence"
+      },
+      "count": 7146,
+      "path": "package/json/fmicon.json",
+      "evidence": "licenses/1e2ab836f44244e1.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/Kakahaja07/fmicon@main/NOTICE.md",
+      "sha256LF": "1e2ab836f44244e1504615a53251ab170ec01a75b8200f19336a8c62fe9cddd6"
+    },
+    "withicons": {
+      "name": "with icons",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 8400,
+      "path": "package/json/withicons.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "reicon": {
+      "name": "Reicon",
+      "author": {
+        "name": "REICON",
+        "url": "https://github.com/dqev/reicon"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/dqev/reicon/blob/main/LICENSE"
+      },
+      "count": 6572,
+      "path": "package/json/reicon.json",
+      "evidence": "licenses/c3fb62a9a7590294.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/dqev/reicon@main/LICENSE",
+      "sha256LF": "c3fb62a9a75902941407987c98982b7793c707729fd7763a7044b7eb02cbfee1"
+    },
+    "hugeicons": {
+      "name": "Huge Icons",
+      "author": {
+        "name": "Hugeicons",
+        "url": "https://icon-sets.iconify.design/icon-sets/hugeicons/"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT"
+      },
+      "count": 6114,
+      "path": "package/json/hugeicons.json",
+      "referenceOnly": "licenses/MIT.txt"
+    },
+    "lets-icons": {
+      "name": "Lets Icons",
+      "author": {
+        "name": "Leonid Tsvetkov",
+        "url": "https://www.figma.com/community/file/886554014393250663"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 1528,
+      "path": "package/json/lets-icons.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "streamline-ultimate": {
+      "name": "Ultimate free icons",
+      "author": {
+        "name": "Streamline",
+        "url": "https://github.com/webalys-hq/streamline-vectors"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 1999,
+      "path": "package/json/streamline-ultimate.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "streamline-plump": {
+      "name": "Plump free icons",
+      "author": {
+        "name": "Streamline",
+        "url": "https://github.com/webalys-hq/streamline-vectors"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 1499,
+      "path": "package/json/streamline-plump.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "streamline-sharp": {
+      "name": "Sharp free icons",
+      "author": {
+        "name": "Streamline",
+        "url": "https://github.com/webalys-hq/streamline-vectors"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 1500,
+      "path": "package/json/streamline-sharp.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "kubai-line": {
+      "name": "Kubai Line",
+      "author": {
+        "name": "Kubai087",
+        "url": "https://github.com/kubai087/kubai-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/kubai087/kubai-icons/blob/master/LICENSE-ICONS"
+      },
+      "count": 1663,
+      "path": "package/json/kubai-line.json",
+      "evidence": "licenses/46990469a28ce345.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/kubai087/kubai-icons/LICENSE",
+      "sha256LF": "46990469a28ce3459811885d078231efc17a8413428f879e08106eb6455b2eb9"
+    },
+    "kubai-duotone": {
+      "name": "Kubai Two-tone",
+      "author": {
+        "name": "Kubai087",
+        "url": "https://github.com/kubai087/kubai-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/kubai087/kubai-icons/blob/master/LICENSE-ICONS"
+      },
+      "count": 822,
+      "path": "package/json/kubai-duotone.json",
+      "evidence": "licenses/46990469a28ce345.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/kubai087/kubai-icons/LICENSE",
+      "sha256LF": "46990469a28ce3459811885d078231efc17a8413428f879e08106eb6455b2eb9"
+    },
+    "mage": {
+      "name": "Mage Icons",
+      "author": {
+        "name": "MageIcons",
+        "url": "https://github.com/Mage-Icons/mage-icons"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://github.com/Mage-Icons/mage-icons/blob/main/License.txt"
+      },
+      "count": 1042,
+      "path": "package/json/mage.json",
+      "evidence": "licenses/58d1e17ffe5109a7.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/Mage-Icons/mage-icons@main/License.txt",
+      "sha256LF": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
+    },
+    "pikaicons": {
+      "name": "Pikaicons",
+      "author": {
+        "name": "Pikaicons",
+        "url": "https://pikaicons.com"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT"
+      },
+      "count": 997,
+      "path": "package/json/pikaicons.json",
+      "referenceOnly": "licenses/MIT.txt"
+    },
+    "stash": {
+      "name": "Stash Icons",
+      "author": {
+        "name": "Pingback LLC",
+        "url": "https://github.com/stash-ui/icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/stash-ui/icons/blob/master/LICENSE"
+      },
+      "count": 982,
+      "path": "package/json/stash.json",
+      "evidence": "licenses/dddadfc912b6702d.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/stash-ui/icons@master/LICENSE",
+      "sha256LF": "dddadfc912b6702d2f97e4c75b821c88ee0c77d3a2fa0a031f79d7bfaee5f0a4"
+    },
+    "lineicons": {
+      "name": "Lineicons",
+      "author": {
+        "name": "Lineicons",
+        "url": "https://github.com/LineiconsHQ/Lineicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/LineiconsHQ/Lineicons/blob/main/LICENSE.md"
+      },
+      "count": 606,
+      "path": "package/json/lineicons.json",
+      "evidence": "licenses/02a2ab1059aaa01a.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/LineiconsHQ/Lineicons@main/LICENSE.md",
+      "sha256LF": "02a2ab1059aaa01a1ac23c43e5c06c1943b92fd523ffb4bddf021dadddcafda8"
+    },
+    "wordpress": {
+      "name": "WordPress Icons",
+      "author": {
+        "name": "The WordPress Contributors",
+        "url": "https://github.com/WordPress/gutenberg/tree/HEAD/packages/icons"
+      },
+      "declared": {
+        "title": "GPL",
+        "spdx": "GPL-2.0-or-later",
+        "url": "https://github.com/WordPress/gutenberg/blob/HEAD/LICENSE.md#gnu-general-public-license-version-2"
+      },
+      "count": 338,
+      "path": "package/json/wordpress.json",
+      "evidence": "licenses/ab2b32b2c482d181.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/WordPress/gutenberg@HEAD/LICENSE.md#gnu-general-public-license-version-2",
+      "sha256LF": "ab2b32b2c482d181f7ea0a1806e22636b346f4daeed820595b118b2bff2b2888"
+    },
+    "struq": {
+      "name": "Struq Icons",
+      "author": {
+        "name": "Struq",
+        "url": "https://struq.nl/iconen"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT"
+      },
+      "count": 394,
+      "path": "package/json/struq.json",
+      "referenceOnly": "licenses/MIT.txt"
+    },
+    "matita": {
+      "name": "Matita",
+      "author": {
+        "name": "matita.dev",
+        "url": "https://github.com/matita-dev/icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/matita-dev/icons/blob/main/LICENSE"
+      },
+      "count": 850,
+      "path": "package/json/matita.json",
+      "evidence": "licenses/7fe216c5cc704a4e.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/matita-dev/icons@main/LICENSE",
+      "sha256LF": "7fe216c5cc704a4e447616589dc1c70bb41f0af556055d01013ebdd068d4e1d3"
+    },
+    "icon-park-outline": {
+      "name": "IconPark Outline",
+      "author": {
+        "name": "ByteDance",
+        "url": "https://github.com/bytedance/IconPark"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://github.com/bytedance/IconPark/blob/master/LICENSE"
+      },
+      "count": 2658,
+      "path": "package/json/icon-park-outline.json",
+      "evidence": "licenses/81268f00802b1a9c.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/bytedance/IconPark@master/LICENSE",
+      "sha256LF": "81268f00802b1a9cffae4df43f78c3a0809845e03fef3da68f26ad2e4c49681e"
+    },
+    "icon-park-solid": {
+      "name": "IconPark Solid",
+      "author": {
+        "name": "ByteDance",
+        "url": "https://github.com/bytedance/IconPark"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://github.com/bytedance/IconPark/blob/master/LICENSE"
+      },
+      "count": 1947,
+      "path": "package/json/icon-park-solid.json",
+      "evidence": "licenses/81268f00802b1a9c.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/bytedance/IconPark@master/LICENSE",
+      "sha256LF": "81268f00802b1a9cffae4df43f78c3a0809845e03fef3da68f26ad2e4c49681e"
+    },
+    "icon-park-twotone": {
+      "name": "IconPark TwoTone",
+      "author": {
+        "name": "ByteDance",
+        "url": "https://github.com/bytedance/IconPark"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://github.com/bytedance/IconPark/blob/master/LICENSE"
+      },
+      "count": 1944,
+      "path": "package/json/icon-park-twotone.json",
+      "evidence": "licenses/81268f00802b1a9c.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/bytedance/IconPark@master/LICENSE",
+      "sha256LF": "81268f00802b1a9cffae4df43f78c3a0809845e03fef3da68f26ad2e4c49681e"
+    },
+    "jam": {
+      "name": "Jam Icons",
+      "author": {
+        "name": "Michael Amprimo",
+        "url": "https://github.com/michaelampr"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/cyberalien/jam-backup/blob/main/LICENSE"
+      },
+      "count": 940,
+      "path": "package/json/jam.json",
+      "evidence": "licenses/1565774e40347972.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/cyberalien/jam-backup@main/LICENSE",
+      "sha256LF": "1565774e403479729ed23c38b7e71a204646bf613f5b91965c366ea9d61aad5c"
+    },
+    "streamline-cyber": {
+      "name": "Cyber free icons",
+      "author": {
+        "name": "Streamline",
+        "url": "https://github.com/webalys-hq/streamline-vectors"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 500,
+      "path": "package/json/streamline-cyber.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "guidance": {
+      "name": "Guidance",
+      "author": {
+        "name": "Streamline",
+        "url": "https://github.com/webalys-hq/streamline-vectors"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 360,
+      "path": "package/json/guidance.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "carbon": {
+      "name": "Carbon",
+      "author": {
+        "name": "IBM",
+        "url": "https://github.com/carbon-design-system/carbon/tree/main/packages/icons"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0"
+      },
+      "count": 2644,
+      "path": "package/json/carbon.json",
+      "evidence": "licenses/037b3e9eaff51477.txt",
+      "retrievedFrom": "https://api.github.com/repos/carbon-design-system/carbon/contents/LICENSE",
+      "sha256LF": "037b3e9eaff51477b270e9082f54b99175e4dd893548654f00995045b68294b8"
+    },
+    "ion": {
+      "name": "IonIcons",
+      "author": {
+        "name": "Ben Sperry",
+        "url": "https://github.com/ionic-team/ionicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/ionic-team/ionicons/blob/main/LICENSE"
+      },
+      "count": 1357,
+      "path": "package/json/ion.json",
+      "evidence": "licenses/c89dabc60b2e4e1a.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/ionic-team/ionicons@main/LICENSE",
+      "sha256LF": "c89dabc60b2e4e1a04b33bd7010b5a56bb4725ffe8c00d793a5ae009fbbfebd8"
+    },
+    "famicons": {
+      "name": "Famicons",
+      "author": {
+        "name": "Family",
+        "url": "https://github.com/familyjs/famicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/familyjs/famicons/blob/main/LICENSE"
+      },
+      "count": 1342,
+      "path": "package/json/famicons.json",
+      "evidence": "licenses/21d94b8dda4708c5.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/familyjs/famicons@main/LICENSE",
+      "sha256LF": "21d94b8dda4708c50c8774745a90ad0a6b12fc3c6682bc79e3d75d76f0cecbcd"
+    },
+    "ant-design": {
+      "name": "Ant Design Icons",
+      "author": {
+        "name": "HeskeyBaozi",
+        "url": "https://github.com/ant-design/ant-design-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/ant-design/ant-design-icons/blob/master/LICENSE"
+      },
+      "count": 848,
+      "path": "package/json/ant-design.json",
+      "evidence": "licenses/5d367fb0a0734057.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/ant-design/ant-design-icons@master/LICENSE",
+      "sha256LF": "5d367fb0a07340571542eb4ee8eb1add62d37b71bad6786a57c2e9a86bf76c70"
+    },
+    "lsicon": {
+      "name": "Lsicon",
+      "author": {
+        "name": "Wis Design",
+        "url": "https://www.lsicon.com/"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/wisdesignsystem/lsicon/blob/main/LICENSE"
+      },
+      "count": 716,
+      "path": "package/json/lsicon.json",
+      "evidence": "licenses/34aa26bd41e97f62.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/wisdesignsystem/lsicon@main/LICENSE",
+      "sha256LF": "34aa26bd41e97f62c6c79b0e534ba8d64a7d80a36c8e84af0b5f8e6934b9404d"
+    },
+    "gravity-ui": {
+      "name": "Gravity UI Icons",
+      "author": {
+        "name": "YANDEX LLC",
+        "url": "https://github.com/gravity-ui/icons/"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/gravity-ui/icons/blob/main/LICENSE"
+      },
+      "count": 817,
+      "path": "package/json/gravity-ui.json",
+      "evidence": "licenses/6c509237a1319407.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/gravity-ui/icons@main/LICENSE",
+      "sha256LF": "6c509237a13194071fcd99cfaae017e514204ba9493291ab6f87dec58dc2662b"
+    },
+    "cil": {
+      "name": "CoreUI Free",
+      "author": {
+        "name": "creativeLabs Łukasz Holeczek",
+        "url": "https://github.com/coreui/coreui-icons"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 554,
+      "path": "package/json/cil.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "at-icons": {
+      "name": "@icons",
+      "author": {
+        "name": "Valentin Fossati",
+        "url": "https://github.com/Voxybuns/at-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/Voxybuns/at-icons/blob/main/LICENSE"
+      },
+      "count": 705,
+      "path": "package/json/at-icons.json",
+      "evidence": "licenses/93587db9cd76b388.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/Voxybuns/at-icons@main/LICENSE",
+      "sha256LF": "93587db9cd76b3885a2337de6c31bb93f84f2df1716e71f5565e97f5cff02a08"
+    },
+    "ep": {
+      "name": "Element Plus",
+      "author": {
+        "name": "Element Plus",
+        "url": "https://github.com/element-plus/element-plus-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/element-plus/element-plus-icons/blob/main/packages/svg/package.json"
+      },
+      "count": 293,
+      "path": "package/json/ep.json",
+      "evidence": "licenses/5db4ebb3abd83537.txt",
+      "retrievedFrom": "https://api.github.com/repos/element-plus/element-plus-icons/contents/LICENSE",
+      "sha256LF": "5db4ebb3abd8353774ae148723ccc14087d6dab99473f77a7b799b55defd8dfe"
+    },
+    "charm": {
+      "name": "Charm Icons",
+      "author": {
+        "name": "Jay Newey",
+        "url": "https://github.com/jaynewey/charm-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/jaynewey/charm-icons/blob/main/LICENSE"
+      },
+      "count": 261,
+      "path": "package/json/charm.json",
+      "evidence": "licenses/93aa1446e426e7e5.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/jaynewey/charm-icons@main/LICENSE",
+      "sha256LF": "93aa1446e426e7e51a39de1a3a14ad2e5dbc5b13407bf9330c64bf1aae8cc7fb"
+    },
+    "quill": {
+      "name": "Quill Icons",
+      "author": {
+        "name": "Casper Lourens",
+        "url": "https://www.figma.com/community/file/1034432054377533052/Quill-Iconset"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/yourtempo/tempo-quill-icons/blob/main/LICENSE"
+      },
+      "count": 140,
+      "path": "package/json/quill.json",
+      "evidence": "licenses/1b1ca140670755a0.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/yourtempo/tempo-quill-icons@main/LICENSE",
+      "sha256LF": "1b1ca140670755a0e708e99feee75af83eec47b353fec751501fab4c8f8ed7d0"
+    },
+    "bytesize": {
+      "name": "Bytesize Icons",
+      "author": {
+        "name": "Dan Klammer",
+        "url": "https://github.com/danklammer/bytesize-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/danklammer/bytesize-icons/blob/master/LICENSE.md"
+      },
+      "count": 101,
+      "path": "package/json/bytesize.json",
+      "evidence": "licenses/29b7125ec7139a4b.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/danklammer/bytesize-icons@master/LICENSE.md",
+      "sha256LF": "29b7125ec7139a4b56d454eeddbeed7afc312a8fb97f8eaa2edfbb7f823fb481"
+    },
+    "bi": {
+      "name": "Bootstrap Icons",
+      "author": {
+        "name": "The Bootstrap Authors",
+        "url": "https://github.com/twbs/icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/twbs/icons/blob/main/LICENSE.md"
+      },
+      "count": 2078,
+      "path": "package/json/bi.json",
+      "evidence": "licenses/ae58b37f46d8c7eb.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/twbs/icons/LICENSE.md",
+      "sha256LF": "ae58b37f46d8c7eb680f0223a416a1d26f699a0968f537465256e9274e28da59"
+    },
+    "streamline-pixel": {
+      "name": "Pixel free icons",
+      "author": {
+        "name": "Streamline",
+        "url": "https://github.com/webalys-hq/streamline-vectors"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 662,
+      "path": "package/json/streamline-pixel.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "streamline-block": {
+      "name": "Streamline Block",
+      "author": {
+        "name": "Streamline",
+        "url": "https://github.com/webalys-hq/streamline-vectors"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 300,
+      "path": "package/json/streamline-block.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "rivet-icons": {
+      "name": "Rivet Icons",
+      "author": {
+        "name": "Indiana University",
+        "url": "https://github.com/indiana-university/rivet-icons"
+      },
+      "declared": {
+        "title": "BSD 3-Clause",
+        "spdx": "BSD-3-Clause",
+        "url": "https://github.com/indiana-university/rivet-icons/blob/develop/LICENSE"
+      },
+      "count": 210,
+      "path": "package/json/rivet-icons.json",
+      "evidence": "licenses/4fa29bdd3add94a8.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/indiana-university/rivet-icons@develop/LICENSE",
+      "sha256LF": "4fa29bdd3add94a8e9aa89c3daba9bbdec9307ef7a8062cab3039ebafa8527c0"
+    },
+    "nimbus": {
+      "name": "Nimbus",
+      "author": {
+        "name": "Linkedstore S.A.",
+        "url": "https://github.com/cyberalien/nimbus-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/cyberalien/nimbus-icons/blob/main/LICENSE"
+      },
+      "count": 140,
+      "path": "package/json/nimbus.json",
+      "evidence": "licenses/87c96da41b3083cf.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/cyberalien/nimbus-icons@main/LICENSE",
+      "sha256LF": "87c96da41b3083cf39cd07b574ba9002fd7d127ae3e791f4cbc1102230cbf2b8"
+    },
+    "formkit": {
+      "name": "FormKit Icons",
+      "author": {
+        "name": "FormKit, Inc",
+        "url": "https://github.com/formkit/formkit/tree/master/packages/icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/formkit/formkit/blob/master/packages/icons/LICENSE"
+      },
+      "count": 144,
+      "path": "package/json/formkit.json",
+      "evidence": "licenses/0d1b2d1605484f9d.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/formkit/formkit@master/packages/icons/LICENSE",
+      "sha256LF": "0d1b2d1605484f9d3634d502cc51bf02c35d7f1a01af8f7414a2ed35fff8c68c"
+    },
+    "fluent": {
+      "name": "Fluent UI System Icons",
+      "author": {
+        "name": "Microsoft Corporation",
+        "url": "https://github.com/microsoft/fluentui-system-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/microsoft/fluentui-system-icons/blob/main/LICENSE"
+      },
+      "count": 20311,
+      "path": "package/json/fluent.json",
+      "evidence": "licenses/69bc45dc42b9acb9.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/microsoft/fluentui-system-icons@main/LICENSE",
+      "sha256LF": "69bc45dc42b9acb96a69823adbc6ae538374e3c0bde169b855b32c48eaaef52f"
+    },
+    "ph": {
+      "name": "Phosphor",
+      "author": {
+        "name": "Phosphor Icons",
+        "url": "https://github.com/phosphor-icons/core"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/phosphor-icons/core/blob/main/LICENSE"
+      },
+      "count": 9072,
+      "path": "package/json/ph.json",
+      "evidence": "licenses/b5b1f1da112d18ea.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/phosphor-icons/core@main/LICENSE",
+      "sha256LF": "b5b1f1da112d18ea2147decfd48ddc1bf2b5aeb6c265381579340e95b15a2bb2"
+    },
+    "pullo": {
+      "name": "Pullo Icons",
+      "author": {
+        "name": "Andrej Rus",
+        "url": "https://github.com/pullo-si/pullo-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/pullo-si/pullo-icons/blob/main/LICENSE"
+      },
+      "count": 1044,
+      "path": "package/json/pullo.json",
+      "evidence": "licenses/73d0cfce9c1e7522.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/pullo-si/pullo-icons@main/LICENSE",
+      "sha256LF": "73d0cfce9c1e7522a3f1ffd15f1c813f603333d114d11dbf638ebf93cc11d66c"
+    },
+    "energy-icons": {
+      "name": "Energy Icons",
+      "author": {
+        "name": "Sam Passmore",
+        "url": "https://github.com/Sam-r-passmore/energy-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/Sam-r-passmore/energy-icons/blob/main/LICENSE"
+      },
+      "count": 8252,
+      "path": "package/json/energy-icons.json",
+      "evidence": "licenses/325c7fc275027569.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/Sam-r-passmore/energy-icons@main/LICENSE",
+      "sha256LF": "325c7fc2750275698703862ca308934a30ff6e49c6197168f9995478959a922f"
+    },
+    "glyphs": {
+      "name": "Glyphs",
+      "author": {
+        "name": "Goran Spasojevic",
+        "url": "https://github.com/gorango/glyphs"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/gorango/glyphs/blob/main/license"
+      },
+      "count": 3452,
+      "path": "package/json/glyphs.json",
+      "evidence": "licenses/9ea8a12deea1b232.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/gorango/glyphs@main/license",
+      "sha256LF": "9ea8a12deea1b232d639881e35b0540f8678315ebcc27053a9d8359bd78ad040"
+    },
+    "glyphs-poly": {
+      "name": "Glyphs Poly",
+      "author": {
+        "name": "Goran Spasojevic",
+        "url": "https://github.com/gorango/glyphs"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/gorango/glyphs/blob/main/license"
+      },
+      "count": 863,
+      "path": "package/json/glyphs-poly.json",
+      "evidence": "licenses/9ea8a12deea1b232.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/gorango/glyphs@main/license",
+      "sha256LF": "9ea8a12deea1b232d639881e35b0540f8678315ebcc27053a9d8359bd78ad040"
+    },
+    "teenyicons": {
+      "name": "Teenyicons",
+      "author": {
+        "name": "smhmd",
+        "url": "https://github.com/teenyicons/teenyicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/teenyicons/teenyicons/blob/master/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/teenyicons.json",
+      "referenceOnly": "licenses/MIT.txt"
+    },
+    "clarity": {
+      "name": "Clarity",
+      "author": {
+        "name": "VMware",
+        "url": "https://github.com/vmware/clarity"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/vmware/clarity-assets/blob/master/LICENSE"
+      },
+      "count": 1103,
+      "path": "package/json/clarity.json",
+      "evidence": "licenses/144757b53192e700.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/vmware/clarity-assets@master/LICENSE",
+      "sha256LF": "144757b53192e700f7fd7d7de1ef2d2e97f968556d4fbd3e7ca9bfce90a4482e"
+    },
+    "streamline-freehand": {
+      "name": "Freehand free icons",
+      "author": {
+        "name": "Streamline",
+        "url": "https://github.com/webalys-hq/streamline-vectors"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 1000,
+      "path": "package/json/streamline-freehand.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "ix": {
+      "name": "Siemens Industrial Experience Icons",
+      "author": {
+        "name": "Siemens AG",
+        "url": "https://github.com/siemens/ix-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/siemens/ix-icons/blob/main/LICENSE.md"
+      },
+      "count": 1490,
+      "path": "package/json/ix.json",
+      "evidence": "licenses/42cb46c894aa9267.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/siemens/ix-icons@main/LICENSE.md",
+      "sha256LF": "42cb46c894aa9267307aa4985f40f44ba669e54d9b6b487960ecd24e1989213b"
+    },
+    "octicon": {
+      "name": "Octicons",
+      "author": {
+        "name": "GitHub",
+        "url": "https://github.com/primer/octicons/"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/primer/octicons/blob/main/LICENSE"
+      },
+      "count": 784,
+      "path": "package/json/octicon.json",
+      "evidence": "licenses/da259c8bd0de6271.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/primer/octicons@main/LICENSE",
+      "sha256LF": "da259c8bd0de62713ccdcf88910aebca810644f98c2c912bad814fc79ea778df"
+    },
+    "memory": {
+      "name": "Memory Icons",
+      "author": {
+        "name": "Pictogrammers",
+        "url": "https://github.com/Pictogrammers/Memory"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://github.com/Pictogrammers/Memory/blob/main/LICENSE"
+      },
+      "count": 651,
+      "path": "package/json/memory.json",
+      "evidence": "licenses/851f7d948bdf4051.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/Pictogrammers/Memory@main/LICENSE",
+      "sha256LF": "851f7d948bdf4051c85885a2856df5339d987fdd1c90b0af2b349de792ab5fe5"
+    },
+    "system-uicons": {
+      "name": "System UIcons",
+      "author": {
+        "name": "Corey Ginnivan",
+        "url": "https://github.com/CoreyGinnivan/system-uicons"
+      },
+      "declared": {
+        "title": "Unlicense",
+        "spdx": "Unlicense",
+        "url": "https://github.com/CoreyGinnivan/system-uicons/blob/master/LICENSE"
+      },
+      "count": 430,
+      "path": "package/json/system-uicons.json",
+      "evidence": "licenses/6b0382b16279f26f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/CoreyGinnivan/system-uicons@master/LICENSE",
+      "sha256LF": "6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e"
+    },
+    "radix-icons": {
+      "name": "Radix Icons",
+      "author": {
+        "name": "WorkOS",
+        "url": "https://github.com/radix-ui/icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/radix-ui/icons/blob/master/LICENSE"
+      },
+      "count": 332,
+      "path": "package/json/radix-icons.json",
+      "evidence": "licenses/0e80a2d229d2fd4f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/radix-ui/icons@master/LICENSE",
+      "sha256LF": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138"
+    },
+    "zondicons": {
+      "name": "Zondicons",
+      "author": {
+        "name": "Steve Schoger",
+        "url": "https://github.com/dukestreetstudio/zondicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/dukestreetstudio/zondicons/blob/master/LICENSE"
+      },
+      "count": 297,
+      "path": "package/json/zondicons.json",
+      "evidence": "licenses/cf92561ede9f97e5.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/dukestreetstudio/zondicons@master/LICENSE",
+      "sha256LF": "cf92561ede9f97e59d941621fb1f82ef70ca02494a8c779b35ae2ccd4f4961ca"
+    },
+    "uiw": {
+      "name": "uiw icons",
+      "author": {
+        "name": "liwen0526",
+        "url": "https://github.com/uiwjs/icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/uiwjs/icons/blob/master/LICENSE"
+      },
+      "count": 214,
+      "path": "package/json/uiw.json",
+      "evidence": "licenses/779953aa6a53dde4.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/uiwjs/icons@master/LICENSE",
+      "sha256LF": "779953aa6a53dde494bfe56b1cf9d59be4a1a4df0c90e0835043b2d09fa554d1"
+    },
+    "codex": {
+      "name": "CodeX Icons",
+      "author": {
+        "name": "CodeX",
+        "url": "https://github.com/davidabou/icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/davidabou/icons/blob/master/LICENSE"
+      },
+      "count": 222,
+      "path": "package/json/codex.json",
+      "evidence": "licenses/6ced2167e3853806.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/davidabou/icons@master/LICENSE",
+      "sha256LF": "6ced2167e38538069297761a5902ee58eecf4c346a007555fd2ba39b20fc1554"
+    },
+    "ei": {
+      "name": "Evil Icons",
+      "author": {
+        "name": "Alexander Madyankin and Roman Shamin",
+        "url": "https://github.com/evil-icons/evil-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/evil-icons/evil-icons/blob/master/LICENSE.txt"
+      },
+      "count": 70,
+      "path": "package/json/ei.json",
+      "evidence": "licenses/0b1eeb63a858bcbe.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/evil-icons/evil-icons@master/LICENSE.txt",
+      "sha256LF": "0b1eeb63a858bcbe125c97776711f85347e11661ea58ef3476a753726e18f2b7"
+    },
+    "heroicons": {
+      "name": "HeroIcons",
+      "author": {
+        "name": "Refactoring UI Inc",
+        "url": "https://github.com/tailwindlabs/heroicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/tailwindlabs/heroicons/blob/master/LICENSE"
+      },
+      "count": 1288,
+      "path": "package/json/heroicons.json",
+      "evidence": "licenses/60e0b68c0f35c078.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/tailwindlabs/heroicons@master/LICENSE",
+      "sha256LF": "60e0b68c0f35c078eef3a5d29419d0b03ff84ec1df9c3f9d6e39a519a5ae7985"
+    },
+    "sidekickicons": {
+      "name": "SidekickIcons",
+      "author": {
+        "name": "Andri Soone",
+        "url": "https://github.com/ndri/sidekickicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/ndri/sidekickicons/blob/master/LICENSE"
+      },
+      "count": 672,
+      "path": "package/json/sidekickicons.json",
+      "evidence": "licenses/3198f8def62ac12b.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/ndri/sidekickicons@master/LICENSE",
+      "sha256LF": "3198f8def62ac12b2034ae69c0b1557dfdbc4ec2ef59c672f1d553c5f45eeb22"
+    },
+    "garden": {
+      "name": "Garden SVG Icons",
+      "author": {
+        "name": "Zendesk",
+        "url": "https://github.com/zendeskgarden/svg-icons"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://github.com/zendeskgarden/svg-icons/blob/main/LICENSE.md"
+      },
+      "count": 1491,
+      "path": "package/json/garden.json",
+      "evidence": "licenses/46ae5f0dc2e06a18.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/zendeskgarden/svg-icons@main/LICENSE.md",
+      "sha256LF": "46ae5f0dc2e06a18cde8b06bdb45abea0b6e28d169e6eff2069536780304cf6e"
+    },
+    "pepicons-pop": {
+      "name": "Pepicons Pop!",
+      "author": {
+        "name": "CyCraft",
+        "url": "https://github.com/CyCraft/pepicons"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://github.com/CyCraft/pepicons/blob/dev/LICENSE"
+      },
+      "count": 1275,
+      "path": "package/json/pepicons-pop.json",
+      "evidence": "licenses/dbb19cb7bda19afe.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/CyCraft/pepicons@dev/LICENSE",
+      "sha256LF": "dbb19cb7bda19afef40f19094a668dfe61375cfd57c49d33c660bdb76676b5c5"
+    },
+    "pepicons-print": {
+      "name": "Pepicons Print",
+      "author": {
+        "name": "CyCraft",
+        "url": "https://github.com/CyCraft/pepicons"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://github.com/CyCraft/pepicons/blob/dev/LICENSE"
+      },
+      "count": 1275,
+      "path": "package/json/pepicons-print.json",
+      "evidence": "licenses/dbb19cb7bda19afe.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/CyCraft/pepicons@dev/LICENSE",
+      "sha256LF": "dbb19cb7bda19afef40f19094a668dfe61375cfd57c49d33c660bdb76676b5c5"
+    },
+    "pepicons-pencil": {
+      "name": "Pepicons Pencil",
+      "author": {
+        "name": "CyCraft",
+        "url": "https://github.com/CyCraft/pepicons"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://github.com/CyCraft/pepicons/blob/dev/LICENSE"
+      },
+      "count": 1275,
+      "path": "package/json/pepicons-pencil.json",
+      "evidence": "licenses/dbb19cb7bda19afe.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/CyCraft/pepicons@dev/LICENSE",
+      "sha256LF": "dbb19cb7bda19afef40f19094a668dfe61375cfd57c49d33c660bdb76676b5c5"
+    },
+    "f7": {
+      "name": "Framework7 Icons",
+      "author": {
+        "name": "Vladimir Kharlampidi",
+        "url": "https://github.com/framework7io/framework7-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/framework7io/framework7-icons/blob/master/LICENSE"
+      },
+      "count": 1253,
+      "path": "package/json/f7.json",
+      "evidence": "licenses/61afeee2f1d59f21.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/framework7io/framework7-icons@master/LICENSE",
+      "sha256LF": "61afeee2f1d59f21412901a0015ccbec0315ae4806e3f4fbd167201ebb17b2f8"
+    },
+    "pajamas": {
+      "name": "Gitlab SVGs",
+      "author": {
+        "name": "GitLab B.V.",
+        "url": "https://gitlab.com/gitlab-org/gitlab-svgs/-/tree/main"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://gitlab.com/gitlab-org/gitlab-svgs/-/blob/main/LICENSE"
+      },
+      "count": 410,
+      "path": "package/json/pajamas.json",
+      "referenceOnly": "licenses/MIT.txt"
+    },
+    "streamline": {
+      "name": "Streamline",
+      "author": {
+        "name": "Streamline",
+        "url": "https://github.com/webalys-hq/streamline-vectors"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 3000,
+      "path": "package/json/streamline.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "streamline-flex": {
+      "name": "Flex free icons",
+      "author": {
+        "name": "Streamline",
+        "url": "https://github.com/webalys-hq/streamline-vectors"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 1500,
+      "path": "package/json/streamline-flex.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "fa7-solid": {
+      "name": "Font Awesome Solid",
+      "author": {
+        "name": "Dave Gandy",
+        "url": "https://github.com/FortAwesome/Font-Awesome"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 2000,
+      "path": "package/json/fa7-solid.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "fa7-regular": {
+      "name": "Font Awesome Regular",
+      "author": {
+        "name": "Dave Gandy",
+        "url": "https://github.com/FortAwesome/Font-Awesome"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 272,
+      "path": "package/json/fa7-regular.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "picon": {
+      "name": "Pico-icon",
+      "author": {
+        "name": "Picon Contributors",
+        "url": "https://github.com/yne/picon"
+      },
+      "declared": {
+        "title": "Open Font License",
+        "spdx": "OFL-1.1",
+        "url": "https://github.com/yne/picon/blob/master/OFL.txt"
+      },
+      "count": 824,
+      "path": "package/json/picon.json",
+      "evidence": "licenses/b6f8d43bc8fa5098.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/yne/picon@master/OFL.txt",
+      "sha256LF": "b6f8d43bc8fa50989fa423f01d8f796cbf17faaca111c0bae433ade3d8affeca"
+    },
+    "ooui": {
+      "name": "OOUI",
+      "author": {
+        "name": "OOUI Team",
+        "url": "https://github.com/wikimedia/oojs-ui"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/wikimedia/oojs-ui/blob/master/LICENSE-MIT"
+      },
+      "count": 421,
+      "path": "package/json/ooui.json",
+      "evidence": "licenses/97803aa7124a445c.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/wikimedia/oojs-ui@master/LICENSE-MIT",
+      "sha256LF": "97803aa7124a445c449f7968f06ad2915968ee3e606e41077e4c24aa20aaa266"
+    },
+    "oui": {
+      "name": "OpenSearch UI",
+      "author": {
+        "name": "OpenSearch Contributors",
+        "url": "https://github.com/opensearch-project/oui"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://github.com/opensearch-project/oui/blob/main/LICENSE.txt"
+      },
+      "count": 437,
+      "path": "package/json/oui.json",
+      "evidence": "licenses/cfc7749b96f63bd3.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/opensearch-project/oui@main/LICENSE.txt",
+      "sha256LF": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "nrk": {
+      "name": "NRK Core Icons",
+      "author": {
+        "name": "Norsk rikskringkasting",
+        "url": "https://github.com/nrkno/core-icons"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 637,
+      "path": "package/json/nrk.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "dinkie-icons": {
+      "name": "Dinkie Icons",
+      "author": {
+        "name": "atelierAnchor",
+        "url": "https://github.com/atelier-anchor/dinkie-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/atelier-anchor/dinkie-icons/blob/main/LICENSE"
+      },
+      "count": 1198,
+      "path": "package/json/dinkie-icons.json",
+      "evidence": "licenses/3c7ce092c886d0d1.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/atelier-anchor/dinkie-icons@main/LICENSE",
+      "sha256LF": "3c7ce092c886d0d14224330ead16b228eded603691728cc9bb70246970aae2de"
+    },
+    "qlementine-icons": {
+      "name": "Qlementine Icons",
+      "author": {
+        "name": "Olivier Cléro",
+        "url": "https://github.com/oclero/qlementine-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/oclero/qlementine-icons/blob/master/LICENSE"
+      },
+      "count": 921,
+      "path": "package/json/qlementine-icons.json",
+      "evidence": "licenses/5e225fc59e789559.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/oclero/qlementine-icons@master/LICENSE",
+      "sha256LF": "5e225fc59e789559014e5feebe5e1a7333d774942fc9026c20186e6c4134fc5b"
+    },
+    "streamline-ultimate-color": {
+      "name": "Ultimate color icons",
+      "author": {
+        "name": "Streamline",
+        "url": "https://github.com/webalys-hq/streamline-vectors"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 998,
+      "path": "package/json/streamline-ultimate-color.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "streamline-plump-color": {
+      "name": "Plump color icons",
+      "author": {
+        "name": "Streamline",
+        "url": "https://github.com/webalys-hq/streamline-vectors"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 1000,
+      "path": "package/json/streamline-plump-color.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "streamline-freehand-color": {
+      "name": "Freehand color icons",
+      "author": {
+        "name": "Streamline",
+        "url": "https://github.com/webalys-hq/streamline-vectors"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 1000,
+      "path": "package/json/streamline-freehand-color.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "streamline-kameleon-color": {
+      "name": "Kameleon color icons",
+      "author": {
+        "name": "Streamline",
+        "url": "https://github.com/webalys-hq/streamline-vectors"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 600,
+      "path": "package/json/streamline-kameleon-color.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "streamline-stickies-color": {
+      "name": "Stickies color icons",
+      "author": {
+        "name": "Streamline",
+        "url": "https://github.com/webalys-hq/streamline-vectors"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 200,
+      "path": "package/json/streamline-stickies-color.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "withicons-suite": {
+      "name": "with icons Suite",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-suite.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "withicons-skeuo": {
+      "name": "with icons Skeuo",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-skeuo.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "withicons-sticker": {
+      "name": "with icons Sticker",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-sticker.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "withicons-pastel": {
+      "name": "with icons Pastel",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-pastel.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "withicons-plush": {
+      "name": "with icons Plush",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-plush.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "withicons-coquette": {
+      "name": "with icons Coquette",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-coquette.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "withicons-anime": {
+      "name": "with icons Anime",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-anime.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "withicons-gothic": {
+      "name": "with icons Gothic",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-gothic.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "withicons-bauhaus": {
+      "name": "with icons Bauhaus",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-bauhaus.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "withicons-glass": {
+      "name": "with icons Glass",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-glass.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "withicons-kawaii": {
+      "name": "with icons Kawaii",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-kawaii.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "withicons-luxe": {
+      "name": "with icons Luxe",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-luxe.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "withicons-retro": {
+      "name": "with icons Retro",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-retro.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "withicons-bento": {
+      "name": "with icons Bento",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-bento.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "withicons-brutal": {
+      "name": "with icons Brutal",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-brutal.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "withicons-chrome": {
+      "name": "with icons Chrome",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-chrome.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "withicons-clay": {
+      "name": "with icons Clay",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-clay.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "withicons-liquid": {
+      "name": "with icons Liquid",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-liquid.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "fmicon-color": {
+      "name": "FM Icons Color",
+      "author": {
+        "name": "Prashant Sharma",
+        "url": "https://github.com/Kakahaja07/fmicon"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://github.com/Kakahaja07/fmicon#licence"
+      },
+      "count": 3063,
+      "path": "package/json/fmicon-color.json",
+      "evidence": "licenses/1e2ab836f44244e1.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/Kakahaja07/fmicon@main/NOTICE.md",
+      "sha256LF": "1e2ab836f44244e1504615a53251ab170ec01a75b8200f19336a8c62fe9cddd6"
+    },
+    "fluent-color": {
+      "name": "Fluent UI System Color Icons",
+      "author": {
+        "name": "Microsoft Corporation",
+        "url": "https://github.com/microsoft/fluentui-system-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/microsoft/fluentui-system-icons/blob/main/LICENSE"
+      },
+      "count": 890,
+      "path": "package/json/fluent-color.json",
+      "evidence": "licenses/69bc45dc42b9acb9.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/microsoft/fluentui-system-icons@main/LICENSE",
+      "sha256LF": "69bc45dc42b9acb96a69823adbc6ae538374e3c0bde169b855b32c48eaaef52f"
+    },
+    "streamline-color": {
+      "name": "Streamline color",
+      "author": {
+        "name": "Streamline",
+        "url": "https://github.com/webalys-hq/streamline-vectors"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 2000,
+      "path": "package/json/streamline-color.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "streamline-flex-color": {
+      "name": "Flex color icons",
+      "author": {
+        "name": "Streamline",
+        "url": "https://github.com/webalys-hq/streamline-vectors"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 1000,
+      "path": "package/json/streamline-flex-color.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "streamline-sharp-color": {
+      "name": "Sharp color icons",
+      "author": {
+        "name": "Streamline",
+        "url": "https://github.com/webalys-hq/streamline-vectors"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 1000,
+      "path": "package/json/streamline-sharp-color.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "streamline-cyber-color": {
+      "name": "Cyber color icons",
+      "author": {
+        "name": "Streamline",
+        "url": "https://github.com/webalys-hq/streamline-vectors"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 500,
+      "path": "package/json/streamline-cyber-color.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "icon-park": {
+      "name": "IconPark",
+      "author": {
+        "name": "ByteDance",
+        "url": "https://github.com/bytedance/IconPark"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://github.com/bytedance/IconPark/blob/master/LICENSE"
+      },
+      "count": 2658,
+      "path": "package/json/icon-park.json",
+      "evidence": "licenses/81268f00802b1a9c.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/bytedance/IconPark@master/LICENSE",
+      "sha256LF": "81268f00802b1a9cffae4df43f78c3a0809845e03fef3da68f26ad2e4c49681e"
+    },
+    "marketeq": {
+      "name": "Marketeq",
+      "author": {
+        "name": "Marketeq"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT"
+      },
+      "count": 590,
+      "path": "package/json/marketeq.json",
+      "referenceOnly": "licenses/MIT.txt"
+    },
+    "vscode-icons": {
+      "name": "VSCode Icons",
+      "author": {
+        "name": "Roberto Huertas",
+        "url": "https://github.com/vscode-icons/vscode-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/vscode-icons/vscode-icons/blob/master/LICENSE"
+      },
+      "count": 1848,
+      "path": "package/json/vscode-icons.json",
+      "evidence": "licenses/6871eaa1f7a51fbc.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/vscode-icons/vscode-icons@master/LICENSE",
+      "sha256LF": "6871eaa1f7a51fbc5f482bec82c3d30a0c61b6889865a03f998c2be9860bdb20"
+    },
+    "codicon": {
+      "name": "Codicons",
+      "author": {
+        "name": "Microsoft Corporation",
+        "url": "https://github.com/microsoft/vscode-codicons"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://github.com/microsoft/vscode-codicons/blob/main/LICENSE"
+      },
+      "count": 661,
+      "path": "package/json/codicon.json",
+      "evidence": "licenses/021d878cca575352.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/microsoft/vscode-codicons@main/LICENSE",
+      "sha256LF": "021d878cca575352b2610aee14308dc9b6bf4f453b9a2286b6ffd42f4c8f8670"
+    },
+    "material-icon-theme": {
+      "name": "Material Icon Theme",
+      "author": {
+        "name": "Material Extensions",
+        "url": "https://github.com/material-extensions/vscode-material-icon-theme"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/material-extensions/vscode-material-icon-theme/blob/main/LICENSE"
+      },
+      "count": 915,
+      "path": "package/json/material-icon-theme.json",
+      "evidence": "licenses/cdab3014d4f69b49.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/material-extensions/vscode-material-icon-theme@main/LICENSE",
+      "sha256LF": "cdab3014d4f69b49dde2b85e81792208c72de613aa6aed7f7a9b5c6609b89670"
+    },
+    "file-icons": {
+      "name": "File Icons",
+      "author": {
+        "name": "John Gardner",
+        "url": "https://github.com/file-icons/icons"
+      },
+      "declared": {
+        "title": "ISC",
+        "spdx": "ISC",
+        "url": "https://github.com/file-icons/icons/blob/master/LICENSE.md"
+      },
+      "count": 930,
+      "path": "package/json/file-icons.json",
+      "evidence": "licenses/4cf461166015ffcd.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/file-icons/icons@master/LICENSE.md",
+      "sha256LF": "4cf461166015ffcd815aa6432406eaa6593d99f8c8e569947beeab559582bcfa"
+    },
+    "devicon": {
+      "name": "Devicon",
+      "author": {
+        "name": "konpa",
+        "url": "https://github.com/devicons/devicon/tree/master"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/devicons/devicon/blob/master/LICENSE"
+      },
+      "count": 1320,
+      "path": "package/json/devicon.json",
+      "evidence": "licenses/121194741d4a915b.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/devicons/devicon@master/LICENSE",
+      "sha256LF": "121194741d4a915b9f5890fdd6dd95121f9b1f816517c792358d72d7c838d664"
+    },
+    "devicon-plain": {
+      "name": "Devicon Plain",
+      "author": {
+        "name": "konpa",
+        "url": "https://github.com/devicons/devicon/tree/master"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/devicons/devicon/blob/master/LICENSE"
+      },
+      "count": 939,
+      "path": "package/json/devicon-plain.json",
+      "evidence": "licenses/121194741d4a915b.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/devicons/devicon@master/LICENSE",
+      "sha256LF": "121194741d4a915b9f5890fdd6dd95121f9b1f816517c792358d72d7c838d664"
+    },
+    "catppuccin": {
+      "name": "Catppuccin Icons",
+      "author": {
+        "name": "Catppuccin",
+        "url": "https://github.com/catppuccin/vscode-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/catppuccin/vscode-icons/blob/main/LICENSE"
+      },
+      "count": 656,
+      "path": "package/json/catppuccin.json",
+      "evidence": "licenses/dab37945e3097e43.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/catppuccin/vscode-icons@main/LICENSE",
+      "sha256LF": "dab37945e3097e43c74c08437196152a50f8d5d5e1d0335f469b203e183e21b8"
+    },
+    "skill-icons": {
+      "name": "Skill Icons",
+      "author": {
+        "name": "tandpfun",
+        "url": "https://github.com/tandpfun/skill-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/tandpfun/skill-icons/blob/main/LICENSE"
+      },
+      "count": 400,
+      "path": "package/json/skill-icons.json",
+      "evidence": "licenses/8c8671d83b894c6e.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/tandpfun/skill-icons@main/LICENSE",
+      "sha256LF": "8c8671d83b894c6e0c0e7bf0f69d51338c75e63b0bd6c947cedaac407df69c3f"
+    },
+    "gcp": {
+      "name": "Google Cloud Icons",
+      "author": {
+        "name": "Google Cloud"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0"
+      },
+      "count": 221,
+      "path": "package/json/gcp.json",
+      "evidence": "licenses/cfc7749b96f63bd3.txt",
+      "retrievedFrom": "https://www.apache.org/licenses/LICENSE-2.0",
+      "sha256LF": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "k8s": {
+      "name": "Kubernetes Icons",
+      "author": {
+        "name": "The Kubernetes Authors",
+        "url": "https://kubernetes.io"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0"
+      },
+      "count": 41,
+      "path": "package/json/k8s.json",
+      "evidence": "licenses/cfc7749b96f63bd3.txt",
+      "retrievedFrom": "https://www.apache.org/licenses/LICENSE-2.0",
+      "sha256LF": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "unjs": {
+      "name": "UnJS Logos",
+      "author": {
+        "name": "UnJS",
+        "url": "https://github.com/unjs"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0"
+      },
+      "count": 63,
+      "path": "package/json/unjs.json",
+      "referenceOnly": "licenses/Apache-2.0.txt"
+    },
+    "simple-icons": {
+      "name": "Simple Icons",
+      "author": {
+        "name": "Simple Icons Collaborators",
+        "url": "https://github.com/simple-icons/simple-icons"
+      },
+      "declared": {
+        "title": "CC0 1.0",
+        "spdx": "CC0-1.0",
+        "url": "https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md"
+      },
+      "count": 3480,
+      "path": "package/json/simple-icons.json",
+      "evidence": "licenses/9046848b63a5c92b.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/simple-icons/simple-icons@develop/LICENSE.md",
+      "sha256LF": "9046848b63a5c92bff14e4accca80bd987e0623b74adf9226ce5198d312b79d5"
+    },
+    "logos": {
+      "name": "SVG Logos",
+      "author": {
+        "name": "Gil Barbara",
+        "url": "https://github.com/gilbarbara/logos"
+      },
+      "declared": {
+        "title": "CC0",
+        "spdx": "CC0-1.0",
+        "url": "https://raw.githubusercontent.com/gilbarbara/logos/master/LICENSE.txt"
+      },
+      "count": 2093,
+      "path": "package/json/logos.json",
+      "evidence": "licenses/36ffd9dc085d529a.txt",
+      "retrievedFrom": "https://api.github.com/repos/gilbarbara/logos/contents/LICENSE.txt",
+      "sha256LF": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+    },
+    "streamline-logos": {
+      "name": "Logos free icons",
+      "author": {
+        "name": "Streamline",
+        "url": "https://github.com/webalys-hq/streamline-vectors"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 1362,
+      "path": "package/json/streamline-logos.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "cib": {
+      "name": "CoreUI Brands",
+      "author": {
+        "name": "creativeLabs Łukasz Holeczek",
+        "url": "https://github.com/coreui/coreui-icons"
+      },
+      "declared": {
+        "title": "CC0 1.0",
+        "spdx": "CC0-1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "count": 830,
+      "path": "package/json/cib.json",
+      "evidence": "licenses/a2010f343487d3f7.txt",
+      "retrievedFrom": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt",
+      "sha256LF": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    "fa7-brands": {
+      "name": "Font Awesome Brands",
+      "author": {
+        "name": "Dave Gandy",
+        "url": "https://github.com/FortAwesome/Font-Awesome"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 608,
+      "path": "package/json/fa7-brands.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "bxl": {
+      "name": "Boxicons Brands",
+      "author": {
+        "name": "Boxicons",
+        "url": "https://github.com/box-icons/boxicons-core"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/box-icons/boxicons-core/blob/main/LICENSE"
+      },
+      "count": 295,
+      "path": "package/json/bxl.json",
+      "evidence": "licenses/dca215a1be0e0c7e.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/box-icons/boxicons-core@main/LICENSE",
+      "sha256LF": "dca215a1be0e0c7ea96fe338a869bcd313313049d8bdc3da9f2822fa293193e4"
+    },
+    "nonicons": {
+      "name": "Nonicons",
+      "author": {
+        "name": "yamatsum",
+        "url": "https://github.com/yamatsum/nonicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/yamatsum/nonicons/blob/master/LICENSE"
+      },
+      "count": 69,
+      "path": "package/json/nonicons.json",
+      "evidence": "licenses/8b3ca2a349580f6c.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/yamatsum/nonicons@master/LICENSE",
+      "sha256LF": "8b3ca2a349580f6ced41b29e88835646a27ddd3d897c0a6d85248ecfd15bbaf8"
+    },
+    "thesvg": {
+      "name": "theSVG",
+      "author": {
+        "name": "thesvg.org",
+        "url": "https://github.com/glincker/thesvg"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/glincker/thesvg/blob/main/LICENSE"
+      },
+      "count": 3854,
+      "path": "package/json/thesvg.json",
+      "evidence": "licenses/7a679e60d78db324.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/glincker/thesvg@main/LICENSE",
+      "sha256LF": "7a679e60d78db32455aea3b4613d2d3f3bec929edf8cbb608ccc40b37c663aed"
+    },
+    "thesvg-color": {
+      "name": "theSVG Color",
+      "author": {
+        "name": "thesvg.org",
+        "url": "https://github.com/glincker/thesvg"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/glincker/thesvg/blob/main/LICENSE"
+      },
+      "count": 5443,
+      "path": "package/json/thesvg-color.json",
+      "evidence": "licenses/7a679e60d78db324.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/glincker/thesvg@main/LICENSE",
+      "sha256LF": "7a679e60d78db32455aea3b4613d2d3f3bec929edf8cbb608ccc40b37c663aed"
+    },
+    "selfhst": {
+      "name": "selfh.st/icons",
+      "author": {
+        "name": "selfh.st",
+        "url": "https://github.com/selfhst/icons"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://github.com/selfhst/icons/blob/main/LICENSE"
+      },
+      "count": 7762,
+      "path": "package/json/selfhst.json",
+      "evidence": "licenses/7e7170e3cebf88a9.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/selfhst/icons@main/LICENSE",
+      "sha256LF": "7e7170e3cebf88a9f60c7b8421418323c09304da1af4d5e90f4da1dc1c8a2661"
+    },
+    "cbi": {
+      "name": "Custom Brand Icons",
+      "author": {
+        "name": "Emanuele",
+        "url": "https://github.com/elax46/custom-brand-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/elax46/custom-brand-icons/blob/main/LICENSE"
+      },
+      "count": 1891,
+      "path": "package/json/cbi.json",
+      "evidence": "licenses/1126322e2cc8d165.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/elax46/custom-brand-icons@main/LICENSE",
+      "sha256LF": "1126322e2cc8d165adc4c792eeb195717de2bcc7b39be1ce77959d78e87ef685"
+    },
+    "brandico": {
+      "name": "Brandico",
+      "author": {
+        "name": "Fontello",
+        "url": "https://github.com/fontello/brandico.font"
+      },
+      "declared": {
+        "title": "CC BY SA",
+        "spdx": "CC-BY-SA-3.0",
+        "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "count": 45,
+      "path": "package/json/brandico.json",
+      "evidence": "licenses/3f941b3b89cf7b83.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by-sa/3.0/legalcode.txt",
+      "sha256LF": "3f941b3b89cf7b8370ceb83cc76d2120d471b58735d8ca60238a751a48d7f72f"
+    },
+    "entypo-social": {
+      "name": "Entypo+ Social",
+      "author": {
+        "name": "Daniel Bruce",
+        "url": "https://github.com/chancancode/entypo-plus"
+      },
+      "declared": {
+        "title": "CC BY-SA 4.0",
+        "spdx": "CC-BY-SA-4.0",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "count": 76,
+      "path": "package/json/entypo-social.json",
+      "evidence": "licenses/28a9529c7d0bb4dc.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt",
+      "sha256LF": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+    },
+    "token": {
+      "name": "Web3 Icons",
+      "author": {
+        "name": "0xa3k5",
+        "url": "https://github.com/0xa3k5/web3icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/0xa3k5/web3icons/blob/main/LICENCE"
+      },
+      "count": 1799,
+      "path": "package/json/token.json",
+      "evidence": "licenses/fcbc59252ec73f93.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/0xa3k5/web3icons@main/LICENCE",
+      "sha256LF": "fcbc59252ec73f93cb16242e7a10157747058b70d561a2cec650d8dc60778263"
+    },
+    "token-branded": {
+      "name": "Web3 Icons Branded",
+      "author": {
+        "name": "0xa3k5",
+        "url": "https://github.com/0xa3k5/web3icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/0xa3k5/web3icons/blob/main/LICENCE"
+      },
+      "count": 4105,
+      "path": "package/json/token-branded.json",
+      "evidence": "licenses/fcbc59252ec73f93.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/0xa3k5/web3icons@main/LICENCE",
+      "sha256LF": "fcbc59252ec73f93cb16242e7a10157747058b70d561a2cec650d8dc60778263"
+    },
+    "cryptocurrency": {
+      "name": "Cryptocurrency Icons",
+      "author": {
+        "name": "Christopher Downer",
+        "url": "https://github.com/atomiclabs/cryptocurrency-icons"
+      },
+      "declared": {
+        "title": "CC0 1.0",
+        "spdx": "CC0-1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "count": 483,
+      "path": "package/json/cryptocurrency.json",
+      "evidence": "licenses/a2010f343487d3f7.txt",
+      "retrievedFrom": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt",
+      "sha256LF": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    "cryptocurrency-color": {
+      "name": "Cryptocurrency Color Icons",
+      "author": {
+        "name": "Christopher Downer",
+        "url": "https://github.com/atomiclabs/cryptocurrency-icons"
+      },
+      "declared": {
+        "title": "CC0 1.0",
+        "spdx": "CC0-1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "count": 483,
+      "path": "package/json/cryptocurrency-color.json",
+      "evidence": "licenses/a2010f343487d3f7.txt",
+      "retrievedFrom": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt",
+      "sha256LF": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    "openmoji": {
+      "name": "OpenMoji",
+      "author": {
+        "name": "OpenMoji",
+        "url": "https://github.com/hfg-gmuend/openmoji"
+      },
+      "declared": {
+        "title": "CC BY-SA 4.0",
+        "spdx": "CC-BY-SA-4.0",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "count": 4551,
+      "path": "package/json/openmoji.json",
+      "evidence": "licenses/28a9529c7d0bb4dc.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt",
+      "sha256LF": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+    },
+    "twemoji": {
+      "name": "Twitter Emoji",
+      "author": {
+        "name": "Twitter",
+        "url": "https://github.com/jdecked/twemoji"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 3988,
+      "path": "package/json/twemoji.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "noto": {
+      "name": "Noto Emoji",
+      "author": {
+        "name": "Google Inc",
+        "url": "https://github.com/googlefonts/noto-emoji"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://github.com/googlefonts/noto-emoji/blob/main/svg/LICENSE"
+      },
+      "count": 3729,
+      "path": "package/json/noto.json",
+      "evidence": "licenses/cfc7749b96f63bd3.txt",
+      "retrievedFrom": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "sha256LF": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "xero-emoji": {
+      "name": "Xero Emoji",
+      "author": {
+        "name": "Max Infeld",
+        "url": "https://github.com/maximusmaximus/xeroemoji"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://github.com/maximusmaximus/xeroemoji/blob/main/LICENSE"
+      },
+      "count": 3958,
+      "path": "package/json/xero-emoji.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/maximusmaximus/xeroemoji@main/LICENSE",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "fluent-emoji-flat": {
+      "name": "Fluent Emoji Flat",
+      "author": {
+        "name": "Microsoft Corporation",
+        "url": "https://github.com/microsoft/fluentui-emoji"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE"
+      },
+      "count": 3145,
+      "path": "package/json/fluent-emoji-flat.json",
+      "evidence": "licenses/c2cfccb812fe4821.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/LICENSE",
+      "sha256LF": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+    },
+    "fluent-emoji-high-contrast": {
+      "name": "Fluent Emoji High Contrast",
+      "author": {
+        "name": "Microsoft Corporation",
+        "url": "https://github.com/microsoft/fluentui-emoji"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE"
+      },
+      "count": 1595,
+      "path": "package/json/fluent-emoji-high-contrast.json",
+      "evidence": "licenses/c2cfccb812fe4821.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/LICENSE",
+      "sha256LF": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+    },
+    "noto-v1": {
+      "name": "Noto Emoji (v1)",
+      "author": {
+        "name": "Google Inc",
+        "url": "https://github.com/googlefonts/noto-emoji"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://github.com/googlefonts/noto-emoji/blob/main/svg/LICENSE"
+      },
+      "count": 2162,
+      "path": "package/json/noto-v1.json",
+      "evidence": "licenses/cfc7749b96f63bd3.txt",
+      "retrievedFrom": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "sha256LF": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "emojione": {
+      "name": "Emoji One (Colored)",
+      "author": {
+        "name": "Emoji One",
+        "url": "https://github.com/EmojiTwo/emojitwo"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 1834,
+      "path": "package/json/emojione.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "emojione-monotone": {
+      "name": "Emoji One (Monotone)",
+      "author": {
+        "name": "Emoji One",
+        "url": "https://github.com/EmojiTwo/emojitwo"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 1403,
+      "path": "package/json/emojione-monotone.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "emojione-v1": {
+      "name": "Emoji One (v1)",
+      "author": {
+        "name": "Emoji One",
+        "url": "https://github.com/joypixels/emojione-legacy"
+      },
+      "declared": {
+        "title": "CC BY-SA 4.0",
+        "spdx": "CC-BY-SA-4.0",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "count": 1262,
+      "path": "package/json/emojione-v1.json",
+      "evidence": "licenses/28a9529c7d0bb4dc.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt",
+      "sha256LF": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+    },
+    "fxemoji": {
+      "name": "Firefox OS Emoji",
+      "author": {
+        "name": "Mozilla",
+        "url": "https://github.com/mozilla/fxemoji"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://mozilla.github.io/fxemoji/LICENSE.md"
+      },
+      "count": 1034,
+      "path": "package/json/fxemoji.json",
+      "evidence": "licenses/870f6b7eecae0aa6.txt",
+      "retrievedFrom": "https://mozilla.github.io/fxemoji/LICENSE.md",
+      "sha256LF": "870f6b7eecae0aa67ceb208589e14878b850c5421794fe9b8ec1e9068b009e67"
+    },
+    "streamline-emojis": {
+      "name": "Streamline Emojis",
+      "author": {
+        "name": "Streamline",
+        "url": "https://github.com/webalys-hq/streamline-vectors"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 787,
+      "path": "package/json/streamline-emojis.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "pinhead": {
+      "name": "Pinhead Map Icons",
+      "author": {
+        "name": "Quincy Morgan",
+        "url": "https://github.com/waysidemapping/pinhead"
+      },
+      "declared": {
+        "title": "CC0",
+        "spdx": "CC0-1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "count": 2962,
+      "path": "package/json/pinhead.json",
+      "evidence": "licenses/a2010f343487d3f7.txt",
+      "retrievedFrom": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt",
+      "sha256LF": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    "roentgen": {
+      "name": "Röntgen",
+      "author": {
+        "name": "Sergey Vartanov",
+        "url": "https://github.com/enzet/Roentgen"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 574,
+      "path": "package/json/roentgen.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "maki": {
+      "name": "Maki",
+      "author": {
+        "name": "Mapbox",
+        "url": "https://github.com/mapbox/maki"
+      },
+      "declared": {
+        "title": "CC0",
+        "spdx": "CC0-1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "count": 215,
+      "path": "package/json/maki.json",
+      "evidence": "licenses/a2010f343487d3f7.txt",
+      "retrievedFrom": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt",
+      "sha256LF": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    "temaki": {
+      "name": "Temaki",
+      "author": {
+        "name": "Bryan Housel",
+        "url": "https://github.com/rapideditor/temaki"
+      },
+      "declared": {
+        "title": "CC0",
+        "spdx": "CC0-1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "count": 557,
+      "path": "package/json/temaki.json",
+      "evidence": "licenses/a2010f343487d3f7.txt",
+      "retrievedFrom": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt",
+      "sha256LF": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    "gis": {
+      "name": "Font-GIS",
+      "author": {
+        "name": "Jean-Marc Viglino",
+        "url": "https://github.com/viglino/font-gis"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://github.com/Viglino/font-gis/blob/main/LICENSE-CC-BY.md"
+      },
+      "count": 367,
+      "path": "package/json/gis.json",
+      "evidence": "licenses/52558ccee18aba16.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/Viglino/font-gis@main/LICENSE-CC-BY.md",
+      "sha256LF": "52558ccee18aba16bea0dd1607386e1b3304b501d9e3be61b36f3a7843781c73"
+    },
+    "map": {
+      "name": "Map Icons",
+      "author": {
+        "name": "Scott de Jonge",
+        "url": "https://github.com/scottdejonge/map-icons"
+      },
+      "declared": {
+        "title": "Open Font License",
+        "spdx": "OFL-1.1",
+        "url": "https://scripts.sil.org/cms/scripts/page.php?site_id=nrsi&id=OFL"
+      },
+      "count": 167,
+      "path": "package/json/map.json",
+      "referenceOnly": "licenses/OFL-1.1.txt"
+    },
+    "geo": {
+      "name": "GeoGlyphs",
+      "author": {
+        "name": "Sam Matthews",
+        "url": "https://github.com/cugos/geoglyphs"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/cugos/geoglyphs/blob/main/LICENSE.md"
+      },
+      "count": 30,
+      "path": "package/json/geo.json",
+      "evidence": "licenses/7443794aaa23c794.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/cugos/geoglyphs@main/LICENSE.md",
+      "sha256LF": "7443794aaa23c79413b2056764a5473e57a9b455c53a5500e12c20654c8b6a8f"
+    },
+    "osmic": {
+      "name": "OSM Icons",
+      "author": {
+        "name": "GMGeo",
+        "url": "https://github.com/gmgeo/osmic"
+      },
+      "declared": {
+        "title": "CC0 1.0",
+        "spdx": "CC0-1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "count": 169,
+      "path": "package/json/osmic.json",
+      "evidence": "licenses/a2010f343487d3f7.txt",
+      "retrievedFrom": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt",
+      "sha256LF": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    "circle-flags": {
+      "name": "Circle Flags",
+      "author": {
+        "name": "HatScripts",
+        "url": "https://github.com/HatScripts/circle-flags"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/HatScripts/circle-flags/blob/gh-pages/LICENSE"
+      },
+      "count": 445,
+      "path": "package/json/circle-flags.json",
+      "evidence": "licenses/ec42803e59ad83e9.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/HatScripts/circle-flags/LICENSE",
+      "sha256LF": "ec42803e59ad83e942dacf1b79c4192342b7a9e41303b1ec726da7826d6a7e70"
+    },
+    "flag": {
+      "name": "Flag Icons",
+      "author": {
+        "name": "Panayiotis Lipiridis",
+        "url": "https://github.com/lipis/flag-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/lipis/flag-icons/blob/main/LICENSE"
+      },
+      "count": 556,
+      "path": "package/json/flag.json",
+      "evidence": "licenses/8f1195d55a2fd315.txt",
+      "retrievedFrom": "https://api.github.com/repos/lipis/flag-icons/contents/LICENSE",
+      "sha256LF": "8f1195d55a2fd315a07d812328470ca9ba2abb78c8d317ff19619d5125e00cea"
+    },
+    "tabler-flags": {
+      "name": "Tabler Flags",
+      "author": {
+        "name": "Paweł Kuna",
+        "url": "https://github.com/tabler/tabler-flags"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/tabler/tabler-flags/blob/main/LICENSE"
+      },
+      "count": 297,
+      "path": "package/json/tabler-flags.json",
+      "evidence": "licenses/f83dd86cb07e0bae.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/tabler/tabler-flags@main/LICENSE",
+      "sha256LF": "f83dd86cb07e0bae5b57f81d4a355e5a27b468b0812c6b8934aa899b1ab7a6cc"
+    },
+    "flagpack": {
+      "name": "Flagpack",
+      "author": {
+        "name": "Yummygum",
+        "url": "https://github.com/Yummygum/flagpack-core"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/Yummygum/flagpack-core/blob/main/LICENSE"
+      },
+      "count": 254,
+      "path": "package/json/flagpack.json",
+      "evidence": "licenses/0782049e6fcf875b.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/Yummygum/flagpack-core@main/LICENSE",
+      "sha256LF": "0782049e6fcf875b7cb7d14095a2d6d6e80fcebbd7bd3e2d0532eb14106cf164"
+    },
+    "cif": {
+      "name": "CoreUI Flags",
+      "author": {
+        "name": "creativeLabs Łukasz Holeczek",
+        "url": "https://github.com/coreui/coreui-icons"
+      },
+      "declared": {
+        "title": "CC0 1.0",
+        "spdx": "CC0-1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "count": 199,
+      "path": "package/json/cif.json",
+      "evidence": "licenses/a2010f343487d3f7.txt",
+      "retrievedFrom": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt",
+      "sha256LF": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    "withicons-halloween": {
+      "name": "with icons Halloween",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-halloween.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "withicons-christmas": {
+      "name": "with icons Christmas",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-christmas.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "withicons-lunar": {
+      "name": "with icons Cunar",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-lunar.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "withicons-rangoli": {
+      "name": "with icons Rangoli",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-rangoli.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "withicons-utsav": {
+      "name": "with icons Utsav",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-utsav.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "withicons-valentine": {
+      "name": "with icons Valentine",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-valentine.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "withicons-dock": {
+      "name": "with icons Dock",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-dock.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "game-icons": {
+      "name": "Game Icons",
+      "author": {
+        "name": "GameIcons",
+        "url": "https://github.com/game-icons/icons"
+      },
+      "declared": {
+        "title": "CC BY 3.0",
+        "spdx": "CC-BY-3.0",
+        "url": "https://github.com/game-icons/icons/blob/master/license.txt"
+      },
+      "count": 4133,
+      "path": "package/json/game-icons.json",
+      "referenceOnly": "licenses/CC-BY-3.0.txt"
+    },
+    "fad": {
+      "name": "FontAudio",
+      "author": {
+        "name": "@fefanto",
+        "url": "https://github.com/fefanto/fontaudio"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 155,
+      "path": "package/json/fad.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "academicons": {
+      "name": "Academicons",
+      "author": {
+        "name": "James Walsh",
+        "url": "https://github.com/jpswalsh/academicons"
+      },
+      "declared": {
+        "title": "Open Font License",
+        "spdx": "OFL-1.1",
+        "url": "https://scripts.sil.org/cms/scripts/page.php?site_id=nrsi&id=OFL"
+      },
+      "count": 158,
+      "path": "package/json/academicons.json",
+      "referenceOnly": "licenses/OFL-1.1.txt"
+    },
+    "wi": {
+      "name": "Weather Icons",
+      "author": {
+        "name": "Erik Flowers",
+        "url": "https://github.com/erikflowers/weather-icons"
+      },
+      "declared": {
+        "title": "Open Font License",
+        "spdx": "OFL-1.1",
+        "url": "https://scripts.sil.org/cms/scripts/page.php?site_id=nrsi&id=OFL"
+      },
+      "count": 219,
+      "path": "package/json/wi.json",
+      "referenceOnly": "licenses/OFL-1.1.txt"
+    },
+    "medical-icon": {
+      "name": "Medical Icons",
+      "author": {
+        "name": "Samuel Frémondière",
+        "url": "https://github.com/samcome/webfont-medical-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/samcome/webfont-medical-icons/blob/master/LICENSE"
+      },
+      "count": 144,
+      "path": "package/json/medical-icon.json",
+      "evidence": "licenses/aea052b8ad217f35.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/samcome/webfont-medical-icons@master/LICENSE",
+      "sha256LF": "aea052b8ad217f3568f1e7978c85ff09bc8b550ff815638eddb53c3341a47530"
+    },
+    "covid": {
+      "name": "Covid Icons",
+      "author": {
+        "name": "Streamline",
+        "url": "https://github.com/webalys-hq/streamline-vectors"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 142,
+      "path": "package/json/covid.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "siunta": {
+      "name": "Siunta Icons",
+      "author": {
+        "name": "Kokybiška svetainė",
+        "url": "https://github.com/ello-lithuania/siunta-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/ello-lithuania/siunta-icons/blob/main/LICENSE"
+      },
+      "count": 153,
+      "path": "package/json/siunta.json",
+      "evidence": "licenses/c3ec4e8ec9983446.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/ello-lithuania/siunta-icons@main/LICENSE",
+      "sha256LF": "c3ec4e8ec99834467e22d6ce9dd0c8d037f0adf86756789cca220cc109da6d0e"
+    },
+    "ginetex": {
+      "name": "Ginetex Care Symbols",
+      "author": {
+        "name": "YESSIR Organization",
+        "url": "https://github.com/yessir-web-tech/ginetex-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/yessir-web-tech/ginetex-icons/blob/main/LICENSE"
+      },
+      "count": 50,
+      "path": "package/json/ginetex.json",
+      "evidence": "licenses/17ee1bf77bb4395a.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/yessir-web-tech/ginetex-icons@main/LICENSE",
+      "sha256LF": "17ee1bf77bb4395ad5c065e0330051aba3251b2513f739ab7b5a21e467ede53b"
+    },
+    "esoteric": {
+      "name": "Esoteric Icons",
+      "author": {
+        "name": "Rosmaryn",
+        "url": "https://github.com/Rosmaryn-Dev/esoteric-icons"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 64,
+      "path": "package/json/esoteric.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "evicons": {
+      "name": "EVicons",
+      "author": {
+        "name": "Landolsi Digital",
+        "url": "https://github.com/evicons/evicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/evicons/evicons/blob/main/LICENSE"
+      },
+      "count": 92,
+      "path": "package/json/evicons.json",
+      "evidence": "licenses/fca24bc0f3af8d50.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/evicons/evicons@main/LICENSE",
+      "sha256LF": "fca24bc0f3af8d50687fa43065b1541bc4a84eeaa04cafb532488c35a81422ab"
+    },
+    "arcticons": {
+      "name": "Arcticons",
+      "author": {
+        "name": "Donnnno",
+        "url": "https://github.com/Arcticons-Team/Arcticons"
+      },
+      "declared": {
+        "title": "CC BY-SA 4.0",
+        "spdx": "CC-BY-SA-4.0",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "count": 16005,
+      "path": "package/json/arcticons.json",
+      "evidence": "licenses/28a9529c7d0bb4dc.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt",
+      "sha256LF": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+    },
+    "healthicons": {
+      "name": "Health Icons",
+      "author": {
+        "name": "Resolve to Save Lives",
+        "url": "https://github.com/resolvetosavelives/healthicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/resolvetosavelives/healthicons/blob/main/LICENSE"
+      },
+      "count": 2126,
+      "path": "package/json/healthicons.json",
+      "evidence": "licenses/d36196c6c2b0a983.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/resolvetosavelives/healthicons@main/LICENSE",
+      "sha256LF": "d36196c6c2b0a983415778adddf81bfe63c51f408e707a36fa2b029d65e92d06"
+    },
+    "streamline-memes": {
+      "name": "Memes",
+      "author": {
+        "name": "Streamline",
+        "url": "https://github.com/webalys-hq/streamline-vectors"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 84,
+      "path": "package/json/streamline-memes.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "withicons-soft3d": {
+      "name": "with icons Soft 3D",
+      "author": {
+        "name": "Evergrow",
+        "url": "https://github.com/withevergrow/withicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/withevergrow/withicons/blob/main/LICENSE"
+      },
+      "count": 1200,
+      "path": "package/json/withicons-soft3d.json",
+      "evidence": "licenses/66851097126d345f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/withevergrow/withicons@main/LICENSE",
+      "sha256LF": "66851097126d345f74bea7d0c5a255dfdfc2510d6fad429351c4155f497a27a5"
+    },
+    "meteocons": {
+      "name": "Meteocons",
+      "author": {
+        "name": "Bas Milius",
+        "url": "https://github.com/basmilius/weather-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/basmilius/weather-icons/blob/dev/LICENSE"
+      },
+      "count": 447,
+      "path": "package/json/meteocons.json",
+      "evidence": "licenses/0e32128207ca24b1.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/basmilius/weather-icons@dev/LICENSE",
+      "sha256LF": "0e32128207ca24b1eedb78d675f71e3d4dae2838c181e34adee847949edd8006"
+    },
+    "iconito": {
+      "name": "Iconito Food",
+      "author": {
+        "name": "Iconito",
+        "url": "https://github.com/iconi-to/free-food"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/iconi-to/free-food/blob/main/LICENSE"
+      },
+      "count": 120,
+      "path": "package/json/iconito.json",
+      "evidence": "licenses/af7a538bfd2e7aac.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/iconi-to/free-food@main/LICENSE",
+      "sha256LF": "af7a538bfd2e7aac2eee8ae3d8ebbe6a8221377c7c2f290d59d453c6766f674e"
+    },
+    "la": {
+      "name": "Line Awesome",
+      "author": {
+        "name": "Icons8",
+        "url": "https://github.com/icons8/line-awesome"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0"
+      },
+      "count": 1544,
+      "path": "package/json/la.json",
+      "evidence": "licenses/cfc7749b96f63bd3.txt",
+      "retrievedFrom": "https://www.apache.org/licenses/LICENSE-2.0",
+      "sha256LF": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "eva": {
+      "name": "Eva Icons",
+      "author": {
+        "name": "Akveo",
+        "url": "https://github.com/akveo/eva-icons/"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/akveo/eva-icons/blob/master/LICENSE.txt"
+      },
+      "count": 490,
+      "path": "package/json/eva.json",
+      "evidence": "licenses/4788c563f8871931.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/akveo/eva-icons@master/LICENSE.txt",
+      "sha256LF": "4788c563f8871931bce41ede59379a5277ac1a473e289f9100924149ce8bd311"
+    },
+    "ci": {
+      "name": "coolicons v4",
+      "author": {
+        "name": "Kryston Schwarze",
+        "url": "https://github.com/krystonschwarze/coolicons"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 442,
+      "path": "package/json/ci.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "dashicons": {
+      "name": "Dashicons",
+      "author": {
+        "name": "WordPress",
+        "url": "https://github.com/WordPress/dashicons"
+      },
+      "declared": {
+        "title": "GPL",
+        "spdx": "GPL-2.0-or-later",
+        "url": "https://github.com/WordPress/dashicons/blob/master/gpl.txt"
+      },
+      "count": 342,
+      "path": "package/json/dashicons.json",
+      "evidence": "licenses/8ceb4b9ee5adedde.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/WordPress/dashicons/LICENSE",
+      "sha256LF": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+    },
+    "flat-color-icons": {
+      "name": "Flat Color Icons",
+      "author": {
+        "name": "Icons8",
+        "url": "https://github.com/icons8/flat-Color-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT"
+      },
+      "count": 329,
+      "path": "package/json/flat-color-icons.json",
+      "referenceOnly": "licenses/MIT.txt"
+    },
+    "entypo": {
+      "name": "Entypo+",
+      "author": {
+        "name": "Daniel Bruce",
+        "url": "https://github.com/chancancode/entypo-plus"
+      },
+      "declared": {
+        "title": "CC BY-SA 4.0",
+        "spdx": "CC-BY-SA-4.0",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "count": 321,
+      "path": "package/json/entypo.json",
+      "evidence": "licenses/28a9529c7d0bb4dc.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt",
+      "sha256LF": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+    },
+    "foundation": {
+      "name": "Foundation",
+      "author": {
+        "name": "Zurb",
+        "url": "https://github.com/zurb/foundation-icon-fonts"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT"
+      },
+      "count": 283,
+      "path": "package/json/foundation.json",
+      "referenceOnly": "licenses/MIT.txt"
+    },
+    "raphael": {
+      "name": "Raphael",
+      "author": {
+        "name": "Dmitry Baranovskiy",
+        "url": "https://github.com/dmitrybaranovskiy/raphael"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT"
+      },
+      "count": 266,
+      "path": "package/json/raphael.json",
+      "referenceOnly": "licenses/MIT.txt"
+    },
+    "icons8": {
+      "name": "Icons8 Windows 10 Icons",
+      "author": {
+        "name": "Icons8",
+        "url": "https://github.com/icons8/windows-10-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT"
+      },
+      "count": 234,
+      "path": "package/json/icons8.json",
+      "referenceOnly": "licenses/MIT.txt"
+    },
+    "iwwa": {
+      "name": "Innowatio Font",
+      "author": {
+        "name": "Innowatio",
+        "url": "https://github.com/innowatio/iwwa-icons"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0"
+      },
+      "count": 105,
+      "path": "package/json/iwwa.json",
+      "evidence": "licenses/cfc7749b96f63bd3.txt",
+      "retrievedFrom": "https://www.apache.org/licenses/LICENSE-2.0",
+      "sha256LF": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "gala": {
+      "name": "Gala Icons",
+      "author": {
+        "name": "Jake Wells",
+        "url": "https://github.com/cyberalien/gala-icons"
+      },
+      "declared": {
+        "title": "GPL",
+        "spdx": "GPL-3.0",
+        "url": "https://github.com/cyberalien/gala-icons/blob/main/LICENSE"
+      },
+      "count": 51,
+      "path": "package/json/gala.json",
+      "evidence": "licenses/3972dc9744f6499f.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/cyberalien/gala-icons@main/LICENSE",
+      "sha256LF": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    "heroicons-outline": {
+      "name": "HeroIcons v1 Outline",
+      "author": {
+        "name": "Refactoring UI Inc",
+        "url": "https://github.com/tailwindlabs/heroicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/tailwindlabs/heroicons/blob/master/LICENSE"
+      },
+      "count": 230,
+      "path": "package/json/heroicons-outline.json",
+      "evidence": "licenses/60e0b68c0f35c078.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/tailwindlabs/heroicons@master/LICENSE",
+      "sha256LF": "60e0b68c0f35c078eef3a5d29419d0b03ff84ec1df9c3f9d6e39a519a5ae7985"
+    },
+    "heroicons-solid": {
+      "name": "HeroIcons v1 Solid",
+      "author": {
+        "name": "Refactoring UI Inc",
+        "url": "https://github.com/tailwindlabs/heroicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/tailwindlabs/heroicons/blob/master/LICENSE"
+      },
+      "count": 230,
+      "path": "package/json/heroicons-solid.json",
+      "evidence": "licenses/60e0b68c0f35c078.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/tailwindlabs/heroicons@master/LICENSE",
+      "sha256LF": "60e0b68c0f35c078eef3a5d29419d0b03ff84ec1df9c3f9d6e39a519a5ae7985"
+    },
+    "bx": {
+      "name": "BoxIcons v2",
+      "author": {
+        "name": "Boxicons",
+        "url": "https://github.com/box-icons/boxicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/box-icons/boxicons/blob/main/LICENSE"
+      },
+      "count": 814,
+      "path": "package/json/bx.json",
+      "evidence": "licenses/dca215a1be0e0c7e.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/box-icons/boxicons@main/LICENSE",
+      "sha256LF": "dca215a1be0e0c7ea96fe338a869bcd313313049d8bdc3da9f2822fa293193e4"
+    },
+    "bxs": {
+      "name": "BoxIcons v2 Solid",
+      "author": {
+        "name": "Boxicons",
+        "url": "https://github.com/box-icons/boxicons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/box-icons/boxicons/blob/main/LICENSE"
+      },
+      "count": 665,
+      "path": "package/json/bxs.json",
+      "evidence": "licenses/dca215a1be0e0c7e.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/box-icons/boxicons@main/LICENSE",
+      "sha256LF": "dca215a1be0e0c7ea96fe338a869bcd313313049d8bdc3da9f2822fa293193e4"
+    },
+    "fa6-solid": {
+      "name": "Font Awesome 6 Solid",
+      "author": {
+        "name": "Dave Gandy",
+        "url": "https://github.com/FortAwesome/Font-Awesome"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 1402,
+      "path": "package/json/fa6-solid.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "fa6-regular": {
+      "name": "Font Awesome 6 Regular",
+      "author": {
+        "name": "Dave Gandy",
+        "url": "https://github.com/FortAwesome/Font-Awesome"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 163,
+      "path": "package/json/fa6-regular.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "fa6-brands": {
+      "name": "Font Awesome 6 Brands",
+      "author": {
+        "name": "Dave Gandy",
+        "url": "https://github.com/FortAwesome/Font-Awesome"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 495,
+      "path": "package/json/fa6-brands.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "fa-solid": {
+      "name": "Font Awesome 5 Solid",
+      "author": {
+        "name": "Dave Gandy",
+        "url": "https://github.com/FortAwesome/Font-Awesome"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 1001,
+      "path": "package/json/fa-solid.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "fa-regular": {
+      "name": "Font Awesome 5 Regular",
+      "author": {
+        "name": "Dave Gandy",
+        "url": "https://github.com/FortAwesome/Font-Awesome"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 151,
+      "path": "package/json/fa-regular.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "fa-brands": {
+      "name": "Font Awesome 5 Brands",
+      "author": {
+        "name": "Dave Gandy",
+        "url": "https://github.com/FortAwesome/Font-Awesome"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 457,
+      "path": "package/json/fa-brands.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "fa": {
+      "name": "Font Awesome 4",
+      "author": {
+        "name": "Dave Gandy",
+        "url": "https://github.com/FortAwesome/Font-Awesome/tree/fa-4"
+      },
+      "declared": {
+        "title": "Open Font License",
+        "spdx": "OFL-1.1",
+        "url": "https://scripts.sil.org/cms/scripts/page.php?site_id=nrsi&id=OFL"
+      },
+      "count": 678,
+      "path": "package/json/fa.json",
+      "referenceOnly": "licenses/OFL-1.1.txt"
+    },
+    "fluent-mdl2": {
+      "name": "Fluent UI MDL2",
+      "author": {
+        "name": "Microsoft Corporation",
+        "url": "https://github.com/microsoft/fluentui/tree/master/packages/react-icons-mdl2"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/microsoft/fluentui/blob/master/packages/react-icons-mdl2/LICENSE"
+      },
+      "count": 1735,
+      "path": "package/json/fluent-mdl2.json",
+      "evidence": "licenses/4d0c29b5ff791769.txt",
+      "retrievedFrom": "https://raw.githubusercontent.com/microsoft/fluentui/HEAD/packages/react-icons-mdl2/LICENSE",
+      "sha256LF": "4d0c29b5ff7917695e6ed0c1f358624faf4340da1232bb1d684ccc12b5afeffd"
+    },
+    "fontisto": {
+      "name": "Fontisto",
+      "author": {
+        "name": "Kenan Gündoğan",
+        "url": "https://github.com/kenangundogan/fontisto"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/kenangundogan/fontisto/blob/master/LICENSE"
+      },
+      "count": 615,
+      "path": "package/json/fontisto.json",
+      "evidence": "licenses/5a4e7aff65f0b7cb.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/kenangundogan/fontisto@master/LICENSE",
+      "sha256LF": "5a4e7aff65f0b7cb83c0f9b52a9f675a33fb57764e1ecd8f1a706bb4d9ecc6b0"
+    },
+    "icomoon-free": {
+      "name": "IcoMoon Free",
+      "author": {
+        "name": "Keyamoon",
+        "url": "https://github.com/Keyamoon/IcoMoon-Free"
+      },
+      "declared": {
+        "title": "GPL",
+        "spdx": "GPL-3.0-or-later",
+        "url": "https://www.gnu.org/licenses/gpl.html"
+      },
+      "count": 491,
+      "path": "package/json/icomoon-free.json",
+      "referenceOnly": "licenses/GPL-3.0-or-later.txt"
+    },
+    "subway": {
+      "name": "Subway Icon Set",
+      "author": {
+        "name": "Mariusz Ostrowski",
+        "url": "https://github.com/mariuszostrowski/subway"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "count": 306,
+      "path": "package/json/subway.json",
+      "evidence": "licenses/9ba9550ad48438d0.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "sha256LF": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    "oi": {
+      "name": "Open Iconic",
+      "author": {
+        "name": "Iconic",
+        "url": "https://github.com/iconic/open-iconic"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/iconic/open-iconic/blob/master/ICON-LICENSE"
+      },
+      "count": 223,
+      "path": "package/json/oi.json",
+      "evidence": "licenses/b3f22ce84cba8df3.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/iconic/open-iconic@master/ICON-LICENSE",
+      "sha256LF": "b3f22ce84cba8df34011f5d420ec87ad75d7f91700f21cdc8589ee388594325e"
+    },
+    "wpf": {
+      "name": "Icons8 Windows 8 Icons",
+      "author": {
+        "name": "Icons8",
+        "url": "https://github.com/icons8/WPF-UI-Framework"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT"
+      },
+      "count": 200,
+      "path": "package/json/wpf.json",
+      "referenceOnly": "licenses/MIT.txt"
+    },
+    "simple-line-icons": {
+      "name": "Simple line icons",
+      "author": {
+        "name": "Sabbir Ahmed",
+        "url": "https://github.com/thesabbir/simple-line-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/thesabbir/simple-line-icons/blob/master/LICENSE.md"
+      },
+      "count": 189,
+      "path": "package/json/simple-line-icons.json",
+      "evidence": "licenses/976d947830960c57.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/thesabbir/simple-line-icons@master/LICENSE.md",
+      "sha256LF": "976d947830960c57ad2b3c697dc4c835260876553356e257a3cb023620e4f457"
+    },
+    "et": {
+      "name": "Elegant",
+      "author": {
+        "name": "Kenny Sing",
+        "url": "https://github.com/pprince/etlinefont-bower"
+      },
+      "declared": {
+        "title": "GPL 3.0",
+        "spdx": "GPL-3.0-or-later",
+        "url": "https://www.gnu.org/licenses/gpl.html"
+      },
+      "count": 100,
+      "path": "package/json/et.json",
+      "referenceOnly": "licenses/GPL-3.0-or-later.txt"
+    },
+    "el": {
+      "name": "Elusive Icons",
+      "author": {
+        "name": "Team Redux",
+        "url": "https://github.com/dovy/elusive-icons"
+      },
+      "declared": {
+        "title": "Open Font License",
+        "spdx": "OFL-1.1",
+        "url": "https://scripts.sil.org/cms/scripts/page.php?site_id=nrsi&id=OFL"
+      },
+      "count": 304,
+      "path": "package/json/el.json",
+      "referenceOnly": "licenses/OFL-1.1.txt"
+    },
+    "vaadin": {
+      "name": "Vaadin Icons",
+      "author": {
+        "name": "Vaadin",
+        "url": "https://github.com/vaadin/web-components"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0"
+      },
+      "count": 636,
+      "path": "package/json/vaadin.json",
+      "referenceOnly": "licenses/Apache-2.0.txt"
+    },
+    "grommet-icons": {
+      "name": "Grommet Icons",
+      "author": {
+        "name": "Grommet",
+        "url": "https://github.com/grommet/grommet-icons"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://www.apache.org/licenses/LICENSE-2.0"
+      },
+      "count": 636,
+      "path": "package/json/grommet-icons.json",
+      "evidence": "licenses/cfc7749b96f63bd3.txt",
+      "retrievedFrom": "https://www.apache.org/licenses/LICENSE-2.0",
+      "sha256LF": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "whh": {
+      "name": "WebHostingHub Glyphs",
+      "author": {
+        "name": "WebHostingHub"
+      },
+      "declared": {
+        "title": "Open Font License",
+        "spdx": "OFL-1.1",
+        "url": "https://scripts.sil.org/cms/scripts/page.php?site_id=nrsi&id=OFL"
+      },
+      "count": 2125,
+      "path": "package/json/whh.json",
+      "referenceOnly": "licenses/OFL-1.1.txt"
+    },
+    "si-glyph": {
+      "name": "SmartIcons Glyph",
+      "author": {
+        "name": "SmartIcons"
+      },
+      "declared": {
+        "title": "CC BY SA 4.0",
+        "spdx": "CC-BY-SA-4.0",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "count": 799,
+      "path": "package/json/si-glyph.json",
+      "evidence": "licenses/28a9529c7d0bb4dc.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt",
+      "sha256LF": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+    },
+    "zmdi": {
+      "name": "Material Design Iconic Font",
+      "author": {
+        "name": "MDI Community",
+        "url": "https://github.com/zavoloklom/material-design-iconic-font"
+      },
+      "declared": {
+        "title": "Open Font License",
+        "spdx": "OFL-1.1"
+      },
+      "count": 777,
+      "path": "package/json/zmdi.json",
+      "referenceOnly": "licenses/OFL-1.1.txt"
+    },
+    "ls": {
+      "name": "Ligature Symbols",
+      "author": {
+        "name": "Kazuyuki Motoyama",
+        "url": "https://github.com/kudakurage/LigatureSymbols"
+      },
+      "declared": {
+        "title": "Open Font License",
+        "spdx": "OFL-1.1",
+        "url": "https://scripts.sil.org/cms/scripts/page.php?site_id=nrsi&id=OFL"
+      },
+      "count": 348,
+      "path": "package/json/ls.json",
+      "referenceOnly": "licenses/OFL-1.1.txt"
+    },
+    "bpmn": {
+      "name": "BPMN",
+      "author": {
+        "name": "Camunda Services GmbH",
+        "url": "https://github.com/bpmn-io/bpmn-font"
+      },
+      "declared": {
+        "title": "Open Font License",
+        "spdx": "OFL-1.1",
+        "url": "https://github.com/bpmn-io/bpmn-font/blob/master/LICENSE"
+      },
+      "count": 112,
+      "path": "package/json/bpmn.json",
+      "evidence": "licenses/e8b9c68080696086.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/bpmn-io/bpmn-font@master/LICENSE",
+      "sha256LF": "e8b9c680806960866fef0bddc98903f61b0e4a53de59fb1e90c0c2723eb06c02"
+    },
+    "flat-ui": {
+      "name": "Flat UI Icons",
+      "author": {
+        "name": "Designmodo, Inc.",
+        "url": "https://github.com/designmodo/Flat-UI"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/designmodo/Flat-UI/blob/master/LICENSE"
+      },
+      "count": 100,
+      "path": "package/json/flat-ui.json",
+      "referenceOnly": "licenses/MIT.txt"
+    },
+    "vs": {
+      "name": "Vesper Icons",
+      "author": {
+        "name": "TableCheck",
+        "url": "https://github.com/kkvesper/vesper-icons"
+      },
+      "declared": {
+        "title": "Open Font License",
+        "spdx": "OFL-1.1",
+        "url": "https://scripts.sil.org/cms/scripts/page.php?site_id=nrsi&id=OFL"
+      },
+      "count": 159,
+      "path": "package/json/vs.json",
+      "referenceOnly": "licenses/OFL-1.1.txt"
+    },
+    "topcoat": {
+      "name": "TopCoat Icons",
+      "author": {
+        "name": "TopCoat",
+        "url": "https://github.com/topcoat/icons"
+      },
+      "declared": {
+        "title": "Apache 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://github.com/topcoat/icons/blob/master/LICENSE"
+      },
+      "count": 89,
+      "path": "package/json/topcoat.json",
+      "evidence": "licenses/66d1b199372f772d.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/topcoat/icons@master/LICENSE",
+      "sha256LF": "66d1b199372f772dbefe028d43ecdb2b882abca17cd7e03c9ec9b1f5a7cb8cb7"
+    },
+    "il": {
+      "name": "Icalicons",
+      "author": {
+        "name": "Icalia Labs"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT"
+      },
+      "count": 84,
+      "path": "package/json/il.json",
+      "referenceOnly": "licenses/MIT.txt"
+    },
+    "websymbol": {
+      "name": "Web Symbols Liga",
+      "author": {
+        "name": "Just Be Nice studio"
+      },
+      "declared": {
+        "title": "Open Font License",
+        "spdx": "OFL-1.1",
+        "url": "https://scripts.sil.org/cms/scripts/page.php?site_id=nrsi&id=OFL"
+      },
+      "count": 85,
+      "path": "package/json/websymbol.json",
+      "referenceOnly": "licenses/OFL-1.1.txt"
+    },
+    "fontelico": {
+      "name": "Fontelico",
+      "author": {
+        "name": "Fontello",
+        "url": "https://github.com/fontello/fontelico.font"
+      },
+      "declared": {
+        "title": "CC BY SA",
+        "spdx": "CC-BY-SA-3.0",
+        "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "count": 34,
+      "path": "package/json/fontelico.json",
+      "evidence": "licenses/3f941b3b89cf7b83.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by-sa/3.0/legalcode.txt",
+      "sha256LF": "3f941b3b89cf7b8370ceb83cc76d2120d471b58735d8ca60238a751a48d7f72f"
+    },
+    "ps": {
+      "name": "PrestaShop Icons",
+      "author": {
+        "name": "PrestaShop",
+        "url": "https://github.com/PrestaShop/prestashop-icon-font"
+      },
+      "declared": {
+        "title": "CC BY-NC 4.0",
+        "spdx": "CC-BY-NC-4.0",
+        "url": "https://creativecommons.org/licenses/by-nc/4.0/"
+      },
+      "count": 479,
+      "path": "package/json/ps.json",
+      "evidence": "licenses/41003d4a74749c02.txt",
+      "retrievedFrom": "https://creativecommons.org/licenses/by-nc/4.0/legalcode.txt",
+      "sha256LF": "41003d4a74749c0220e33dd415042164b5a1093ed401f36277234f772d22d3d0"
+    },
+    "feather": {
+      "name": "Feather Icons",
+      "author": {
+        "name": "Cole Bemis",
+        "url": "https://github.com/feathericons/feather"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/feathericons/feather/blob/master/LICENSE"
+      },
+      "count": 286,
+      "path": "package/json/feather.json",
+      "evidence": "licenses/308028e93fcf8497.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/feathericons/feather@master/LICENSE",
+      "sha256LF": "308028e93fcf84972523cdf6e616f73168546b4953895f516d01287f16fe7bee"
+    },
+    "mono-icons": {
+      "name": "Mono Icons",
+      "author": {
+        "name": "Mono",
+        "url": "https://github.com/mono-company/mono-icons"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/mono-company/mono-icons/blob/master/LICENSE.md"
+      },
+      "count": 180,
+      "path": "package/json/mono-icons.json",
+      "evidence": "licenses/e334b3c64b09ec92.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/mono-company/mono-icons@master/LICENSE.md",
+      "sha256LF": "e334b3c64b09ec92f52f5cb397515fd536f703a852ccdbd1435e00eb099592f9"
+    },
+    "pepicons": {
+      "name": "Pepicons",
+      "author": {
+        "name": "CyCraft",
+        "url": "https://github.com/CyCraft/pepicons"
+      },
+      "declared": {
+        "title": "CC BY 4.0",
+        "spdx": "CC-BY-4.0",
+        "url": "https://github.com/CyCraft/pepicons/blob/dev/LICENSE"
+      },
+      "count": 428,
+      "path": "package/json/pepicons.json",
+      "evidence": "licenses/dbb19cb7bda19afe.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/CyCraft/pepicons@dev/LICENSE",
+      "sha256LF": "dbb19cb7bda19afef40f19094a668dfe61375cfd57c49d33c660bdb76676b5c5"
+    },
+    "fluent-emoji": {
+      "name": "Fluent Emoji",
+      "author": {
+        "name": "Microsoft Corporation",
+        "url": "https://github.com/microsoft/fluentui-emoji"
+      },
+      "declared": {
+        "title": "MIT",
+        "spdx": "MIT",
+        "url": "https://github.com/microsoft/fluentui-emoji/blob/main/LICENSE"
+      },
+      "count": 3126,
+      "path": "package/json/fluent-emoji.json",
+      "evidence": "licenses/c2cfccb812fe4821.txt",
+      "retrievedFrom": "https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/LICENSE",
+      "sha256LF": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+    }
+  }
+}

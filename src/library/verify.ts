@@ -1,3 +1,4 @@
+import { verifyCollections } from './verifyCollections.ts'
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import { catalog, categories, origin } from './catalog.ts'
@@ -48,4 +49,5 @@ export function verifyLibrary(
     throw Error('素材清单与已核验文件不一致')
   if (categories.some((category) => !entries.some((entry) => entry.category === category)))
     throw Error('内置素材分类不完整')
+  if (entries === catalog) verifyCollections()
 }

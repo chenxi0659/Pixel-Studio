@@ -1,4 +1,4 @@
-import { catalog, type Drawing } from './catalog'
+import { catalog } from './catalog'
 
 const sources = import.meta.glob<string>('./drawings/*.svg', {
   query: '?raw',
@@ -31,7 +31,7 @@ export function encodePng(image: HTMLImageElement, scale = 1) {
   })
 }
 
-export async function drawingFile(drawing: Drawing & { preview: string }) {
+export async function drawingFile(drawing: { name: string; preview: string }) {
   const image = new Image()
   image.src = drawing.preview
   await image.decode()

@@ -1,8 +1,22 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Dialog } from 'radix-ui'
-import { Folder, Heart, Images, Plus, Search, Sparkles, Sticker, Trash2, X } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Smile,
+  Folder,
+  Heart,
+  Images,
+  Plus,
+  Search,
+  Sparkles,
+  Sticker,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { artRecipes } from '../core/artRecipe'
 import { categories, origin as rights } from '../library/catalog'
+import { collections, builtinCollection, searchText, type Builtin } from '../library/collections'
 import { drawings } from '../library/images'
 import { chooseMaterials } from '../library/materials'
 import {
@@ -47,6 +61,7 @@ function Picture({ item, large = false }: { item: Material; large?: boolean }) {
       <span className="ps-material-image">
         <img
           ref={ref}
+          loading={large ? 'eager' : 'lazy'}
           draggable={false}
           alt={large ? item.name : ''}
           onLoad={
@@ -62,6 +77,36 @@ function Picture({ item, large = false }: { item: Material; large?: boolean }) {
         </small>
       )}
     </>
+  )
+}
+
+const pageSize = 48
+
+function Credit({ item }: { item: Builtin }) {
+  const [text, setText] = useState('')
+  return (
+    <div className="ps-material-credit">
+      <p>
+        {item.author} · {item.license}
+        <br />
+        {item.notice}
+      </p>
+      <details
+        onToggle={(event) => {
+          if (!event.currentTarget.open || text) return
+          fetch(item.evidence)
+            .then((response) => {
+              if (!response.ok) throw Error()
+              return response.text()
+            })
+            .then(setText, () => setText('无法读取许可文件'))
+        }}
+      >
+        <summary>来源与许可原文</summary>
+        <p>{item.source}</p>
+        <pre>{text}</pre>
+      </details>
+    </div>
   )
 }
 
@@ -81,6 +126,9 @@ export function MaterialLibrary({ origin, frame, insert, close }: Props) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState(frame ? 'recommend' : 'all')
   const [choice, setChoice] = useState('')
+  const [builtins, setBuiltins] = useState<Builtin[]>([])
+  const [page, setPage] = useState(0)
+  const [group, setGroup] = useState('')
   const packs = library?.packs ?? []
   const favorites = new Set(library?.favorites)
   const pack = packs.find((p) => p.id === filter)
@@ -96,23 +144,57 @@ export function MaterialLibrary({ origin, frame, insert, close }: Props) {
     })),
   )
   const recommended = drawings.filter((item) => frame && item.styles.includes(frame))
-  const all: Material[] = [...drawings, ...personal]
-  const terms = query.trim().toLowerCase().split(/\s+/u)
-  const matches = (filter === 'recommend' ? recommended : all).filter((item: Material) => {
-    if (filter === 'favorites' && !favorites.has(item.id)) return false
+  const normalized = searchText(query).trim()
+  const terms = normalized.split(/\s+/u)
+  const exactEmoji = normalized && builtins.some((item) => item.codes.includes(normalized))
+  const matches: (Material | Builtin)[] = []
+  const groups = new Set<string>()
+  function include(item: Material | Builtin) {
+    const credit = 'evidence' in item ? item : undefined
+    if (filter === 'favorites' && !favorites.has(item.id)) return
     if (
       !['all', 'favorites', 'recommend'].includes(filter) &&
-      (item.pack ?? item.category) !== filter
+      (('pack' in item && item.pack) || item.category) !== filter
     )
-      return false
-    const text = `${item.name} ${item.category} ${item.tags}`.toLowerCase()
-    return terms.every((term) => text.includes(term))
-  })
-  const selected: Material | undefined = matches.find((item) => item.id === choice) ?? matches[0]
+      return
+    if (filter === 'all' || filter === 'Emoji') {
+      const section =
+        filter === 'Emoji'
+          ? credit?.group
+          : (credit?.collection ?? ('pack' in item ? '本机导入' : '原创图案'))
+      if (section) groups.add(section)
+      if (group && group !== section) return
+    }
+    if (exactEmoji && credit?.emoji && !credit.codes.includes(normalized)) return
+    const text = credit?.searchable ?? searchText([item.name, item.category, item.tags].join(' '))
+    if (terms.every((term) => text.includes(term))) matches.push(item)
+  }
+  if (filter === 'recommend') {
+    for (const item of recommended) include(item)
+  } else {
+    for (const item of drawings) include(item)
+    for (const item of personal) include(item)
+    for (const item of builtins) include(item)
+  }
+  const pages = Math.ceil(matches.length / pageSize)
+  const current = Math.max(0, Math.min(page, pages - 1))
+  const visible = matches.slice(current * pageSize, (current + 1) * pageSize)
+  const selected = visible.find((item) => item.id === choice) ?? visible[0]
+  function turn(next: number) {
+    setPage(next)
+    setChoice('')
+    setError('')
+  }
   const favorite = !!selected && favorites.has(selected.id)
 
   useEffect(() => {
     let active = true
+    Promise.allSettled(collections.map(builtinCollection)).then((results) => {
+      if (!active) return
+      setBuiltins(results.flatMap((result) => (result.status === 'fulfilled' ? result.value : [])))
+      if (results.some((result) => result.status === 'rejected'))
+        setWarning('部分内置素材包未能加载，请重新打开素材库。')
+    })
     readLibrary().then(
       (next) => {
         if (active) setLibrary(next)
@@ -141,6 +223,8 @@ export function MaterialLibrary({ origin, frame, insert, close }: Props) {
     setMode('browse')
     setError('')
     setFilter(next)
+    setPage(0)
+    setGroup('')
     setChoice('')
     setQuery('')
     setConfirmed(false)
@@ -242,6 +326,7 @@ export function MaterialLibrary({ origin, frame, insert, close }: Props) {
                   placeholder="搜索名称、分类或关键词"
                   value={query}
                   onChange={(e) => {
+                    setPage(0)
                     setQuery(e.target.value)
                     setChoice('')
                     setError('')
@@ -262,6 +347,7 @@ export function MaterialLibrary({ origin, frame, insert, close }: Props) {
                 {category('favorites', '我的收藏', <Heart />)}
                 {style && category('recommend', `${style}推荐`, <Sparkles />)}
                 <small>内置分类</small>
+                {category('Emoji', 'Emoji', <Smile />)}
                 {categories.map((label) => category(label, label))}
                 <small>本机素材包</small>
                 {packs.map((p) => category(p.id, p.name, <Folder />))}
@@ -281,6 +367,44 @@ export function MaterialLibrary({ origin, frame, insert, close }: Props) {
               <div className="ps-material-list">
                 <div className="ps-material-count">
                   <span role="status">{matches.length} 项素材</span>
+                  {(filter === 'Emoji' || filter === 'all') && (
+                    <select
+                      aria-label={filter === 'Emoji' ? 'Emoji 分类' : '素材来源'}
+                      value={group}
+                      onChange={(event) => {
+                        setGroup(event.target.value)
+                        turn(0)
+                      }}
+                    >
+                      <option value="">{filter === 'Emoji' ? '全部表情' : '全部来源'}</option>
+                      {[...groups].map((name) => (
+                        <option key={name}>{name}</option>
+                      ))}
+                    </select>
+                  )}
+                  {pages > 1 && (
+                    <div className="ps-material-pages">
+                      <Button
+                        size="small"
+                        aria-label="上一页"
+                        disabled={current === 0}
+                        onClick={() => turn(current - 1)}
+                      >
+                        <ChevronLeft />
+                      </Button>
+                      <span>
+                        {current + 1} / {pages}
+                      </span>
+                      <Button
+                        size="small"
+                        aria-label="下一页"
+                        disabled={current + 1 === pages}
+                        onClick={() => turn(current + 1)}
+                      >
+                        <ChevronRight />
+                      </Button>
+                    </div>
+                  )}
                   {pack && (
                     <Button
                       size="small"
@@ -294,8 +418,11 @@ export function MaterialLibrary({ origin, frame, insert, close }: Props) {
                     </Button>
                   )}
                 </div>
-                <div className="ps-material-grid" key={filter + ':' + query}>
-                  {matches.map((item) => (
+                <div
+                  className="ps-material-grid"
+                  key={JSON.stringify([filter, query, current, group])}
+                >
+                  {visible.map((item) => (
                     <button
                       key={item.id}
                       type="button"
@@ -312,7 +439,11 @@ export function MaterialLibrary({ origin, frame, insert, close }: Props) {
                       <bdi>{item.name}</bdi>
                     </button>
                   ))}
-                  {!matches.length && <p>{query ? '未找到匹配的素材' : '还没有收藏的素材'}</p>}
+                  {!matches.length && (
+                    <p>
+                      {filter === 'favorites' && !query ? '还没有收藏的素材' : '未找到匹配的素材'}
+                    </p>
+                  )}
                 </div>
               </div>
               <section className="ps-material-detail" aria-label="素材预览">
@@ -323,7 +454,9 @@ export function MaterialLibrary({ origin, frame, insert, close }: Props) {
                       <h3>
                         <bdi>{selected.name}</bdi>
                       </h3>
-                      {selected.pack ? (
+                      {'evidence' in selected ? (
+                        <Credit key={'credit-' + selected.id} item={selected} />
+                      ) : selected.pack ? (
                         <p>本机导入 · 使用与分享前请确认图片授权。</p>
                       ) : (
                         <p>

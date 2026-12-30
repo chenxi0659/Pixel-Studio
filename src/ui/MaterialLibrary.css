@@ -258,3 +258,33 @@
     height: 120px;
   }
 }
+.ps-material-count {
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.ps-material-count select {
+  color: var(--fg);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 4px;
+}
+.ps-material-pages {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.ps-material-credit {
+  user-select: text;
+  font-size: 12px;
+}
+.ps-material-credit summary {
+  cursor: pointer;
+  margin-top: 8px;
+  color: var(--accent);
+}
+.ps-material-credit pre {
+  white-space: pre-wrap;
+  font: inherit;
+}

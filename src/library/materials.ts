@@ -1,6 +1,7 @@
 import { importLayer, previewFile } from '../assets'
 import type { Project } from '../model'
 import { pickImages } from '../native'
+import { builtinFile } from './collections'
 import { drawingFile, drawings, encodePng } from './images'
 import { readLibrary, type LocalMaterial } from './storage'
 
@@ -36,8 +37,19 @@ async function personalFile(id: string) {
 }
 
 export async function materialLayer(id: string, project: Project) {
-  const drawing = drawings.find((item) => item.id === id)
-  const file = drawing ? await drawingFile(drawing) : await personalFile(id)
-  // Preserve four source samples per axis for the initial 4× export.
-  return importLayer(file, project, 0, drawing ? 0.25 : 1)
+  if (id.startsWith('custom-')) return importLayer(await personalFile(id), project, 0)
+  const drawing = drawings.find((item) => item.id === id) ?? (await builtinFile(id))
+  // Keep original raster bytes. Vectors are rendered once for a self-contained project.
+  if ('file' in drawing && !drawing.file.endsWith('.svg')) {
+    const response = await fetch(drawing.preview)
+    if (!response.ok) throw Error('读取内置图片失败')
+    const blob = await response.blob()
+    const file = new File(
+      [blob],
+      drawing.name + drawing.file.slice(drawing.file.lastIndexOf('.')),
+      { type: blob.type },
+    )
+    return importLayer(file, project, 0, 0.25)
+  }
+  return importLayer(await drawingFile(drawing), project, 0, 0.25)
 }

@@ -1,0 +1,1962 @@
+Open Collage / gwengo
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/index.json
+依据本版本逐图权利记录。Open Collage 已抠图，Pixel Studio 按比例缩至最长边不超过 2048，转为透明 WebP。绿松石原作 Turquoise Cerillos Smithsonian © Tim Evanson，改编图沿用 CC BY-SA 2.0。公有领域标记仅说明原始权利记录，使用时留意本地法律。
+
+版画 · 美人蕉 / engraving-canna-01
+Hortus Eystettensis, 1640 (BHL 45339 354) - Classis Autumnalis 14
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/engraving/engraving-canna-01.png
+https://commons.wikimedia.org/wiki/File:Hortus_Eystettensis,_1640_(BHL_45339_354)_-_Classis_Autumnalis_14.jpg
+Basilius Besler, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Hortus_Eystettensis,_1640_(BHL_45339_354)_-_Classis_Autumnalis_14.jpg
+PDM-1.0 https://creativecommons.org/publicdomain/mark/1.0/
+Wikimedia Commons file page gives license 'Public domain', Copyrighted False. Read from the file's extmetadata on 2026-12-14
+2026-12-14
+可商用、修改、再分发。公有领域标记，留意当地版权期限。
+
+版画 · 柱头 / engraving-capital-01
+Composite capital with measurements
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/engraving/engraving-capital-01.png
+https://www.metmuseum.org/art/collection/search/415342
+The Metropolitan Museum of Art, Bequest of Phyllis Massar, 2011
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+版画 · 贝母花 / engraving-fritillary-01
+Hortus Eystettensis, 1640 (BHL 45339 091) - Classis Verna 80
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/engraving/engraving-fritillary-01.png
+https://commons.wikimedia.org/wiki/File:Hortus_Eystettensis,_1640_(BHL_45339_091)_-_Classis_Verna_80.jpg
+Basilius Besler, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Hortus_Eystettensis,_1640_(BHL_45339_091)_-_Classis_Verna_80.jpg
+PDM-1.0 https://creativecommons.org/publicdomain/mark/1.0/
+Wikimedia Commons file page gives license 'Public domain', Copyrighted False. Read from the file's extmetadata on 2026-12-14
+2026-12-14
+可商用、修改、再分发。公有领域标记，留意当地版权期限。
+
+博物画 · 乌头 / natural-history-aconite-01
+Aconitum napellus - Köhler–s Medizinal-Pflanzen-151
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-aconite-01.png
+https://commons.wikimedia.org/wiki/File:Aconitum_napellus_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-151.jpg
+Franz Eugen Köhler, Köhler's Medizinal-Pflanzen, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Aconitum_napellus_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-151.jpg
+PDM-1.0 https://creativecommons.org/publicdomain/mark/1.0/
+Wikimedia Commons file page gives license 'Public domain', Copyrighted False. Read from the file's extmetadata on 2026-12-18
+2026-12-18
+可商用、修改、再分发。公有领域标记，留意当地版权期限。
+
+博物画 · 番荔枝 / natural-history-anona-01
+Plantae Selectae:  No. 5 - Anona
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-anona-01.png
+https://clevelandart.org/art/1957.191
+The Cleveland Museum of Art, Gift of Arnold M. Davis
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-14
+可商用、修改、再分发。无需署名。
+
+博物画 · 耳状报春 / natural-history-auricula-01
+Primula auricula
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-auricula-01.png
+https://clevelandart.org/art/1964.407
+The Cleveland Museum of Art, Mr. and Mrs. Charles G. Prasse Collection
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-22
+可商用、修改、再分发。无需署名。
+
+博物画 · 紫草 / natural-history-comfrey-01
+The Botanical Magazine or Flower Garden Displayed: Plate 929, Symphyum Asperrim. Prickley Comfrey. [Symphytum asperum]
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-comfrey-01.png
+https://clevelandart.org/art/2005.334
+The Cleveland Museum of Art, Gift of The Cleveland Museum of Art Library
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-28
+可商用、修改、再分发。无需署名。
+
+博物画 · 番红花 / natural-history-crocus-01
+Les Liliacées:  Crocus Sativus
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-crocus-01.png
+https://clevelandart.org/art/1955.323
+The Cleveland Museum of Art, Gift of The Print Club of Cleveland in honor of Arnold M. Davis
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-23
+可商用、修改、再分发。无需署名。
+
+博物画 · 蒲公英 / natural-history-dandelion-01
+Taraxacum officinale - Köhler–s Medizinal-Pflanzen-135
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-dandelion-01.png
+https://commons.wikimedia.org/wiki/File:Taraxacum_officinale_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-135.jpg
+Walther Otto Müller, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Taraxacum_officinale_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-135.jpg
+PDM-1.0 https://creativecommons.org/publicdomain/mark/1.0/
+Wikimedia Commons file page gives license 'Public domain', Copyrighted False. Read from the file's extmetadata on 2026-12-18
+2026-12-18
+可商用、修改、再分发。公有领域标记，留意当地版权期限。
+
+博物画 · 蕨叶 / natural-history-fern-01
+Ferns of Great Britain and Ireland:  Polypodium Phegopteris
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-fern-01.png
+https://clevelandart.org/art/1993.45
+The Cleveland Museum of Art, Gift of Robert Hershkowitz in honor of Evan H. Turner
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-13
+可商用、修改、再分发。无需署名。
+
+博物画 · 榕树 / natural-history-ficus-01
+Plantae Selectae:  No. 50 - Ficus
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-ficus-01.png
+https://clevelandart.org/art/1957.197
+The Cleveland Museum of Art, Gift of Arnold M. Davis
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-28
+可商用、修改、再分发。无需署名。
+
+博物画 · 无花果 / natural-history-fig-01
+Choix des plus belles fleurs...plus beaux fruits:  Figue Violette
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-fig-01.png
+https://clevelandart.org/art/1955.330
+The Cleveland Museum of Art, Gift of The Print Club of Cleveland in honor of Arnold M. Davis
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-23
+可商用、修改、再分发。无需署名。
+
+博物画 · 花枝 / natural-history-flowering-branch-01
+Plantae Selectae:  No. 41
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-flowering-branch-01.png
+https://clevelandart.org/art/1955.335
+The Cleveland Museum of Art, Gift of The Print Club of Cleveland in honor of Arnold M. Davis
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-25
+可商用、修改、再分发。无需署名。
+
+博物画 · 贝母花 / natural-history-fritillary-01
+Crown Imperial Fritillary
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-fritillary-01.png
+https://clevelandart.org/art/1939.287
+The Cleveland Museum of Art, Gift of The Print Club of Cleveland, for the Donald Gray Memorial Collection
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-22
+可商用、修改、再分发。无需署名。
+
+博物画 · 葡萄 / natural-history-grape-01
+Pomona Britannica:  No. 52 - Black Prince Grape
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-grape-01.png
+https://clevelandart.org/art/1955.311
+The Cleveland Museum of Art, Gift of The Print Club of Cleveland in honor of Arnold M. Davis
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-22
+可商用、修改、再分发。无需署名。
+
+博物画 · 石南花 / natural-history-heath-01
+The Botanical Magazine or Flower Garden Displayed: Plate 966, Erica Elegans. Elegant Heath [Erica glauca]
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-heath-01.png
+https://clevelandart.org/art/2005.338
+The Cleveland Museum of Art, Gift of The Cleveland Museum of Art Library
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-28
+可商用、修改、再分发。无需署名。
+
+博物画 · 百合 / natural-history-lily-01
+The Botanical Magazine or Flower Garden Displayed:  Umbel-Flowering Bulb-Bearing Orange-Lily
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-lily-01.png
+https://clevelandart.org/art/1955.144
+The Cleveland Museum of Art, Gift of Mrs. A. B. Leavelle, Stanford, Cal., in memory of her mother, Wilma Ball Morgan (Mrs. Daniel E. Morgan)
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-13
+可商用、修改、再分发。无需署名。
+
+博物画 · 木兰 / natural-history-magnolia-01
+Plantae Selectae:  No. 33 - Magnolia
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-magnolia-01.png
+https://clevelandart.org/art/1955.333
+The Cleveland Museum of Art, Gift of The Print Club of Cleveland in honor of Arnold M. Davis
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-23
+可商用、修改、再分发。无需署名。
+
+博物画 · 盾叶鬼臼 / natural-history-may-apple-01
+Plantae Selectae:  No. 29 - American May Apple
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-may-apple-01.png
+https://clevelandart.org/art/1955.341
+The Cleveland Museum of Art, Gift of the Vixseboxse Galleries, Inc. in honor of Arnold M. Davis
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-28
+可商用、修改、再分发。无需署名。
+
+博物画 · 甜瓜 / natural-history-melon-01
+Pomona Britannica:  No. 64 - Scarlet Flesh Romana Melon
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-melon-01.png
+https://clevelandart.org/art/1955.312
+The Cleveland Museum of Art, Gift of The Print Club of Cleveland in honor of Arnold M. Davis
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-13
+可商用、修改、再分发。无需署名。
+
+博物画 · 牵牛花 / natural-history-morning-glory-01
+Star-glory Morning-glory
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-morning-glory-01.png
+https://clevelandart.org/art/1939.292
+The Cleveland Museum of Art, Gift of The Print Club of Cleveland, for the Donald Gray Memorial Collection
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-22
+可商用、修改、再分发。无需署名。
+
+博物画 · 兰花 / natural-history-orchid-01
+Study of an orchid, "Vanda Roxburgia"
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-orchid-01.png
+https://www.metmuseum.org/art/collection/search/359629
+The Metropolitan Museum of Art, Museum Accession
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+博物画 · 虎眼万年青 / natural-history-ornithogalum-01
+Les Liliacées:  Ornithogalum longibracteatum
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-ornithogalum-01.png
+https://clevelandart.org/art/1955.327
+The Cleveland Museum of Art, Gift of The Print Club of Cleveland in honor of Arnold M. Davis
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-23
+可商用、修改、再分发。无需署名。
+
+博物画 · 西番莲 / natural-history-passionflower-01
+Choix des plus belles fleurs...plus beaux fruits:  Passiflore ailee
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-passionflower-01.png
+https://clevelandart.org/art/1955.474
+The Cleveland Museum of Art, Gift of The Print Club of Cleveland in honor of Mrs. William G. Mather
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-22
+可商用、修改、再分发。无需署名。
+
+博物画 · 李子 / natural-history-plum-02
+Reine Claude Plum
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-plum-02.png
+https://clevelandart.org/art/1939.286
+The Cleveland Museum of Art, Gift of The Print Club of Cleveland, for the Donald Gray Memorial Collection
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-23
+可商用、修改、再分发。无需署名。
+
+博物画 · 石榴 / natural-history-pomegranate-01
+Choix des plus belles fleurs...plus beaux fruits:  Grenade
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-pomegranate-01.png
+https://clevelandart.org/art/1955.331
+The Cleveland Museum of Art, Gift of The Print Club of Cleveland in honor of Arnold M. Davis
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-22
+可商用、修改、再分发。无需署名。
+
+博物画 · 帝王花 / natural-history-protea-01
+The Botanical Magazine or Flower Garden Displayed: Plate 933, Protea mucronifolia. Dagger-Leaved Protea. [Protea odorata]
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-protea-01.png
+https://clevelandart.org/art/2005.336
+The Cleveland Museum of Art, Gift of The Cleveland Museum of Art Library
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-25
+可商用、修改、再分发。无需署名。
+
+博物画 · 肺草 / natural-history-pulmonaria-01
+Plantae Selectae:  No. 42 - Pulmonaria
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-pulmonaria-01.png
+https://clevelandart.org/art/1957.194
+The Cleveland Museum of Art, Gift of Arnold M. Davis
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-28
+可商用、修改、再分发。无需署名。
+
+博物画 · 杜鹃花 / natural-history-rhododendron-01
+Plantae Selectae:  No. 66 - Rhododendron
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-rhododendron-01.png
+https://clevelandart.org/art/1955.336
+The Cleveland Museum of Art, Gift of The Print Club of Cleveland in honor of Arnold M. Davis
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-25
+可商用、修改、再分发。无需署名。
+
+博物画 · 玫瑰 / natural-history-rose-01
+Kamtschatka Rose (Rosa Kamtschatica), from Redouté, " Les Roses", Paris, 1817–1824) title QS:P1476,en:"Kamtschatka Rose (Rosa Kamtschatica), from Redouté, " Les Roses", Paris, 1817–1824)" label QS:Len,"Kamtschatka Rose (Rosa Kamtschatica), from Redouté, " Les Roses", Paris, 1817–1824)"
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-rose-01.png
+https://commons.wikimedia.org/wiki/File:Chapuy,_after_Pierre-_Joseph_Redout%C3%A9_-_Kamtschatka_Rose_(Rosa_Kamtschatica),_from_Redout%C3%A9,_%22_Les_Roses%22,_Paris,_1817%E2%80%931824)_-_Google_Art_Project.jpg
+Chapuy, after Pierre- Joseph Redouté 19th century – By (French) Details on Google Art Project, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Chapuy,_after_Pierre-_Joseph_Redout%C3%A9_-_Kamtschatka_Rose_(Rosa_Kamtschatica),_from_Redout%C3%A9,_%22_Les_Roses%22,_Paris,_1817%E2%80%931824)_-_Google_Art_Project.jpg
+PDM-1.0 https://creativecommons.org/publicdomain/mark/1.0/
+Wikimedia Commons file page gives license 'Public domain', Copyrighted False. Read from the file's extmetadata on 2026-12-20
+2026-12-20
+可商用、修改、再分发。公有领域标记，留意当地版权期限。
+
+博物画 · 向日葵 / natural-history-sunflower-01
+Large Sunflower (Flos Solis Maior), plate 1 from part 5, B. Besler, "Hortus Eystettensis", 1713 edition title QS:P1476,en:"Large Sunflower (Flos Solis Maior), plate 1 from part 5, B. Besler, "Hortus Eystettensis", 1713 edition" label QS:Len,"Large Sunflower (Flos Solis Maior), plate 1 from part 5, B. Besler, "Hortus Eystettensis", 1713 edition"
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-sunflower-01.png
+https://commons.wikimedia.org/wiki/File:Unidentified_artist_-_Large_Sunflower_(Flos_Solis_Maior),_plate_1_from_part_5,_B._Besler,_%22Hortus_Eystettensis%22,_1713_edit..._-_Google_Art_Project.jpg
+Basilius Besler, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Unidentified_artist_-_Large_Sunflower_(Flos_Solis_Maior),_plate_1_from_part_5,_B._Besler,_%22Hortus_Eystettensis%22,_1713_edit..._-_Google_Art_Project.jpg
+PDM-1.0 https://creativecommons.org/publicdomain/mark/1.0/
+Wikimedia Commons file page gives license 'Public domain', Copyrighted False. Read from the file's extmetadata on 2026-12-08
+2026-12-08
+可商用、修改、再分发。公有领域标记，留意当地版权期限。
+
+博物画 · 紫露草 / natural-history-tradescantia-01
+Les Liliacées:  Tradescantia discolor
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-tradescantia-01.png
+https://clevelandart.org/art/1955.329
+The Cleveland Museum of Art, Gift of The Print Club of Cleveland in honor of Arnold M. Davis
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-23
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 老鼠簕 / photograph-acanthus-01
+Karl Blossfeldt. Acanthus mollis, 1928
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/photograph/photograph-acanthus-01.png
+https://commons.wikimedia.org/wiki/File:Karl_Blossfeldt._Acanthus_mollis,_1928.jpg
+Karl Blosfeldt, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Karl_Blossfeldt._Acanthus_mollis,_1928.jpg
+PDM-1.0 https://creativecommons.org/publicdomain/mark/1.0/
+Wikimedia Commons file page gives license 'Public domain', Copyrighted False. Read from the file's extmetadata on 2026-12-08
+2026-12-08
+可商用、修改、再分发。公有领域标记，留意当地版权期限。
+
+古物剪影 · 古陶壶 / photograph-askos-01
+Askos
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-askos-01.png
+https://clevelandart.org/art/1964.92
+The Cleveland Museum of Art, Andrew R. and Martha Holden Jennings Fund
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-27
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 星盘 / photograph-astrolabe-01
+Planispheric Astrolabe
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-astrolabe-01.png
+https://commons.wikimedia.org/wiki/File:Planispheric_Astrolabe_MET_DP170382.jpg
+Muhammad Zaman al-Munajjim al-Asturlabi, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Planispheric_Astrolabe_MET_DP170382.jpg
+CC0-1.0 http://creativecommons.org/publicdomain/zero/1.0/deed.en
+Wikimedia Commons file page gives license 'CC0'. Read from the file's extmetadata on 2026-12-18
+2026-12-18
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 大口杯 / photograph-beaker-01
+Bell Beaker
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-beaker-01.png
+https://clevelandart.org/art/1915.541
+The Cleveland Museum of Art, Gift of the John Huntington Art and Polytechnic Trust
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-27
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 铃铛 / photograph-bell-04
+Bell with Diamond-Shaped Insignia
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-bell-04.png
+https://clevelandart.org/art/1998.77.4
+The Cleveland Museum of Art, The Severance and Greta Millikin Purchase Fund
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-27
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 古代香水瓶 / photograph-bottle-03
+Perfume Bottle (Alabastron)
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-bottle-03.png
+https://clevelandart.org/art/1994.9
+The Cleveland Museum of Art, Purchase from the J. H. Wade Fund
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-26
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 碗 / photograph-bowl-01
+Bowl
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-bowl-01.png
+https://collection.cooperhewitt.org/view/objects/asitem/id/194989
+Cooper Hewitt, Smithsonian Design Museum, Gift of Wendy Vanderbilt Lehman
+CC0-1.0 https://www.si.edu/openaccess
+CC0. Smithsonian Open Access, media item CHSDM-1992-5-6EllenMcDermott marked usage.access CC0 in its EDAN record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 匣子 / photograph-box-03
+Snuff Box
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-box-03.png
+https://clevelandart.org/art/1916.593
+The Cleveland Museum of Art, Gift of Mr. and Mrs. J. H. Wade
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-16
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 梳妆套具 / photograph-box-06
+Vanity Set (Nécessaire)
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-box-06.png
+https://clevelandart.org/art/2009.57
+The Cleveland Museum of Art, Gift of Howard F. Stirn
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-16
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 卡钳 / photograph-calipers-01
+Calipers
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-calipers-01.png
+https://clevelandart.org/art/1920.75
+The Cleveland Museum of Art, Anonymous gift in memory of Dr. Dudley P. Allen
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-15
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 烛台 / photograph-candlestick-01
+Pricket Candlestick
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-candlestick-01.png
+https://clevelandart.org/art/1974.185
+The Cleveland Museum of Art, Gift of Dr. and Mrs. Paul G. Ecker
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-24
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 时钟 / photograph-clock-01
+Clock
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-clock-01.png
+https://clevelandart.org/art/1966.475
+The Cleveland Museum of Art, The India Early Minshall Collection
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-13
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 壁炉钟 / photograph-clock-04
+Mantle Clock
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-clock-04.png
+https://clevelandart.org/art/2009.443
+The Cleveland Museum of Art, Gift of Barry Bradley
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-24
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 柜钟 / photograph-clock-05
+Cabinet Clock
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-clock-05.png
+https://clevelandart.org/art/2009.77
+The Cleveland Museum of Art, Gift of Howard F. Stirn
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-25
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 仪器 / photograph-compendium-01
+Compass and Sun Dial
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-compendium-01.png
+https://clevelandart.org/art/1916.358
+The Cleveland Museum of Art, Gift of Mr. and Mrs. J. H. Wade
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-13
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 珊瑚 / photograph-coral-01
+Gorgonia ventalina
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/photograph/photograph-coral-01.png
+https://www.si.edu/object/nmnhinvertebratezoology_16919752
+National Museum of Natural History, Smithsonian Institution (Invertebrate Zoology)
+CC0-1.0 https://www.si.edu/openaccess
+CC0. Smithsonian Open Access, media item NMNH-SH18716_2_Gorgonia_ventalina marked usage.access CC0 in its EDAN record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 圆盘 / photograph-disk-01
+Ceremonial Disk with Grain Pattern (Bi)
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-disk-01.png
+https://clevelandart.org/art/1952.567
+The Cleveland Museum of Art, Anonymous Gift
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-19
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 圆规 / photograph-dividers-02
+Dividers with Regulator
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-dividers-02.png
+https://clevelandart.org/art/1920.84
+The Cleveland Museum of Art, Anonymous gift in memory of Dr. Dudley P. Allen
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-15
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 执壶 / photograph-ewer-03
+Ewer
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-ewer-03.png
+https://clevelandart.org/art/1985.141
+The Cleveland Museum of Art, John L. Severance Fund
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-29
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 蕨叶 / photograph-fern-01
+[Botanical Specimen: Fern]
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/photograph/photograph-fern-01.png
+https://www.metmuseum.org/art/collection/search/285149
+The Metropolitan Museum of Art, Gift of Simon Lowinsky, in memory of his uncle, Herbert Jonas, 2003
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 细颈瓶 / photograph-flask-01
+Gourd Flask with Floral Scrolls
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-flask-01.png
+https://clevelandart.org/art/1964.226
+The Cleveland Museum of Art, Severance and Greta Millikin Collection
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-29
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 三色堇花卉习作 / photograph-flower-01
+Flower Study of a Pansy
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-flower-01.png
+https://clevelandart.org/art/1966.438
+The Cleveland Museum of Art, The India Early Minshall Collection
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-15
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 铃兰 / photograph-flower-02
+Flower Study of a Lily of the Valley
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-flower-02.png
+https://clevelandart.org/art/1966.443
+The Cleveland Museum of Art, The India Early Minshall Collection
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-15
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 勿忘我 / photograph-flower-03
+Flower Study of Forget-Me-Nots
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-flower-03.png
+https://clevelandart.org/art/1966.444
+The Cleveland Museum of Art, The India Early Minshall Collection
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-15
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 蔓越莓花 / photograph-flower-04
+Flower Study of a Lowbush Cranberry or Lingonberry
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-flower-04.png
+https://clevelandart.org/art/1966.446
+The Cleveland Museum of Art, The India Early Minshall Collection
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-15
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 野玫瑰习作 / photograph-flower-study-01
+Flower Study of a Wild Rose
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-flower-study-01.png
+https://clevelandart.org/art/1966.440
+The Cleveland Museum of Art, The India Early Minshall Collection
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-26
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 紫罗兰 / photograph-flower-study-02
+Flower Study of a Violet
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-flower-study-02.png
+https://clevelandart.org/art/1966.442
+The Cleveland Museum of Art, The India Early Minshall Collection
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-26
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 残片 / photograph-fragment-01
+Fragment of an Inlay Headdress
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-fragment-01.png
+https://clevelandart.org/art/1920.1976
+The Cleveland Museum of Art, Gift of the John Huntington Art and Polytechnic Trust
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 木贼 / photograph-horsetail-01
+Plantstudie, Equisetum hiemale Urformen der Kunst (serietitel), RP-F-2008-51-2170-1
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/photograph/photograph-horsetail-01.png
+https://commons.wikimedia.org/wiki/File:Plantstudie,_Equisetum_hiemale_Urformen_der_Kunst_(serietitel),_RP-F-2008-51-2170-1.jpg
+Rijksmuseum, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Plantstudie,_Equisetum_hiemale_Urformen_der_Kunst_(serietitel),_RP-F-2008-51-2170-1.jpg
+CC0-1.0 http://creativecommons.org/publicdomain/zero/1.0/deed.en
+Wikimedia Commons file page gives license 'CC0'. Read from the file's extmetadata on 2026-12-08
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 墨水瓶 / photograph-inkwell-02
+Inkwell
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-inkwell-02.png
+https://clevelandart.org/art/2008.66
+The Cleveland Museum of Art, In loving memory of Donald M. Robiner
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-27
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 药罐 / photograph-jar-01
+SPEC DIATART M
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-jar-01.png
+https://www.si.edu/object/nmah_993932
+National Museum of American History, Smithsonian Institution, Gift of American Pharmaceutical Association and Bristol-Myers Squibb Company
+CC0-1.0 https://www.si.edu/openaccess
+CC0. Smithsonian Open Access, media item NMAH-AHB2011q05121 marked usage.access CC0 in its EDAN record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 清真寺吊灯 / photograph-lamp-01
+Mosque Lamp of Sultan Barquq
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-lamp-01.png
+https://www.metmuseum.org/art/collection/search/447004
+The Metropolitan Museum of Art, Gift of J. Pierpont Morgan, 1917
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 竹节台灯 / photograph-lamp-02
+Bamboo Table Lamp
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-lamp-02.png
+https://clevelandart.org/art/2018.265
+The Cleveland Museum of Art, Bequest of Charles Maurer
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-17
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 鹦鹉螺阅读灯 / photograph-lamp-05
+Nautilus Reading Lamp
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-lamp-05.png
+https://clevelandart.org/art/1997.298
+The Cleveland Museum of Art, Bequest of Virginia Hubbell
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-26
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 紫藤台灯 / photograph-lamp-06
+"Pony" Wisteria Lamp
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-lamp-06.png
+https://clevelandart.org/art/2018.261
+The Cleveland Museum of Art, Bequest of Charles Maurer
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-26
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 睡莲台灯 / photograph-lamp-07
+Pond Lily Table Lamp
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-lamp-07.png
+https://clevelandart.org/art/2018.285
+The Cleveland Museum of Art, Bequest of Charles Maurer
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-26
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 叶片 / photograph-leaf-01
+[Study of Leaves on a Background of Floral Lace]
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/photograph/photograph-leaf-01.png
+https://www.metmuseum.org/art/collection/search/285343
+The Metropolitan Museum of Art, Gilman Collection, Purchase, Howard Gilman Foundation Gift, 2004
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 叶形笔洗 / photograph-leaf-03
+Brush Washer in Shape of a Leaf
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-leaf-03.png
+https://clevelandart.org/art/1970.136
+The Cleveland Museum of Art, Gift of Lois Clarke
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-13
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 盖子 / photograph-lid-01
+Cover for a Box
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-lid-01.png
+https://clevelandart.org/art/1970.127.b
+The Cleveland Museum of Art, Gift of William Ellery Greene
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 燧发枪机 / photograph-lock-02
+Miquelet Lock
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-lock-02.png
+https://clevelandart.org/art/1918.71
+The Cleveland Museum of Art, Gift of Mr. and Mrs. John L. Severance
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-13
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 显微镜 / photograph-microscope-01
+Microscope
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-microscope-01.png
+https://clevelandart.org/art/1974.15
+The Cleveland Museum of Art, Purchase from the J. H. Wade Fund
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-24
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 辉铋矿 / photograph-mineral-01
+Bismuthinite
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/photograph/photograph-mineral-01.png
+https://www.si.edu/object/nmnhmineralsciences_1156446
+National Museum of Natural History, Smithsonian Institution (Mineral Sciences)
+CC0-1.0 https://www.si.edu/openaccess
+CC0. Smithsonian Open Access, media item NMNH-bismuthinite marked usage.access CC0 in its EDAN record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 模型 / photograph-model-01
+Geometric Model by A. Harry Wheeler, Two Intersecting Spherical Triangles
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-model-01.png
+https://www.si.edu/object/nmah_1071520
+National Museum of American History, Smithsonian Institution, Gift of Helen M. Wheeler
+CC0-1.0 https://www.si.edu/openaccess
+CC0. Smithsonian Open Access, media item NMAH-AHB2015q080275 marked usage.access CC0 in its EDAN record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 机芯 / photograph-movement-01
+Watch movement
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-movement-01.png
+https://commons.wikimedia.org/wiki/File:Watch_movement_MET_DP-12675-066.jpg
+Creator:Charles Cabrier, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Watch_movement_MET_DP-12675-066.jpg
+CC0-1.0 http://creativecommons.org/publicdomain/zero/1.0/deed.en
+Wikimedia Commons file page gives license 'CC0'. Read from the file's extmetadata on 2026-12-20
+2026-12-20
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 太阳系仪 / photograph-orrery-01
+Orrery clock by Louis Thouverez, Paris, dated 1790, gilt bronze, white marble, brass, enamel - Metropolitan Museum of Art - New York City - DSC06983
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-orrery-01.png
+https://commons.wikimedia.org/wiki/File:Orrery_clock_by_Louis_Thouverez,_Paris,_dated_1790,_gilt_bronze,_white_marble,_brass,_enamel_-_Metropolitan_Museum_of_Art_-_New_York_City_-_DSC06983.jpg
+Daderot, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Orrery_clock_by_Louis_Thouverez,_Paris,_dated_1790,_gilt_bronze,_white_marble,_brass,_enamel_-_Metropolitan_Museum_of_Art_-_New_York_City_-_DSC06983.jpg
+PDM-1.0 https://creativecommons.org/publicdomain/mark/1.0/
+Wikimedia Commons file page gives license 'Public domain', Copyrighted False. Read from the file's extmetadata on 2026-12-18
+2026-12-18
+可商用、修改、再分发。公有领域标记，留意当地版权期限。
+
+古物剪影 · 盘碟 / photograph-plate-01
+Plate with Peony Decoration
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-plate-01.png
+https://clevelandart.org/art/1977.6
+The Cleveland Museum of Art, John L. Severance Collection
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-17
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 陶罐 / photograph-pot-01
+Fire-flame Cooking Vessel (Ka'en Doki)
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-pot-01.png
+https://clevelandart.org/art/1984.68
+The Cleveland Museum of Art, John L. Severance Fund
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 摇铃 / photograph-rattle-01
+Belt Ornament Rattle
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-rattle-01.png
+https://www.metmuseum.org/art/collection/search/315680
+The Metropolitan Museum of Art, Bequest of Jane Costello Goldberg, from the Collection of Arnold I. Goldberg, 1986
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 根系 / photograph-root-01
+Tree Root
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-root-01.png
+https://clevelandart.org/art/2003.44
+The Cleveland Museum of Art, Gift of various donors to the department of Asian Art (by exchange)
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-13
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 灯罩 / photograph-shade-01
+Grape Trellis Hanging Shade
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-shade-01.png
+https://clevelandart.org/art/2018.270
+The Cleveland Museum of Art, Bequest of Charles Maurer
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-19
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 贝壳 / photograph-shell-01
+Cymatium sp.
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/photograph/photograph-shell-01.png
+https://www.si.edu/object/nmnhinvertebratezoology_15587522
+National Museum of Natural History, Smithsonian Institution (Invertebrate Zoology)
+CC0-1.0 https://www.si.edu/openaccess
+CC0. Smithsonian Open Access, media item NMNH-Stramonitafloridana_520887FBAR-1486dFL_25864 marked usage.access CC0 in its EDAN record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 糖罐 / photograph-sugar-bowl-01
+Sugar Bowl
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-sugar-bowl-01.png
+https://clevelandart.org/art/1951.110
+The Cleveland Museum of Art, John L. Severance Fund
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-29
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 日晷 / photograph-sundial-01
+Butterfield Sundial
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-sundial-01.png
+https://clevelandart.org/art/1942.490
+The Cleveland Museum of Art, Gift of Henry W. Kent
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-13
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 茶叶罐 / photograph-tea-caddy-01
+Covered Tea Caddy
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-tea-caddy-01.png
+https://clevelandart.org/art/1966.500.4
+The Cleveland Museum of Art, The India Early Minshall Collection
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-29
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 茶壶 / photograph-teapot-01
+Teapot with Chrysanthemums
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-teapot-01.png
+https://clevelandart.org/art/2022.166
+The Cleveland Museum of Art, Gift of James and Christine Heusinger
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-24
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 卷须 / photograph-tendril-01
+Karl Blossfeldt. Cucurbita, 1928
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/photograph/photograph-tendril-01.png
+https://commons.wikimedia.org/wiki/File:Karl_Blossfeldt._Cucurbita,_1928.jpg
+Karl Blosfeldt, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Karl_Blossfeldt._Cucurbita,_1928.jpg
+PDM-1.0 https://creativecommons.org/publicdomain/mark/1.0/
+Wikimedia Commons file page gives license 'Public domain', Copyrighted False. Read from the file's extmetadata on 2026-12-08
+2026-12-08
+可商用、修改、再分发。公有领域标记，留意当地版权期限。
+
+古物剪影 · 瓷砖 / photograph-tile-01
+Wall Tile with Lotus Blossom
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-tile-01.png
+https://clevelandart.org/art/1915.645
+The Cleveland Museum of Art, Gift of the John Huntington Art and Polytechnic Trust
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-17
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 锅垫 / photograph-trivet-01
+Trivet
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-trivet-01.png
+https://clevelandart.org/art/2018.278
+The Cleveland Museum of Art, Bequest of Charles Maurer
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-14
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 小号 / photograph-trumpet-01
+Work Trumpet, "Pawtucket Fire Ward"
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-trumpet-01.png
+https://www.si.edu/object/nmah_1345692
+National Museum of American History, Smithsonian Institution, Gift of CIGNA Museum and Art Collection
+CC0-1.0 https://www.si.edu/openaccess
+CC0. Smithsonian Open Access, media item NMAH-AHB2011q00412 marked usage.access CC0 in its EDAN record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 海胆 / photograph-urchin-01
+Goniocidaris (Petalocidaris) peltata
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/photograph/photograph-urchin-01.png
+https://www.si.edu/object/nmnhinvertebratezoology_320608
+National Museum of Natural History, Smithsonian Institution (Invertebrate Zoology)
+CC0-1.0 https://www.si.edu/openaccess
+CC0. Smithsonian Open Access, media item NMNH-GoniocidarispeltataUSNME001324-ventral marked usage.access CC0 in its EDAN record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 天南星花瓶 / photograph-vase-06
+Jack-in-the-Pulpit Vase
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-vase-06.png
+https://clevelandart.org/art/2019.244
+The Cleveland Museum of Art, Gift of June Greenwald
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 青釉葫芦瓶 / photograph-vase-15
+Double Gourd-shaped Green Vase
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-vase-15.png
+https://clevelandart.org/art/1956.711
+The Cleveland Museum of Art, The Fanny Tewksbury King Collection
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-17
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 仿古觚式花瓶 / photograph-vase-20
+Beaker Vase in Form of an Archaic Gu
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-vase-20.png
+https://clevelandart.org/art/1942.689.2
+The Cleveland Museum of Art, Bequest of John L. Severance
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-29
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 水烟壶座 / photograph-vessel-04
+Hookah Base
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-vessel-04.png
+https://clevelandart.org/art/1961.44
+The Cleveland Museum of Art, Cornelia Blakemore Warner Fund
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 怀表 / photograph-watch-01
+Watch
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-watch-01.png
+https://commons.wikimedia.org/wiki/File:Watch_MET_DP-12878-086.jpg
+Creator:Grayhurst, Harvey & Co. Creator:Louis Comtesse, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Watch_MET_DP-12878-086.jpg
+CC0-1.0 http://creativecommons.org/publicdomain/zero/1.0/deed.en
+Wikimedia Commons file page gives license 'CC0'. Read from the file's extmetadata on 2026-12-20
+2026-12-20
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 水罐 / photograph-water-jar-01
+Water Container with Shell and Seaweed
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-water-jar-01.png
+https://clevelandart.org/art/2022.212
+The Cleveland Museum of Art, Gift of James and Christine Heusinger
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-27
+可商用、修改、再分发。无需署名。
+
+旧印刷 · 丁香 / vernacular-lilac-01
+Lilac
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/vernacular/vernacular-lilac-01.png
+https://clevelandart.org/art/2023.120
+The Cleveland Museum of Art, John L. Severance Fund
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-13
+可商用、修改、再分发。无需署名。
+
+水彩 · 水仙 / watercolor-narcissus-01
+Polyanthus or Cluster Narcissus (Botanical: Narcissus tazetta)
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/watercolor/watercolor-narcissus-01.png
+https://clevelandart.org/art/1949.411
+The Cleveland Museum of Art, Gift of The Print Club of Cleveland
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-13
+可商用、修改、再分发。无需署名。
+
+水彩 · 玫瑰 / watercolor-rose-01
+Pasture Rose (Rosa Carolina Corymbosa)
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/watercolor/watercolor-rose-01.png
+https://clevelandart.org/art/1959.15
+The Cleveland Museum of Art, Gift in the name of Warren H. Corning from his wife and children
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-13
+可商用、修改、再分发。无需署名。
+
+水彩 · 郁金香 / watercolor-tulip-01
+Study of a Tulip (Wit en root boode)
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/watercolor/watercolor-tulip-01.png
+https://clevelandart.org/art/2020.130
+The Cleveland Museum of Art, Nancy F. and Joseph P. Keithley Collection Gift
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-13
+可商用、修改、再分发。无需署名。
+
+版画 · 鲜花 / engraving-flower-01
+Flower Boughs, from "Recueil de Differentes Fleurs de Fantaisie Dans le Goût Chinois"
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/engraving/engraving-flower-01.png
+https://collection.cooperhewitt.org/view/objects/asitem/id/25174
+Cooper Hewitt, Smithsonian Design Museum, Gift of Eleanor and Sarah Hewitt
+CC0-1.0 https://www.si.edu/openaccess
+CC0. Smithsonian Open Access, media item CHSDM-25174_01-000001 marked usage.access CC0 in its EDAN record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+版画 · 瓶花 / engraving-flower-02
+Flowers in a vase
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/engraving/engraving-flower-02.png
+https://www.metmuseum.org/art/collection/search/365365
+The Metropolitan Museum of Art, Gift of Jean Le Corbeiller, in memory of Clare Le Corbeiller, 2004
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+版画 · 花饰 / engraving-rosette-01
+Rosette Designs
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/engraving/engraving-rosette-01.png
+https://collection.cooperhewitt.org/view/objects/asitem/id/31574
+Cooper Hewitt, Smithsonian Design Museum, Purchased for the Museum by the Advisory Council
+CC0-1.0 https://www.si.edu/openaccess
+CC0. Smithsonian Open Access, media item CHSDM-8B9963C40B0D2-000001 marked usage.access CC0 in its EDAN record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+版画 · 卷饰 / engraving-scroll-01
+Ornament met bladrank, RP-P-1994-29
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/engraving/engraving-scroll-01.png
+https://commons.wikimedia.org/wiki/File:Ornament_met_bladrank,_RP-P-1994-29.jpg
+Rijksmuseum, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Ornament_met_bladrank,_RP-P-1994-29.jpg
+CC0-1.0 http://creativecommons.org/publicdomain/zero/1.0/deed.en
+Wikimedia Commons file page gives license 'CC0'. Read from the file's extmetadata on 2026-12-08
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+版画 · 树木 / engraving-tree-01
+Study of Oak Trees (recto)
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/engraving/engraving-tree-01.png
+https://www.metmuseum.org/art/collection/search/359512
+The Metropolitan Museum of Art, Purchase, Guy Wildenstein and Anna-Maria and Stephen Kellen Foundation Gifts, 2003
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+博物画 · 紫菀 / natural-history-aster-01
+A Collection of Flowers Drawn from Nature:  Large Double China Aster
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-aster-01.png
+https://clevelandart.org/art/1955.460
+The Cleveland Museum of Art, Gift of The Print Club of Cleveland in honor of Mrs. William G. Mather
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-14
+可商用、修改、再分发。无需署名。
+
+博物画 · 香脂杨 / natural-history-balsam-poplar-01
+Plantae Selectae:  No. 46 - Tacamahaca
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-balsam-poplar-01.png
+https://clevelandart.org/art/1957.196
+The Cleveland Museum of Art, Gift of Arnold M. Davis
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-28
+可商用、修改、再分发。无需署名。
+
+博物画 · 花束 / natural-history-bouquet-01
+Cours d'Histoire Naturelle, contenant les principales espèces du règne animal, classées methodiquemenet:  Martynia or Unicorn Plant
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-bouquet-01.png
+https://clevelandart.org/art/1939.283
+The Cleveland Museum of Art, Gift of The Print Club of Cleveland, for the Donald Gray Memorial Collection
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-14
+可商用、修改、再分发。无需署名。
+
+博物画 · 蛤蜊 / natural-history-clam-01
+American conchology (Plate 32) BHL7959434
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-clam-01.png
+https://commons.wikimedia.org/wiki/File:American_conchology_(Plate_32)_BHL7959434.jpg
+Conrad, T. A.; Say, Thomas, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:American_conchology_(Plate_32)_BHL7959434.jpg
+PDM-1.0 https://creativecommons.org/publicdomain/mark/1.0/
+Wikimedia Commons file page gives license 'Public domain', Copyrighted False. Read from the file's extmetadata on 2026-12-08
+2026-12-08
+可商用、修改、再分发。公有领域标记，留意当地版权期限。
+
+博物画 · 文殊兰 / natural-history-crinum-01
+The Botanical Magazine or Flower Garden Displayed:  Stately Crinum
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-crinum-01.png
+https://clevelandart.org/art/1955.147
+The Cleveland Museum of Art, Gift of Mrs. A. B. Leavelle, Stanford, Cal., in memory of her mother, Wilma Ball Morgan (Mrs. Daniel E. Morgan)
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-13
+可商用、修改、再分发。无需署名。
+
+博物画 · 豆科花枝 / natural-history-dillwynia-01
+The Botanical Magazine or Flower Garden Displayed: Plate 944, Dillwynia Glaberrima. Smooth-Leaved Dillwynnia. [Dillwynia ericifolia gaberrima]
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-dillwynia-01.png
+https://clevelandart.org/art/2005.337
+The Cleveland Museum of Art, Gift of The Cleveland Museum of Art Library
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-28
+可商用、修改、再分发。无需署名。
+
+博物画 · 柴胡 / natural-history-hares-ear-01
+Bupleurum falcatum - English botany, or, Coloured figures of British plants - vol. 4 - t. 592
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-hares-ear-01.png
+https://commons.wikimedia.org/wiki/File:Bupleurum_falcatum_-_English_botany,_or,_Coloured_figures_of_British_plants_-_vol._4_-_t._592.jpg
+James Sowerby, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Bupleurum_falcatum_-_English_botany,_or,_Coloured_figures_of_British_plants_-_vol._4_-_t._592.jpg
+PDM-1.0 https://creativecommons.org/publicdomain/mark/1.0/
+Wikimedia Commons file page gives license 'Public domain', Copyrighted False. Read from the file's extmetadata on 2026-12-21
+2026-12-21
+可商用、修改、再分发。公有领域标记，留意当地版权期限。
+
+博物画 · 风信子 / natural-history-hyacinth-01
+The Botanical Magazine or Flower Garden Displayed:  Garden Hyacinth
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-hyacinth-01.png
+https://clevelandart.org/art/1955.143
+The Cleveland Museum of Art, Gift of Mrs. A. B. Leavelle, Stanford, Cal., in memory of her mother, Wilma Ball Morgan (Mrs. Daniel E. Morgan)
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-13
+可商用、修改、再分发。无需署名。
+
+博物画 · 锦葵 / natural-history-mallow-01
+The Botanical Magazine or Flower Garden Displayed: Plate 892, Althaea Flexuosa. Seringapatam A Hollyhock . [Althea rosea]
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-mallow-01.png
+https://clevelandart.org/art/2005.333
+The Cleveland Museum of Art, Gift of The Cleveland Museum of Art Library
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-22
+可商用、修改、再分发。无需署名。
+
+博物画 · 贻贝 / natural-history-mussel-01
+American conchology (Plate 21) BHL7959360
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-mussel-01.png
+https://commons.wikimedia.org/wiki/File:American_conchology_(Plate_21)_BHL7959360.jpg
+Conrad, T. A.; Say, Thomas, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:American_conchology_(Plate_21)_BHL7959360.jpg
+PDM-1.0 https://creativecommons.org/publicdomain/mark/1.0/
+Wikimedia Commons file page gives license 'Public domain', Copyrighted False. Read from the file's extmetadata on 2026-12-08
+2026-12-08
+可商用、修改、再分发。公有领域标记，留意当地版权期限。
+
+博物画 · 三色堇 / natural-history-pansy-01
+Viola tricolor - Köhler–s Medizinal-Pflanzen-280 0289-caps
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-pansy-01.png
+https://commons.wikimedia.org/wiki/File:Viola_tricolor_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-280_0289-caps.jpg
+Walther Otto Müller, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Viola_tricolor_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-280_0289-caps.jpg
+PDM-1.0 https://creativecommons.org/publicdomain/mark/1.0/
+Wikimedia Commons file page gives license 'Public domain', Copyrighted False. Read from the file's extmetadata on 2026-12-18
+2026-12-18
+可商用、修改、再分发。公有领域标记，留意当地版权期限。
+
+博物画 · 梨 / natural-history-pear-01
+Pomona Britannica:  No. 82 - Pears
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-pear-01.png
+https://clevelandart.org/art/1955.313
+The Cleveland Museum of Art, Gift of The Print Club of Cleveland in honor of Arnold M. Davis
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-13
+可商用、修改、再分发。无需署名。
+
+博物画 · 商陆 / natural-history-pokeweed-01
+The Botanical Magazine or Flower Garden Displayed: Plate 931, Phytolacca Decandra. Virginian Poke. [Phytolaca Americana]
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-pokeweed-01.png
+https://clevelandart.org/art/2005.335
+The Cleveland Museum of Art, Gift of The Cleveland Museum of Art Library
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-13
+可商用、修改、再分发。无需署名。
+
+博物画 · 大戟 / natural-history-spurge-01
+The Botanical Magazine or Flower Garden Displayed: Plate 883, Euphorbia Petiolaris. Long -Stalked Spurge
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-spurge-01.png
+https://clevelandart.org/art/2005.332
+The Cleveland Museum of Art, Gift of The Cleveland Museum of Art Library
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-25
+可商用、修改、再分发。无需署名。
+
+博物画 · 丝兰 / natural-history-yucca-01
+Plantae Selectae:  No. 37 - Yucca
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-yucca-01.png
+https://clevelandart.org/art/1957.192
+The Cleveland Museum of Art, Gift of Arnold M. Davis
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-14
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 水盆 / photograph-basin-01
+Basin
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-basin-01.png
+https://clevelandart.org/art/1957.48
+The Cleveland Museum of Art, John L. Severance Fund
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 篮子 / photograph-basket-01
+Miniature cake basket
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-basket-01.png
+https://www.metmuseum.org/art/collection/search/202751
+The Metropolitan Museum of Art, The Joseph M. and Aimee Loeb May Collection, 1963
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 来钟 / photograph-bell-01
+Bell (Lai Zhong)
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-bell-01.png
+https://clevelandart.org/art/1989.3
+The Cleveland Museum of Art, Leonard C. Hanna Jr. Fund
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 水烟斗碗 / photograph-bottle-02
+Hookah Bowl
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-bottle-02.png
+https://clevelandart.org/art/1969.287
+The Cleveland Museum of Art, The Norweb Collection
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-16
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 乾隆雕漆云龙宝盒 / photograph-box-01
+清乾隆    雕漆剔紅雲龍寶盒|Box with dragons in clouds
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-box-01.png
+https://www.metmuseum.org/art/collection/search/40235
+The Metropolitan Museum of Art, Gift of Florence and Herbert Irving, 2015
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 枝条 / photograph-branch-01
+Plantstudie Urformen der Kunst (serietitel), RP-F-2008-51-2170-32
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/photograph/photograph-branch-01.png
+https://commons.wikimedia.org/wiki/File:Plantstudie_Urformen_der_Kunst_(serietitel),_RP-F-2008-51-2170-32.jpg
+Rijksmuseum, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Plantstudie_Urformen_der_Kunst_(serietitel),_RP-F-2008-51-2170-32.jpg
+CC0-1.0 http://creativecommons.org/publicdomain/zero/1.0/deed.en
+Wikimedia Commons file page gives license 'CC0'. Read from the file's extmetadata on 2026-12-08
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 盒子 / photograph-case-01
+Cigarette Case
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-case-01.png
+https://clevelandart.org/art/2009.54
+The Cleveland Museum of Art, Gift of Howard F. Stirn
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-16
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 香炉 / photograph-censer-01
+Incense Burner
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-censer-01.png
+https://clevelandart.org/art/2022.193
+The Cleveland Museum of Art, Gift of James and Christine Heusinger
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-19
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 带钟鼻烟盒 / photograph-clock-03
+Snuff Box with Clock
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-clock-03.png
+https://clevelandart.org/art/2009.75
+The Cleveland Museum of Art, Gift of Howard F. Stirn
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-13
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 杯子 / photograph-cup-01
+Egg Cup
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-cup-01.png
+https://www.metmuseum.org/art/collection/search/3519
+The Metropolitan Museum of Art, Gift of Mrs. Emily Winthrop Miles, 1946
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 盘子 / photograph-dish-01
+Ginkgo Leaf-Shaped Small Dish (Kozara) with Stylized Key-Fret Design
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-dish-01.png
+https://clevelandart.org/art/2023.41
+The Cleveland Museum of Art, Severance and Greta Millikin Purchase Fund
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-13
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 钻具 / photograph-drill-01
+Hand Drill
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-drill-01.png
+https://clevelandart.org/art/1920.87
+The Cleveland Museum of Art, Anonymous gift in memory of Dr. Dudley P. Allen
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-15
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 鼓 / photograph-drum-01
+Tsuzumi Drum
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-drum-01.png
+https://clevelandart.org/art/1918.349
+The Cleveland Museum of Art, The Charles G. King Jr. collection; Gift of Ralph King in memory of Charles G. King Jr.
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 化石 / photograph-fossil-01
+Elkinsia sp
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/photograph/photograph-fossil-01.png
+https://www.si.edu/object/nmnhpaleobiology_12307162
+National Museum of Natural History, Smithsonian Institution (Paleobiology)
+CC0-1.0 https://www.si.edu/openaccess
+CC0. Smithsonian Open Access, media item NMNH-USNMPAL617429DTID826earlyseedplantElkinsia1 marked usage.access CC0 in its EDAN record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 高脚杯 / photograph-goblet-01
+Goblet
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-goblet-01.png
+https://www.metmuseum.org/art/collection/search/205383
+The Metropolitan Museum of Art, Bequest of Flora E. Whiting, 1971
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 把手 / photograph-handle-01
+Handle
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-handle-01.png
+https://collection.cooperhewitt.org/view/objects/asitem/id/20080
+Cooper Hewitt, Smithsonian Design Museum, Given by Luke Vincent Lockwood
+CC0-1.0 https://www.si.edu/openaccess
+CC0. Smithsonian Open Access, media item CHSDM-7043AE11D3F42-000001 marked usage.access CC0 in its EDAN record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 头盔 / photograph-helmet-01
+Bronze helmet of conical shape
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-helmet-01.png
+https://www.metmuseum.org/art/collection/search/248086
+The Metropolitan Museum of Art, Rogers Fund, 1908
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 狮首耳罐 / photograph-jar-03
+Jar with Lion-Head Handles
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-jar-03.png
+https://clevelandart.org/art/1962.154
+The Cleveland Museum of Art, John L. Severance Fund
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 带盖妆罐 / photograph-jar-06
+Cosmetic Jar with Lid
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-jar-06.png
+https://clevelandart.org/art/1946.427
+The Cleveland Museum of Art, Grace Rainey Rogers Fund
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-16
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 水壶 / photograph-jug-01
+Jug
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-jug-01.png
+https://www.metmuseum.org/art/collection/search/246607
+The Metropolitan Museum of Art, Purchase by subscription, 1896
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 鲁特琴 / photograph-lute-01
+Moon Lute (Yueqin)
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-lute-01.png
+https://clevelandart.org/art/1918.382
+The Cleveland Museum of Art, The Charles G. King Jr. collection; Gift of Ralph King in memory of Charles G. King Jr.
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 里拉琴 / photograph-lyre-01
+Lyre (ndongo, endongo, entongoli, or kissar)
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-lyre-01.png
+https://clevelandart.org/art/1929.346
+The Cleveland Museum of Art, Gift of the African Art Sponsors of Karamu House
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 里拉吉他 / photograph-lyre-02
+Lyre Guitar or Lirachitara
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-lyre-02.png
+https://clevelandart.org/art/1918.341
+The Cleveland Museum of Art, The Charles G. King Jr. collection; Gift of Ralph King in memory of Charles G. King Jr.
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 蓝铜矿 / photograph-mineral-02
+Azurite
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/photograph/photograph-mineral-02.png
+https://www.si.edu/object/nmnhmineralsciences_1180311
+National Museum of Natural History, Smithsonian Institution (Mineral Sciences)
+CC0-1.0 https://www.si.edu/openaccess
+CC0. Smithsonian Open Access, media item NMNH-07k0301-125081-00-nr marked usage.access CC0 in its EDAN record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 闪锌矿 / photograph-mineral-03
+Sphalerite
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/photograph/photograph-mineral-03.png
+https://www.si.edu/object/nmnhmineralsciences_1164786
+National Museum of Natural History, Smithsonian Institution (Mineral Sciences)
+CC0-1.0 https://www.si.edu/openaccess
+CC0. Smithsonian Open Access, media item NMNH-10k0076-R17221-00-nr marked usage.access CC0 in its EDAN record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 葡萄石 / photograph-mineral-04
+Prehnite
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/photograph/photograph-mineral-04.png
+https://www.si.edu/object/nmnhmineralsciences_1070709
+National Museum of Natural History, Smithsonian Institution (Mineral Sciences)
+CC0-1.0 https://www.si.edu/openaccess
+CC0. Smithsonian Open Access, media item NMNH-05k0424-133267-00 marked usage.access CC0 in its EDAN record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 镜子 / photograph-mirror-01
+Bronze mirror
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-mirror-01.png
+https://www.metmuseum.org/art/collection/search/247074
+The Metropolitan Museum of Art, Rogers Fund, 1903
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 马克杯 / photograph-mug-01
+Mug
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-mug-01.png
+https://collection.cooperhewitt.org/view/objects/asitem/id/229626
+Cooper Hewitt, Smithsonian Design Museum, Bequest of Jane M. Epstine
+CC0-1.0 https://www.si.edu/openaccess
+CC0. Smithsonian Open Access, media item CHSDM-2006-20-22EllenMcDermott marked usage.access CC0 in its EDAN record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 装饰物 / photograph-ornament-01
+Monogram of Christ (Chrismon)
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-ornament-01.png
+https://clevelandart.org/art/1965.551
+The Cleveland Museum of Art, Gift of Lillian M. Kern
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 调色板 / photograph-palette-01
+Ink Palette in the Shape of a Gourd
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-palette-01.png
+https://clevelandart.org/art/1989.262
+The Cleveland Museum of Art, Bequest of Mrs. Severance A. Millikin
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-17
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 饰板 / photograph-panel-01
+Panel
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/photograph/photograph-panel-01.png
+https://collection.cooperhewitt.org/view/objects/asitem/id/16132
+Cooper Hewitt, Smithsonian Design Museum, From the Collection of Léon Decloux Given by the Council for the Museum
+CC0-1.0 https://www.si.edu/openaccess
+CC0. Smithsonian Open Access, media item CHSDM-EA1310DD75C32-000001 marked usage.access CC0 in its EDAN record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 花饰 / photograph-rosette-01
+Plantstudie Urformen der Kunst (serietitel), RP-F-2008-51-2170-63
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/photograph/photograph-rosette-01.png
+https://commons.wikimedia.org/wiki/File:Plantstudie_Urformen_der_Kunst_(serietitel),_RP-F-2008-51-2170-63.jpg
+Rijksmuseum, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Plantstudie_Urformen_der_Kunst_(serietitel),_RP-F-2008-51-2170-63.jpg
+CC0-1.0 http://creativecommons.org/publicdomain/zero/1.0/deed.en
+Wikimedia Commons file page gives license 'CC0'. Read from the file's extmetadata on 2026-12-08
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 茶托 / photograph-saucer-01
+Saucer
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-saucer-01.png
+https://clevelandart.org/art/1916.307.2
+The Cleveland Museum of Art, Gift of Mr. and Mrs. J. H. Wade
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-19
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 手提秤 / photograph-scale-01
+Hand Scale
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-scale-01.png
+https://clevelandart.org/art/1920.92
+The Cleveland Museum of Art, Anonymous gift in memory of Dr. Dudley P. Allen
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-13
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 天平 / photograph-scale-02
+Scales
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-scale-02.png
+https://clevelandart.org/art/1950.382
+The Cleveland Museum of Art, Purchase from the J. H. Wade Fund
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-13
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 权杖 / photograph-scepter-01
+Scepter in the Shape of a Ruyi Fungus
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-scepter-01.png
+https://clevelandart.org/art/1970.155
+The Cleveland Museum of Art, Cornelia Blakemore Warner Fund
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 剪刀 / photograph-scissors-01
+Sugar Scissors
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-scissors-01.png
+https://clevelandart.org/art/1940.224
+The Cleveland Museum of Art, Gift of Hollis French
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-24
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 种穗 / photograph-seedhead-01
+Plantstudie Urformen der Kunst (serietitel), RP-F-2008-51-2170-91
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/photograph/photograph-seedhead-01.png
+https://commons.wikimedia.org/wiki/File:Plantstudie_Urformen_der_Kunst_(serietitel),_RP-F-2008-51-2170-91.jpg
+Rijksmuseum, via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Plantstudie_Urformen_der_Kunst_(serietitel),_RP-F-2008-51-2170-91.jpg
+CC0-1.0 http://creativecommons.org/publicdomain/zero/1.0/deed.en
+Wikimedia Commons file page gives license 'CC0'. Read from the file's extmetadata on 2026-12-08
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 扳手 / photograph-spanner-01
+Spanner for a Wheel-Lock Gun
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-spanner-01.png
+https://clevelandart.org/art/1916.1866
+The Cleveland Museum of Art, Gift of Mr. and Mrs. John L. Severance
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-24
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 绿松石 / photograph-turquoise-01
+Turquoise Cerillos Smithsonian
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/photograph/photograph-turquoise-01.png
+https://commons.wikimedia.org/wiki/File:Turquoise_Cerillos_Smithsonian.jpg
+Tim Evanson from Washington, D.C., United States of America, CC BY-SA 2.0 (https://creativecommons.org/licenses/by-sa/2.0), via Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Turquoise_Cerillos_Smithsonian.jpg
+CC-BY-SA-2.0 https://creativecommons.org/licenses/by-sa/2.0
+Wikimedia Commons file page gives license 'CC BY-SA 2.0', attribution required. Read from the file's extmetadata on 2026-12-08
+2026-12-08
+可商用、修改、再分发。须署名 Tim Evanson，注明来源、许可及改动，改编须相同方式共享。
+
+古物剪影 · 双耳瓶 / photograph-vase-04
+Amphora Vase
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-vase-04.png
+https://clevelandart.org/art/1944.190
+The Cleveland Museum of Art, The Elisabeth Severance Prentiss Collection
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 蛙与睡莲瓶 / photograph-vase-05
+Frogs and Lily Pads (Grenouilles et Nénuphars) Vase
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-vase-05.png
+https://clevelandart.org/art/2007.180
+The Cleveland Museum of Art, John L. Severance Fund
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 瓜形花瓶 / photograph-vase-10
+Vase in the Form of a Melon
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-vase-10.png
+https://clevelandart.org/art/1944.164
+The Cleveland Museum of Art, The Elisabeth Severance Prentiss Collection
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 仿古壶式瓶 / photograph-vase-17
+Vase in the Form of Archaic Hu
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-vase-17.png
+https://clevelandart.org/art/1964.237
+The Cleveland Museum of Art, Severance and Greta Millikin Collection
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-19
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 陶制香水瓶 / photograph-vessel-01
+Terracotta Columbus alabastron (perfume vase)
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-vessel-01.png
+https://www.metmuseum.org/art/collection/search/255841
+The Metropolitan Museum of Art, Gift of Dietrich von Bothmer, 1985
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 青铜方卣 / photograph-vessel-03
+Square Wine Container (Fangyou)
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-vessel-03.png
+https://clevelandart.org/art/1963.103
+The Cleveland Museum of Art, John L. Severance Fund
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 台钳 / photograph-vise-01
+Hand Vice
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-vise-01.png
+https://clevelandart.org/art/1920.78
+The Cleveland Museum of Art, Anonymous gift in memory of Dr. Dudley P. Allen
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-15
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 活动扳手 / photograph-wrench-01
+Key Wrench
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-wrench-01.png
+https://clevelandart.org/art/1920.98
+The Cleveland Museum of Art, Anonymous gift in memory of Dr. Dudley P. Allen
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-24
+可商用、修改、再分发。无需署名。
+
+旧印刷 · 国会大厦 / vernacular-capitol-01
+Capitol of Iowa in Des Moines, from the General Government and State Capitol Buildings series (N14) for Allen & Ginter Cigarettes Brands
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/vernacular/vernacular-capitol-01.png
+https://www.metmuseum.org/art/collection/search/408043
+The Metropolitan Museum of Art, The Jefferson R. Burdick Collection, Gift of Jefferson R. Burdick
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+旧印刷 · 教廷圣约翰勋章 / vernacular-medal-01
+Order of St. John, Holy See, from the World's Decorations series (N30) for Allen & Ginter Cigarettes
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/vernacular/vernacular-medal-01.png
+https://www.metmuseum.org/art/collection/search/410483
+The Metropolitan Museum of Art, The Jefferson R. Burdick Collection, Gift of Jefferson R. Burdick
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+旧印刷 · 卢森堡橡树王冠勋章 / vernacular-medal-02
+Order of the Crown of Oak, Luxembourg, from the World's Decorations series (N30) for Allen & Ginter Cigarettes
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/vernacular/vernacular-medal-02.png
+https://www.metmuseum.org/art/collection/search/410434
+The Metropolitan Museum of Art, The Jefferson R. Burdick Collection, Gift of Jefferson R. Burdick
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+水彩 · 康乃馨 / watercolor-carnation-01
+De Poolse Muts
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/watercolor/watercolor-carnation-01.png
+https://clevelandart.org/art/2019.1
+The Cleveland Museum of Art, John L. Severance Fund
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-13
+可商用、修改、再分发。无需署名。
+
+博物画 · 贝壳 / natural-history-shell-01
+Five Shells
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/natural-history/natural-history-shell-01.png
+https://www.metmuseum.org/art/collection/search/359452
+The Metropolitan Museum of Art, Van Day Truex Fund, 2003
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 圣物匣 / photograph-box-02
+Reliquary Box
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-box-02.png
+https://clevelandart.org/art/1976.71
+The Cleveland Museum of Art, Edward L. Whittemore Fund
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 橱柜 / photograph-cabinet-01
+Corner Cabinet (Étagère)
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-cabinet-01.png
+https://clevelandart.org/art/2012.117
+The Cleveland Museum of Art, Purchase from the J. H. Wade Fund
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 餐叉 / photograph-fork-01
+Dessert fork (one of twelve)
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-fork-01.png
+https://www.metmuseum.org/art/collection/search/207716
+The Metropolitan Museum of Art, Purchase, Anonymous Gift, by exchange, 1988
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 竖琴 / photograph-harp-01
+Harp
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-harp-01.png
+https://clevelandart.org/art/1918.366
+The Cleveland Museum of Art, The Charles G. King Jr. collection; Gift of Ralph King in memory of Charles G. King Jr.
+CC0-1.0 https://www.clevelandart.org/open-access
+CC0. Cleveland Museum of Art Open Access, share_license_status CC0 in the object's API record
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 钥匙 / photograph-key-01
+Pin key
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-key-01.png
+https://www.metmuseum.org/art/collection/search/206362
+The Metropolitan Museum of Art, Gift of Richard S. Perkins, 1975
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 陶片 / photograph-sherd-01
+Vase fragment
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-sherd-01.png
+https://www.metmuseum.org/art/collection/search/250309
+The Metropolitan Museum of Art, Gift of J. Pierpont Morgan, 1917
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+古物剪影 · 青铜油瓶 / photograph-vessel-02
+Bronze aryballos
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/object/photograph/photograph-vessel-02.png
+https://www.metmuseum.org/art/collection/search/246904
+The Metropolitan Museum of Art, Purchase, 1900
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+水彩 · 枝条 / watercolor-branch-01
+Studies of a tree (recto and verso)
+https://github.com/gwengo/open-collage/blob/ae1dd97b5ba3b65698e7161f7416c996e3a731cb/open/watercolor/watercolor-branch-01.png
+https://www.metmuseum.org/art/collection/search/334238
+The Metropolitan Museum of Art, Gift of Mr. and Mrs. Daniel H. Silberberg, 1962
+CC0-1.0 https://www.metmuseum.org/policies/image-resources
+Public domain. The Met Open Access, images provided under the Creative Commons Zero (CC0) designation. Is Public Domain = True in MetObjects.csv
+2026-12-08
+可商用、修改、再分发。无需署名。
+
+Creative Commons Legal Code
+
+CC0 1.0 Universal
+
+    CREATIVE COMMONS CORPORATION IS NOT A LAW FIRM AND DOES NOT PROVIDE
+    LEGAL SERVICES. DISTRIBUTION OF THIS DOCUMENT DOES NOT CREATE AN
+    ATTORNEY-CLIENT RELATIONSHIP. CREATIVE COMMONS PROVIDES THIS
+    INFORMATION ON AN "AS-IS" BASIS. CREATIVE COMMONS MAKES NO WARRANTIES
+    REGARDING THE USE OF THIS DOCUMENT OR THE INFORMATION OR WORKS
+    PROVIDED HEREUNDER, AND DISCLAIMS LIABILITY FOR DAMAGES RESULTING FROM
+    THE USE OF THIS DOCUMENT OR THE INFORMATION OR WORKS PROVIDED
+    HEREUNDER.
+
+Statement of Purpose
+
+The laws of most jurisdictions throughout the world automatically confer
+exclusive Copyright and Related Rights (defined below) upon the creator
+and subsequent owner(s) (each and all, an "owner") of an original work of
+authorship and/or a database (each, a "Work").
+
+Certain owners wish to permanently relinquish those rights to a Work for
+the purpose of contributing to a commons of creative, cultural and
+scientific works ("Commons") that the public can reliably and without fear
+of later claims of infringement build upon, modify, incorporate in other
+works, reuse and redistribute as freely as possible in any form whatsoever
+and for any purposes, including without limitation commercial purposes.
+These owners may contribute to the Commons to promote the ideal of a free
+culture and the further production of creative, cultural and scientific
+works, or to gain reputation or greater distribution for their Work in
+part through the use and efforts of others.
+
+For these and/or other purposes and motivations, and without any
+expectation of additional consideration or compensation, the person
+associating CC0 with a Work (the "Affirmer"), to the extent that he or she
+is an owner of Copyright and Related Rights in the Work, voluntarily
+elects to apply CC0 to the Work and publicly distribute the Work under its
+terms, with knowledge of his or her Copyright and Related Rights in the
+Work and the meaning and intended legal effect of CC0 on those rights.
+
+1. Copyright and Related Rights. A Work made available under CC0 may be
+protected by copyright and related or neighboring rights ("Copyright and
+Related Rights"). Copyright and Related Rights include, but are not
+limited to, the following:
+
+  i. the right to reproduce, adapt, distribute, perform, display,
+     communicate, and translate a Work;
+ ii. moral rights retained by the original author(s) and/or performer(s);
+iii. publicity and privacy rights pertaining to a person's image or
+     likeness depicted in a Work;
+ iv. rights protecting against unfair competition in regards to a Work,
+     subject to the limitations in paragraph 4(a), below;
+  v. rights protecting the extraction, dissemination, use and reuse of data
+     in a Work;
+ vi. database rights (such as those arising under Directive 96/9/EC of the
+     European Parliament and of the Council of 11 March 1996 on the legal
+     protection of databases, and under any national implementation
+     thereof, including any amended or successor version of such
+     directive); and
+vii. other similar, equivalent or corresponding rights throughout the
+     world based on applicable law or treaty, and any national
+     implementations thereof.
+
+2. Waiver. To the greatest extent permitted by, but not in contravention
+of, applicable law, Affirmer hereby overtly, fully, permanently,
+irrevocably and unconditionally waives, abandons, and surrenders all of
+Affirmer's Copyright and Related Rights and associated claims and causes
+of action, whether now known or unknown (including existing as well as
+future claims and causes of action), in the Work (i) in all territories
+worldwide, (ii) for the maximum duration provided by applicable law or
+treaty (including future time extensions), (iii) in any current or future
+medium and for any number of copies, and (iv) for any purpose whatsoever,
+including without limitation commercial, advertising or promotional
+purposes (the "Waiver"). Affirmer makes the Waiver for the benefit of each
+member of the public at large and to the detriment of Affirmer's heirs and
+successors, fully intending that such Waiver shall not be subject to
+revocation, rescission, cancellation, termination, or any other legal or
+equitable action to disrupt the quiet enjoyment of the Work by the public
+as contemplated by Affirmer's express Statement of Purpose.
+
+3. Public License Fallback. Should any part of the Waiver for any reason
+be judged legally invalid or ineffective under applicable law, then the
+Waiver shall be preserved to the maximum extent permitted taking into
+account Affirmer's express Statement of Purpose. In addition, to the
+extent the Waiver is so judged Affirmer hereby grants to each affected
+person a royalty-free, non transferable, non sublicensable, non exclusive,
+irrevocable and unconditional license to exercise Affirmer's Copyright and
+Related Rights in the Work (i) in all territories worldwide, (ii) for the
+maximum duration provided by applicable law or treaty (including future
+time extensions), (iii) in any current or future medium and for any number
+of copies, and (iv) for any purpose whatsoever, including without
+limitation commercial, advertising or promotional purposes (the
+"License"). The License shall be deemed effective as of the date CC0 was
+applied by Affirmer to the Work. Should any part of the License for any
+reason be judged legally invalid or ineffective under applicable law, such
+partial invalidity or ineffectiveness shall not invalidate the remainder
+of the License, and in such case Affirmer hereby affirms that he or she
+will not (i) exercise any of his or her remaining Copyright and Related
+Rights in the Work or (ii) assert any associated claims and causes of
+action with respect to the Work, in either case contrary to Affirmer's
+express Statement of Purpose.
+
+4. Limitations and Disclaimers.
+
+ a. No trademark or patent rights held by Affirmer are waived, abandoned,
+    surrendered, licensed or otherwise affected by this document.
+ b. Affirmer offers the Work as-is and makes no representations or
+    warranties of any kind concerning the Work, express, implied,
+    statutory or otherwise, including without limitation warranties of
+    title, merchantability, fitness for a particular purpose, non
+    infringement, or the absence of latent or other defects, accuracy, or
+    the present or absence of errors, whether or not discoverable, all to
+    the greatest extent permissible under applicable law.
+ c. Affirmer disclaims responsibility for clearing rights of other persons
+    that may apply to the Work or any use thereof, including without
+    limitation any person's Copyright and Related Rights in the Work.
+    Further, Affirmer disclaims responsibility for obtaining any necessary
+    consents, permissions or other rights required for any use of the
+    Work.
+ d. Affirmer understands and acknowledges that Creative Commons is not a
+    party to this document and has no duty or obligation with respect to
+    this CC0 or use of the Work.
+
+
+https://creativecommons.org/publicdomain/mark/1.0/
+No Copyright This work has been identified as being free of known restrictions under copyright law, including all related and neighboring rights. You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission. See Other Information below. Other Information The work may not be free of known copyright restrictions in all jurisdictions . Persons may have other rights in or related to the work, such as patent or trademark rights, and others may have rights in how the work is used, such as publicity or privacy rights. In some jurisdictions moral rights of the author may persist beyond the term of copyright. These rights may include the right to be identified as the author and the right to object to derogatory treatments. Unless expressly stated otherwise, the person who identified the work makes no warranties about the work, and disclaims liability for all uses of the work, to the fullest extent permitted by applicable law. When using or citing the work, you should not imply endorsement by the author or the person who identified the work. Creative Commons is the nonprofit behind the open licenses and other legal tools that allow creators to share their work. Our legal tools are free to use. Learn more about our work Learn more about CC Licensing Support our work Use the license for your own material. Licenses List Public Domain List Footnotes return to reference jurisdictions — Copyright terms vary jurisdiction to jurisdiction. A work free of copyright restrictions in one jurisdiction may not be similarly free in other jurisdictions. More info return to reference publicity or privacy — The use of a work free of known copyright restrictions may be otherwise regulated or limited. The work or its use may be subject to personal data protection laws, publicity, image, or privacy rights that allow a person to control how their voice, image or likeness is used, or other restrictions or limitations under applicable law. More info return to reference moral rights — Copyright laws in most jurisdictions around the world grant creators "moral rights" which may provide some redress if use of a work is considered "derogatory". More info return to reference endorsement — In some jurisdictions, wrongfully implying that an author, publisher or anyone else endorses your use of a work may be unlawful. More info
+
+https://creativecommons.org/licenses/by-sa/2.0/legalcode.en
+Attribution-ShareAlike 2.0 Generic CREATIVE COMMONS CORPORATION IS NOT A LAW FIRM AND DOES NOT PROVIDE LEGAL SERVICES. DISTRIBUTION OF THIS LICENSE DOES NOT CREATE AN ATTORNEY-CLIENT RELATIONSHIP. CREATIVE COMMONS PROVIDES THIS INFORMATION ON AN "AS-IS" BASIS. CREATIVE COMMONS MAKES NO WARRANTIES REGARDING THE INFORMATION PROVIDED, AND DISCLAIMS LIABILITY FOR DAMAGES RESULTING FROM ITS USE. License THE WORK (AS DEFINED BELOW) IS PROVIDED UNDER THE TERMS OF THIS CREATIVE COMMONS PUBLIC LICENSE ("CCPL" OR "LICENSE"). THE WORK IS PROTECTED BY COPYRIGHT AND/OR OTHER APPLICABLE LAW. ANY USE OF THE WORK OTHER THAN AS AUTHORIZED UNDER THIS LICENSE OR COPYRIGHT LAW IS PROHIBITED. BY EXERCISING ANY RIGHTS TO THE WORK PROVIDED HERE, YOU ACCEPT AND AGREE TO BE BOUND BY THE TERMS OF THIS LICENSE. THE LICENSOR GRANTS YOU THE RIGHTS CONTAINED HERE IN CONSIDERATION OF YOUR ACCEPTANCE OF SUCH TERMS AND CONDITIONS. 1. Definitions "Collective Work" means a work, such as a periodical issue, anthology or encyclopedia, in which the Work in its entirety in unmodified form, along with a number of other contributions, constituting separate and independent works in themselves, are assembled into a collective whole. A work that constitutes a Collective Work will not be considered a Derivative Work (as defined below) for the purposes of this License. "Derivative Work" means a work based upon the Work or upon the Work and other pre-existing works, such as a translation, musical arrangement, dramatization, fictionalization, motion picture version, sound recording, art reproduction, abridgment, condensation, or any other form in which the Work may be recast, transformed, or adapted, except that a work that constitutes a Collective Work will not be considered a Derivative Work for the purpose of this License. For the avoidance of doubt, where the Work is a musical composition or sound recording, the synchronization of the Work in timed-relation with a moving image ("synching") will be considered a Derivative Work for the purpose of this License. "Licensor" means the individual or entity that offers the Work under the terms of this License. "Original Author" means the individual or entity who created the Work. "Work" means the copyrightable work of authorship offered under the terms of this License. "You" means an individual or entity exercising rights under this License who has not previously violated the terms of this License with respect to the Work, or who has received express permission from the Licensor to exercise rights under this License despite a previous violation. "License Elements" means the following high-level license attributes as selected by Licensor and indicated in the title of this License: Attribution, ShareAlike. 2. Fair Use Rights. Nothing in this license is intended to reduce, limit, or restrict any rights arising from fair use, first sale or other limitations on the exclusive rights of the copyright owner under copyright law or other applicable laws. 3. License Grant. Subject to the terms and conditions of this License, Licensor hereby grants You a worldwide, royalty-free, non-exclusive, perpetual (for the duration of the applicable copyright) license to exercise the rights in the Work as stated below: to reproduce the Work, to incorporate the Work into one or more Collective Works, and to reproduce the Work as incorporated in the Collective Works; to create and reproduce Derivative Works; to distribute copies or phonorecords of, display publicly, perform publicly, and perform publicly by means of a digital audio transmission the Work including as incorporated in Collective Works; to distribute copies or phonorecords of, display publicly, perform publicly, and perform publicly by means of a digital audio transmission Derivative Works. For the avoidance of doubt, where the work is a musical composition: Performance Royalties Under Blanket Licenses . Licensor waives the exclusive right to collect, whether individually or via a performance rights society (e.g. ASCAP, BMI, SESAC), royalties for the public performance or public digital performance (e.g. webcast) of the Work. Mechanical Rights and Statutory Royalties . Licensor waives the exclusive right to collect, whether individually or via a music rights society or designated agent (e.g. Harry Fox Agency), royalties for any phonorecord You create from the Work ("cover version") and distribute, subject to the compulsory license created by 17 USC Section 115 of the US Copyright Act (or the equivalent in other jurisdictions). Webcasting Rights and Statutory Royalties . For the avoidance of doubt, where the Work is a sound recording, Licensor waives the exclusive right to collect, whether individually or via a performance-rights society (e.g. SoundExchange), royalties for the public digital performance (e.g. webcast) of the Work, subject to the compulsory license created by 17 USC Section 114 of the US Copyright Act (or the equivalent in other jurisdictions). The above rights may be exercised in all media and formats whether now known or hereafter devised. The above rights include the right to make such modifications as are technically necessary to exercise the rights in other media and formats. All rights not expressly granted by Licensor are hereby reserved. 4. Restrictions. The license granted in Section 3 above is expressly made subject to and limited by the following restrictions: You may distribute, publicly display, publicly perform, or publicly digitally perform the Work only under the terms of this License, and You must include a copy of, or the Uniform Resource Identifier for, this License with every copy or phonorecord of the Work You distribute, publicly display, publicly perform, or publicly digitally perform. You may not offer or impose any terms on the Work that alter or restrict the terms of this License or the recipients' exercise of the rights granted hereunder. You may not sublicense the Work. You must keep intact all notices that refer to this License and to the disclaimer of warranties. You may not distribute, publicly display, publicly perform, or publicly digitally perform the Work with any technological measures that control access or use of the Work in a manner inconsistent with the terms of this License Agreement. The above applies to the Work as incorporated in a Collective Work, but this does not require the Collective Work apart from the Work itself to be made subject to the terms of this License. If You create a Collective Work, upon notice from any Licensor You must, to the extent practicable, remove from the Collective Work any reference to such Licensor or the Original Author, as requested. If You create a Derivative Work, upon notice from any Licensor You must, to the extent practicable, remove from the Derivative Work any reference to such Licensor or the Original Author, as requested. You may distribute, publicly display, publicly perform, or publicly digitally perform a Derivative Work only under the terms of this License, a later version of this License with the same License Elements as this License, or a Creative Commons iCommons license that contains the same License Elements as this License (e.g. Attribution-ShareAlike 2.0 Japan). You must include a copy of, or the Uniform Resource Identifier for, this License or other license specified in the previous sentence with every copy or phonorecord of each Derivative Work You distribute, publicly display, publicly perform, or publicly digitally perform. You may not offer or impose any terms on the Derivative Works that alter or restrict the terms of this License or the recipients' exercise of the rights granted hereunder, and You must keep intact all notices that refer to this License and to the disclaimer of warranties. You may not distribute, publicly display, publicly perform, or publicly digitally perform the Derivative Work with any technological measures that control access or use of the Work in a manner inconsistent with the terms of this License Agreement. The above applies to the Derivative Work as incorporated in a Collective Work, but this does not require the Collective Work apart from the Derivative Work itself to be made subject to the terms of this License. If you distribute, publicly display, publicly perform, or publicly digitally perform the Work or any Derivative Works or Collective Works, You must keep intact all copyright notices for the Work and give the Original Author credit reasonable to the medium or means You are utilizing by conveying the name (or pseudonym if applicable) of the Original Author if supplied; the title of the Work if supplied; to the extent reasonably practicable, the Uniform Resource Identifier, if any, that Licensor specifies to be associated with the Work, unless such URI does not refer to the copyright notice or licensing information for the Work; and in the case of a Derivative Work, a credit identifying the use of the Work in the Derivative Work (e.g., "French translation of the Work by Original Author," or "Screenplay based on original Work by Original Author"). Such credit may be implemented in any reasonable manner; provided, however, that in the case of a Derivative Work or Collective Work, at a minimum such credit will appear where any other comparable authorship credit appears and in a manner at least as prominent as such other comparable authorship credit. 5. Representations, Warranties and Disclaimer UNLESS OTHERWISE AGREED TO BY THE PARTIES IN WRITING, LICENSOR OFFERS THE WORK AS-IS AND MAKES NO REPRESENTATIONS OR WARRANTIES OF ANY KIND CONCERNING THE MATERIALS, EXPRESS, IMPLIED, STATUTORY OR OTHERWISE, INCLUDING, WITHOUT LIMITATION, WARRANTIES OF TITLE, MERCHANTIBILITY, FITNESS FOR A PARTICULAR PURPOSE, NONINFRINGEMENT, OR THE ABSENCE OF LATENT OR OTHER DEFECTS, ACCURACY, OR THE PRESENCE OF ABSENCE OF ERRORS, WHETHER OR NOT DISCOVERABLE. SOME JURISDICTIONS DO NOT ALLOW THE EXCLUSION OF IMPLIED WARRANTIES, SO SUCH EXCLUSION MAY NOT APPLY TO YOU. 6. Limitation on Liability. EXCEPT TO THE EXTENT REQUIRED BY APPLICABLE LAW, IN NO EVENT WILL LICENSOR BE LIABLE TO YOU ON ANY LEGAL THEORY FOR ANY SPECIAL, INCIDENTAL, CONSEQUENTIAL, PUNITIVE OR EXEMPLARY DAMAGES ARISING OUT OF THIS LICENSE OR THE USE OF THE WORK, EVEN IF LICENSOR HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES. 7. Termination This License and the rights granted hereunder will terminate automatically upon any breach by You of the terms of this License. Individuals or entities who have received Derivative Works or Collective Works from You under this License, however, will not have their licenses terminated provided such individuals or entities remain in full compliance with those licenses. Sections 1, 2, 5, 6, 7, and 8 will survive any termination of this License. Subject to the above terms and conditions, the license granted here is perpetual (for the duration of the applicable copyright in the Work). Notwithstanding the above, Licensor reserves the right to release the Work under different license terms or to stop distributing the Work at any time; provided, however that any such election will not serve to withdraw this License (or any other license that has been, or is required to be, granted under the terms of this License), and this License will continue in full force and effect unless terminated as stated above. 8. Miscellaneous Each time You distribute or publicly digitally perform the Work or a Collective Work, the Licensor offers to the recipient a license to the Work on the same terms and conditions as the license granted to You under this License. Each time You distribute or publicly digitally perform a Derivative Work, Licensor offers to the recipient a license to the original Work on the same terms and conditions as the license granted to You under this License. If any provision of this License is invalid or unenforceable under applicable law, it shall not affect the validity or enforceability of the remainder of the terms of this License, and without further action by the parties to this agreement, such provision shall be reformed to the minimum extent necessary to make such provision valid and enforceable. No term or provision of this License shall be deemed waived and no breach consented to unless such waiver or consent shall be in writing and signed by the party to be charged with such waiver or consent. This License constitutes the entire agreement between the parties with respect to the Work licensed here. There are no understandings, agreements or representations with respect to the Work not specified here. Licensor shall not be bound by any additional provisions that may appear in any communication from You. This License may not be modified without the mutual written agreement of the Licensor and You. Creative Commons is not a party to this License, and makes no warranty whatsoever in connection with the Work. Creative Commons will not be liable to You or any party on any legal theory for any damages whatsoever, including without limitation any general, special, incidental or consequential damages arising in connection to this license. Notwithstanding the foregoing two (2) sentences, if Creative Commons has expressly identified itself as the Licensor hereunder, it shall have all rights and obligations of Licensor. Except for the limited purpose of indicating to the public that the Work is licensed under the CCPL, neither party will use the trademark "Creative Commons" or any related trademark or logo of Creative Commons without the prior written consent of Creative Commons. Any permitted use will be in compliance with Creative Commons' then-current trademark usage guidelines, as may be published on its website or otherwise made available upon request from time to time. Creative Commons may be contacted at https://creativecommons.org/ .

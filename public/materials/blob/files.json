@@ -1,0 +1,195 @@
+[
+  {
+    "file": "svg/blob-1f600.svg",
+    "sha256": "a226c001b1262520100c9ea35e5df5726643693c5585c91fdf735748d6742281",
+    "originals": [
+      "svg/emoji_u1f600.svg"
+    ],
+    "originalSha256": "840bdbcfb7c179a4388907c9d76db3645523fd578efda07077dc17fab36a13c3"
+  },
+  {
+    "file": "svg/blob-1f602.svg",
+    "sha256": "e33126d479b3bf6d31f408fd55a3c376b85d1703f58afdcecb8ba2aa93be2b23",
+    "originals": [
+      "svg/emoji_u1f602.svg"
+    ],
+    "originalSha256": "a517dc8c9202bf7739bf1ba3eb63abb1545b71b9449bca42d50a56e5cf0265bd"
+  },
+  {
+    "file": "svg/blob-1f605.svg",
+    "sha256": "b0c0ce15a890e37710a1ed5b8be32dd4ad42069a4400993d74da4d9ca4f824fb",
+    "originals": [
+      "svg/emoji_u1f605.svg"
+    ],
+    "originalSha256": "f5473cc1e95c4195eec55060efc711c2134c093cdc75e621a9a8cfa29b81cdd5"
+  },
+  {
+    "file": "svg/blob-1f606.svg",
+    "sha256": "4bb0a41545f5ab1c5789e612b72a5bf4974f14ad3a910ac13113d8879c5bdd35",
+    "originals": [
+      "svg/emoji_u1f606.svg"
+    ],
+    "originalSha256": "0878acb6864ec6151a695fbe20566782f136ff43fe0cb7a80eec3afa0f4476b8"
+  },
+  {
+    "file": "svg/blob-1f609.svg",
+    "sha256": "11b553a2a6343259d145b27db8993b3261b9a4ddb9707aba7d8ecb2597b613e2",
+    "originals": [
+      "svg/emoji_u1f609.svg"
+    ],
+    "originalSha256": "5533d511f92cabcda36d1053700f8c3af14c292ec23389a133da36bab385943e"
+  },
+  {
+    "file": "svg/blob-1f60a.svg",
+    "sha256": "1650de435da4504cd37cfe53ca7e763963e8c305e3f07d5b190a7688d1bea79e",
+    "originals": [
+      "svg/emoji_u1f60a.svg",
+      "svg/emoji_u1f60a - Kopie.svg"
+    ],
+    "originalSha256": "cb425dab609df296540df840d2ab3fa91cdc4751cd8f24b4babb9aaa0aa8d7fc"
+  },
+  {
+    "file": "svg/blob-1f60d.svg",
+    "sha256": "46444876e769b0a8def5f599046e8c18a076ecc40163364591479f570320ff71",
+    "originals": [
+      "svg/emoji_u1f60d.svg"
+    ],
+    "originalSha256": "92224001077155717241622a8c7918a04cd97bbc353fe09fe897b316593db483"
+  },
+  {
+    "file": "svg/blob-1f60e.svg",
+    "sha256": "03bfbf6e903354baed909a2a8f6db58256635f491cd3aac04ddeb76c9842c983",
+    "originals": [
+      "svg/emoji_u1f60e.svg"
+    ],
+    "originalSha256": "72630de2fb60006d62f01be148cce745a0f2e81ca75c8d7402a1bb38a1194a41"
+  },
+  {
+    "file": "svg/blob-1f60f.svg",
+    "sha256": "66ebc67e660d5d0815b245b8c09ad2831206235dc5495714b58ba5f8f9c6cc65",
+    "originals": [
+      "svg/emoji_u1f60f.svg"
+    ],
+    "originalSha256": "efeddd7ce4254867a5f88508fab8a49592500a416258b8779c0b5165bf4fd746"
+  },
+  {
+    "file": "svg/blob-1f610.svg",
+    "sha256": "5527d0aad783f0008a41b42a217f0cf179a2f4a7babff76e620e2a276d756761",
+    "originals": [
+      "svg/emoji_u1f610.svg"
+    ],
+    "originalSha256": "ddce91066cb3996c7c5e148089a6f9303677f81367c673f3bced5bd4cd2ba449"
+  },
+  {
+    "file": "svg/blob-1f612.svg",
+    "sha256": "a25ebbddb6fb4ec42715fa1044108f00c2761a1b5ee05f32bdbb57f11a705039",
+    "originals": [
+      "svg/emoji_u1f612.svg"
+    ],
+    "originalSha256": "90fe5dfaf85a0e7e9e2634220980b917461d3321ed1396a9dd37fc291095120d"
+  },
+  {
+    "file": "svg/blob-1f614.svg",
+    "sha256": "5ba4804988acbe1c9be9d299a767f9d697b0c903311a86e82c4adf80156ed103",
+    "originals": [
+      "svg/emoji_u1f614.svg"
+    ],
+    "originalSha256": "56bcd93cf7ff82cec2a1ab093ab5160a461cfeac9d3dfe6431a43481eecff060"
+  },
+  {
+    "file": "svg/blob-1f616.svg",
+    "sha256": "b927b4353f1ba0d0597d9510f5d122ba80f3535cc78968202398046d9bd37aa6",
+    "originals": [
+      "svg/emoji_u1f616.svg"
+    ],
+    "originalSha256": "526b1a0da7054eab3f48b3451751b1d73ff70b182665e0d3582164fe42ed63d8"
+  },
+  {
+    "file": "svg/blob-1f618.svg",
+    "sha256": "62bf5dd43e0df763fe3ba929232474bfd8820129c85763939eacf740225a57f7",
+    "originals": [
+      "svg/emoji_u1f618.svg"
+    ],
+    "originalSha256": "db1b5790f8e803b9d813afa14984de9b86c76a9ef282da8ea9612c3065713e63"
+  },
+  {
+    "file": "svg/blob-1f61c.svg",
+    "sha256": "b46338252268942eb638ec887d9f7ac06a49182804f02e3ba53b6d751af4ba1f",
+    "originals": [
+      "svg/emoji_u1f61c.svg"
+    ],
+    "originalSha256": "01961e4f0b0dc548d8fe3b13077f89d683833bd8001674e66323f8cf36d1e203"
+  },
+  {
+    "file": "svg/blob-1f61e.svg",
+    "sha256": "4153c4d095c0df2ef287384d0e4e4a842167c3fdf0927ebbbe505151507f8b93",
+    "originals": [
+      "svg/emoji_u1f61e.svg"
+    ],
+    "originalSha256": "3ee76eac804c9f5f0e60298ceeaec24f939a58d89d3209d657f0e10cdf480d7c"
+  },
+  {
+    "file": "svg/blob-1f620.svg",
+    "sha256": "f8cdb75f71b1da45be9952b9579598cd2bc6ac5d636364433eb5014656c3a611",
+    "originals": [
+      "svg/emoji_u1f620.svg"
+    ],
+    "originalSha256": "ae3ef11b74feabb32576ae7643c50ef8c828288a1f75e1adfa5f19d9d8d7d407"
+  },
+  {
+    "file": "svg/blob-1f622.svg",
+    "sha256": "c3690703525687a3dde2a6d513c27d6d6c821b18b7ebc2eddf0db288508db314",
+    "originals": [
+      "svg/emoji_u1f622.svg"
+    ],
+    "originalSha256": "44d282a5025fe7e49d2e260d816a6700f4b01a9bfd800cc8a8e8d3d47f083102"
+  },
+  {
+    "file": "svg/blob-1f623.svg",
+    "sha256": "f82ec8b4f5fe621c5107578a60e3a9c32cae8614363dcc0a3952fc93fdbde3c1",
+    "originals": [
+      "svg/emoji_u1f623.svg"
+    ],
+    "originalSha256": "797d5d30385cf8e3be4bb031ce6f33fa1ab53568f4a325a5bfbb8b2ce27e4daa"
+  },
+  {
+    "file": "svg/blob-1f624.svg",
+    "sha256": "fd34955880aa6519394b3da0e60b0d14641e5ad283c5c7d15de0ab30be35c2bb",
+    "originals": [
+      "svg/emoji_u1f624.svg"
+    ],
+    "originalSha256": "93b891aa5a651cd515f4a88965382d20e89e5cc449d1dfb4a75142041a628b0a"
+  },
+  {
+    "file": "svg/blob-1f62d.svg",
+    "sha256": "d5f6845218cd80d7d5ba97a374a073e3fae822985a4821d7272894233e23b188",
+    "originals": [
+      "svg/emoji_u1f62d.svg"
+    ],
+    "originalSha256": "17f98c627f1af00b8af16d9da35b3175719086f280299ff75bdda5d74d90bbc9"
+  },
+  {
+    "file": "svg/blob-1f62e.svg",
+    "sha256": "d77244259294dccacee4cf718b8440a04d23bae79a50170033390269698a94f0",
+    "originals": [
+      "svg/emoji_u1f62e.svg"
+    ],
+    "originalSha256": "65ae958dce42b0d90aab4427ffa1353d15a899f6d823f7ff8f740bcfae7b68c8"
+  },
+  {
+    "file": "svg/blob-1f633.svg",
+    "sha256": "5ee89fc65102e2fed1ef592e447011e9f0de7b2990cfef890c767d4dff6877e6",
+    "originals": [
+      "svg/emoji_u1f633.svg"
+    ],
+    "originalSha256": "78d21e6003b5d3fc22c3ac82b44850b1802052877bca25b4aaae01aa36677ad0"
+  },
+  {
+    "file": "svg/blob-1f642.svg",
+    "sha256": "5ab8066d1063716930d1dbcc43998094da2eaf6553dbbddb8f7e8f76349dca68",
+    "originals": [
+      "svg/emoji_u1f642.svg"
+    ],
+    "originalSha256": "5d18c423c566c9453d519369c9595c7fb524201144ba300919a3de2dc61e86be"
+  }
+]
