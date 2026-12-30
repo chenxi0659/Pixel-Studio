@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 草稿期限已修，接 4C 复核
+# Pixel Studio 2.0 · 2026-12-30 · 4B/4C 修复完成，接全量
 
-[速读](QUICK_READ.md) · [报告 46](速读报告/2026-12-30-46-草稿期限修复与跨项目粘贴.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
+[速读](QUICK_READ.md) · [报告 47](速读报告/2026-12-30-47-多窗口风格保护与键盘复验.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
 
 ## A. 目标与验收
 
@@ -8,16 +8,16 @@
 
 ## B. 已完成改动
 
-`main` 配方与文件 `f7ca868`，相框与面板 `7e115e3`，本机风格 `640af58`。随本单提交 `autosave` 及测试、`writePolicy`、`art-storage`、`preset-write` 和 `preset-dissolve`。取消旧目标时保留同批草稿期限，手动写入必传艺术装饰标识。未推送。
+`main` 配方与文件 `f7ca868`，相框与面板 `7e115e3`，本机风格 `640af58`，草稿 `d934cf0`。随本单提交 `artPresets`、`ArtPresetDialog`、面板 CSS 及两份回归。风格写入用独立 Web Lock，禁止不可见新名称，旧记录仍可载入；确认后恢复焦点。未推送。
 
 ## C. 实测结果
 
-草稿第 10 秒修前 0 次 → 修后 1 次；68 项专项、802 项单测、类型、Lint、格式和前端构建通过。4B/C 专项见[测试](docs/TESTING.md)。G 发现两个窗口同时保存可能覆盖、名称可能看不清、确认返回丢焦点。最终全量 Edge 及桌面待做。
+G 复验草稿和并发通过，4C 专项 Edge 5 通过，补充隐藏字符后 808 单测、类型、Lint、格式和前端构建通过。详情和限制见[测试](docs/TESTING.md)。最终全量 Edge 及桌面待做。
 
 ## D. 下一步
 
-1. `ui/artPresets` 在 Web Lock 内比较并写入；`ArtPresetDialog` 处理不可见名称和确认返回焦点。补双窗口与键盘回归，收 G 复验。
-2. 代码稳定提交后 `node .tools/4c-run.cjs list`（已准备，前缀 `4c-library-`，尚未建清单），合并验收 [4B/4C](docs/PHASE4_ART.md)、双构建、更新矩阵。无需重复 4A 或接线。
+1. `.tools/4c-run.cjs` 已准备，前缀 `4c-library-`。若无 `4c-library-list.json` 则 `node .tools/4c-run.cjs list`；否则先 `node .tools/4c-run.cjs check` 接余下文件，批次命令为脚本后接新批名、并发数和文件名（省略 `.spec.ts`）。不要复跑已核入项目。
+2. 跑 `pnpm.cmd tauri build --no-bundle -- -j 2`。完整 Edge 核证后合并验收 [4B/4C](docs/PHASE4_ART.md)，更新矩阵、README 和下一阶段入口。
 
 ## E. 约束与排雷
 

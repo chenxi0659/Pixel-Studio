@@ -55,6 +55,9 @@
 .ps-art-library {
   overflow-wrap: anywhere;
 }
+.ps-art-library bdi {
+  white-space: pre-wrap;
+}
 .ps-art-library [role='alert'] {
   margin-top: 12px;
   color: var(--danger);
