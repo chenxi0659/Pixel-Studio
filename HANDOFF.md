@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 3G 已验收，接阶段 4
+# Pixel Studio 2.0 · 2026-12-30 · 4A 艺术拼贴重排开工
 
-[速读](QUICK_READ.md) · [报告 34](速读报告/2026-12-30-34-启动与最近项目验收通过.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
+[速读](QUICK_READ.md) · [报告 35](速读报告/2026-12-30-35-艺术拼贴重排开工.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
 
 ## A. 目标与验收
 
@@ -8,7 +8,7 @@
 
 ## B. 已完成改动
 
-`main` 代码基线 `d6fa267`，之后仅文档，未推送。`6172ee8` 原生列表、索引保护及拖放；`d97a6c4` 启动页、拼图、恢复与关窗保护；`d6fa267` 测试和桌面脚本。`c5591de` 补记已有结果，本次同步矩阵与路线。F/G 复核结束。无遗留开发。
+`main` `5b32949` 通过 3G，应用和测试 `d6fa267`，未推送。4A 先按[阶段 4](docs/PHASE4_ART.md)做重排，不改项目格式。主线负责公共类型、几何、事务、接线、Edge 和文档；A/B/C/E 只读分析事务、画布、交互和项目往返。
 
 ## C. 实测结果
 
@@ -16,8 +16,8 @@
 
 ## D. 下一步
 
-1. 4A 先做独立艺术重排：复用 `canCollage` 与现有图片层，测试散落堆叠、重心构图、可复现布局和样式不变。`applyCollage` 不比较旋转与层级，保持原自动拼图行为。
-2. 接 `store.ts` 单次提交与 `MultiProperties` 多选入口，验收未选层原位、撤销重做、失败无历史及存档往返。配方和自定义预设随后分开验证。
+1. 查 `git status -sb` 核实 4A 文件再接续。`src/model.ts` 定义 `ArtLayoutOptions` 与 `Editor.rearrangeArt`，`src/core/artLayout.ts` 独立计算，两种布局共用装饰边界和等比缩放。
+2. 接 `store.ts` 单次提交与 `MultiProperties` 多选入口，验收未选层原位、撤销重做、失败无历史、画布/PNG 与存档往返。尚无 4A 通过记录。配方和自定义预设随后分开验证。
 
 ## E. 约束与排雷
 
