@@ -18,6 +18,13 @@ export interface CollageOptions {
   fitBoard: boolean
   unifyDecoration: boolean
 }
+/** One layout command. Only the resulting ordinary layers are saved. */
+export interface ArtLayoutOptions {
+  mode: 'stack' | 'focus'
+  tilt: number // Maximum angle in degrees, 0–45
+  spread: number // 0–100 percent
+  seed: number // Unsigned 32-bit integer
+}
 export interface Crop {
   x: number
   y: number
@@ -307,6 +314,7 @@ export interface Editor {
   ungroup: () => void
   align: (mode: Align) => void
   applyCollage: (options: CollageOptions) => void
+  rearrangeArt: (options: ArtLayoutOptions) => boolean
   moveTo: (id: string, targetId: string, above: boolean) => void
   snap: boolean
   setSnap: (value: boolean) => void

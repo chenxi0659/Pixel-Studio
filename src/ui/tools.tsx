@@ -24,6 +24,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { canCollage } from '../collageOptions'
+import { ArtCollagePanel } from './ArtCollagePanel'
 import { CollagePanel } from './CollagePanel'
 import { PresetChooser } from './PresetChooser'
 import { selectionUnitKey } from '../core/references'
@@ -75,6 +76,7 @@ export function Alignment({ count }: { count: number }) {
 export function MultiProperties({ selected }: { selected: Layer[] }) {
   const { select, group, ungroup } = useEditor.getState()
   const allSelected = useEditor((state) => state.project.layers.length === selected.length)
+  const placingText = useEditor((state) => state.tool === 'text')
   const mixed = selected.some((l) => l.visible !== selected[0].visible)
   const hasPreset = selected.some((l) => l.preset)
   const count = new Set(selected.map(selectionUnitKey)).size
@@ -94,10 +96,11 @@ export function MultiProperties({ selected }: { selected: Layer[] }) {
             selectionKey={JSON.stringify(selected.map((l) => l.id))}
             allSelected={allSelected}
           />
+          {!placingText && <ArtCollagePanel />}
         </>
       ) : (
         <small className="ps-collage-help">
-          快速拼图和自动拼图需选择 2–100 张可见、未锁定且未组合的图片。
+          快速拼图、自动拼图和艺术拼贴需选择 2–100 张可见、未锁定且未组合的图片。
         </small>
       )}
       {selected.some((l) => l.locked) ? (

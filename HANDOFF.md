@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 4A 艺术拼贴重排开工
+# Pixel Studio 2.0 · 2026-12-30 · 4A 重排已接入多选
 
-[速读](QUICK_READ.md) · [报告 35](速读报告/2026-12-30-35-艺术拼贴重排开工.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
+[速读](QUICK_READ.md) · [报告 36](速读报告/2026-12-30-36-接回重排与多选入口.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
 
 ## A. 目标与验收
 
@@ -8,16 +8,16 @@
 
 ## B. 已完成改动
 
-`main` `5b32949` 通过 3G，应用和测试 `d6fa267`，未推送。4A 先按[阶段 4](docs/PHASE4_ART.md)做重排，不改项目格式。主线负责公共类型、几何、事务、接线、Edge 和文档；A/B/C/E 只读分析事务、画布、交互和项目往返。
+`main` `8242b95` 后接回 `src/model.ts`、`src/core/{store,artLayout,artLayout.test}.ts`、`src/ui/ArtCollagePanel.tsx`、`tests/art-rearrange.test.ts`。`src/ui/tools.tsx` 接入多选，输入不合法时禁用操作。七文件随本次记录提交，未推送。规则见[阶段 4](docs/PHASE4_ART.md)。
 
 ## C. 实测结果
 
-报告 29 的类型、Lint、694 单测、Rust fmt 和 35、Python 15、双构建与隔离 WebView2 `--recent` 通过。本次 `node .tools/3g-run.cjs check` 及独立 Python 核实 14 批 49 文件 377/377，零漏项、重复、重试；EXE 摘要一致。桌面 V3 双写、强退和安装包待测，详见[测试](docs/TESTING.md)。
+4A 两套 Vitest 41/41、类型与七文件 ESLint 通过。含 100 图、实际 4 MiB 限额、撤销重做及 V3 往返。旧版 3G 377/377 等见[测试](docs/TESTING.md)，勿累计。
 
 ## D. 下一步
 
-1. 查 `git status -sb` 核实 4A 文件再接续。`src/model.ts` 定义 `ArtLayoutOptions` 与 `Editor.rearrangeArt`，`src/core/artLayout.ts` 独立计算，两种布局共用装饰边界和等比缩放。
-2. 接 `store.ts` 单次提交与 `MultiProperties` 多选入口，验收未选层原位、撤销重做、失败无历史、画布/PNG 与存档往返。尚无 4A 通过记录。配方和自定义预设随后分开验证。
+1. 接续 `tests/art-rearrange.spec.ts` 的真实按钮、窄窗键盘、画布与 PNG 像素、保存重开；E 单独补 `tests/art-compat.test.ts`，F 边界探针和 G 独立审查待收。勿重写已有布局和面板。
+2. 整合后全量单测、类型、Lint、双构建及新基线 Edge。4A 尚未验收；4B 配方和 4C 自定义预设分开验证。
 
 ## E. 约束与排雷
 
