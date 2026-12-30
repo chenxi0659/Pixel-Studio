@@ -2,6 +2,9 @@
 
 ## 2.0 阶段 5 · 离线素材 · 2026-12-30
 
+- **报告 62** `8fe79d1` 新增 `modes` 23、`imports` 35、`editor` 9、`adjust` 43、`layers` 41。`node .tools/5-packs.cjs check` 13 批 54 文件 **404/404**。F 用 Python `-B` 从 376 处测试声明独立复算 404 个 ID，核对标题、文件、行列、Edge 通道和 `.last-run.json`，计入批次均单次通过，无重复、遗漏或跳过。G 复核 §10、§18 第 9 项通过。
+- `edits`、`tools` 中断未计，`editing` 三 worker 51/52 也整批排除。`tests/editor.spec.ts:239` 的 Ctrl+I 等待文件选择框 30 秒超时一次。改用 `editor` 和 `adjust` 补齐相同 52 项，额外 `5-shortcut-62` 单 worker 连过 3 次，`5-concurrent-62` 宿主中断，`5-concurrent-62b` 原九文件三 worker 52/52 通过，额外验证不计入 404。普通导入、快捷键及该测试与旧版无差异，根因未确认。
+- 同报告 60 的 EXE，本机 `node .tools/5-verify-all.mjs src-tauri/target/release/pixel-studio.exe --materials` 在隔离 WebView2 断网后按 `reviewed.json` 逐文件读包，文本归一化 LF，再核对 SHA-256。2,988 份均匹配，其中 8 JSON、23 TXT、2,745 SVG、202 WebP、10 JPEG。三路依次解码所有 2,957 张新增图片并缩至 96×96 检查可见像素，全部通过，无外部 HTTP(S) 请求。该补充探针仅在本机；可提交复验入口为报告 60 的 `--materials`。未逐项操作插入和导出，Windows 自定义包导入未实跑。
 - **报告 61** `8fe79d1` 的 `5-packs-` 新增 `materials` 26、`startup` 19、`presets` 52、`recovery` 23，均单次通过。`layouts` 中断后以 `presets` 补齐。累计 35 文件 253/404。
 - **报告 60** `8fe79d1` Tauri CLI 再次中断，保留同版 Vite 产出，`src-tauri` 下 `cargo build --release --locked --offline --features tauri/custom-protocol -j 3` 1 分 08 秒通过（单任务曾中断）。EXE 144,034,477 字节，SHA-256 `19D8104B241AC48541661065CB72C809FBF5FB035C3D3693D0CF08CD12B717E6`。
 - `node scripts/smoke-export-windows.mjs src-tauri/target/release/pixel-studio.exe --materials`（临时目录设在本机 TEMP 的 opencode 下）通过。隔离 WebView2 配置和子进程，禁用页内剪贴板。启动后模拟断网，`navigator.onLine=false`，清单 2,973 项。检查原创说明、熊猫、影院宽银幕相框、赛博朋克 · 涂鸦板的预览非空、作者、使用条件、来源和许可正文，逐层插入撤销重做。原生保存后核对三层、PNG 尺寸、相框中心透明、WebP 原字节。重启后断网从最近项目打开，确认无历史、收藏可插入撤销，磁盘字节未变。检查期间无外部 HTTP(S) 请求。未测冷启动全程网络、安装包。
