@@ -1,23 +1,25 @@
-# Pixel Studio 2.0 · 2026-12-30 · 3F Edge 316/358
+# Pixel Studio 2.0 · 2026-12-30 · 3F 验收完成，下一步 3G
 
-[速读](QUICK_READ.md) · [报告 24](速读报告/2026-12-30-24-裁剪蒙版文字与像素通过.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 25](速读报告/2026-12-30-25-预设拆分换图与全量验收.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
 
-完成 §7.8–7.9。增减与分离必须先选布局、可取消、一次应用，原图保留；替换、交换、复用可撤销且能重开。验收后再接 3G。
+§7.6–7.9 已通过。接 3G（§12.1）：无草稿或未选择恢复时显示启动选择；明确恢复则进入恢复的项目。提供快速拼图、自由画布、新建、打开、最近项目，不自动打开上次文件。
 
 ## B. 已完成改动
 
-`main` `7d460bb` 已提交放大采样修复、四路对照和三种换图重开，F/G 复核结束。本机 `.tools/3f-run.cjs` 已按该提交生成 `3f-center-` 清单（47 文件 358 项），核对实际 Edge 通道。
+`main` 应用与测试基线 `7d460bb`，之后仅文档。已修放大采样，补四路像素对照与三种换图分别重开，更新 README、矩阵、架构及决策。F 核批次和数值，G 核范围，均已结束。无在途开发。3G 尚未改代码。
 
 ## C. 实测结果
 
-十五批 40 文件 316/358，最近 `crop` 22、`text` 27、`pixels` 23。`recovery`、`edits`、`imports` 中断均已补齐。报告 20 的类型、Lint、691 单测和双构建通过；原生 24、Python 15 见报告 16。主 JS 958.19 kB 有体积提示，EXE 未实跑。
+`3f-center-` 18 批、47 文件、358/358；`check` 和独立 Python 核对一致。`recovery`、`edits`、`imports` 中断均已补齐，**3F 无待跑项**。类型、Lint、691 单测、双构建通过，原生 24、Python 15 沿用报告 16。主 JS 958.19 kB 有体积提示。本版 EXE 未实跑，Edge 的原生 IPC 为模拟。
 
 ## D. 下一步
 
-先 `node .tools/3f-run.cjs check`。仅按 pending 接 `node .tools/3f-run.cjs privacy 1 privacy`、`node .tools/3f-run.cjs files 1 project`、`node .tools/3f-run.cjs ui 2 sampler text-placement tone-composite tooltip transform-budget`。全过再更新 §7、§18 矩阵及说明。
+从 3G 启动分流测试开始：`src/project/useRecovery.tsx` 的 `ready(candidate)` 明确恢复，`ready()` 未恢复；`src/main.tsx` 目前启动后直接显示 `EditorShell`。先覆盖无草稿、保留、丢弃、恢复、取消打开、打开失败，再接页面。既有直进编辑器的 Edge 需显式进入自由画布，保留真实启动和恢复测试，勿用全局跳过开关。
+
+最近项目由 Rust 管理入口，只传标识和展示信息，点击时重新检查文件，复用 `main.tsx` 的 `prepareProject` → `activateProject` → 发布素材和切换文档。旧令牌不持久化，不开放任意路径。取消或失败保留现有项目、历史与授权。快速拼图复用 3E 的预览和应用。
 
 ## E. 约束与排雷
 
-`.tools` 被忽略，glob 空不代表没有证据，用 `Get-ChildItem -Force .tools/3f-center-*`。只认新清单，旧 Windows 专项、3E、`3f-full-`、`3f-final-` 及本版单测和构建勿重跑。`Project` 唯一文档，预览不写历史和草稿，跨版本另存为。`pnpm.cmd`、Python `-B`、Edge 前台分批。勿碰系统剪贴板、用户进程、旧工作树、原 PDF、pyc，不推送发布、主动压缩或换模型。每次更新本单新增当日顺延报告。
+不重跑 3F 清单、双构建或旧 Windows 专项；后续代码变化按新基线和新前缀验证。`.tools` 本机忽略，保留原证据。`Project` 唯一文档，预览不写历史和草稿，跨版本另存为。`pnpm.cmd`、Python `-B`、Edge 前台分批。勿碰系统剪贴板、用户进程、旧工作树、原 PDF、pyc，不推送发布、主动压缩或换模型。每次更新本单新增当日顺延报告。

@@ -1,6 +1,6 @@
 # Pixel Studio 2.0 需求完成度矩阵
 
-2026-12-28 首次审查，需求基线为[任务书 v1.0](../PIXEL_STUDIO_DEVELOPMENT_PLAN.md)。2026-12-30 更新至 `main` 应用基线 `69b7a45`，程序版本仍为 0.1.0。阶段 1、2A–2H、Windows §12.2、§12.3 和 3A–E 已验收。3E 通过 659 项单测、343 项 Edge 和双构建，`f59dbc1` 追加两项 Edge 通过。本版 EXE 未实跑。详见 [TESTING](TESTING.md)。
+2026-12-28 首次审查，需求基线为[任务书 v1.0](../PIXEL_STUDIO_DEVELOPMENT_PLAN.md)。2026-12-30 更新至 `main` 应用及测试基线 `7d460bb`，程序版本仍为 0.1.0。阶段 1、2A–2H、Windows §12.2、§12.3 和 3A–F 已验收。3F 通过 691 项单测、358 项 Edge 和双构建。本版 EXE 未实跑，3G 待开发。详见 [TESTING](TESTING.md)。
 
 **读法**：已实现＝该行限定范围有实现与验证；部分实现＝存在可用子集；未实现＝缺目标行为，即便已有相似能力；风险＝已有冲突、复现故障或缺关键可靠性证据。状态按能力分开，不将阶段数量折算为产品完成百分比。证据中的 `.spec.ts` 位于 `tests/`，`.test.ts` 为 Vitest；代码核对、独立探针和正式回归分别标注。后续阶段列为排期建议。
 
@@ -52,7 +52,7 @@
 |6.1 显隐、锁定、拖排、重命名|已实现|`LayerPanel`、`store.change/moveTo/reorder`，`phase2.spec.ts`、`phase2-independent.spec.ts`；组成员同步锁定/显隐。2C `layer-references.spec.ts` 覆盖旧混合组、Esc 或撤销取消拖排、混选拖动后只删除实际目标。|
 |6.1 顶部删除、移除重复文字按钮|已实现|`c5c12d5`，标题加图与删除，删除独立危险色。`editor.spec.ts` 覆盖锁定混选、忙碌、裁剪、批量撤销。|
 |6.1 父子折叠|已实现|`922390b`：组合按段共享折叠，图片下独立折叠打码层。`layer-tree`、`phase3-regressions` 验证键盘、跟随、同 ID 重开与拖排。`preset-child` 验证预设折叠和子图入口。|
-|6.2 删除后向下选最近可选层，跳锁、到底清空、多选按最上方|已实现|`selectionAfterRemoval` + `store.remove`，按实际删除集合回选与扩组，成功剪切共用。`transactions`、`project-state`、`clipboard`、`phase2-independent`、`phase3-regressions` 覆盖选择与历史。|
+|6.2 删除后向下选最近可选层，跳锁、到底清空、多选按最上方|已实现，解除预设例外|普通删除和成功剪切经 `selectionAfterRemoval` 回选与扩组。删除选中的预设会选中释放的全部图片，包括隐藏或锁定的子图，未选中的父层解除后保留原选择。见 `transactions`、`phase2-independent`、`preset-dissolve` 和 `preset-interaction`。|
 |6.3 组合/解组、复制、删除、上移/下移、对齐/分布|已实现|已有命令与快捷键或面板入口。2C `fa857e9` 验证 V1 层与组同名时的对齐和组合、打码副本重开、组内控制柄和历史。隔离 WebView2 验证组合合成剪切再粘贴，见[测试](TESTING.md)。限定为命令能力。|
 |6.3 画布和列表右键、置顶/底、组内编辑|已实现|`LayerMenu`、`contextActions` 和 `editGroupMember`。`layer-context.spec.ts` 覆盖两入口、组内属性、锁定、交错层序、子层像素、快捷键、历史与拖动取消。|
 |6.4 选择性复制圆角、描边、阴影、不透明度、曝光、饱和度、色温|已实现|`layerStyle`、`StylePicker`，跨类型只传透明度，几何、裁剪、打码保持。`layer-style` 验证字段、整批拒绝、历史、旧笔迹、重开清空。|
@@ -66,10 +66,10 @@
 |7.3 2–10 张各 10 个手工模板，11+ 动态候选|已实现，限 100 张|`ee0abfc`：90 款手工布局、11–100 张动态候选及几何缩略图。`preset-layouts`、`preset-thumbnails` 覆盖边界、唯一性和三种画板。`PresetChooser` 按当前画板、间距和图片几何筛选可用布局。|
 |7.4 窗口八柄、独立移动缩放、无重叠穿越、缩小留空、内部调图|已实现|`preset-frames` 验证八柄、擦角和连续碰撞，`preset-interaction`、`preset-child` 验证八个控制点逐一拖动撤销、邻窗不变、透明像素、内部拖图和滚轮缩放。|
 |7.5 外接边界随窗口更新、外延四角、等比联动|已实现|`presetBounds` 取窗口并集，`changePresetParent` 重投影。`preset-interaction` 验证四角外侧命中、固定对角、Shift 等比、混选只平移；`preset-render` 对照输出。禁止入普通组。|
-|7.6 透明/纯色/等比裁切图片背景|部分实现|三种背景可选，图片为独立副本。`preset-child`、`preset-render`、`preset-storage` 验证改窗时稳定、整体跟随、锁保护、恢复打码和输出。删除预设时移除背景待 3F。|
+|7.6 透明/纯色/等比裁切图片背景|已实现|三种背景可选，图片为独立副本。`preset-child`、`preset-render` 验证改窗时稳定、整体跟随、打码与输出。`preset-storage`、`preset-dissolve` 验证背景锁拦截，解除或删除预设时移除背景，撤销还原。|
 |7.7 单击整体、双击/右侧进入、Esc 退出、子图属性|已实现|`preset-interaction`、`preset-child` 验证点窗口并集外的可见背景选中整体、透明对照、按真实层序双击、右栏进入和折叠、子图选择与独立调图、Esc 先结束手势再退出。|
-|7.8 增减数量、移除选择、降为普通层、重选模板与分配|未实现|禁止直接增删窗口；减少需保证图像不丢，增加时明确新图片来源，取消整批回退。|
-|7.9 替换、交换、复用、分离、解散、复制预设与删除保图|部分实现|`detachPresetImage` 拆分几何、`copyLayers` 编号隔离、跨项目粘贴及历史已通过专项验证。3F 接入正式变更与拆分命令，验证层序和删父保图。|
+|7.8 增减数量、移除选择、降为普通层、重选模板与分配|已实现，限 2–100 张|所有子图可见且未锁定时经 `PresetCount` 选图、选布局、预览。增加按项目层序追加合格普通图；减少和分离按窗口顺序放回父层下方。`preset-reflow`、`preset-child`、`preset-storage` 覆盖 Esc、应用一步、历史、重开与容量限制。|
+|7.9 替换、交换、复用、分离、解散、复制预设与删除保图|已实现|`preset-child` 验证三种换图分别保存重开，`copyPresets`、`preset-history` 验证复制、编号隔离与粘贴。`preset-dissolve`、`preset.spec.ts` 验证解除时合成父子变换、恢复完整图、保留打码、层序和 V3，参考图、预设、拆出图与 PNG 可见区像素对照通过。含预设的选择不能剪切。|
 
 ### §8–10 快速创作与素材 · 阶段 4 / 5 / 7
 
@@ -114,7 +114,7 @@
 1. **目录和版本**：`package.json`、`pnpm-lock.yaml`、`pnpm.cmd list --depth 0`、`tsconfig.json`、`src-tauri/{Cargo.toml,Cargo.lock}` 核实 Node 24.18.0 / pnpm 12.16.1、React 19.3.1、严格 TS 5.9.3、Vite 8.4.5、Tailwind 4.3.5、Radix 1.9.1、Fabric 7.4.0、Zustand 5.1.1、Tauri API 2.13.0 / CLI 与 Rust crate 2.13.1、dialog 2.9.0、fs 2.8.0、Rust 1.100.1 GNU。Vitest 4.1.12、Playwright 1.66.1；未更换框架或依赖。
 2. **现有数据流**：`main.tsx` 组织文件任务，`ui/index.tsx` 装配 `navigation`、`Inspector`、`LayerPanel`。`model.ts` 的 `Project.layers` 从底到顶；`core/store.ts` 的 `commit/settleEdit/restore/step` 保留最多 80 步项目和选择快照，脏状态按保存点引用判定。`selectedId` 为最后一个选中 ID，未必是层级最高。工具、视图、交互草案不独立写历史。`canvas/engine.ts` 用 `Picture` 映射对象，`object:modified` 解矩阵后一次 `patchMany`；`render.ts::drawLayer` 供 Fabric、`composite.ts::drawProject`、取色与导出共用。CSS 视口按 `(位置−平移)/缩放` 还原到项目，DPR 仅影响显示。沿用这些边界。
 3. **版本与引用**：`project/schema.ts` 校验 V1/V2 的 `assetId/text/annotation/marker` 互斥载荷，V3 另允许 `preset`。`core/references.ts`、`core/copyLayers.ts` 统一类型判别、素材遍历和副本 ID 重映射。旧项目与草稿读取迁移到 V2，紧凑 V1 例外保留。V3 打开及恢复均检查全局唯一所有权与容量，子图和图片背景只能是独立图片。文件授权独立于历史，见[架构](ARCHITECTURE.md)。
-4. **保存上限**：V1/V2 最多 10,000 层、每个图片层 10,000 个打码区、4 MiB 清单、256 MiB 包、1026 项，图片单张 64 MiB/4800 万像素、含历史总计 1.28 亿像素。初审复现 10,000 层再复制使项目不可保存。2A/B 经 `checkProjectEdit` 统一保护提交与预览，超限不改选择、草稿或历史；结构不变只重新序列化变化层。`layer-budget`、`edit-budget`、`budget-size`、`transform-budget`，详见[测试](TESTING.md)。
+4. **保存上限**：V1–V3 最多 10,000 层（V3 含子图和图片背景）、每个图片层 10,000 个打码区、4 MiB 清单、256 MiB 包、1026 项，图片单张 64 MiB/4800 万像素、含历史总计 1.28 亿像素。`checkProjectEdit` 保护提交与预览，超限不改选择、草稿或历史；预设内容变化时完整复核引用和容量。见 `layer-budget`、`edit-budget`、`preset-budget`、`preset-reflow` 和[测试](TESTING.md)。
 5. **打码关联，2E 已实施**：按原图局部坐标独立编辑，来源标识与局部标识组成选择键。持久化复用紧凑记录，V2 显隐和锁定用显式标记。删除来源会一并删除其子层，可一步撤销。具体排序、剪贴板与输出限制见[架构](ARCHITECTURE.md)与[用户说明](../README.md)。
 6. **几何与艺术分离**：保留普通 `groupId` 和已有快速排版。新增 `PresetMask` 管理窗口、背景与图像引用；分开存窗框、内容变换、背景初始框及父变换，控制框从窗口并集推导。B 的矩阵探针证实仅 `fullFrame` 不能保留内移/缩放。拆分需合成全链变换；变更数量与分离统一走重排预览，移除图保留普通层，应用才写一次历史。艺术配方可共用素材与排版基础，不套用窗口碰撞约束。
 7. **原生及性能**：`src-tauri/capabilities/editor.json` 只授权主窗必要事件、对话框及受限读取；写入走定向 Rust 命令。建议批量输出由 Rust 选目录、限制子路径并分张写。最近项目仅保存用户授权范围内的入口信息；草稿恢复后不能复用文件授权。先测量独立配置下多轮导入、编辑、撤销、导出、清空的耗时、帧时、峰值和回落，设内存停止条件再升 8K。旧版 `bundle.active=false`，开发 EXE 与安装包分开验收。
@@ -136,9 +136,9 @@
 |2 独立打码|已实现，专项通过|`312e95b` 见 §4；阶段 6 新的分层输出需再次核验遮挡关系。|
 |3 文字创建和输入|部分实现|1D 点击放置、折叠输入、中文多行和历史通过，待真实中文输入法复核。|
 |4 删除和右键|已实现|`169d923` Edge 验证删除回选、画布和列表菜单、顶栏防误删、取消框选后按 Delete。隔离 WebView2 验证置底置顶、组内编辑、跨层样式与分步撤销。|
-|5 预设创建、编辑、拆分、复制、删除|部分实现|3E 创建、编辑、整体复制、V3 存档与草稿恢复通过，拆分与删除保图待 3F。|
-|6 窗口和整体变换|已实现|见 §7.4、7.5，碰撞、真实指针、父变换与像素专项通过。|
-|7 背景填充|已实现|三种填充、固定框与父级联动见 §7.6；删除时的背景处置随第 5 项验收。|
+|5 预设创建、编辑、拆分、复制、删除|已实现，预设专项通过|见 §7.1–7.9。`7d460bb` 七份预设 Edge 51/51，含重排、三种换图重开、分离、删除保图及 V3 恢复。原生文件 IPC 使用模拟，本版 EXE 未实跑。|
+|6 窗口和整体变换|已实现|见 §7.4、7.5，碰撞、真实指针、父变换、拆分前后像素及极小裁剪的取色和 1×、4× PNG 通过。|
+|7 背景填充|已实现|三种填充、固定框、父级联动、锁保护与删除时移除背景见 §7.6。|
 |8 艺术重排|未实现|补几何变更与原样式不变断言。|
 |9 素材离线|未实现|须在离线安装环境验证清单、授权与插入。|
 |10 字体预览和中文回退|未实现|补缺字、断网、混排与输出比对。|

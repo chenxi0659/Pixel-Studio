@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 3 · 预设蒙版 · 2026-12-30
 
+- **报告 25 · 3F 通过** 单 worker `privacy` 10、`files` project 14，双 worker `ui` sampler、text-placement、tone-composite、tooltip、transform-budget 18。`node .tools/3f-run.cjs check` 核实 `7d460bb` 共 18 批 47 文件 358/358，pending 空。另用 `python -B` 对比清单与结果的 ID、文件、标题、行列及 `tests/*.spec.ts`，358 个唯一 ID、358 次 passed、零跳过/波动/意外结果，通道均为 `msedge`。报告 21–23 的三个中断批次均有完整替代结果。`git diff --exit-code 7d460bb -- src tests src-tauri scripts package.json pnpm-lock.yaml index.html '*.config.ts' 'tsconfig*.json'` 无差异。单测与双构建见报告 20。V3 项目用真实浏览器读写、Worker 和 IndexedDB，原生 IPC 用模拟；本版 EXE 未实跑。
 - **报告 24** 双 worker `crop` phase2-independent、phase2 22，`text` phase3-regressions、phase3-text 27，`pixels` picker、png-area、png-effects、png-sized、png 23。十五批 40 文件 316/358。
 - **报告 23** 双 worker `imports` 退出 4294967295 无 JSON。单 worker `budget` import-budget、layer-budget 10，双 worker `refs` ink、layer-references、marker、opaque 25 补齐；双 worker `tree` layer-style、layer-tree 13，单 worker `menu` layer-context 28。十二批 31 文件 244/358。
 - **报告 22** 单 worker `modes` autosave-modes 23，三 worker `art` adjustments、annotations、collage、color-adjustments 25。三 worker `edits` 退出 4294967295 无 JSON；同文件双 worker `tools` decoration、detail-adjustments、drawing-tools、edit-budget 18。三 worker `export` editor、export-clipboard、export-formats、export-retry 28。八批 22 文件 168/358。
