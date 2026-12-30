@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 4 · 艺术拼贴 · 2026-12-30
 
+- **报告 41** `384248e` 接回 `crop` 22、`text` 27、`pixels` 23、`storage` 24、`ui` 18。`node .tools/4a-run.cjs check` 核实 `8c4afa5` 修后 14 批 50 文件 380/380，pending 为空；`git diff --name-only 8c4afa5` 仅文档，`Get-FileHash` 核实 EXE 与报告 39 一致。无复跑。
 - **报告 40** 双 worker `edits` 43、`export` 28；`imports` 退出 4294967295 无完整报告，单 worker `budget` import-budget 和 layer-budget 10、双 worker `refs` ink、layer-references、marker、opaque 25 补齐。双 worker `layers` layer-context、layer-style、layer-tree 41 通过。`4a-sides-` 九批 266/380。
 - **报告 39** 修后 `pnpm.cmd tauri build --no-bundle -- -j 2` release 58.56 秒，23,284,020 字节，SHA-256 `CD546B7E797B1D0E2AB69FC1A0645336F7E0A460673F83778D64526D10954C6E`。未实跑 EXE。与 `d6fa267` 对照原生、脚本、依赖及 Playwright 配置无差异，原生 35 和 Python 15 沿用报告 29。`node .tools/4a-run.cjs list` 新基线 `8c4afa5`，前缀 `4a-sides-`，按报告 21 核验。双 worker `entry` 重排和启动 22，`presets` 七文件 51。`recovery` 退出 4294967295 无完整报告，双 worker `drafts` migration 和 phase4-recovery 23、单 worker `autosave` autosave-modes 23 补齐，累计 119/380。
 - **报告 38** `a7e31e4` 首次 Tauri 和合批 Edge `art` 中断，单独 `-j 2` release 59.39 秒，EXE 23,284,348 字节 `0D804DAD…80E8E479`。`4a-board-` 的 `arrange` 3、`startup` 19、`canvas` 25（补 `render` 中断）、`child` 26，73/380 冻结。G 只读核对布局、store、键盘和画布路径，内存 10,000 组中 8,394 个成功组重放无误；16 组事务及 V2 往返、百图历史通过。
