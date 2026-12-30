@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 3 · 预设蒙版 · 2026-12-30
 
+- **报告 33** 接手 `1d69bf4` 时已有 `files` 24、`ui` 18。执行 `node .tools/3g-run.cjs check`，`d6fa267` 共 14 批 49 文件 377/377，pending 为空。`git diff --name-only d6fa267 HEAD` 仅文档，工作区干净，`Get-FileHash` 核对 release EXE 与报告 29 的 SHA-256 一致。没有重跑两批、构建或桌面专项。
 - **报告 32** 三 worker `layers` 41；`crop` 中断无 JSON，双 worker `masks` phase2-independent、phase2 22 补齐；双 worker `text` 27、`pixels` 23 全过。十二批 42 文件 335/377。
 - **报告 31** 三 worker `art` 43、`export` 28；`imports` 退出 4294967295 无 JSON。双 worker `budget` import-budget 和 layer-budget 10、`refs` ink、layer-references、marker、opaque 25 补齐。八批 30 文件 222/377。
 - **报告 30** `child` 退出 4294967295 无 JSON。`render` 三 worker 其余预设 25、`reopen` 双 worker preset-child 和 preset-storage 26，`recovery` 三 worker migration、phase4-recovery、autosave-modes 46 全过。与 `startup` 合计 116/377，已补齐 `entry` 和 `child`。

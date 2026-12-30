@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 3G 桌面重启通过，Edge 全量中
+# Pixel Studio 2.0 · 2026-12-30 · 3G Edge 已齐，正在核验
 
-[速读](QUICK_READ.md) · [报告 32](速读报告/2026-12-30-32-图层裁剪文字与像素通过.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 33](速读报告/2026-12-30-33-接回最后两批与完整清单.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
 
@@ -8,15 +8,15 @@
 
 ## B. 已完成改动
 
-`main` 代码基线 `d6fa267`，之后仅文档，未推送。`6172ee8` 原生列表、索引保护及拖放；`d97a6c4` 启动页、主题、拼图、恢复与内存副本关窗保护；`d6fa267` 旧测试入口和桌面脚本。G/E 复核通过，F 的五份隔离改动已整合。无遗留开发或子任务。
+`main` 接手 `1d69bf4`，代码基线 `d6fa267`，之后仅文档，未推送。`6172ee8` 原生列表、索引保护及拖放；`d97a6c4` 启动页、主题、拼图、恢复与内存副本关窗保护；`d6fa267` 旧测试入口和桌面脚本。无遗留开发。F 独立核对结果，G 复核 §12.1 和 §18，均只读。
 
 ## C. 实测结果
 
-类型、Lint、694 单测、Rust fmt 和 35、Python 15、前端与 Tauri 构建、隔离 WebView2 `--recent` 均通过。详见[测试](docs/TESTING.md)。`.tools/3g-start-` 基线 `d6fa267`，十二批 42 文件 335/377；`entry`、`child`、`imports`、`crop` 中断均已补齐。
+报告 29 的类型、Lint、694 单测、Rust fmt 和 35、Python 15、前端与 Tauri 构建、隔离 WebView2 `--recent` 均通过。本次核对 EXE 摘要一致；`node .tools/3g-run.cjs check` 已含 `files` 24 和 `ui` 18，十四批 49 文件 377/377，pending 空，详见[测试](docs/TESTING.md)。
 
 ## D. 下一步
 
-`node .tools/3g-run.cjs check` 后接 `node .tools/3g-run.cjs files 2 privacy project`、`node .tools/3g-run.cjs ui 2 sampler text-placement tone-composite tooltip transform-budget`。只跑 pending，勿重建清单或重复桌面和构建。377 项全通过、唯一 ID 核实后更新矩阵和路线，完成 3G 验收。
+合并 F/G 独立复核结论，更新矩阵 §12.1、§18、阶段 3、路线及入口，完成 3G 验收。`files` 和 `ui` 在接手前就已运行，勿重建清单、重复 Edge、桌面专项或构建。
 
 ## E. 约束与排雷
 
