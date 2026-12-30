@@ -1,8 +1,12 @@
-# Pixel Studio 2.0 检查点 · 2026-12-30 · 3F Edge 168/358
+# Pixel Studio 2.0 检查点 · 2026-12-30 · 3F Edge 244/358
 
-[交接](../HANDOFF.md) · [报告 22](../速读报告/2026-12-30-22-自动保存与编辑导出通过.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+[交接](../HANDOFF.md) · [报告 23](../速读报告/2026-12-30-23-导入图层与右键菜单通过.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
 
-## 当前检查点 · 报告 22
+## 当前检查点 · 报告 23
+
+- `main` `edbc4f7` 领先 12，仅文档在途，未推送。`7d460bb` 十二批 244/358，`imports` 已用 `budget` 和 `refs` 补齐。余 114 项及本版 EXE 未验，接[交接 D](../HANDOFF.md#d-下一步)。
+
+## 历史 · 报告 22
 
 - `main` `2558e0b` 领先 11，仅文档在途，未推送。应用与测试同 `7d460bb`，Edge 八批 168/358，`tools` 已补齐 `edits`。余 190 项及本版 EXE 未验，接[交接 D](../HANDOFF.md#d-下一步)。
 

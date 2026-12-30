@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 3 · 预设蒙版 · 2026-12-30
 
+- **报告 23** 双 worker `imports` 退出 4294967295 无 JSON。单 worker `budget` import-budget、layer-budget 10，双 worker `refs` ink、layer-references、marker、opaque 25 补齐；双 worker `tree` layer-style、layer-tree 13，单 worker `menu` layer-context 28。十二批 31 文件 244/358。
 - **报告 22** 单 worker `modes` autosave-modes 23，三 worker `art` adjustments、annotations、collage、color-adjustments 25。三 worker `edits` 退出 4294967295 无 JSON；同文件双 worker `tools` decoration、detail-adjustments、drawing-tools、edit-budget 18。三 worker `export` editor、export-clipboard、export-formats、export-retry 28。八批 22 文件 168/358。
 - **报告 21** `7d460bb` 下 `node .tools/3f-run.cjs list` 生成 `.tools/3f-center-list.json`，`node .tools/3f-run.cjs <批名> <并发> <文件名不含扩展名…>` 用 `PW_CHANNEL=msedge`、`pnpm.cmd e2e`、`--reporter=dot,json`、独立输出目录。`check` 复核输入差异、通道、唯一 ID、文件/标题/行列、单次通过及 `.last-run.json`。`child` 双 worker 子图+存档 26；`render` 三 worker 其余五份预设 25。双 worker `recovery` 退出 4294967295 无 JSON，单 worker `migration` 11、`drafts` phase4-recovery 12 补齐。四批 9 文件 74/358。
 - **报告 20** `.tools/3f-pixel-compare`：预设与参考图 (224,204) 均为 `[180,51,101,255]`，拆出后直接绘制与 PNG 均为 `[180,51,102,255]`。改用中心定位 `3f-pixel-center` 仍 7/8。放大保留矩阵、缩小先合成尺寸，`pnpm.cmd e2e tests/preset.spec.ts tests/preset-render.spec.ts --workers=1 --reporter=dot --output=.tools/3f-pixel-scale` 8/8，21,504 像素四路严格相等。F 纯计算 8,100 组 48,600 点最大绝对误差 2.91×10⁻¹¹，两个极值仍为有限跨度。`3f-reopen-20` 按当时 `preset-child` 行 310、329、350 测换图重开 3/3，追加分支后 `3f-branch-20` 行 329 复验 1/1。Windows 经 `pnpm.cmd` 筛选标题时竖线被解释，改按行号。
