@@ -188,12 +188,20 @@ export interface PresetMask extends PresetDraft {
   readonly background: PresetBackground
 }
 export type PresetParent = Layer & { preset: PresetMask }
+export interface PresetCountChange {
+  removeWindowIds: readonly string[]
+  addLayerIds: readonly string[]
+}
+export type PresetPictureChange =
+  { kind: 'replace'; sourceLayerId: string } | { kind: 'swap' | 'reuse'; sourceWindowId: string }
 /** Only the parent is selected in the document. This session never enters a snapshot. */
 export interface PresetEdit {
   mode: 'create' | 'edit'
   parent: PresetParent
   windowId: string
   target: 'window' | 'image'
+  /** Reflow shares the create preview's guards, but replaces an existing parent in place. */
+  reflow?: { previous: PresetEdit; consumedIds: readonly string[]; released: Layer[] }
 }
 export type PresetMotion =
   | { kind: 'window'; handle: PresetHandle; delta: UV }
@@ -244,6 +252,8 @@ export interface Editor {
   presetEdit: PresetEdit | null
   presetGesture: PresetParent | null
   beginPreset: (slots: readonly PresetSlot[]) => boolean
+  beginPresetReflow: (change: PresetCountChange, slots: readonly PresetSlot[]) => boolean
+  changePresetPicture: (change: PresetPictureChange) => boolean
   editPreset: (parentId: string, imageWindowId?: string) => boolean
   selectPresetWindow: (id: string, target: PresetEdit['target']) => void
   updatePreset: (change: PresetChange) => boolean

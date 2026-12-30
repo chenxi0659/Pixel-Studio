@@ -1,22 +1,22 @@
-# Pixel Studio 2.0 · 2026-12-30 · 3F 解散已验证，接数量重排
+# Pixel Studio 2.0 · 2026-12-30 · 3F 重排与换图已接回，接数量交互验收
 
-[速读](QUICK_READ.md) · [报告 13](速读报告/2026-12-30-13-解散容量与事务验证.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 14](速读报告/2026-12-30-14-接回重排与换图.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
 
-接任务书 §7.8–7.9。先让解除或删除父层保留所有子图、移除背景、一步撤回、保存重开，锁或预算拒绝时不改变历史。后做数量、分离、替换、交换和复用。
+完成 §7.8–7.9。增减与分离必须先选布局、可取消、一次应用，原图保留；替换、交换、复用可撤销且能重开。验收后再接 3G。
 
 ## B. 已完成改动
 
-`main` `dc85604` 实现 `store.remove` 和「解除预设」，支持混选、父位保图和背景锁保护；含预设剪切拒绝。F 的 `tests/preset-dissolve.test.ts` 随本单入库。下一批在途：主线 `model.ts` 约定 `beginPresetReflow`、`changePresetPicture`，C 数量 UI，F 重排测试。
+`main` `dc85604` 解散，`8c73918` 解散测试。报告 13 之后已有 12 文件，随本单接回：`model`、`core/preset{Reflow,Commands,Edit}`、`canvas/engine`、`ui/Preset{Count,Chooser,Editor,Image}` 和 `preset.css`，以及 `tests/preset-{reflow.test,child.spec}.ts`。不用重新开发。C/G 只读复核，F 独立探针，主线负责集成、Edge 和文档。
 
 ## C. 实测结果
 
-解散事务先红后绿，F 11/11，主线追加未选父目标后 12/12，含真实清单超限拒绝。类型复验通过（新增重排合同前）。另三套 52/52、Edge 3/3；两个文件合跑宿主退出不计，阶段全量统一覆盖。未构建、未全量。
+本次类型、全量 Lint、十二文件格式通过，重排单测 14/14、`3f-child-14` 换图 Edge 2/2，含窄栏、PNG 与复用后保存重开。解散历史结果见报告 12、13。3F 尚未全量、构建或实跑 EXE。
 
 ## D. 下一步
 
-主线写 `presetReflow.ts`、`presetCommands.ts`，按原背景框布局，`presetEdit.reflow` 复用创建预览保护，同父进出预览也要在 `canvas/engine.ts` 重建层栈。预览取消回原编辑，应用一步。替换、交换和复用入口归主线 `PresetImage.tsx`；C 负责 `PresetChooser`、`PresetEditor`、`PresetCount` 和 `preset.css`；F 仅 `tests/preset-reflow.test.ts`。
+主线在 `tests/preset-child.spec.ts` 复用 `state/addRed/reopen`，补 2→3→2、分离、取消与重做、画布实际层序、候选与数量输入。收齐审查，修复并复验。源码稳定再跑 3F 新 Edge 清单、全量单测、类型、Lint、原生和双构建，更新矩阵及说明。
 
 ## E. 约束与排雷
 

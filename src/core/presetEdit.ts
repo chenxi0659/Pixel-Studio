@@ -22,7 +22,8 @@ import {
 import { isImageLayer } from './references'
 
 /** The preview and the eventual transaction replace exactly the same stack entries. */
-export function presetLayers(layers: Layer[], { mode, parent }: PresetEdit): Layer[] {
+export function presetLayers(layers: Layer[], { mode, parent, reflow }: PresetEdit): Layer[] {
+  if (reflow) return replacePresetStack(layers, parent, reflow.consumedIds, reflow.released)
   if (mode === 'edit') return layers.map((layer) => (layer.id === parent.id ? parent : layer))
   const ids = new Set(parent.preset.windows.map(({ image }) => image.id))
   const result: Layer[] = []
@@ -31,6 +32,22 @@ export function presetLayers(layers: Layer[], { mode, parent }: PresetEdit): Lay
     else if (!ids.size) result.push(parent)
   }
   if (ids.size) throw Error('预设来源已变化，请重新选择图片')
+  return result
+}
+
+/** Keep the preset at its original depth, immediately above the released photos. */
+export function replacePresetStack(
+  layers: Layer[],
+  parent: PresetParent,
+  consumedIds: readonly string[],
+  released: Layer[],
+) {
+  const consumed = new Set(consumedIds)
+  const result: Layer[] = []
+  for (const layer of layers) {
+    if (layer.id === parent.id) result.push(...released, parent)
+    else if (!consumed.has(layer.id)) result.push(layer)
+  }
   return result
 }
 
@@ -209,6 +226,23 @@ function pictureFor(
   return { ...image, opacity, flipX, flipY, adjustments }
 }
 
+/** Layout candidates use rounded dimensions; map their edges back to the fixed local frame. */
+export function layoutWindows(preset: PresetMask, images: Layer[], slots: readonly PresetSlot[]) {
+  const { left, top, right, bottom } = preset.backgroundFrame
+  const x = (right - left) / Math.round(right - left)
+  const y = (bottom - top) / Math.round(bottom - top)
+  const local = slots.map(({ id, frame }) => ({
+    id,
+    frame: {
+      left: left + frame.left * x,
+      right: left + frame.right * x,
+      top: top + frame.top * y,
+      bottom: top + frame.bottom * y,
+    },
+  }))
+  return createPresetDraft(images, local).windows
+}
+
 function changeMask(layers: Layer[], edit: PresetEdit, change: PresetChange): PresetMask {
   const { parent, windowId } = edit
   const { preset } = parent
@@ -217,22 +251,10 @@ function changeMask(layers: Layer[], edit: PresetEdit, change: PresetChange): Pr
     return background === preset.background ? preset : { ...preset, background }
   }
   if (change.kind === 'layout') {
-    // Layouts use the original background size, never the moving window union.
-    const { left, top, right, bottom } = preset.backgroundFrame
-    const x = (right - left) / Math.round(right - left)
-    const y = (bottom - top) / Math.round(bottom - top)
-    const slots = change.slots.map(({ id, frame }) => ({
-      id,
-      frame: {
-        left: left + frame.left * x,
-        right: left + frame.right * x,
-        top: top + frame.top * y,
-        bottom: top + frame.bottom * y,
-      },
-    }))
-    const { windows } = createPresetDraft(
+    const windows = layoutWindows(
+      preset,
       preset.windows.map((w) => w.image),
-      slots,
+      change.slots,
     )
     // Layouts always keep the same images in order. Ignore generated slot IDs.
     const unchanged = windows.every(({ frame, image }, i) => {

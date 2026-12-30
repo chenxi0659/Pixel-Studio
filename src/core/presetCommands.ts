@@ -1,6 +1,7 @@
 import type { Editor, PresetEdit, Project } from '../model'
 import { PRESET_DOCUMENT_VERSION } from '../project/schema'
 import { changePreset, presetLayers, resumePreset, startPreset } from './presetEdit'
+import { changePicture, previewReflow } from './presetReflow'
 
 export const idlePreset = { presetEdit: null, presetGesture: null }
 
@@ -23,6 +24,8 @@ export function presetCommands(
 ): Pick<
   Editor,
   | 'beginPreset'
+  | 'beginPresetReflow'
+  | 'changePresetPicture'
   | 'editPreset'
   | 'selectPresetWindow'
   | 'updatePreset'
@@ -48,6 +51,26 @@ export function presetCommands(
         return true
       } catch (error) {
         return reject('预览预设', error)
+      }
+    },
+    beginPresetReflow(change, slots) {
+      const { presetEdit, presetGesture, project } = get()
+      if (presetEdit?.mode !== 'edit' || presetGesture || hasLiveInput()) return false
+      try {
+        set({ presetEdit: previewReflow(project.layers, presetEdit, change, slots) })
+        return true
+      } catch (error) {
+        return reject('预览重排', error)
+      }
+    },
+    changePresetPicture(change) {
+      const { presetEdit, presetGesture, project } = get()
+      if (presetEdit?.mode !== 'edit' || presetGesture || hasLiveInput()) return false
+      try {
+        const { edit, layers } = changePicture(project.layers, presetEdit, change)
+        return publish({ ...project, layers }, edit)
+      } catch (error) {
+        return reject('更换预设图片', error)
       }
     },
     editPreset(id, windowId) {
@@ -117,8 +140,9 @@ export function presetCommands(
       return presetEdit?.mode === 'create' && !presetGesture && commit(presetEdit)
     },
     exitPreset() {
-      if (get().presetGesture) get().finishPresetGesture(true)
-      else if (get().presetEdit) set(idlePreset)
+      const { presetGesture, presetEdit } = get()
+      if (presetGesture) get().finishPresetGesture(true)
+      else if (presetEdit) set({ ...idlePreset, presetEdit: presetEdit.reflow?.previous ?? null })
     },
   }
 }

@@ -7,6 +7,7 @@ import type { Layer, PresetEdit, PresetFrame, PresetMask } from '../model'
 import { ColorControl } from './ColorControl'
 import { Field } from './Field'
 import { PresetChooser } from './PresetChooser'
+import { PresetCount } from './PresetCount'
 import { PresetImage } from './PresetImage'
 import { RedactionWarning } from './PrivacyPanel'
 import { Button } from './primitives'
@@ -77,6 +78,8 @@ function WindowFields({ frame }: { frame: PresetFrame }) {
 const OtherPictures = memo(function OtherPictures() {
   const layers = useEditor((s) => s.project.layers)
   const selected = new Set(useEditor((s) => s.selectedIds))
+  const consumed = useEditor((s) => s.presetEdit?.reflow?.consumedIds)
+  for (const id of consumed ?? []) selected.add(id)
   const images = layers.filter(
     (l) => isImageLayer(l) && !selected.has(l.id) && !l.locked && l.visible,
   )
@@ -181,14 +184,14 @@ function Background({ mask }: { mask: PresetMask }) {
 export function PresetEditor({ edit }: { edit: PresetEdit }) {
   const { exitPreset, applyPreset, selectPresetWindow } = useEditor.getState()
   const gesture = useEditor((s) => !!s.presetGesture)
-  const { parent, mode, windowId, target } = edit
+  const { parent, mode, windowId, target, reflow } = edit
   const { windows } = parent.preset
   const item = windows.find((window) => window.id === windowId)
   const creating = mode === 'create'
   const panel = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
     if (panel.current) panel.current.scrollTop = 0
-  }, [windowId, target])
+  }, [windowId, target, mode])
   return (
     <section
       ref={panel}
@@ -200,7 +203,7 @@ export function PresetEditor({ edit }: { edit: PresetEdit }) {
       }}
     >
       <h2>
-        {creating ? '预设预览' : target === 'image' ? '子图属性' : '编辑预设'}
+        {reflow ? '重排预览' : creating ? '预设预览' : target === 'image' ? '子图属性' : '编辑预设'}
         <Button size="small" variant="outline" onClick={exitPreset} disabled={gesture}>
           {creating ? '取消' : '退出编辑'}
         </Button>
@@ -212,7 +215,18 @@ export function PresetEditor({ edit }: { edit: PresetEdit }) {
       </h2>
       <fieldset disabled={gesture || !!parent.locked || !parent.visible}>
         <small>
-          {creating ? '应用前只预览，取消将保留原图层。' : '每次修改立即生效，可逐步撤销。'}
+          {reflow ? (
+            <>
+              {reflow.released.length
+                ? `移出的 ${reflow.released.length} 张图片将作为普通图层保留在预设下方。`
+                : `选中的 ${reflow.consumedIds.length} 张普通图片将移入预设。`}
+              应用后生效，取消将返回原编辑状态。
+            </>
+          ) : creating ? (
+            '应用前只预览，取消将保留原图层。'
+          ) : (
+            '每次修改立即生效，可逐步撤销。'
+          )}
         </small>
         <div className="ps-fields">
           <label className="ps-field ps-text-select">
@@ -269,12 +283,9 @@ export function PresetEditor({ edit }: { edit: PresetEdit }) {
         ) : (
           <WindowFields key={item.id} frame={item.frame} />
         )}
-        {target === 'window' && (
-          <>
-            <PresetChooser edit={edit} />
-            <Background mask={parent.preset} />
-          </>
-        )}
+        {target === 'window' && <PresetChooser edit={edit} />}
+        {mode === 'edit' && <PresetCount edit={edit} />}
+        {target === 'window' && <Background mask={parent.preset} />}
       </fieldset>
     </section>
   )

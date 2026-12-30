@@ -294,6 +294,7 @@ export function mountWorkspace(host: HTMLDivElement, setMissingLayer: (missing: 
       const rebuild =
         !!old?.privacy !== !!privacy ||
         old?.presetEdit?.parent.id !== presetEdit?.parent.id ||
+        old?.presetEdit?.reflow !== presetEdit?.reflow ||
         interrupted ||
         old?.project !== project ||
         !!old?.cropDraft !== !!cropDraft

@@ -1,5 +1,8 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
+import { openArchive } from './budget-project'
+import { download } from './png-helpers'
 
 const blue = [0, 0, 255, 255]
 const cyan = [0, 255, 255, 255]
@@ -66,6 +69,89 @@ test.beforeEach(async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: '左右等分' }).click()
   await button(page, '应用预设').click()
   await expect(button(page, '编辑预设')).toBeVisible()
+})
+
+async function state(page: Page) {
+  return page.evaluate(async () => {
+    const path = '/tests/renderer.ts'
+    const { useEditor }: typeof import('./renderer') = await import(path)
+    const { project, presetEdit, selectedIds, canRedo, view } = useEditor.getState()
+    return { project, presetEdit, selectedIds, canRedo, view }
+  })
+}
+
+async function addRed(page: Page) {
+  const chooser = page.waitForEvent('filechooser')
+  await page.locator('header').getByText('导入图片').click()
+  await (await chooser).setFiles(picture('红.png', [255, 0, 0, 255]))
+  await expect(page.locator('[data-layer]')).toHaveCount(2)
+  await expect(page.locator('.operation')).toHaveCount(0)
+  return (await state(page)).project.layers[1]
+}
+
+async function reopen(page: Page) {
+  const saved = page.waitForEvent('download')
+  await page.keyboard.press('Control+s')
+  const bytes = await readFile(await (await saved).path())
+  await expect(page.locator('.operation')).toHaveCount(0)
+  const { project } = await state(page)
+  await openArchive(page, bytes, project.layers.length)
+  expect((await state(page)).project).toEqual(JSON.parse(JSON.stringify(project)))
+}
+
+test('3F 交换和复用子图后独立调色，旧图回到预设下方，导出和重开一致', async ({ page }) => {
+  const original = await state(page)
+  const [left, right] = original.project.layers[0].preset!.windows
+  await button(page, first).click()
+  const source = page.getByLabel('更换图片来源')
+  await source.selectOption(`window:${right.id}`)
+  await button(page, '交换图片').click()
+  const swapped = await current(page)
+  expect(swapped.mask.windows.map((w) => w.image.id)).toEqual([right.image.id, left.image.id])
+  await pixels(page, [60, 180, 360], [cyan, orange, blue])
+  await page.keyboard.press('Control+z')
+  expect((await state(page)).project).toEqual(original.project)
+  await button(page, first).click()
+  await source.selectOption(`window:${right.id}`)
+  await button(page, '复用图片').click()
+  const reused = await state(page)
+  const [released, parent] = reused.project.layers
+  expect(released.id).toBe(left.image.id)
+  expect(parent.preset!.windows[0].image.id).not.toBe(right.image.id)
+  expect(parent.preset!.windows[0].image.assetId).toBe(right.image.assetId)
+  await enter(page, '亮度', -75)
+  const [copy, kept] = (await state(page)).project.layers[1].preset!.windows
+  expect(copy.image.adjustments?.brightness).toBe(-75)
+  expect(kept).toEqual(right)
+  await button(page, '退出编辑').click()
+  const png = await download(page, 480, 240, () => page.keyboard.press('Control+e'))
+  expect(png.at(60, 120)).not.toEqual(cyan)
+  expect(png.at(300, 120)).toEqual(cyan)
+  await reopen(page)
+})
+
+test('3F 用普通图替换子图，窄栏可操作，撤销和重做同时还原层序与窗口', async ({ page }) => {
+  await page.setViewportSize({ width: 920, height: 620 })
+  const separator = page.getByRole('separator', { name: '调整面板宽度' })
+  for (let i = 0; i < 3; i++) await separator.press('ArrowRight')
+  const red = await addRed(page)
+  await button(page, second).click()
+  const before = await state(page)
+  const [left, right] = before.project.layers[0].preset!.windows
+  await page.getByLabel('更换图片来源').selectOption(`layer:${red.id}`)
+  await button(page, '替换图片').click()
+  const after = await state(page)
+  expect(after.project.layers.map((l) => l.id)).toEqual([right.image.id, before.selectedIds[0]])
+  expect(after.presetEdit!.parent.preset.windows).toMatchObject([left, { image: { id: red.id } }])
+  const editor = page.locator('.ps-preset-editor')
+  expect(await editor.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+  await page.keyboard.press('Control+z')
+  expect((await state(page)).project).toEqual(before.project)
+  await page.keyboard.press('Control+y')
+  expect((await state(page)).project).toEqual(after.project)
+  await button(page, '退出编辑').click()
+  const png = await download(page, 480, 240, () => page.keyboard.press('Control+e'))
+  expect(png.at(360, 120)).toEqual([255, 0, 0, 255])
 })
 
 test('点第二张子图后拖动和滚轮只改图片，逐步撤销重做并退出', async ({ page }) => {

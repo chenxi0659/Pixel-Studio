@@ -1,6 +1,8 @@
-import { FlipHorizontal, FlipVertical, Maximize, RotateCcw } from 'lucide-react'
+import { useState } from 'react'
+import { ChevronDown, FlipHorizontal, FlipVertical, Maximize, RotateCcw } from 'lucide-react'
 import { neutral, normalizeAdjustments, sameAdjustments } from '../adjustments'
 import { fitPresetPicture } from '../core/preset'
+import { availablePresetSource } from '../core/presetReflow'
 import { useEditor } from '../core/store'
 import type { PresetWindow } from '../model'
 import { Field } from './Field'
@@ -15,6 +17,100 @@ const adjustments = [
   ['sharpness', '锐化', 0, 100, '%'],
   ['blur', '模糊', 0, 20, 'px'],
 ] as const
+
+function PictureSource({ item }: { item: PresetWindow }) {
+  const edit = useEditor((s) => s.presetEdit)
+  const layers = useEditor((s) => s.project.layers)
+  const { changePresetPicture } = useEditor.getState()
+  const [value, setValue] = useState('')
+  if (edit?.mode !== 'edit') return null
+  const available = layers.filter(availablePresetSource)
+  const sourceWindowId = value.startsWith('window:') ? value.slice(7) : ''
+  const sourceLayerId = value.startsWith('layer:') ? value.slice(6) : ''
+  return (
+    <div role="group" aria-label="更换预设图片">
+      <p>
+        更换图片 <small>按目标窗口重新铺满</small>
+      </p>
+      <div className="ps-fields">
+        <label className="ps-field ps-text-select">
+          <select
+            aria-label="更换图片来源"
+            value={value}
+            onChange={(event) => setValue(event.currentTarget.value)}
+          >
+            <option value="" disabled>
+              选择其他窗口或普通图层…
+            </option>
+            <optgroup label="窗口图片 · 交换或复用">
+              {edit.parent.preset.windows.map(
+                ({ id, image }, i) =>
+                  id !== item.id && (
+                    <option
+                      key={id}
+                      value={`window:${id}`}
+                      disabled={!image.visible || image.locked}
+                    >
+                      窗口 {i + 1} · {image.name}
+                    </option>
+                  ),
+              )}
+            </optgroup>
+            {!!available.length && (
+              <optgroup label="普通图片 · 替换">
+                {available.map((image, i) => (
+                  <option key={image.id} value={`layer:${image.id}`}>
+                    {i + 1} · {image.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </select>
+          <ChevronDown />
+        </label>
+      </div>
+      <div className="ps-fields">
+        {sourceLayerId ? (
+          <Button
+            size="small"
+            variant="outline"
+            onClick={() => changePresetPicture({ kind: 'replace', sourceLayerId })}
+          >
+            替换图片
+          </Button>
+        ) : (
+          <>
+            <Button
+              size="small"
+              variant="outline"
+              disabled={!sourceWindowId}
+              onClick={() => changePresetPicture({ kind: 'swap', sourceWindowId })}
+            >
+              交换图片
+            </Button>
+            <Button
+              size="small"
+              variant="outline"
+              disabled={!sourceWindowId}
+              onClick={() => changePresetPicture({ kind: 'reuse', sourceWindowId })}
+            >
+              复用图片
+            </Button>
+          </>
+        )}
+      </div>
+      <small>
+        {sourceLayerId
+          ? '将普通图片移入当前窗口，原图放回预设下方。'
+          : sourceWindowId
+            ? '交换会互换两图；复用会创建独立副本，原图放回预设下方。'
+            : !available.length
+              ? '如需替换，请先在预设外准备可见、未锁定且未成组的图片。'
+              : '选其他窗口可交换或复用，选普通图片可替换。'}
+      </small>
+    </div>
+  )
+}
 
 export function PresetImage({ item }: { item: PresetWindow }) {
   const { updatePreset } = useEditor.getState()
@@ -51,6 +147,7 @@ export function PresetImage({ item }: { item: PresetWindow }) {
         </Button>
       </div>
       <small>100% 为等比铺满当前窗口的图框尺寸。</small>
+      <PictureSource key={image.id} item={item} />
       <div className="ps-fields">
         <Field
           prefix="不透明度"
