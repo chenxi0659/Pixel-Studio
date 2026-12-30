@@ -53,11 +53,8 @@ export function fitPresetBackground(draft: PresetDraft, image: PresetWindow['ima
   return fitted
 }
 
-/** Inputs are validated project layers in stack order. A slot owns a picture, not an asset. */
-export function createPresetDraft(
-  layers: readonly Layer[],
-  slots: readonly PresetSlot[],
-): PresetDraft {
+/** Fit in local space before validating source restoration with the actual parent transform. */
+function assembleWindows(layers: readonly Layer[], slots: readonly PresetSlot[]) {
   validateSlots(slots)
   if (
     layers.length !== slots.length ||
@@ -65,12 +62,29 @@ export function createPresetDraft(
     new Set(layers.map((l) => l.id)).size !== layers.length
   )
     throw Error('每个窗口需要一张不同的可见、未锁定且未成组的图片图层')
-  const windows = slots.map(({ id, frame }, i) => ({
+  return slots.map(({ id, frame }, i) => ({
     id,
     frame,
     image: fitPresetPicture(layers[i], frame),
   }))
+}
+
+/** Inputs are validated project layers in stack order. A slot owns a picture, not an asset. */
+export function createPresetDraft(
+  layers: readonly Layer[],
+  slots: readonly PresetSlot[],
+): PresetDraft {
+  const windows = assembleWindows(layers, slots)
   return checked({ x: 0, y: 0, scale: 1, windows, backgroundFrame: frameBounds(windows) })
+}
+
+export function refitPresetWindows(
+  draft: PresetDraft,
+  layers: readonly Layer[],
+  slots: readonly PresetSlot[],
+) {
+  const windows = assembleWindows(layers, slots)
+  return checked({ ...draft, windows }).windows
 }
 
 function findWindow(draft: PresetDraft, id: string) {

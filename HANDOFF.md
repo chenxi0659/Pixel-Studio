@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 3F 增减、分离与换图交互通过
+# Pixel Studio 2.0 · 2026-12-30 · 3F 接回审查修复，单测通过
 
-[速读](QUICK_READ.md) · [报告 15](速读报告/2026-12-30-15-增减分离与画布实测.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 16](速读报告/2026-12-30-16-接回换图与边界修复.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
 
@@ -8,15 +8,15 @@
 
 ## B. 已完成改动
 
-`main` `dc85604` 解散、`8c73918` 解散测试、`3e14711` 重排与换图。主线补 `tests/preset-child.spec.ts` 三项交互，随本单提交。C/G 只读复核，F 独立探针，主线负责集成、Edge 和文档。
+`main` `7d8d3ec`（报告 15）后有未登记的 14 个修改，无未跟踪项目文件。本次接回并提交：`src/core` 的 `copyLayers`、`copyPresets.test`、`preset`、`presetEdit`、`presetLayouts`、`presetReflow`；`src/ui` 的 `PresetCount`、`PresetEditor`、`PresetImage`、`preset.css`；`tests` 的 `preset-child`、`preset-storage`、`preset-edit`、`preset-reflow`。涉及图片背景复制回退、实际父变换、命名、跨页选图、焦点和历史换图。G/C 只读复核，F 独立测试。
 
 ## C. 实测结果
 
-`3f-child-15` 五项 Edge 全过（包含报告 14 的两项），含窄窗选图、预览/取消时真实画布取色、分离与减少一致、间隙 PNG、保存重开、撤销重做。类型和该文件 ESLint 通过。解散、重排历史单测见报告 12–14。3F 尚未全量、构建或实跑 EXE。
+主线四套 77/77、全量 61 文件 691/691、类型、Lint、14 文件格式、Rust fmt 和离线 24、Python 15 通过。旧目录 `3f-source-repro` 确有换图来源残留，`3f-source-after`、`3f-pages-16` 有通过标记，不计入全量。未做本版双构建、Edge 全量或 EXE 实跑。
 
 ## D. 下一步
 
-处理独立复核并复验。源码稳定后以全新 `.tools/3f-` 前缀登记 Edge 清单，前台分批逐项核对；全量单测、类型、Lint、原生和双构建。验收后更新矩阵及说明。
+处理复核意见。源码稳定后用本机 `node .tools/3f-run.cjs list` 建 `.tools/3f-full-` 清单（如已有 `3f-full-base.txt` 先 `check`，不要重建）。先 `node .tools/3f-run.cjs child 2 preset-child preset-storage`，按剩余文件前台分批，自动逐项核验。再验双构建、更新矩阵与说明。源码未变时不要重跑本次单测和原生测试。
 
 ## E. 约束与排雷
 

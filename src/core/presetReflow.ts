@@ -61,10 +61,10 @@ export function previewReflow(
   const windows = layoutWindows(preset, [...images, ...incoming], slots)
   const next = withWindows(parent, windows)
   // Preserve custom names, including the suffix of a copied parent.
-  next.name = parent.name.replace(
-    /^多图预设 · \d+ 张(?= 副本|$)/,
-    `多图预设 · ${windows.length} 张`,
-  )
+  const autoName = `多图预设 · ${preset.windows.length} 张`
+  const suffix = parent.name.slice(autoName.length)
+  if (parent.name.startsWith(autoName) && /^( 副本)*$/.test(suffix))
+    next.name = `多图预设 · ${windows.length} 张${suffix}`
   const active = preset.windows.find((w) => w.id === edit.windowId)?.image.id
   return {
     mode: 'create',

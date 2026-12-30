@@ -1,7 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import type { Layer, PresetMask, PresetWindow, Redaction } from '../model'
+import { validateProject } from '../project/schema'
 import { copyLayers } from './copyLayers'
-import { presetGeometry } from './preset'
+import { createPresetDraft, fitPresetBackground, presetGeometry } from './preset'
 import { MAX_COORDINATE } from './size'
 
 function picture(redactions?: Redaction[]): PresetWindow['image'] {
@@ -161,6 +162,41 @@ it('applies the coordinate limit of an ordinary layer to a preset in the same ba
   expect(copy.preset!.background).not.toBe(background)
   expect(copy).toMatchObject(presetGeometry(copy.preset!))
 })
+
+it.each(['duplicate', 'paste'] as const)(
+  '%s shifts the batch vertically when only the restored background would overflow on X',
+  (mode) => {
+    const slots = [0, 100].map((left, i) => ({
+      id: `slot${i}`,
+      frame: { left, top: 0, right: left + 100, bottom: 100 },
+    }))
+    const image = {
+      ...picture(),
+      width: 100,
+      height: 100,
+      crop: { x: 0, y: 0, width: 0.25, height: 1 },
+    }
+    const preset: PresetMask = {
+      ...createPresetDraft([picture(), picture()], slots),
+      x: MAX_COORDINATE - 410,
+      background: { kind: 'image', image },
+    }
+    const shifted = { ...preset, x: preset.x + 24, y: preset.y + 24 }
+    expect(() => presetGeometry(shifted)).not.toThrow()
+    expect(() => fitPresetBackground(shifted, image)).toThrow(/超出预设范围/)
+    const plain = picture()
+    const project = validateProject({
+      version: 3,
+      width: 200,
+      height: 100,
+      layers: [parent(preset), plain],
+    })
+    const [copy, other] = copyLayers(project.layers, [], mode)
+    expect(copy.preset).toMatchObject({ x: preset.x, y: preset.y + 24 })
+    expect(other).toMatchObject({ x: plain.x, y: plain.y + 24 })
+    expect(validateProject({ ...project, layers: [copy, other] }).version).toBe(3)
+  },
+)
 
 it.each(['precision', 'separation'])(
   'keeps all copies in place if shifting breaks %s',

@@ -108,6 +108,6 @@ export function presetLayouts(
   } else {
     dynamic(count, width, height, gap, offer)
   }
-  if (!layouts.length) throw Error('画板放不下全部窗口，请减小间距或扩大画板')
+  if (!layouts.length) throw Error('布局范围放不下全部窗口，请减小间距或减少图片数量')
   return layouts
 }

@@ -156,6 +156,7 @@ test('3F 增图预览移走顶层，取消复原画面，再次应用可一步�
     await selectCount(page, 3, '普通图片 1 · 红.png')
     await button(page, '横排三联').click()
     await expect(page.locator('.ps-preset-editor h2')).toContainText('重排预览')
+    await expect(button(page, '取消')).toBeFocused()
     await expect(button(page, '调整图片数量')).toHaveCount(0)
     await expect(page.getByLabel('背景图片来源').locator(`option[value="${red.id}"]`)).toHaveCount(
       1,
@@ -167,6 +168,7 @@ test('3F 增图预览移走顶层，取消复原画面，再次应用可一步�
     expect(preview.presetEdit!.parent.preset.windows[2].image.id).toBe(red.id)
     if (cancel) {
       await page.keyboard.press('Escape')
+      await expect(button(page, '调整图片数量')).toBeFocused()
       await pixels(page, line, original)
       expect(await state(page)).toEqual(before)
     } else {
@@ -182,6 +184,29 @@ test('3F 增图预览移走顶层，取消复原画面，再次应用可一步�
       await pixels(page, line, reflowed)
     }
   }
+})
+
+test('3F 撤销增图后清空失效的换图来源，重做不恢复旧选择', async ({ page }) => {
+  await addRed(page)
+  await button(page, first).click()
+  await button(page, '窗口').click()
+  await selectCount(page, 3, '普通图片 1 · 红.png')
+  await button(page, '横排三联').click()
+  await button(page, '应用预设').click()
+  await button(page, first).click()
+  const source = page.getByLabel('更换图片来源')
+  await source.selectOption({ label: '窗口 3 · 红.png' })
+  await source.focus()
+  await page.keyboard.press('Tab')
+  await expect(button(page, '交换图片')).toBeFocused()
+  await page.keyboard.press('Control+z')
+  await expect(page.locator('[data-preset-window]')).toHaveCount(2)
+  await expect(source).toHaveValue('')
+  await expect(button(page, '交换图片')).toBeDisabled()
+  await page.keyboard.press('Control+y')
+  await expect(page.locator('[data-preset-window]')).toHaveCount(3)
+  await expect(source).toHaveValue('')
+  await expect(button(page, '复用图片')).toBeDisabled()
 })
 
 test('3F 分离与减图共用预览，间距中可见完整移出图，应用后导出和保存重开', async ({ page }) => {

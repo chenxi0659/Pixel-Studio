@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type Ref } from 'react'
 import { Dialog } from 'radix-ui'
 import { ImageMinus, Images } from 'lucide-react'
 import { availablePresetSource } from '../core/presetReflow'
@@ -7,11 +7,14 @@ import type { PresetCountChange, PresetEdit } from '../model'
 import { Layouts } from './PresetChooser'
 import { Button } from './primitives'
 
+const pageSize = 100
+
 function CountSelection({ edit, close }: { edit: PresetEdit; close: () => void }) {
   const layers = useEditor((s) => s.project.layers)
   const { windows } = edit.parent.preset
   const [target, setTarget] = useState(String(windows.length))
   const [picked, setPicked] = useState<string[]>([])
+  const [page, setPage] = useState(0)
   const [change, setChange] = useState<PresetCountChange | null>(null)
   if (change)
     return <Layouts edit={edit} change={change} close={close} back={() => setChange(null)} />
@@ -25,6 +28,8 @@ function CountSelection({ edit, close }: { edit: PresetEdit; close: () => void }
     : adding
       ? layers.filter(availablePresetSource)
       : windows.map(({ id, image }) => ({ id, name: image.name }))
+  const pages = Math.ceil(options.length / pageSize)
+  const start = page * pageSize
   const selected = new Set(picked)
   const complete = needed > 0 && selected.size === needed
 
@@ -47,7 +52,7 @@ function CountSelection({ edit, close }: { edit: PresetEdit; close: () => void }
       </div>
       <Dialog.Description>
         当前 {windows.length} 张，可调整为 2–100
-        张。新增图片将移入预设，移出的图片将作为普通图层保留在预设下方。
+        张。普通图片按图层从底到顶编号，选中的图片按此顺序移入预设。移出的图片恢复完整画面，作为普通图层保留在预设下方，可能从窗口间隙露出。
       </Dialog.Description>
       <div className="ps-preset-gap">
         <label className="ps-field">
@@ -65,6 +70,7 @@ function CountSelection({ edit, close }: { edit: PresetEdit; close: () => void }
             onChange={(event) => {
               setTarget(event.currentTarget.value)
               setPicked([])
+              setPage(0)
             }}
           />
           <small>张</small>
@@ -83,14 +89,31 @@ function CountSelection({ edit, close }: { edit: PresetEdit; close: () => void }
           张可见、未锁定且未成组的普通图片。请减少加入数量，或退出编辑后导入图片。
         </div>
       )}
+      {pages > 1 && (
+        <label className="ps-preset-count-pages">
+          普通图片 · 从底到顶，共 {options.length} 张
+          <select
+            aria-label="普通图片编号范围"
+            value={page}
+            onChange={(event) => setPage(Number(event.currentTarget.value))}
+          >
+            {Array.from({ length: pages }, (_, i) => (
+              <option key={i} value={i}>
+                {i * pageSize + 1} – {Math.min((i + 1) * pageSize, options.length)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {options.length > 0 && (
         <div
+          key={`${target}:${page}`}
           className="ps-preset-count-list"
           role="group"
           aria-label={adding ? '加入图片' : '移出子图'}
         >
-          {options.map(({ id, name }, index) => {
-            const label = `${adding ? '普通图片' : '子图'} ${index + 1} · ${name}`
+          {options.slice(start, start + pageSize).map(({ id, name }, index) => {
+            const label = `${adding ? '普通图片' : '子图'} ${start + index + 1} · ${name}`
             const checked = selected.has(id)
             return (
               <label key={id} title={label}>
@@ -121,7 +144,7 @@ function CountSelection({ edit, close }: { edit: PresetEdit; close: () => void }
   )
 }
 
-export function PresetCount({ edit }: { edit: PresetEdit }) {
+export function PresetCount({ edit, ref }: { edit: PresetEdit; ref?: Ref<HTMLButtonElement> }) {
   const [open, setOpen] = useState(false)
   const { windows } = edit.parent.preset
   const separate = edit.target === 'image'
@@ -136,6 +159,7 @@ export function PresetCount({ edit }: { edit: PresetEdit }) {
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>
         <Button
+          ref={ref}
           className="ps-preset-choose"
           size="small"
           variant="outline"

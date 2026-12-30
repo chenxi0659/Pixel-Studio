@@ -1,8 +1,8 @@
 import { PNG } from 'pngjs'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { collect, importLayer } from '../src/assets'
-import { presetGeometry } from '../src/core/preset'
-import { presetLayers } from '../src/core/presetEdit'
+import { createPresetDraft, detachPresetImage, presetGeometry } from '../src/core/preset'
+import { layoutWindows, presetLayers } from '../src/core/presetEdit'
 import { draftProject, onEditError, retainedIds, useEditor } from '../src/core/store'
 import { defaultMarker, makeMarker } from '../src/marker'
 import type {
@@ -46,11 +46,11 @@ beforeEach(() => {
   }
 })
 
-function columns(count: number) {
-  const edge = (i: number) => Math.round((240 * i) / count)
+function columns(count: number, width = 240, height = 120) {
+  const edge = (i: number) => Math.round((width * i) / count)
   return Array.from({ length: count }, (_, i) => ({
     id: `slot${i}`,
-    frame: { left: edge(i), right: edge(i + 1), top: 0, bottom: 120 },
+    frame: { left: edge(i), right: edge(i + 1), top: 0, bottom: height },
   }))
 }
 
@@ -247,6 +247,41 @@ it('consumes new sources in stack order across the parent and preserves reflow t
   const opened = await prepareProject(await encodeProject(result), 'editor')
   opened.publishAssets.discard()
   expect(opened.project).toEqual(result)
+})
+
+it('checks crop restoration at the actual parent scale when adding and rearranging pictures', async () => {
+  const images = [await photo('a', 10), await photo('b', 20)]
+  const preset: PresetMask = {
+    ...createPresetDraft(images, columns(2, 300, 100)),
+    scale: 0.05,
+    background: { kind: 'transparent' },
+  }
+  const parent = {
+    id: 'parent',
+    name: '预设',
+    visible: true,
+    opacity: 1,
+    preset,
+    ...presetGeometry(preset),
+  }
+  const extra = {
+    ...(await photo('extra', 30)),
+    width: 100,
+    height: 100,
+    crop: { x: 0, y: 0, width: 1e-8, height: 1 },
+  }
+  const slots = columns(3, 300, 100)
+  expect(() => createPresetDraft([...images, extra], slots)).toThrow(/超出预设范围/)
+  const wider = [...images, { ...extra, crop: { ...extra.crop, width: 2e-7 } }]
+  expect(() => createPresetDraft(wider, slots)).not.toThrow()
+  expect(() => layoutWindows({ ...preset, scale: 3 }, wider, slots)).toThrow(/超出预设范围/)
+  start({ version: 3, width: 300, height: 100, layers: [parent, extra] }, 'slot0')
+  expect(get().beginPresetReflow(add('extra'), slots)).toBe(true)
+  const restored = { id: 'extra', width: 500_000_000 }
+  expect(detachPresetImage(edit().parent.preset, 'slot2')).toMatchObject(restored)
+  expect(get().updatePreset({ kind: 'layout', slots: [...slots].reverse() })).toBe(true)
+  const result = oneStep(get().applyPreset, 'reflow')
+  expect(detachPresetImage(result.layers[0].preset!, 'slot0')).toMatchObject(restored)
 })
 
 it('cancels a gesture then a reflow, recovering the previous active image and redo branch', async () => {

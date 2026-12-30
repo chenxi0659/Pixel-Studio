@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 3 · 预设蒙版 · 2026-12-30
 
+- **报告 16** `7d8d3ec` 后接回 14 份修改。`3f-source-repro` 的失败记录显示撤销后换图来源仍为 `window:w2`，`3f-source-after`、`3f-pages-16` 有通过标记，待全量逐项复核。`pnpm.cmd test src/core/copyPresets.test.ts tests/preset-edit.test.ts tests/preset-reflow.test.ts tests/preset-layouts.test.ts --reporter=dot` 77/77；全量 `pnpm.cmd test --reporter=dot` 61 文件 691/691，类型、全量 Lint、改动文件 Prettier 通过。`cargo fmt --manifest-path src-tauri/Cargo.toml -- --check`、`cargo test --locked --offline --manifest-path src-tauri/Cargo.toml -j 1` 24/24、`python -B scripts/test_smoke_clipboard_windows.py` 15/15 通过。
 - **报告 13–15** `preset-dissolve` 12、`preset-reflow` 14，含真实 4 MiB 上限、拒绝保持重做、V3 往返。`pnpm.cmd e2e tests/preset-child.spec.ts -g '3F' --output=.tools/3f-child-15 --reporter=dot` 5/5，包含 `3f-child-14` 的两项；在 480×240 画板分别取样顶层移入、Esc 复原及 80 px 间隔中的移出图，另验 920×620 和选图返回。类型、Lint、十二文件格式通过，追加三项后类型和该测试文件 ESLint 通过。
 - **报告 12** `3f-initial-red` 背景打码锁 Delete 仍一律拒绝；修后 `3f-release` 存档和双父 2/2、`3f-release-blocked` 全锁父级解锁 1/1。单测 `preset-history`、`preset-parent`、`preset-edit` 52/52。`3f-release-suite` 宿主中断不计，阶段全量统一覆盖。
 - **报告 10 · 追加交互专项** `f59dbc1` 在原文件末尾追加用例，既有 343 项及应用代码不变。`pnpm.cmd e2e tests/preset-interaction.spec.ts:356 tests/preset-interaction.spec.ts:391 --workers=1 --reporter=dot --output=.tools/3e-pointer-10` 2/2，5.3 秒。首次按标题筛选时 Windows 命令解释器处理了 `|`，未启动测试，改用行号。八个控制点按边向内拖动，逐一核对窗口坐标、邻窗、图片和一步撤销；窗口并集外同一点验证纯色、图片背景可选，透明不命中，并核对图片及透明 PNG 像素。`pnpm.cmd typecheck`、`pnpm.cmd lint`、`pnpm.cmd exec prettier --check tests/preset-interaction.spec.ts` 通过。原 `3e-lock-` 清单保持 343 项，两项另计。

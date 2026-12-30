@@ -17,6 +17,7 @@ import {
   fitPresetBackground,
   fitPresetPicture,
   presetGeometry,
+  refitPresetWindows,
   transformPresetImage,
 } from './preset'
 import { isImageLayer } from './references'
@@ -240,7 +241,7 @@ export function layoutWindows(preset: PresetMask, images: Layer[], slots: readon
       bottom: top + frame.bottom * y,
     },
   }))
-  return createPresetDraft(images, local).windows
+  return refitPresetWindows(preset, images, local)
 }
 
 function changeMask(layers: Layer[], edit: PresetEdit, change: PresetChange): PresetMask {

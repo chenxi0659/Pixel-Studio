@@ -57,6 +57,21 @@
   color: var(--sub);
   font-size: 12px;
 }
+.ps-preset-count-pages {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--sub);
+  font-size: 12px;
+}
+.ps-preset-count-pages select {
+  padding: 4px 8px;
+  color: var(--fg);
+  background: var(--surface);
+  border-radius: var(--radius);
+}
 .ps-preset-count-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));

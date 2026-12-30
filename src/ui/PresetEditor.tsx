@@ -189,9 +189,17 @@ export function PresetEditor({ edit }: { edit: PresetEdit }) {
   const item = windows.find((window) => window.id === windowId)
   const creating = mode === 'create'
   const panel = useRef<HTMLElement>(null)
+  const cancel = useRef<HTMLButtonElement>(null)
+  const count = useRef<HTMLButtonElement>(null)
+  const wasReflow = useRef(false)
   useLayoutEffect(() => {
     if (panel.current) panel.current.scrollTop = 0
   }, [windowId, target, mode])
+  useLayoutEffect(() => {
+    if (reflow) cancel.current?.focus({ preventScroll: true })
+    else if (wasReflow.current) count.current?.focus()
+    wasReflow.current = !!reflow
+  }, [reflow])
   return (
     <section
       ref={panel}
@@ -204,7 +212,7 @@ export function PresetEditor({ edit }: { edit: PresetEdit }) {
     >
       <h2>
         {reflow ? '重排预览' : creating ? '预设预览' : target === 'image' ? '子图属性' : '编辑预设'}
-        <Button size="small" variant="outline" onClick={exitPreset} disabled={gesture}>
+        <Button ref={cancel} size="small" variant="outline" onClick={exitPreset} disabled={gesture}>
           {creating ? '取消' : '退出编辑'}
         </Button>
         {creating && (
@@ -284,7 +292,7 @@ export function PresetEditor({ edit }: { edit: PresetEdit }) {
           <WindowFields key={item.id} frame={item.frame} />
         )}
         {target === 'window' && <PresetChooser edit={edit} />}
-        {mode === 'edit' && <PresetCount edit={edit} />}
+        {mode === 'edit' && <PresetCount ref={count} edit={edit} />}
         {target === 'window' && <Background mask={parent.preset} />}
       </fieldset>
     </section>

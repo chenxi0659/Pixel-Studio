@@ -1,5 +1,5 @@
 import type { Layer } from '../model'
-import { presetGeometry } from './preset'
+import { fitPresetBackground, presetGeometry } from './preset'
 import { imageOwners } from './references'
 import { MAX_COORDINATE } from './size'
 
@@ -36,6 +36,7 @@ function positionCopies(copies: Layer[]) {
       const { preset } = layer
       if (!preset) return { ...layer, x: layer.x + dx, y: layer.y + dy }
       const moved = { ...preset, x: preset.x + dx, y: preset.y + dy }
+      if (moved.background.kind === 'image') fitPresetBackground(moved, moved.background.image)
       return { ...layer, preset: moved, ...presetGeometry(moved) }
     })
   }

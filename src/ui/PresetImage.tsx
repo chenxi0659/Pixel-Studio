@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { memo, useRef, useState } from 'react'
 import { ChevronDown, FlipHorizontal, FlipVertical, Maximize, RotateCcw } from 'lucide-react'
 import { neutral, normalizeAdjustments, sameAdjustments } from '../adjustments'
 import { fitPresetPicture } from '../core/preset'
 import { availablePresetSource } from '../core/presetReflow'
 import { useEditor } from '../core/store'
-import type { PresetWindow } from '../model'
+import type { PresetPictureChange, PresetWindow } from '../model'
 import { Field } from './Field'
 import { Button } from './primitives'
 
@@ -18,17 +18,39 @@ const adjustments = [
   ['blur', '模糊', 0, 20, 'px'],
 ] as const
 
-function PictureSource({ item }: { item: PresetWindow }) {
-  const edit = useEditor((s) => s.presetEdit)
+// Sources cannot change during a drag. Subscribe to committed layers, not gesture samples.
+const PictureSource = memo(function PictureSource({ windowId }: { windowId: string }) {
+  const parentId = useEditor((s) => (s.presetEdit?.mode === 'edit' ? s.presetEdit.parent.id : null))
   const layers = useEditor((s) => s.project.layers)
   const { changePresetPicture } = useEditor.getState()
-  const [value, setValue] = useState('')
-  if (edit?.mode !== 'edit') return null
+  const group = useRef<HTMLDivElement>(null)
+  const [picked, setPicked] = useState<{ value: string; source: string; target: string } | null>(
+    null,
+  )
+  if (!parentId) return null
+  const windows = layers.find((layer) => layer.id === parentId)?.preset?.windows ?? []
+  const target = windows.find((w) => w.id === windowId)?.image.id
+  if (!target) return null
   const available = layers.filter(availablePresetSource)
+  function resolve(value: string) {
+    if (value.startsWith('layer:')) return available.find((l) => l.id === value.slice(6))?.id
+    const slot = windows.find((w) => w.id === value.slice(7))
+    if (slot && slot.id !== windowId && slot.image.visible && !slot.image.locked)
+      return slot.image.id
+  }
+  // History can remove a slot or give its ID to another photo without remounting this panel.
+  const valid = picked && picked.target === target && resolve(picked.value) === picked.source
+  if (picked && !valid) setPicked(null)
+  const value = valid ? picked.value : ''
   const sourceWindowId = value.startsWith('window:') ? value.slice(7) : ''
   const sourceLayerId = value.startsWith('layer:') ? value.slice(6) : ''
+  function apply(change: PresetPictureChange) {
+    if (!changePresetPicture(change)) return
+    setPicked(null)
+    group.current?.focus({ preventScroll: true })
+  }
   return (
-    <div role="group" aria-label="更换预设图片">
+    <div ref={group} role="group" tabIndex={-1} aria-label="更换预设图片">
       <p>
         更换图片 <small>按目标窗口重新铺满</small>
       </p>
@@ -37,15 +59,19 @@ function PictureSource({ item }: { item: PresetWindow }) {
           <select
             aria-label="更换图片来源"
             value={value}
-            onChange={(event) => setValue(event.currentTarget.value)}
+            onChange={(event) => {
+              const value = event.currentTarget.value
+              const source = resolve(value)
+              setPicked(source ? { value, source, target } : null)
+            }}
           >
             <option value="" disabled>
               选择其他窗口或普通图层…
             </option>
             <optgroup label="窗口图片 · 交换或复用">
-              {edit.parent.preset.windows.map(
+              {windows.map(
                 ({ id, image }, i) =>
-                  id !== item.id && (
+                  id !== windowId && (
                     <option
                       key={id}
                       value={`window:${id}`}
@@ -57,7 +83,7 @@ function PictureSource({ item }: { item: PresetWindow }) {
               )}
             </optgroup>
             {!!available.length && (
-              <optgroup label="普通图片 · 替换">
+              <optgroup label="普通图片 · 从底到顶 · 替换">
                 {available.map((image, i) => (
                   <option key={image.id} value={`layer:${image.id}`}>
                     {i + 1} · {image.name}
@@ -74,7 +100,7 @@ function PictureSource({ item }: { item: PresetWindow }) {
           <Button
             size="small"
             variant="outline"
-            onClick={() => changePresetPicture({ kind: 'replace', sourceLayerId })}
+            onClick={() => apply({ kind: 'replace', sourceLayerId })}
           >
             替换图片
           </Button>
@@ -84,7 +110,7 @@ function PictureSource({ item }: { item: PresetWindow }) {
               size="small"
               variant="outline"
               disabled={!sourceWindowId}
-              onClick={() => changePresetPicture({ kind: 'swap', sourceWindowId })}
+              onClick={() => apply({ kind: 'swap', sourceWindowId })}
             >
               交换图片
             </Button>
@@ -92,7 +118,7 @@ function PictureSource({ item }: { item: PresetWindow }) {
               size="small"
               variant="outline"
               disabled={!sourceWindowId}
-              onClick={() => changePresetPicture({ kind: 'reuse', sourceWindowId })}
+              onClick={() => apply({ kind: 'reuse', sourceWindowId })}
             >
               复用图片
             </Button>
@@ -101,16 +127,16 @@ function PictureSource({ item }: { item: PresetWindow }) {
       </div>
       <small>
         {sourceLayerId
-          ? '将普通图片移入当前窗口，原图放回预设下方。'
+          ? '将普通图片移入当前窗口，原图在预设下方恢复完整显示。'
           : sourceWindowId
-            ? '交换会互换两图；复用会创建独立副本，原图放回预设下方。'
+            ? '交换会互换两图；复用会创建独立副本，原图在预设下方恢复完整显示。'
             : !available.length
               ? '如需替换，请先在预设外准备可见、未锁定且未成组的图片。'
               : '选其他窗口可交换或复用，选普通图片可替换。'}
       </small>
     </div>
   )
-}
+})
 
 export function PresetImage({ item }: { item: PresetWindow }) {
   const { updatePreset } = useEditor.getState()
@@ -147,7 +173,7 @@ export function PresetImage({ item }: { item: PresetWindow }) {
         </Button>
       </div>
       <small>100% 为等比铺满当前窗口的图框尺寸。</small>
-      <PictureSource key={image.id} item={item} />
+      <PictureSource windowId={item.id} />
       <div className="ps-fields">
         <Field
           prefix="不透明度"

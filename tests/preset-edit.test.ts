@@ -152,6 +152,23 @@ function unchanged() {
   }
 }
 
+it.each([
+  ['多图预设 · 2 张 副本 副本', '多图预设 · 3 张 副本 副本'],
+  ['多图预设 · 7 张', '多图预设 · 7 张'],
+  ['多图预设 · 2 张 副本备份', '多图预设 · 2 张 副本备份'],
+])('only updates the count on a generated preset name: %s', (name, expected) => {
+  loadPreset()
+  expect(get().patch('mask', { name })).toBe(true)
+  expect(get().editPreset('mask')).toBe(true)
+  const third = { id: 'third', frame: { left: 140, top: 0, right: 160, bottom: 160 } }
+  expect(
+    get().beginPresetReflow({ addLayerIds: ['above'], removeWindowIds: [] }, [...slots, third]),
+  ).toBe(true)
+  expect(parent().name).toBe(expected)
+  expect(get().applyPreset()).toBe(true)
+  expect(get().project.layers.find((l) => l.id === 'mask')?.name).toBe(expected)
+})
+
 function checkEditHistory(...steps: Project[]) {
   get().exitPreset()
   expect(get().presetEdit).toBeNull()
