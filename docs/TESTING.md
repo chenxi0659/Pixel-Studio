@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 3 · 预设蒙版 · 2026-12-30
 
+- **报告 13–15** `preset-dissolve` 12、`preset-reflow` 14，含真实 4 MiB 上限、拒绝保持重做、V3 往返。`pnpm.cmd e2e tests/preset-child.spec.ts -g '3F' --output=.tools/3f-child-15 --reporter=dot` 5/5，包含 `3f-child-14` 的两项；在 480×240 画板分别取样顶层移入、Esc 复原及 80 px 间隔中的移出图，另验 920×620 和选图返回。类型、Lint、十二文件格式通过，追加三项后类型和该测试文件 ESLint 通过。
 - **报告 12** `3f-initial-red` 背景打码锁 Delete 仍一律拒绝；修后 `3f-release` 存档和双父 2/2、`3f-release-blocked` 全锁父级解锁 1/1。单测 `preset-history`、`preset-parent`、`preset-edit` 52/52。`3f-release-suite` 宿主中断不计，阶段全量统一覆盖。
 - **报告 10 · 追加交互专项** `f59dbc1` 在原文件末尾追加用例，既有 343 项及应用代码不变。`pnpm.cmd e2e tests/preset-interaction.spec.ts:356 tests/preset-interaction.spec.ts:391 --workers=1 --reporter=dot --output=.tools/3e-pointer-10` 2/2，5.3 秒。首次按标题筛选时 Windows 命令解释器处理了 `|`，未启动测试，改用行号。八个控制点按边向内拖动，逐一核对窗口坐标、邻窗、图片和一步撤销；窗口并集外同一点验证纯色、图片背景可选，透明不命中，并核对图片及透明 PNG 像素。`pnpm.cmd typecheck`、`pnpm.cmd lint`、`pnpm.cmd exec prettier --check tests/preset-interaction.spec.ts` 通过。原 `3e-lock-` 清单保持 343 项，两项另计。
 - **报告 09 · 3E 通过** 双 worker `pixels` picker、png-area、png-effects、png-sized、png 23；单 worker `privacy` 10、`files` project 14；双 worker `ui` sampler、text-placement、tone-composite、tooltip、transform-budget 18。`node .tools/3e-run.cjs check` 核对 17 批、47 文件 343/343，pending 为空，跳过、失败、波动均为零。核对 `69b7a45..a461396` 业务、测试和构建配置无变化，沿用报告 05 双构建与全量单测。V3 存档专项使用真实 Worker、IndexedDB 和模拟原生 IPC；本版 EXE 未实跑，旧 Windows 专项不能替代 V3 实机验证。

@@ -23,7 +23,7 @@ client 坐标减容器左上角得到 CSS 视口坐标，视口 = 项目 × zoom
 
 - `Layer.preset` 是 V3 独有的互斥内容。`PresetMask` 在 `PresetDraft` 的局部几何外保存背景。顶层几何由 `presetGeometry` 从窗口并集投影，读入时要求数值一致。`schema.ts` 在向下验证前限定子图和图片背景为无组的普通图片，旋转绝对值小于 360°；顶层沿用旧限制。按索引顺序遍历点列、打码与窗口，拒绝序列化后会变成 `null` 的空位。顶层、子图和背景图片全局唯一且合计不超过 10,000 层。
 - `core/references.ts::imageOwners` 先列图片背景，再按窗口顺序列子图，包含不可见项。素材按内容 ID 去重，历史、剪贴板、归档与打码标记都覆盖这些图片。`copyLayers` 逐图深拷贝、重分配标识，整批尝试平移 24 px；父级重新投影失败时依次尝试单轴、原位。`store.append` 按新增内容选择 V3，版本与图层经同一次预算检查并进入同一条历史。普通文档仍写 V2，紧凑 V1 例外保留。
-- `manifest.ts` 对 V1/V2 丢弃同名 `preset` 扩展，无打码标记时移除所有 `layerState`。V3 内容发生变化时，`budget.ts` 完整校验引用、清单、素材与 ZIP 大小。草稿仍是版本 2 的 IndexedDB 记录，内部可承载 V3 包。`prepareProject(bytes)` 在解码、激活文件授权和换文档之前完整验证 V3。最后一个预设拆除时的版本策略待 3F。
+- `manifest.ts` 对 V1/V2 丢弃同名 `preset` 扩展，无打码标记时移除所有 `layerState`。V3 内容发生变化时，`budget.ts` 完整校验引用、清单、素材与 ZIP 大小。草稿仍是版本 2 的 IndexedDB 记录，内部可承载 V3 包。`prepareProject(bytes)` 在解码、激活文件授权和换文档之前完整验证 V3。拆除最后一个预设后仍为 V3。
 
 ## 2.0 阶段 3D · 投影与合成
 
@@ -37,6 +37,12 @@ client 坐标减容器左上角得到 CSS 视口坐标，视口 = 项目 × zoom
 - `canvas/presetControls.ts` 使用当前视口映射八个窗口控制点。`presetGesture` 存按下时的父层，拖动按起点计算，连续滚轮合并提交。正式编辑时 `store.step` 根据父层和图片 ID 恢复活动窗口。`presetParent.ts` 限制整体变换，单选仅平移和等比，混选仅平移；`WorkspaceCanvas` 命中范围包括窗口并集之外的可见固定背景。
 - 父层、窗口和图片分别使用 `PresetProperties`、`PresetEditor` 和 `PresetImage`。`PresetRows` 以父 ID 和窗口 ID 定位，子图不进入顶层选择。`showPresetRedactions` 可针对当前子图或所有子图及背景，保留锁。替换图片背景前逐步检查图片锁与打码锁。3F 前 `store.remove` 拒绝含预设的剪切与删除。
 - `project/writePolicy.ts` 根据实际归档版本和已授权文件的 `formatVersion` 判断写入资格。V2/V3 互换只自动写草稿，手动保存要求重新选目标；撤销、重做均重算。恢复草稿不继承同名授权。V1 手动转换及紧凑旧稿策略保持原有行为。
+
+## 2.0 阶段 3F · 数量、换图与解散
+
+- `PresetCount` 通过 `Layouts` 预检并选择布局。`presetReflow.previewReflow` 保存原编辑、移入的普通层 ID 和已还原的移出图到临时 `PresetEdit.reflow`，使用 `create` 的手势与历史保护。`layoutWindows` 以原背景框重新排版。`engine` 在进出重排时即使父 ID 不变也重建层栈，预览中的调图只刷新父层。取消恢复原编辑，应用经 `presetLayers` 一次提交。
+- `changePicture` 在正式编辑中替换、交换或复用，按目标窗口重新铺满；复用通过 `copyLayers` 独立分配图片及打码 ID。`replacePresetStack` 在父层下方按窗口顺序插入移出的图片，移入的普通层从原位消失，其余层相对顺序不变。`releasePicture` 合成父层显隐、透明度和图片变换。
+- `store.remove` 遇到父层时原位放回全部完整图片并移除背景；混选中的普通层照常删除。父锁、背景锁、普通图及打码删除限制和保存预算在整批提交前检查。含预设的剪切拒绝。
 
 ## 原生与测试边界
 

@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 3F 重排与换图已接回，接数量交互验收
+# Pixel Studio 2.0 · 2026-12-30 · 3F 增减、分离与换图交互通过
 
-[速读](QUICK_READ.md) · [报告 14](速读报告/2026-12-30-14-接回重排与换图.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 15](速读报告/2026-12-30-15-增减分离与画布实测.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
 
@@ -8,15 +8,15 @@
 
 ## B. 已完成改动
 
-`main` `dc85604` 解散，`8c73918` 解散测试。报告 13 之后已有 12 文件，随本单接回：`model`、`core/preset{Reflow,Commands,Edit}`、`canvas/engine`、`ui/Preset{Count,Chooser,Editor,Image}` 和 `preset.css`，以及 `tests/preset-{reflow.test,child.spec}.ts`。不用重新开发。C/G 只读复核，F 独立探针，主线负责集成、Edge 和文档。
+`main` `dc85604` 解散、`8c73918` 解散测试、`3e14711` 重排与换图。主线补 `tests/preset-child.spec.ts` 三项交互，随本单提交。C/G 只读复核，F 独立探针，主线负责集成、Edge 和文档。
 
 ## C. 实测结果
 
-本次类型、全量 Lint、十二文件格式通过，重排单测 14/14、`3f-child-14` 换图 Edge 2/2，含窄栏、PNG 与复用后保存重开。解散历史结果见报告 12、13。3F 尚未全量、构建或实跑 EXE。
+`3f-child-15` 五项 Edge 全过（包含报告 14 的两项），含窄窗选图、预览/取消时真实画布取色、分离与减少一致、间隙 PNG、保存重开、撤销重做。类型和该文件 ESLint 通过。解散、重排历史单测见报告 12–14。3F 尚未全量、构建或实跑 EXE。
 
 ## D. 下一步
 
-主线在 `tests/preset-child.spec.ts` 复用 `state/addRed/reopen`，补 2→3→2、分离、取消与重做、画布实际层序、候选与数量输入。收齐审查，修复并复验。源码稳定再跑 3F 新 Edge 清单、全量单测、类型、Lint、原生和双构建，更新矩阵及说明。
+处理独立复核并复验。源码稳定后以全新 `.tools/3f-` 前缀登记 Edge 清单，前台分批逐项核对；全量单测、类型、Lint、原生和双构建。验收后更新矩阵及说明。
 
 ## E. 约束与排雷
 
