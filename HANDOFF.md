@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 3F 验收完成，下一步 3G
+# Pixel Studio 2.0 · 2026-12-30 · 3G 启动分流开发中
 
-[速读](QUICK_READ.md) · [报告 25](速读报告/2026-12-30-25-预设拆分换图与全量验收.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 26](速读报告/2026-12-30-26-启动与最近项目开工.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
 
@@ -8,7 +8,7 @@
 
 ## B. 已完成改动
 
-`main` 应用与测试基线 `7d460bb`，之后仅文档。已修放大采样，补四路像素对照与三种换图分别重开，更新 README、矩阵、架构及决策。F 核批次和数值，G 核范围，均已结束。无在途开发。3G 尚未改代码。
+接手 `main` `7fb2218` 干净，已核实 `7d460bb` 后仅文档。3G 分工中：F 新建 `tests/startup.spec.ts`，B 只迁移既有 Edge 入口，C 新建 `StartScreen.tsx` 和 `start.css`，E 负责 Rust 最近项目。主线独占其余改动、验收和提交。未推送。
 
 ## C. 实测结果
 
@@ -16,9 +16,9 @@
 
 ## D. 下一步
 
-从 3G 启动分流测试开始：`src/project/useRecovery.tsx` 的 `ready(candidate)` 明确恢复，`ready()` 未恢复；`src/main.tsx` 目前启动后直接显示 `EditorShell`。先覆盖无草稿、保留、丢弃、恢复、取消打开、打开失败，再接页面。既有直进编辑器的 Edge 需显式进入自由画布，保留真实启动和恢复测试，勿用全局跳过开关。
+3G 尚无通过记录。先完成启动分流、尺寸新建和快速拼图测试，再接页面。`useRecovery.tsx` 的 `ready(candidate)` 明确恢复，`ready()` 未恢复；仅在进入编辑器时启用编辑快捷键、拖放和剪贴板。保留真实草稿确认，既有编辑用例显式点自由画布。同步桌面冒烟脚本。
 
-最近项目由 Rust 管理入口，只传标识和展示信息，点击时重新检查文件，复用 `main.tsx` 的 `prepareProject` → `activateProject` → 发布素材和切换文档。旧令牌不持久化，不开放任意路径。取消或失败保留现有项目、历史与授权。快速拼图复用 3E 的预览和应用。
+Rust `list_recent_projects` 只传 `{id,name}`，`open_recent_project({id})` 点击时重新检查文件，复用 `prepareProject` → `activateProject` → 发布素材和切换文档。旧令牌不持久化，不开放任意路径。取消或失败保留现有项目、历史与授权。快速拼图导入 2–100 张后复用 3E 布局、预览和应用。
 
 ## E. 约束与排雷
 
