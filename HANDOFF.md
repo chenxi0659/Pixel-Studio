@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 4A 已验收，4B 风格配方开工
+# Pixel Studio 2.0 · 2026-12-30 · 4B 接回风格配方
 
-[速读](QUICK_READ.md) · [报告 42](速读报告/2026-12-30-42-重排验收与风格配方开工.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
+[速读](QUICK_READ.md) · [报告 43](速读报告/2026-12-30-43-核清风格配方在途文件.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
 
 ## A. 目标与验收
 
@@ -8,15 +8,15 @@
 
 ## B. 已完成改动
 
-`main` `3c4df1e` 已接回全量记录；应用与测试 `8c4afa5`。F、G 核证结束，四份在途说明已核对并随本单提交。4B 正在分析，尚无新代码。未推送。
+`main` `7c02cc5` 接手。报告 42 后已有八处未提交：`src/{model,decoration,main}`、`core/{artLayout,store}`、`project/{schema,useRecovery,writePolicy}`，另有未跟踪 `src/artFrame.ts`、`src/core/artRecipe.ts`。保留全部：配方、几何参数、艺术装饰标识与文件资格已有初稿。无推送。
 
 ## C. 实测结果
 
-`node .tools/4a-run.cjs check` 确认 `4a-sides-` 14 批 50 文件 380/380，pending 空，最后五批名为 crop、text、pixels、storage、ui。已核对 EXE 哈希。沿用同代码单测 744、类型、Lint、格式、双构建，JS 975.09 kB 有提示，EXE 未实跑。详见[测试](docs/TESTING.md)。
+4A `8c4afa5` 已验收，历史见[测试](docs/TESTING.md)，无需再核。4B 仅核对十文件及调用路径，未验收。
 
 ## D. 下一步
 
-1. 4A 无待跑或复核项。继续[4B](docs/PHASE4_ART.md)：接 `model.ts`、`artLayout`、`store`、`ArtCollagePanel`、图片装饰绘制、存档校验与旧件保护。应用一步可撤销，覆盖保存重开、取色及高倍 PNG。
+1. 接[4B](docs/PHASE4_ART.md)。A 负责 `tests/art-style.test.ts`、E 负责 `tests/art-storage.test.ts`，B 接 `artFrame/decorationRender`，C 接 `ArtCollagePanel`。主线补 `render` 分流、取色、画布和高倍 PNG、重开及旧件双写，再集成审查。先看实际增量，勿重写十文件。
 2. 4C 自定义配方只存本机可校验参数，验证重启、坏数据和写入失败；勿把项目素材写入偏好。
 
 ## E. 约束与排雷
