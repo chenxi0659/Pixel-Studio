@@ -2,6 +2,8 @@
 
 ## 2.0 阶段 4 · 艺术拼贴 · 2026-12-30
 
+- **报告 50 · 阶段 4 通过** `canvas` 退出 4294967295 无完整结果，双 worker `masks` 22、`text` 27 补齐，三 worker `files` 42。`node .tools/4c-run.cjs check` 11 批 52 文件 389/389。F 独立对比 `8a463e9` 的 361 处声明、清单、JSON 和 `.last-run.json`，389 个唯一 ID、标题、位置均匹配，msedge 单次全过，无重复、遗漏、跳过、重试或波动。Git 核对应用和测试无差异。
+- 报告 48 的 EXE 实跑：`node .tools/4c-native.mjs src-tauri/target/release/pixel-studio.exe --art` 通过。本机脚本沿用 `scripts/smoke-export-windows.mjs` 的子进程、临时路径、配置和原生对话框校验，禁用页面剪贴板，合成两张 PNG。保存 V2 A，开启双写，保存「晴日」撕纸配方，应用后 A 未变。Ctrl+S 提示另存 B，B 与草稿相同；右移 1 px 后双写字节一致，原图逐一比对。新建清稿，同配置重启，打开 A，载入「晴日」再应用，A/B 未变，撤销恢复干净。未测 V3 实盘和安装包。
 - **报告 49** `4c-library-` 三 worker `edits` 37、`export` 42、`layers` 41，双 worker `budget` 35 全过。累计八批 41 文件 298/389。导出剪贴板测试使用替身。
 - **报告 48** `8a463e9`：`pnpm.cmd tauri build --no-bundle -- -j 2` release 1 分 17 秒，23,286,396 字节，SHA-256 `5D51825B29EF7CDD4967A9A459E4C39F7B5C45F1E099141399930E0E698ED843`。未实跑。相对 `d6fa267` 原生、脚本、依赖和 Playwright 配置未变，原生与 Python 历史见报告 29。`node .tools/4c-run.cjs list` 前缀 `4c-library-`，按报告 21 核验。三 worker `art` 30、`presets` 52；`drafts` 退出 4294967295 无 JSON，双 worker `recovery` 23、`autosave` 38（模式 23、调色 15）补齐。18 文件 143/389。
 - **报告 47** G 独立 Node 内存复验：双写 V2/V3 普通与艺术互切均在 10 秒开始打包，24 组异步竞争、60 组资格及 12 份新旧读器对照通过。另一名 G 复验锁和原名称问题通过。`4c-lock-47` Edge 5/5 含双窗口锁、过期快照和键盘焦点。再补 U+2060、U+2800 和旧名称编码区分单测，`pnpm.cmd test --reporter=dot` 67 文件 808/808，类型、Lint、28 文件 Prettier、`git diff --check` 和 `pnpm.cmd build` 均通过（中途并行类型与 Lint 中断，已重试）。JS 987.56 kB 体积提示。

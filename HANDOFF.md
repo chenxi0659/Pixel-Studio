@@ -1,24 +1,24 @@
-# Pixel Studio 2.0 · 2026-12-30 · 4B/4C 全量 298/389
+# Pixel Studio 2.0 · 2026-12-30 · 阶段 4 已验收，接阶段 5
 
-[速读](QUICK_READ.md) · [报告 49](速读报告/2026-12-30-49-编辑图层与输出回归.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
+[速读](QUICK_READ.md) · [报告 50](速读报告/2026-12-30-50-艺术拼贴验收与桌面重启.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
 
 ## A. 目标与验收
 
-[长期方案](PIXEL_STUDIO_DEVELOPMENT_PLAN.md) §8.1–3：风格应用、保留样式重排和自定义风格离线复用。保护草稿和跨窗口保存。
+[长期方案](PIXEL_STUDIO_DEVELOPMENT_PLAN.md) §8 和 §18 第 8 项已验收。接 §10、§18 第 9 项离线素材，尚未开发。
 
 ## B. 已完成改动
 
-`main` 配方与文件 `f7ca868`，相框与面板 `7e115e3`，本机风格 `640af58`，草稿 `d934cf0`，多窗口和键盘 `8a463e9`。开发文件已提交，未推送。无在途分工。
+`main` 配方与文件 `f7ca868`，相框与面板 `7e115e3`，本机风格 `640af58`，草稿 `d934cf0`，多窗口和键盘 `8a463e9`。之后仅文档。无在途分工，无遗留源码或测试改动，未推送。[使用说明](README.md#艺术拼贴与重新排列)
 
 ## C. 实测结果
 
-`8a463e9` 808 单测、类型、Lint、格式和双构建通过；桌面 EXE 未实跑。`.tools/4c-library-` 八批 41 文件 298/389。新增 `edits`、`export`、`budget` 和 `layers`。`drafts` 已补齐。详见[测试](docs/TESTING.md)。
+类型、Lint、28 文件格式、808 单测、双构建和 Edge 11 批 52 文件 389/389 通过。F 独立核实 ID。`drafts`、`canvas` 中断均已补齐，`.tools/4c-library-` 冻结，无待复跑项。Windows EXE 隔离实测 V2 原件保护、另存与双写、重启载入配方和撤销。V3 桌面实盘、安装包未测。详见[测试](docs/TESTING.md)报告 47–50。
 
 ## D. 下一步
 
-1. `node .tools/4c-run.cjs check` 只跑 pending。接 `node .tools/4c-run.cjs canvas 3 phase2-independent phase2 phase3-regressions phase3-text`，再跑 `files 3 privacy project sampler text-placement tone-composite tooltip transform-budget`。中断换名拆分，勿重建清单。
-2. 完整 Edge 核证后合并验收 [4B/4C](docs/PHASE4_ART.md)，更新矩阵、README 和下一阶段入口。
+1. 按 §10 八类素材和候选来源建立文件清单及校验测试。逐项记录来源、作者、许可、商用、再分发和署名要求。缺证明、重复 ID、缺文件或授权不足时阻止入库。`src/artFrame.ts` 是程序绘制，无现成外部包。
+2. 首批素材接 `src/assets/index.ts` 和 `store.add`，验证断网预览、插入一步撤销、重开和高倍输出。再接分类、搜索、收藏、自定义导入/包和风格推荐。勿把素材引用写入 `ui/artPresets.ts`。
 
 ## E. 约束与排雷
 
-3G 清单已冻结，勿重跑；代码变化按新基线和新前缀验证。`.tools` 本机忽略，保留原证据。`Project` 唯一文档，不套用预设蒙版的防碰撞规则。`pnpm.cmd`、Python `-B`、Edge 前台分批。勿碰系统剪贴板、用户进程、旧工作树、原 PDF、pyc，不推送发布、主动压缩或换模型。每次更新本单新增当日顺延报告。
+阶段 6 复核透明预留边及非等比阴影。`Project` 唯一文档。保留 `.tools` 证据，代码变化用新前缀。`pnpm.cmd`、Python `-B`、Edge 前台分批。勿碰系统剪贴板、用户进程、旧工作树、原 PDF、pyc，不推送发布、主动压缩或换模型。每次更新本单新增顺延报告。
