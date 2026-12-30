@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 3 · 预设蒙版 · 2026-12-30
 
+- **报告 08** F 独立解析前十一批，229 个唯一 ID、文件/标题/行列、单次通过及 Edge 配置相符。G 核查 §7 无 3E 阻塞。双 worker `masks` 宿主退出 4294967295 无 JSON，同两份文件 phase2-independent、phase2 用 `crop` 22/22；双 worker `text` phase3-regressions、phase3-text 27/27。`check` 共十三批 35 文件 278/343。
 - **报告 07** `20efaa6` 对照 `69b7a45` 仅文档。沿用报告 05 的 `check` 补记 `export` 三 worker editor、export-clipboard、export-formats、export-retry 28，`imports` 双 worker import-budget、ink、layer-budget、layer-references、marker、opaque 35，`tree` 双 worker layer-style、layer-tree 13，`menu` 单 worker layer-context 28。`layers` 缺 JSON 未计。共十一批 31 文件 229/343。
 - **报告 06** `69b7a45` 双 worker `restore` 中断无 JSON。单 worker `archive` migration 11、`drafts` phase4-recovery 12、`modes` autosave-modes 23，三 worker `art` adjustments、annotations、collage、color-adjustments 25，`edits` decoration、detail-adjustments、drawing-tools、edit-budget 18。逐项核对七批 18 文件 125/343。
 - **报告 05** `e5d5613` 后 `pnpm.cmd e2e tests/preset-storage.spec.ts -g 'V3 图片背景' --workers=1 --reporter=dot` 输出到 `.tools/3e-lock-before` 0/1（透明按钮仍可用），修后 `3e-lock-after` 1/1。F 编辑单测首轮 23/25，修正校验后项目引用，25/25。G 只读内存探针验证三类替换拒绝 33、解锁后成功 12、V3 往返 4、React 静态组合 8。主线 `pnpm.cmd typecheck`、`pnpm.cmd lint`、五文件 Prettier、`pnpm.cmd test --reporter=dot` 59 文件 659、`pnpm.cmd build`，Rust fmt、离线 24、Python `-B` 15 通过。`pnpm.cmd tauri build --no-bundle -- -j 3` 首次与 Edge 同时中断，单独复跑成功，EXE 及体积见报告 05。

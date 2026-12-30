@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 3E 全量 Edge 229/343
+# Pixel Studio 2.0 · 2026-12-30 · 3E 全量 Edge 278/343
 
-[速读](QUICK_READ.md) · [报告 07](速读报告/2026-12-30-07-补记导入导出与图层菜单.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 08](速读报告/2026-12-30-08-裁剪蒙版与文字回归.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
 
@@ -8,7 +8,7 @@
 
 ## B. 已完成改动
 
-`main` 接手 `20efaa6`，干净、领先 19，未推送。与 `69b7a45` 相比仅文档变更。已补记四批本地证据，主线续跑 Edge；本轮 F 独立核对前十一批，G 只读核查 3E 功能范围。
+`main` `88e7651`，与 `69b7a45` 相比仅文档变更。F 独立核对前十一批通过，G 只读核查 3E 功能范围无阻塞。均已结束。主线补裁剪、蒙版与文字。
 
 ## C. 实测结果
 
@@ -16,7 +16,7 @@
 
 ## D. 下一步
 
-1. `node .tools/3e-run.cjs check` 只接 pending。`3e-lock-` 十一批 31 文件 229/343，`export/imports/tree/menu` 已核入，`layers` 无 JSON 不计。接 `node .tools/3e-run.cjs masks 2 phase2-independent phase2`，随后 `text 2 phase3-regressions phase3-text`、像素、打码、项目和界面。清单不重建，旧 `3e-final-` 不混入。
+1. `node .tools/3e-run.cjs check` 只接 pending。`3e-lock-` 十三批 35 文件 278/343，`masks` 中断由 `crop` 补齐，`text` 已过。接 `node .tools/3e-run.cjs pixels 2 picker png-area png-effects png-sized png`，随后 `privacy 1 privacy`、`files 1 project`、`ui 2 sampler text-placement tone-composite tooltip transform-budget`。清单不重建，旧 `3e-final-` 不混入。
 2. Edge 通过后更新 `docs/TESTING.md`、`docs/UPGRADE_MATRIX.md`、`docs/ROADMAP.md`、`docs/PROGRESS.md`、本交接和速读报告，审阅全部未提交文件后提交但不推送。3F 前继续拒绝剪切与删除预设。
 
 ## E. 约束与排雷
