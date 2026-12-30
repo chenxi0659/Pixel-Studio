@@ -23,7 +23,19 @@ export interface ArtLayoutOptions {
   mode: 'stack' | 'focus'
   tilt: number // Maximum angle in degrees, 0–45
   spread: number // 0–100 percent
+  overlap?: number // 0–100; omitted values retain the original layout
+  variation?: number // 0–100, relative size variation
   seed: number // Unsigned 32-bit integer
+}
+export type ArtFrame = 'instant' | 'film' | 'torn'
+/** Reusable visual rules, independent of source images and the seed of a single application. */
+export interface ArtRecipe extends Omit<ArtLayoutOptions, 'seed'> {
+  overlap: number
+  variation: number
+  frame: ArtFrame
+  color: string
+  shadow: boolean
+  tape: boolean
 }
 export interface Crop {
   x: number
@@ -113,6 +125,8 @@ export interface Adjustments {
   blur: number
 }
 export interface ImageDecoration {
+  artFrame?: ArtFrame
+  tape?: true
   radius: number
   borderWidth: number
   borderColor: string
@@ -315,6 +329,7 @@ export interface Editor {
   align: (mode: Align) => void
   applyCollage: (options: CollageOptions) => void
   rearrangeArt: (options: ArtLayoutOptions) => boolean
+  applyArtStyle: (recipe: ArtRecipe, seed: number) => boolean
   moveTo: (id: string, targetId: string, above: boolean) => void
   snap: boolean
   setSnap: (value: boolean) => void

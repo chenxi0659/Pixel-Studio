@@ -32,7 +32,7 @@ import {
   type RecentProject,
 } from './native/project'
 import { checkLayerCount, prepareProject } from './project'
-import { autosaveToken } from './project/writePolicy'
+import { archiveHasArt, autosaveToken } from './project/writePolicy'
 import { useRecovery } from './project/useRecovery'
 import { renderImage } from './export/image'
 import { exportFormats } from './export/formats'
@@ -210,7 +210,12 @@ function App() {
         selected.bytes,
         'editor',
       )
-      const opened = { name: selected.name, token: selected.token, formatVersion }
+      const opened = {
+        name: selected.name,
+        token: selected.token,
+        formatVersion,
+        hasArt: archiveHasArt(project),
+      }
       try {
         await activateProject(opened.token, !!autosaveToken(opened, project))
       } catch (error) {

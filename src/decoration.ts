@@ -29,7 +29,10 @@ function hex(value: string | undefined, fallback: string) {
 
 export function normalizeDecoration(input: Partial<ImageDecoration>): ImageDecoration {
   const d = defaultDecoration
+  const { artFrame, tape } = input
   return {
+    ...((artFrame === 'instant' || artFrame === 'film' || artFrame === 'torn') && { artFrame }),
+    ...(tape === true && { tape }),
     radius: integer(input.radius, 0, 512),
     borderWidth: integer(input.borderWidth, 0, 120),
     borderColor: hex(input.borderColor, d.borderColor),
@@ -51,6 +54,7 @@ export function normalizeDecoration(input: Partial<ImageDecoration>): ImageDecor
 const keys = Object.keys(defaultDecoration) as (keyof ImageDecoration)[]
 
 export function sameDecoration(a: Partial<ImageDecoration> = {}, b: Partial<ImageDecoration> = {}) {
+  if (a.artFrame !== b.artFrame || a.tape !== b.tape) return false
   return keys.every(
     (key) => (a[key] ?? defaultDecoration[key]) === (b[key] ?? defaultDecoration[key]),
   )

@@ -127,7 +127,7 @@ function place(
 export function artLayout(
   layers: readonly Layer[],
   board: Board,
-  { mode, seed, tilt, spread }: ArtLayoutOptions,
+  { mode, seed, tilt, spread, overlap = 50, variation = 30 }: ArtLayoutOptions,
 ): Layer[] {
   checkSize(board.width, board.height)
   if (!canCollage(layers) || new Set(layers.map((layer) => layer.id)).size !== layers.length)
@@ -136,9 +136,11 @@ export function artLayout(
     (mode !== 'stack' && mode !== 'focus') ||
     !inRange(seed, 0xffffffff) ||
     !inRange(tilt, 45) ||
-    !inRange(spread, 100)
+    !inRange(spread, 100) ||
+    !inRange(overlap, 100) ||
+    !inRange(variation, 100)
   )
-    throw Error('艺术拼贴参数无效，请检查布局、倾角和散落范围')
+    throw Error('艺术拼贴参数无效，请检查布局、倾角、散落范围、重叠程度和大小差异')
 
   // Canonicalise before shuffling so replaying a seed cannot shuffle its own result.
   const photos = [...layers].sort((a, b) => (a.id < b.id ? -1 : 1))
@@ -155,6 +157,10 @@ export function artLayout(
   const start = random() * turn
   const focus = mode === 'focus'
   const distance = spread / 100
+  // Spread sets the centre positions; overlap controls the area occupied at those positions.
+  // Keep the focal photo at its established size, varying the surrounding prints instead.
+  const scale = 1 + (overlap - 50) * (focus ? 0.004 : 0.007)
+  const jitter = variation * 0.004
   let areas = [{ width, height, left: 0, top: 0 }]
   return photos.map((photo, i) => {
     const lean = (random() * 2 - 1) * tilt
@@ -176,7 +182,7 @@ export function artLayout(
       photo,
       areas,
       Math.round(lean),
-      size * (0.88 + random() * 0.24),
+      size * scale * (1 - jitter + random() * (2 * jitter)),
       width * (0.5 + Math.cos(theta) * offset),
       height * (0.5 + Math.sin(theta) * offset),
     )

@@ -89,7 +89,7 @@ function partial(v: unknown, fields: Record<string, (value: unknown) => boolean>
   )
 }
 
-function image(v: Row) {
+function image(v: Row, allowArt: boolean) {
   return (
     assetId(v.assetId) &&
     [v.flipX, v.flipY].every((x) => maybe(x, bool)) &&
@@ -125,6 +125,8 @@ function image(v: Row) {
     ) &&
     maybe(v.decoration, (x) =>
       partial(x, {
+        artFrame: (n) => allowArt && one(n, ['instant', 'film', 'torn']),
+        tape: (n) => allowArt && n === true,
         radius: (n) => num(n, 0, 512),
         borderWidth: (n) => num(n, 0, 120),
         borderColor: hex,
@@ -150,9 +152,9 @@ function only(v: Row, keys: string[]) {
 
 function picture(v: unknown) {
   // Check the payload before descending: neither a nested owner nor a cycle can recurse.
-  if (!row(v) || layerKind(v) !== 'image' || v.groupId !== undefined || !layer(v)) return false
+  if (!row(v) || layerKind(v) !== 'image' || v.groupId !== undefined) return false
   // Match createPresetDraft: crop restoration and rendering must use the same reduced angle.
-  return Math.abs(v.rotation) < 360
+  return layer(v, PRESET_DOCUMENT_VERSION) && Math.abs(v.rotation) < 360
 }
 
 function background(v: unknown) {
@@ -183,7 +185,7 @@ function preset(v: unknown): v is PresetMask {
   )
 }
 
-function layer(v: unknown, allowPreset = false): v is Layer {
+function layer(v: unknown, version: Project['version']): v is Layer {
   if (
     !row(v) ||
     !id(v.id) ||
@@ -199,7 +201,7 @@ function layer(v: unknown, allowPreset = false): v is Layer {
     return false
   const kind = layerKind(v)
   if (!kind) return false
-  if (kind === 'image') return v.ink === undefined && image(v)
+  if (kind === 'image') return v.ink === undefined && image(v, version !== LEGACY_DOCUMENT_VERSION)
   if (
     [
       'decoration',
@@ -217,7 +219,12 @@ function layer(v: unknown, allowPreset = false): v is Layer {
   )
     return false
   if (kind === 'preset') {
-    if (!allowPreset || v.groupId !== undefined || v.ink !== undefined || !preset(v.preset))
+    if (
+      version !== PRESET_DOCUMENT_VERSION ||
+      v.groupId !== undefined ||
+      v.ink !== undefined ||
+      !preset(v.preset)
+    )
       return false
     const bounds = presetGeometry(v.preset)
     const { background } = v.preset
@@ -279,8 +286,7 @@ export function validateProject(value: unknown): Project {
     if (ids.size > MAX_LAYERS) throw Error('项目图层数量超限（含预设图片和背景）')
   }
   for (const item of layers as unknown[]) {
-    if (!layer(item, value.version === PRESET_DOCUMENT_VERSION))
-      throw Error('项目包含无效或重复图层')
+    if (!layer(item, value.version)) throw Error('项目包含无效或重复图层')
     register(item.id)
     if (item.preset) for (const owner of imageOwners(item)) register(owner.id)
   }

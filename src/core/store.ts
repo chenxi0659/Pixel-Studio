@@ -35,6 +35,7 @@ import { changeRedaction, insertRedaction } from './redactionEdits'
 import { copyLayers, objectIdAllocator } from './copyLayers'
 import { collageLayout } from './collage'
 import { artLayout } from './artLayout'
+import { stylePhotos } from './artRecipe'
 import { createTextLayer, normalizeText, textLayout } from '../text'
 import { canEditGroupMember, expandGroupSelection, selectionAfterRemoval } from './selection'
 import { checkProjectEdit, checkTextContent } from '../project'
@@ -43,6 +44,8 @@ import { checkSize } from './size'
 import type {
   Adjustments,
   Annotation,
+  ArtLayoutOptions,
+  ArtRecipe,
   Change,
   Editor,
   ImageDecoration,
@@ -524,6 +527,39 @@ export const useEditor = create<Editor>((set, get) => {
     }
     if (finish) state.finishDecoration()
   }
+  function arrange(options: ArtLayoutOptions, recipe?: ArtRecipe) {
+    const { project, selectedIds, cropDraft, privacy, presetEdit, tool } = get()
+    const action = recipe ? '应用艺术风格' : '重新排列图片'
+    if (cropDraft || privacy || presetEdit || (tool !== 'select' && tool !== 'hand'))
+      return rejectEdit(action, '请先完成当前编辑')
+    const ids = new Set(selectedIds)
+    const photos = project.layers.filter((layer) => ids.has(layer.id))
+    if (photos.length !== selectedIds.length) return rejectEdit(action, '请重新选择图片')
+    let arranged: Layer[]
+    try {
+      const input = recipe ? stylePhotos(photos, project, recipe) : photos
+      arranged = artLayout(input, project, options)
+    } catch (error) {
+      return rejectEdit(action, error)
+    }
+    const unchanged = arranged.every((next, i) => {
+      const old = photos[i]
+      return (
+        old.id === next.id &&
+        old.rotation === next.rotation &&
+        Math.abs(old.x - next.x) < 1e-8 &&
+        Math.abs(old.y - next.y) < 1e-8 &&
+        Math.abs(old.width - next.width) < 1e-8 &&
+        Math.abs(old.height - next.height) < 1e-8 &&
+        sameDecoration(old.decoration, next.decoration)
+      )
+    })
+    if (unchanged) return false
+    // Fill only selected slots. In particular, don't move intervening text or groups.
+    let index = 0
+    const layers = project.layers.map((layer) => (ids.has(layer.id) ? arranged[index++] : layer))
+    return commit({ ...project, layers }, { action })
+  }
   function move(items: Layer[], targetId: string, above: boolean) {
     const { project } = get()
     if (!items.length || items.some((l) => l.id === targetId || l.locked)) return
@@ -703,7 +739,8 @@ export const useEditor = create<Editor>((set, get) => {
       if (editSession?.kind === 'decoration') settleEdit(cancel)
     },
     setDecoration: (id, changes) => editDecoration(id, changes, true),
-    resetDecoration: (id) => get().setDecoration(id, defaultDecoration),
+    resetDecoration: (id) =>
+      get().setDecoration(id, { ...defaultDecoration, artFrame: undefined, tape: undefined }),
     ...pickerCommands(get, set),
     snap: true,
     setSnap: (snap) => set({ snap }),
@@ -899,36 +936,8 @@ export const useEditor = create<Editor>((set, get) => {
       if (!changed) return
       if (commit({ ...project, width, height, layers }) && options.fitBoard) get().zoomTo('fit')
     },
-    rearrangeArt: (options) => {
-      const { project, selectedIds, cropDraft, privacy, presetEdit, tool } = get()
-      const action = '重新排列图片'
-      if (cropDraft || privacy || presetEdit || (tool !== 'select' && tool !== 'hand'))
-        return rejectEdit(action, '请先完成当前编辑')
-      const ids = new Set(selectedIds)
-      const photos = project.layers.filter((layer) => ids.has(layer.id))
-      if (photos.length !== selectedIds.length) return rejectEdit(action, '请重新选择图片')
-      let arranged: Layer[]
-      try {
-        arranged = artLayout(photos, project, options)
-      } catch (error) {
-        return rejectEdit(action, error)
-      }
-      // Fill only selected slots. In particular, don't move intervening text or groups.
-      let index = 0
-      const layers = project.layers.map((layer) => (ids.has(layer.id) ? arranged[index++] : layer))
-      const unchanged = arranged.every((next, i) => {
-        const old = photos[i]
-        return (
-          old.id === next.id &&
-          old.rotation === next.rotation &&
-          Math.abs(old.x - next.x) < 1e-8 &&
-          Math.abs(old.y - next.y) < 1e-8 &&
-          Math.abs(old.width - next.width) < 1e-8 &&
-          Math.abs(old.height - next.height) < 1e-8
-        )
-      })
-      return !unchanged && commit({ ...project, layers }, { action })
-    },
+    rearrangeArt: (options) => arrange(options),
+    applyArtStyle: (recipe, seed) => arrange({ ...recipe, seed }, recipe),
     beginCrop: () => {
       settleEdit()
       const l = current()

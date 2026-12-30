@@ -6,7 +6,13 @@ import { RecoveryDialog } from '../ui/RecoveryDialog'
 import { checkBackup, createAutosave } from './autosave'
 import { DraftTransactionTimeout, readDraft, removeDraft, type Draft } from './draftStorage'
 import { encodeProject, prepareProject } from './index'
-import { archiveVersion, autosaveToken, saveToken, type ProjectFile } from './writePolicy'
+import {
+  archiveHasArt,
+  archiveVersion,
+  autosaveToken,
+  saveToken,
+  type ProjectFile,
+} from './writePolicy'
 
 const preference = 'pixel-studio:autosave-mode'
 const uncertain = '无法确认本地草稿是否仍在，本次请手动保存项目'
@@ -57,10 +63,11 @@ export function useRecovery(ready: (restored?: Draft) => void) {
   async function save(project: Project, asNew: boolean) {
     // A dispatched automatic write may have reported a conflict while pause() was waiting.
     const formatVersion = archiveVersion(project)
-    const token = saveToken(target.current, formatVersion, asNew)
+    const hasArt = archiveHasArt(project)
+    const token = saveToken(target.current, formatVersion, asNew, hasArt)
     try {
       const saved = await writeProject(await encodeProject(project), token)
-      return saved && { ...saved, formatVersion }
+      return saved && { ...saved, formatVersion, hasArt }
     } catch (error) {
       if (token && error instanceof ProjectConflictError) conflict(token)
       throw error
