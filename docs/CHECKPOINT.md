@@ -1,8 +1,12 @@
 # Pixel Studio 2.0 检查点 · 2026-12-30 · 4A 重排集成
 
-[交接](../HANDOFF.md) · [报告 39](../速读报告/2026-12-30-39-重排像素与预设恢复通过.md) · [阶段 4](PHASE4_ART.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+[交接](../HANDOFF.md) · [报告 40](../速读报告/2026-12-30-40-编辑导入导出及图层通过.md) · [阶段 4](PHASE4_ART.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
 
-## 当前检查点 · 报告 39
+## 当前检查点 · 报告 40
+
+- `main` `4298f81` 领先 32，未推送，仅文档在途。`8c4afa5` 九批 34 文件 266/380，`imports` 中断以 `budget`、`refs` 补齐。接[交接 D](../HANDOFF.md#d-下一步)五批 114 项，EXE 未实跑。
+
+## 历史 · 报告 39
 
 - `main` `8c4afa5` 领先 31，未推送，仅文档在途。修后桌面构建通过，EXE 未实跑。`4a-sides-` 13 文件 119/380，`recovery` 中断以 `drafts` 和 `autosave` 补齐。接[交接 D](../HANDOFF.md#d-下一步)。上版清单 `4a-board-` 不再使用。
 

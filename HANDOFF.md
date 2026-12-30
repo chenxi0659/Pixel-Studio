@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 4A 修后 Edge 119/380
+# Pixel Studio 2.0 · 2026-12-30 · 4A 修后 Edge 266/380
 
-[速读](QUICK_READ.md) · [报告 39](速读报告/2026-12-30-39-重排像素与预设恢复通过.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
+[速读](QUICK_READ.md) · [报告 40](速读报告/2026-12-30-40-编辑导入导出及图层通过.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
 
 ## A. 目标与验收
 
@@ -12,11 +12,11 @@
 
 ## C. 实测结果
 
-`8c4afa5` 单测 744、类型、Lint、格式、双构建通过，JS 975.09 kB 有提示，EXE 未实跑。`4a-sides-` 四批 119/380，重排交互、像素、保存重开、启动、预设、迁移恢复和自动保存通过。`recovery` 中断已补齐。详见[测试](docs/TESTING.md)。
+`8c4afa5` 单测 744、类型、Lint、格式、双构建通过，JS 975.09 kB 有提示，EXE 未实跑。`4a-sides-` 九批 266/380，已过重排交互、像素、保存重开、启动、预设、迁移恢复、自动保存、调色标注、导入导出与图层。`recovery`、`imports` 中断已补齐。详见[测试](docs/TESTING.md)。
 
 ## D. 下一步
 
-1. `node .tools/4a-run.cjs check` 看 pending。接 `node .tools/4a-run.cjs edits 2 adjustments annotations collage color-adjustments decoration detail-adjustments drawing-tools edit-budget`，之后导出、导入与图层。余 261 项，勿重建清单或重跑已核入批次。
+1. `node .tools/4a-run.cjs check` 看 pending。余 114 项，接 `node .tools/4a-run.cjs masks 2 phase2-independent phase2`，再按同一格式 `text 2 phase3-regressions phase3-text`、`pixels 2 picker png-area png-effects png-sized png`、`files 2 privacy project`、`ui 2 sampler text-placement tone-composite tooltip transform-budget`。勿重建清单或重跑已核入批次。
 2. 修后清单无遗漏再验收 4A 和更新矩阵；4B 配方、4C 自定义预设独立处理。
 
 ## E. 约束与排雷
