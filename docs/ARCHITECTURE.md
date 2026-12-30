@@ -52,6 +52,11 @@ client 坐标减容器左上角得到 CSS 视口坐标，视口 = 项目 × zoom
 - `useRecovery` 在丢弃超时后重新读库并用 `checkBackup` 分块核对。若结果不明且仍有可恢复副本，`recoveryGuard` 在原生关窗与 `beforeunload` 保护它，直到确认跳过、核实删除或交由已恢复的未保存项目。暂停自动保存时不显示自动写入目标。
 - `project/recent.rs` 在配置目录下以 `pixel-studio-recent.json` 保存最多十条路径。启动只读索引，IPC 仅列出会话 ID 和文件名。点击后重新检查本地路径、链接、文件类型与大小，再分配候选凭据。项目完整解码后才激活；失败释放暂存素材。激活和手动保存更新顺序，自动写入不更新。读取索引遇到非缺失错误时仅使用本次内存列表。
 
+## 2.0 阶段 4A · 艺术重排
+
+- `MultiProperties` 通过 `canCollage` 过滤多选图片。`ArtCollagePanel` 在组件内校验倾角和散落范围，点击时生成种子，调用 `store.rearrangeArt`。`core/artLayout.ts` 先按 ID 排序再用种子洗牌；堆叠采用螺旋，重心构图先放主图，再将其余图片投向环形或螺旋上的目标位置。
+- 旋转后的占用范围由 `visibleBounds` 计算，包含固定像素的装饰和阴影。空间不足时二分缩小。重心构图从主图中心保护区四侧选择最近可放置的位置，只有比较各侧时才允许浮点舍入误差。检查描边和 `fullFrame` 后只回填选中图片原来的层位。`commit` 负责预算、历史和草稿；原有图片、素材、项目版本规则不变。
+
 ## 原生与测试边界
 
 src/native 另提供 guardClose，在 Tauri 关闭请求中判断未保存状态及文件任务。浏览器关闭通过 beforeunload 提示。src-tauri/src/image_export.rs 的 save_png、save_jpeg、save_webp 接收二进制请求，保存目标由系统对话框决定。没有开放 shell、通用写入或全盘静态路径权限。tests/renderer.ts 将渲染器与素材模块通过同一模块图加载，避免开发服务器热更新生成两份缓存。

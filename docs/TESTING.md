@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 4 · 艺术拼贴 · 2026-12-30
 
+- **报告 42 · 4A 通过** F 以 Python `-B` 对照 Git 276 份输入、清单和 14 份 Edge 结果及各自 `.last-run.json`。380 个唯一 ID 与套件、源码位置和标题相符，`msedge`，单次通过，无遗漏、重试、跳过、波动或意外。`masks`、`files`、`recovery`、`imports` 不计。G 核对 §8、§18 第 8 项及重排三项 Edge。主线修正矩阵基线和文案。透明度零的可见图层仍参与布局。
 - **报告 41** `384248e` 接回 `crop` 22、`text` 27、`pixels` 23、`storage` 24、`ui` 18。`node .tools/4a-run.cjs check` 核实 `8c4afa5` 修后 14 批 50 文件 380/380，pending 为空；`git diff --name-only 8c4afa5` 仅文档，`Get-FileHash` 核实 EXE 与报告 39 一致。无复跑。
 - **报告 40** 双 worker `edits` 43、`export` 28；`imports` 退出 4294967295 无完整报告，单 worker `budget` import-budget 和 layer-budget 10、双 worker `refs` ink、layer-references、marker、opaque 25 补齐。双 worker `layers` layer-context、layer-style、layer-tree 41 通过。`4a-sides-` 九批 266/380。
 - **报告 39** 修后 `pnpm.cmd tauri build --no-bundle -- -j 2` release 58.56 秒，23,284,020 字节，SHA-256 `CD546B7E797B1D0E2AB69FC1A0645336F7E0A460673F83778D64526D10954C6E`。未实跑 EXE。与 `d6fa267` 对照原生、脚本、依赖及 Playwright 配置无差异，原生 35 和 Python 15 沿用报告 29。`node .tools/4a-run.cjs list` 新基线 `8c4afa5`，前缀 `4a-sides-`，按报告 21 核验。双 worker `entry` 重排和启动 22，`presets` 七文件 51。`recovery` 退出 4294967295 无完整报告，双 worker `drafts` migration 和 phase4-recovery 23、单 worker `autosave` autosave-modes 23 补齐，累计 119/380。
