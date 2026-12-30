@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
 import { enterEditor } from './enterEditor'
+import { exportBoard } from './png-helpers'
 
 type RGB = readonly [number, number, number]
 type Box = { left: number; top: number; right: number; bottom: number; count: number }
@@ -82,11 +83,8 @@ function exactCount(shot: Shot, color: RGB, minAlpha = 250): number {
   let count = 0
   for (let i = 0; i < shot.data.length; i += 4) {
     if (shot.data[i + 3] < minAlpha) continue
-    if (
-      shot.data[i] === color[0] &&
-      shot.data[i + 1] === color[1] &&
-      shot.data[i + 2] === color[2]
-    ) count += 1
+    if (shot.data[i] === color[0] && shot.data[i + 1] === color[1] && shot.data[i + 2] === color[2])
+      count += 1
   }
   return count
 }
@@ -111,12 +109,16 @@ function nearColor(shot: Shot, color: RGB, tolerance = 8, minAlpha = 250) {
       }
     }
   }
-  return { count, centerX: count ? sumX / count : Number.NaN, centerY: count ? sumY / count : Number.NaN }
+  return {
+    count,
+    centerX: count ? sumX / count : Number.NaN,
+    centerY: count ? sumY / count : Number.NaN,
+  }
 }
 
 async function exportShot(page: Page): Promise<Shot> {
   const next = page.waitForEvent('download')
-  await page.locator('header').getByText('导出 PNG').click()
+  await exportBoard(page)
   const download = await next
   const path = await download.path()
   if (!path) throw new Error('导出文件路径不可用')
@@ -631,7 +633,9 @@ test('文字层禁用裁剪与打码、C/R 无效果；既有图片裁剪回归�
   }
   const chooser = page.waitForEvent('filechooser')
   await page.locator('header').getByText('导入图片').click()
-  await (await chooser).setFiles({
+  await (
+    await chooser
+  ).setFiles({
     name: 'crop-regression.png',
     mimeType: 'image/png',
     buffer: PNG.sync.write(png),
@@ -652,7 +656,13 @@ test('文字层禁用裁剪与打码、C/R 无效果；既有图片裁剪回归�
   await expect(page.getByLabel('图片宽度')).toHaveValue('240')
   await expect(page.getByLabel('图片高度')).toHaveValue('120')
   const restored = await exportShot(page)
-  expect(alphaBox(restored)).toEqual({ left: 840, top: 480, right: 1079, bottom: 599, count: 28800 })
+  expect(alphaBox(restored)).toEqual({
+    left: 840,
+    top: 480,
+    right: 1079,
+    bottom: 599,
+    count: 28800,
+  })
   expect(pixel(restored, 900, 540)).toEqual(left)
   expect(pixel(restored, 1020, 540)).toEqual(right)
 })
@@ -729,13 +739,15 @@ test('100% 预览与导出 PNG 像素一致，适应窗口不改变导出', asyn
           preview.data[pi + 1] !== exported.data[ei + 1] ||
           preview.data[pi + 2] !== exported.data[ei + 2] ||
           preview.data[pi + 3] !== 255
-        ) opaqueMismatch += 1
+        )
+          opaqueMismatch += 1
       } else if (alpha === 0) {
         empty += 1
         const r = preview.data[pi]
         const g = preview.data[pi + 1]
         const b = preview.data[pi + 2]
-        const checker = (r === 255 && g === 255 && b === 255) || (r === 243 && g === 244 && b === 246)
+        const checker =
+          (r === 255 && g === 255 && b === 255) || (r === 243 && g === 244 && b === 246)
         if (!checker || preview.data[pi + 3] !== 255) emptyMismatch += 1
       } else {
         partial += 1

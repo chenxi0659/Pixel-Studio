@@ -320,11 +320,11 @@ async function verifyExports(page, app, port) {
   for (const format of formats)
     for (const { scope, stem, size, configure, pixels, lossy } of cases) {
       const output = `${stem}.${format.extension}`
-      await page.getByRole('button', { name: '文件', exact: true }).click()
-      const name = '图片导出设置'
-      await page.getByRole('menuitem', { name, exact: true }).click()
-      const dialog = page.getByRole('dialog', { name })
-      await dialog.getByRole('button', { name: format.name, exact: true }).click()
+      await page.getByRole('button', { name: `导出 ${format.name}`, exact: true }).click()
+      const dialog = page.getByRole('dialog', { name: '图片导出设置' })
+      await expect(dialog.getByRole('button', { name: format.name, exact: true })).toHaveAttribute(
+        'aria-pressed', 'true',
+      )
       if (format.name !== 'PNG') await dialog.getByLabel('压缩质量', { exact: true }).fill('94')
       await dialog.getByRole('button', { name: scope, exact: true }).click()
       await configure(dialog, format.name)

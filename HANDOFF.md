@@ -1,6 +1,6 @@
 # Pixel Studio 2.0 · 2026-12-30 · 阶段 6 导出
 
-[速读](QUICK_READ.md) · [报告 63](速读报告/2026-12-30-63-导出入口开始回归.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
+[速读](QUICK_READ.md) · [报告 64](速读报告/2026-12-30-64-三格式入口和快捷键通过.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
 
 ## A. 目标与验收
 
@@ -8,16 +8,16 @@
 
 ## B. 已完成改动
 
-`main` 接手 `514a6ca` 干净，应用、脚本、素材及测试同 `8fe79d1`。已写 6A 回归，尚未改应用；测试和并行分支文件保留在工作区，未推送。已提取五份旧单轮导出交付，跨父窗口无法续派。同工作区 F 迁移旧像素测试，B 写 `regionGesture.ts` 和单测，E 写 `layer_export.rs`，G 只读，主线负责其余。
+`main` `f858fc6` 后随单提交 6A：`navigation.tsx` 顶栏与文件菜单三入口，`ExportDialog` 按本次格式恢复尺寸和质量，Ctrl+E 不变。F 迁移 19 份用例，主线接辅助、三个桌面脚本和专项，G 复核后补强 Esc 清空断言。未推送。6B 的 `regionGesture.ts` 和单测、F 新区域测试、6C 的 `layer_export.rs` 在途，分开收。
 
 ## C. 实测结果
 
-旧入口在 `.tools/6a-red-63` 失败：920×620 点击 PNG 找不到格式设置。阶段 5 历史验收见[报告 62](速读报告/2026-12-30-62-离线素材全量验收通过.md)，勿复跑、重下素材或重新查旧清单。
+6A 修前 0/1，修后 Edge 32+38 全过，补强后另过 1。类型、局部 ESLint/格式与三个脚本语法通过。详见[测试](docs/TESTING.md)，未全量、未跑桌面。阶段 5 已冻结，无需重查。
 
 ## D. 下一步
 
-1. 接通 `navigation.tsx` 和 `ExportDialog`，顶栏和文件菜单三格式共用，显式格式优先、失败保留其他字段，Ctrl+E 整板 1×。改三个 `smoke-*.mjs` 相关入口，跑 `export-*`、`png-*` 和迁移的像素回归。
-2. 按 §11.3 接 `drawProject` 预览与八柄，再按 §11.4 接右键、预设子图、逐张安全写入。分批提交、独立复核、全量验收。
+1. 按 §11.3 接 `drawProject` 预览与 B 的八柄计算，隐藏打码先拦预览。`documentEpoch` 隔离，成功才记选区，不改历史。接 F 的 `tests/export-region.spec.ts`。
+2. §11.4 接右键、预设子图、E 的逐张安全写入。分批提交、独立复核、全量验收。
 
 ## E. 约束与排雷
 

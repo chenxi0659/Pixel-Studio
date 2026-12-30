@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
 import { enterEditor } from './enterEditor'
+import { exportBoard } from './png-helpers'
 
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
 const field = (p: Page, name: string) => p.getByLabel(name, { exact: true })
@@ -30,7 +31,7 @@ async function gesture(page: Page, x: number, y: number, end?: [number, number],
 
 async function pixels(page: Page) {
   const download = page.waitForEvent('download')
-  await page.locator('header').getByText('导出 PNG').click()
+  await exportBoard(page)
   const { data, width, height } = PNG.sync.read(await readFile(await (await download).path()))
   await expect(page.locator('.operation')).toHaveCount(0)
   expect([width, height]).toEqual([1920, 1080])

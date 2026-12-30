@@ -3,6 +3,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
 import { decodeArchive } from '../src/project/archive'
 import { enterEditor } from './enterEditor'
+import { exportBoard } from './png-helpers'
 
 const title = 'Pixel Studio.pixproj'
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -56,7 +57,7 @@ async function save(page: Page, shortcut?: string) {
 
 async function png(page: Page) {
   const next = page.waitForEvent('download')
-  await page.locator('header').getByText('导出 PNG').click()
+  await exportBoard(page)
   const result = PNG.sync.read(await readFile(await (await next).path()))
   expect([result.width, result.height]).toEqual([1920, 1080])
   await idle(page)
@@ -270,7 +271,9 @@ for (const [tab, tool, exit, control] of [
   ['形状蒙版', '打码', 'Escape', '心形'],
   ['装饰', '取色器 (I)', '退出取色', '圆角'],
 ] as const) {
-  test(`1C ${tab} → ${tool} → ${exit} restores the tab without a document edit`, async ({ page }) => {
+  test(`1C ${tab} → ${tool} → ${exit} restores the tab without a document edit`, async ({
+    page,
+  }) => {
     await seed(page)
     await reopenSelectedImage(page)
     await button(page, tab).click()
@@ -345,7 +348,10 @@ test('1C switching images and reopening the same layer ID both start on transfor
   await expect(field(page, '图片宽度')).toHaveValue('240')
 })
 
-test('1C opening a different project resets the image tab and history', async ({ page, context }) => {
+test('1C opening a different project resets the image tab and history', async ({
+  page,
+  context,
+}) => {
   const donor = await context.newPage()
   await donor.addInitScript(() => localStorage.setItem('pixel-studio:autosave-mode', 'off'))
   await seed(donor, 'B.png')
@@ -358,7 +364,9 @@ test('1C opening a different project resets the image tab and history', async ({
   page.once('dialog', (dialog) => dialog.accept())
   const opening = page.waitForEvent('filechooser')
   await page.keyboard.press('Control+o')
-  await (await opening).setFiles({
+  await (
+    await opening
+  ).setFiles({
     name: 'B.pixproj',
     mimeType: 'application/zip',
     buffer: await archive,
@@ -375,7 +383,9 @@ test('1C opening a different project resets the image tab and history', async ({
   await expect(button(page, '重做 (Ctrl+Y)')).toBeDisabled()
 })
 
-test('1C dragging an unselected layer row selects and reorders it in one undo step', async ({ page }) => {
+test('1C dragging an unselected layer row selects and reorders it in one undo step', async ({
+  page,
+}) => {
   const source = await seed(page, 'A.png')
   const opening = page.waitForEvent('filechooser')
   await page.locator('header').getByText('导入图片').click()

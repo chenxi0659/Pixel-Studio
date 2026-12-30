@@ -13,7 +13,6 @@ import {
   FilePenLine,
   FileClock,
   Download,
-  SlidersHorizontal,
   Hand,
   ImagePlus,
   Keyboard,
@@ -35,7 +34,8 @@ import { isInk } from '../ink'
 import { isImageLayer } from '../core/references'
 import { layerActions } from './layerActions'
 import { useEditor } from '../core/store'
-import type { Actions, DraftStatus } from '../model'
+import { exportFormats, formats } from '../export/formats'
+import type { Actions, DraftStatus, ExportFormat } from '../model'
 import { Button, Menu, Divider, Item } from './primitives'
 import { applyTheme, currentTheme } from './theme'
 
@@ -52,7 +52,6 @@ export function TopBar({
   draftStatus,
   dismissNotice,
   importImages,
-  exportPng,
   exportImage,
   copyImage,
   newProject,
@@ -76,7 +75,11 @@ export function TopBar({
   )
   const fileButton = useRef<HTMLButtonElement>(null)
   const [autosaveOpen, setAutosaveOpen] = useState(false)
-  const [exportOpen, setExportOpen] = useState(false)
+  const [entry, setEntry] = useState<ExportFormat>()
+  function openExport(format: ExportFormat) {
+    dismissNotice()
+    setEntry(format)
+  }
   const [retry, setRetry] = useState<ExportDraft>()
   useEffect(() => {
     if (!retry) return
@@ -140,20 +143,12 @@ export function TopBar({
             <ImagePlus />
             导入图片
           </Item>
-          <Item shortcut="Ctrl+E" action={exportPng} disabled={exportBlocked}>
-            <Download />
-            导出 PNG
-          </Item>
-          <Item
-            action={() => {
-              dismissNotice()
-              setExportOpen(true)
-            }}
-            disabled={exportBlocked}
-          >
-            <SlidersHorizontal />
-            图片导出设置
-          </Item>
+          {formats.map((format) => (
+            <Item key={format} action={() => openExport(format)} disabled={exportBlocked}>
+              <Download />
+              导出 {exportFormats[format].name}
+            </Item>
+          ))}
           <Divider />
           <p className="ps-project-note">.pixproj 项目包含原图。分享打码图片时，请导出 PNG。</p>
         </Menu>
@@ -209,8 +204,9 @@ export function TopBar({
           focusMenu={() => fileButton.current?.focus({ preventScroll: true })}
         />
       )}
-      {exportOpen && (
+      {entry && (
         <ExportDialog
+          entry={entry}
           disabled={exportBlocked}
           exportImage={exportImage}
           copyImage={copyImage}
@@ -218,7 +214,7 @@ export function TopBar({
           retry={setRetry}
           close={() => {
             setRetry(undefined)
-            setExportOpen(false)
+            setEntry(undefined)
           }}
         />
       )}
@@ -244,16 +240,21 @@ export function TopBar({
           <ImagePlus />
           导入图片
         </Button>
-        <Button
-          variant="default"
-          size="default"
-          onClick={exportPng}
-          disabled={exportBlocked}
-          title="导出 PNG (Ctrl+E)"
-        >
-          <Download />
-          导出 PNG
-        </Button>
+        <div role="group" className="ps-formats" aria-label="导出图片">
+          {formats.map((format) => (
+            <Button
+              key={format}
+              variant={format === 'png' ? 'default' : 'outline'}
+              size="default"
+              onClick={() => openExport(format)}
+              disabled={exportBlocked}
+              title={format === 'png' ? '设置 PNG 导出 · Ctrl+E 快速导出整个画板' : undefined}
+            >
+              {format === 'png' && <Download />}
+              导出 {exportFormats[format].name}
+            </Button>
+          ))}
+        </div>
         <Button
           disabled={cropping || privacy || drawing || !!presetMode}
           hint={collapsed ? '展开右侧面板' : '收起右侧面板'}
@@ -401,7 +402,7 @@ const keys = [
   ['保存项目', 'Ctrl + S'],
   ['另存为', 'Ctrl + Shift + S'],
   ['导入图片', 'Ctrl + I'],
-  ['导出 PNG', 'Ctrl + E'],
+  ['快速导出整板 PNG（1×）', 'Ctrl + E'],
   ['撤销', 'Ctrl + Z'],
   ['重做', 'Ctrl + Y / Ctrl + Shift + Z'],
   ['复制图层', 'Ctrl + D'],

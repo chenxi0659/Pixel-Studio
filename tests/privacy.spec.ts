@@ -2,13 +2,14 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
 import { enterEditor } from './enterEditor'
-import { settings } from './png-helpers'
+import { exportBoard, settings } from './png-helpers'
 
 // A ramp, a hard edge, and an alternating pattern distinguish each treatment.
 function source(x: number, y: number) {
   return [128 + x, y < 0 ? 0 : 255, (x & 1) * 255, 255]
 }
 const solid = [17, 17, 17, 255]
+const formats = ['PNG', 'JPEG', 'WebP'] as const
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 
 async function setup(page: Page) {
@@ -48,7 +49,7 @@ async function draw(page: Page, x1: number, y1: number, x2: number, y2: number) 
 
 async function pixels(page: Page) {
   const download = page.waitForEvent('download')
-  await page.locator('header').getByText('导出 PNG').click()
+  await exportBoard(page)
   const png = PNG.sync.read(await readFile(await (await download).path()))
   await expect(page.locator('.operation')).toHaveCount(0)
   expect([png.width, png.height]).toEqual([1920, 1080])
@@ -227,6 +228,16 @@ test('2F 收起打码层后继续绘制和画布重新选中会显示对应子�
   await expect(rows.last()).toHaveAttribute('data-active', 'true')
 })
 
+async function checkGestureExportGuard(page: Page) {
+  for (const format of formats) {
+    const trigger = button(page, `导出 ${format}`)
+    await expect(trigger).toBeDisabled()
+    await trigger.evaluate((el: HTMLButtonElement) => el.click())
+  }
+  await page.keyboard.press('Control+e')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+}
+
 test('2E 绘制中副指针退出不解除导出保护，未失焦的笔宽直接用于绘制和首次拖动', async ({ page }) => {
   await setup(page)
   await page.keyboard.press('r')
@@ -237,7 +248,6 @@ test('2E 绘制中副指针退出不解除导出保护，未失焦的笔宽直�
   const box = (await canvas.boundingBox())!
   const x = box.x + box.width / 2,
     y = box.y + box.height / 2
-  const exportButton = page.locator('header').getByText('导出 PNG')
   let downloads = 0
   page.on('download', () => downloads++)
   await page.mouse.move(x - 50, y)
@@ -249,11 +259,9 @@ test('2E 绘制中副指针退出不解除导出保护，未失焦的笔宽直�
       )
     }
   })
-  await expect(exportButton).toBeDisabled()
-  await exportButton.evaluate((el: HTMLButtonElement) => el.click())
-  await page.keyboard.press('Control+e')
+  await checkGestureExportGuard(page)
   await page.mouse.up()
-  await expect(exportButton).toBeEnabled()
+  await expect(button(page, '导出 PNG')).toBeEnabled()
   await expect(page.locator('[data-redaction]')).toHaveCount(1)
   await page.locator('[data-redaction] .ps-name').click()
   await expect(width).toHaveValue('80')
@@ -286,10 +294,7 @@ test('2E 拖动遮挡时拦截导出和删除，松手后只导出最终位置',
   await page.mouse.move(x, y, { steps: 4 })
   let downloads = 0
   page.on('download', () => downloads++)
-  const exportButton = page.locator('header').getByText('导出 PNG')
-  await expect(exportButton).toBeDisabled()
-  await exportButton.evaluate((el: HTMLButtonElement) => el.click())
-  await page.keyboard.press('Control+e')
+  await checkGestureExportGuard(page)
   await page.keyboard.press('Delete')
   await page.mouse.up()
   await expect(page.locator('[data-redaction]')).toHaveCount(1)
@@ -357,16 +362,23 @@ test('2E 子层与来源锁定阻止误删，隐藏时阻止快捷导出、三�
   page.on('download', () => downloads++)
   await page.keyboard.press('Control+e')
   await expect(page.locator('.notice')).toContainText('隐藏的打码层')
-  await settings(page)
-  await expect(button(page, '选中对象')).toBeDisabled()
-  await button(page, '取消').click()
-  await button(page, '返回来源').click()
-  await settings(page)
-  for (const choice of ['PNG', 'JPEG', 'WebP', '指定区域', '选中对象']) {
-    await button(page, choice).click()
+  const expectBlocked = async () => {
     await expect(page.getByRole('dialog').getByRole('alert')).toContainText('隐藏的打码层')
     await expect(button(page, '确认导出')).toBeDisabled()
     await expect(button(page, '复制为 PNG')).toBeDisabled()
+  }
+  for (const format of formats) {
+    await settings(page, format)
+    await expect(button(page, format)).toHaveAttribute('aria-pressed', 'true')
+    await expect(button(page, '选中对象')).toBeDisabled()
+    await expectBlocked()
+    await button(page, '取消').click()
+  }
+  await button(page, '返回来源').click()
+  await settings(page)
+  for (const choice of [...formats, '指定区域', '选中对象']) {
+    await button(page, choice).click()
+    await expectBlocked()
   }
   await button(page, '取消').click()
   expect(downloads).toBe(0)

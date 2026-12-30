@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type JSHandle, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
 import { enterEditor } from './enterEditor'
+import { exportBoard } from './png-helpers'
 
 // Independent Edge regression coverage for task-7 review findings:
 // (a) text shadow CTM scaling at fit / intermediate / 100% zoom,
@@ -51,7 +52,7 @@ async function previewShot(page: Page): Promise<Shot> {
 
 async function exportShot(page: Page): Promise<Shot> {
   const next = page.waitForEvent('download')
-  await page.locator('header').getByText('导出 PNG').click()
+  await exportBoard(page)
   const download = await next
   const path = await download.path()
   if (!path) throw new Error('导出文件路径不可用')
@@ -147,7 +148,12 @@ async function groupMemberMarks(page: Page): Promise<number> {
   return page.locator('[data-layer] [aria-label="组合成员"]').count()
 }
 
-async function addPositionedText(page: Page, content: string, x: string, y: string): Promise<string> {
+async function addPositionedText(
+  page: Page,
+  content: string,
+  x: string,
+  y: string,
+): Promise<string> {
   await addTextByButton(page)
   await page.getByLabel('文字内容').fill(content)
   await blurTextPanel(page)
@@ -287,7 +293,9 @@ test('组内双击编辑后 ArrowRight 移动整组，Ctrl+D 复制整组且撤�
   await page.keyboard.press('Control+a')
   await expect.poll(async () => (await editorState(page)).selectedIds.length).toBe(2)
   await page.keyboard.press('Control+g')
-  await expect.poll(async () => (await editorState(page)).layers.filter((l) => l.groupId).length).toBe(2)
+  await expect
+    .poll(async () => (await editorState(page)).layers.filter((l) => l.groupId).length)
+    .toBe(2)
 
   let state = await editorState(page)
   const groupId = state.layers[0].groupId
@@ -304,10 +312,10 @@ test('组内双击编辑后 ArrowRight 移动整组，Ctrl+D 复制整组且撤�
   await actualPixels(page)
   await dblclickLayer(page, layerOf(state, firstId))
   await expect(page.getByLabel('文字内容')).toHaveValue('组内文字一')
- state = await editorState(page)
- expect(state.selectedIds).toEqual([firstId])
- await expect(page.locator('[data-layer][data-active="true"]')).toHaveCount(1)
- expect(await groupMemberMarks(page)).toBe(2)
+  state = await editorState(page)
+  expect(state.selectedIds).toEqual([firstId])
+  await expect(page.locator('[data-layer][data-active="true"]')).toHaveCount(1)
+  expect(await groupMemberMarks(page)).toBe(2)
 
   await page.getByLabel('文字内容').fill('组内文字一改')
   await blurTextPanel(page)
@@ -367,14 +375,18 @@ test('组内双击编辑后 ArrowRight 移动整组，Ctrl+D 复制整组且撤�
   expect(await groupMemberMarks(page)).toBe(2)
 })
 
-test('组内编辑 blur 后 Ctrl+Shift+G 解组成功，重组编辑后 Delete 删整组并可撤销', async ({ page }) => {
+test('组内编辑 blur 后 Ctrl+Shift+G 解组成功，重组编辑后 Delete 删整组并可撤销', async ({
+  page,
+}) => {
   await gotoReady(page)
   const firstId = await addPositionedText(page, '组内文字一', '700', '420')
   const secondId = await addPositionedText(page, '组内文字二', '1220', '650')
   await page.keyboard.press('Control+a')
   await expect.poll(async () => (await editorState(page)).selectedIds.length).toBe(2)
   await page.keyboard.press('Control+g')
-  await expect.poll(async () => (await editorState(page)).layers.filter((l) => l.groupId).length).toBe(2)
+  await expect
+    .poll(async () => (await editorState(page)).layers.filter((l) => l.groupId).length)
+    .toBe(2)
   const originalGroupId = (await editorState(page)).layers[0].groupId
   expect(originalGroupId).not.toBeNull()
 
@@ -388,7 +400,9 @@ test('组内编辑 blur 后 Ctrl+Shift+G 解组成功，重组编辑后 Delete �
   expect(await groupMemberMarks(page)).toBe(2)
 
   await page.keyboard.press('Control+Shift+g')
-  await expect.poll(async () => (await editorState(page)).layers.every((layer) => layer.groupId === null)).toBe(true)
+  await expect
+    .poll(async () => (await editorState(page)).layers.every((layer) => layer.groupId === null))
+    .toBe(true)
   state = await editorState(page)
   expect(state.layers).toHaveLength(2)
   expect(state.layers.every((layer) => layer.groupId === null)).toBe(true)
@@ -407,7 +421,9 @@ test('组内编辑 blur 后 Ctrl+Shift+G 解组成功，重组编辑后 Delete �
   await page.keyboard.press('Control+a')
   await expect.poll(async () => (await editorState(page)).selectedIds.length).toBe(2)
   await page.keyboard.press('Control+g')
-  await expect.poll(async () => (await editorState(page)).layers.every((layer) => layer.groupId !== null)).toBe(true)
+  await expect
+    .poll(async () => (await editorState(page)).layers.every((layer) => layer.groupId !== null))
+    .toBe(true)
   state = await editorState(page)
   const regroupId = state.layers[0].groupId
   expect(regroupId).not.toBeNull()
@@ -482,7 +498,10 @@ test('2F 编辑组内文字后 Ctrl 点任一分段标题都选择整组', async
   for (const segment of [1, 0]) {
     await dblclickLayer(page, { x: 700, y: 420 })
     await expect(page.getByLabel('文字内容')).toBeFocused()
-    await page.locator('.ps-group-name').nth(segment).click({ modifiers: ['Control'] })
+    await page
+      .locator('.ps-group-name')
+      .nth(segment)
+      .click({ modifiers: ['Control'] })
     expect((await editorState(page)).selectedIds.sort()).toEqual([low, high].sort())
   }
 })
@@ -615,7 +634,9 @@ test('组内编辑后合成 Ctrl+C/V 复制整组，Ctrl+X 剪切整组，均可
   await page.keyboard.press('Control+a')
   await expect.poll(async () => (await editorState(page)).selectedIds.length).toBe(2)
   await page.keyboard.press('Control+g')
-  await expect.poll(async () => (await editorState(page)).layers.filter((l) => l.groupId).length).toBe(2)
+  await expect
+    .poll(async () => (await editorState(page)).layers.filter((l) => l.groupId).length)
+    .toBe(2)
   let state = await editorState(page)
   const firstId = state.layers.find((layer) => layer.text === '组内文字一')?.id
   const secondId = state.layers.find((layer) => layer.text === '组内文字二')?.id
@@ -704,14 +725,18 @@ test('组内编辑后合成 Ctrl+C/V 复制整组，Ctrl+X 剪切整组，均可
   expect(await groupMemberMarks(page)).toBe(2)
 })
 
-test('组内编辑 blur 后画布拖动扩为整组：两成员同步位移，文本保留并可撤销重做、解组', async ({ page }) => {
+test('组内编辑 blur 后画布拖动扩为整组：两成员同步位移，文本保留并可撤销重做、解组', async ({
+  page,
+}) => {
   await gotoReady(page)
   const firstId = await addPositionedText(page, '组内文字一', '700', '420')
   const secondId = await addPositionedText(page, '组内文字二', '1220', '650')
   await page.keyboard.press('Control+a')
   await expect.poll(async () => (await editorState(page)).selectedIds.length).toBe(2)
   await page.keyboard.press('Control+g')
-  await expect.poll(async () => (await editorState(page)).layers.filter((layer) => layer.groupId).length).toBe(2)
+  await expect
+    .poll(async () => (await editorState(page)).layers.filter((layer) => layer.groupId).length)
+    .toBe(2)
 
   let state = await editorState(page)
   const groupId = state.layers[0].groupId
@@ -795,7 +820,9 @@ test('组内编辑 blur 后画布拖动扩为整组：两成员同步位移，�
   await page.keyboard.press('Control+a')
   await expect.poll(async () => (await editorState(page)).selectedIds.length).toBe(2)
   await page.keyboard.press('Control+Shift+g')
-  await expect.poll(async () => (await editorState(page)).layers.every((layer) => layer.groupId === null)).toBe(true)
+  await expect
+    .poll(async () => (await editorState(page)).layers.every((layer) => layer.groupId === null))
+    .toBe(true)
   state = await editorState(page)
   expect(state.layers.every((layer) => layer.groupId === null)).toBe(true)
   expect(await groupMemberMarks(page)).toBe(0)
@@ -845,11 +872,13 @@ for (const handle of ['旋转柄', 'Shift 角点', '触摸旋转柄边缘'] as c
         const session = await page.context().newCDPSession(page)
         try {
           await session.send('Input.dispatchTouchEvent', {
-            type: 'touchStart', touchPoints: [{ x: x + 8, y }],
+            type: 'touchStart',
+            touchPoints: [{ x: x + 8, y }],
           })
           const pressed = await editorState(page)
           await session.send('Input.dispatchTouchEvent', {
-            type: 'touchMove', touchPoints: [{ x: x + 80, y: y + 40 }],
+            type: 'touchMove',
+            touchPoints: [{ x: x + 80, y: y + 40 }],
           })
           await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
           expect(new Set(pressed.selectedIds)).toEqual(new Set([firstId, secondId]))
@@ -861,7 +890,8 @@ for (const handle of ['旋转柄', 'Shift 角点', '触摸旋转柄边缘'] as c
       if (!rotate) await page.keyboard.down('Shift')
       await page.mouse.move(x, y)
       await expect(page.locator('.upper-canvas')).toHaveCSS(
-        'cursor', rotate ? 'crosshair' : /-resize$/,
+        'cursor',
+        rotate ? 'crosshair' : /-resize$/,
       )
       await page.mouse.down()
       const pressed = await editorState(page)
@@ -910,7 +940,9 @@ test('组内 inline 编辑后上下移按钮按整组边界禁用，整组移层
   await page.keyboard.press('Control+a')
   await expect.poll(async () => (await editorState(page)).selectedIds.length).toBe(2)
   await page.keyboard.press('Control+g')
-  await expect.poll(async () => (await editorState(page)).layers.filter((layer) => layer.groupId).length).toBe(2)
+  await expect
+    .poll(async () => (await editorState(page)).layers.filter((layer) => layer.groupId).length)
+    .toBe(2)
 
   const thirdId = await addPositionedText(page, '顶层文字三', '960', '300')
   let state = await editorState(page)
@@ -919,7 +951,11 @@ test('组内 inline 编辑后上下移按钮按整组边界禁用，整组移层
   expect(layerOf(state, secondId).groupId).toBe(groupId)
   expect(layerOf(state, thirdId).groupId).toBeNull()
   expect(state.layers.map((layer) => layer.id)).toEqual([firstId, secondId, thirdId])
-  expect(state.layers.map((layer) => layer.text)).toEqual(['组内文字一', '组内文字二', '顶层文字三'])
+  expect(state.layers.map((layer) => layer.text)).toEqual([
+    '组内文字一',
+    '组内文字二',
+    '顶层文字三',
+  ])
 
   await actualPixels(page)
   await dblclickLayer(page, { x: 1220, y: 650 })
@@ -942,7 +978,10 @@ test('组内 inline 编辑后上下移按钮按整组边界禁用，整组移层
   expect(layerOf(state, secondId).x).toBe(1220)
   expect(layerOf(state, secondId).y).toBe(650)
   await expect(page.locator('[data-layer][data-active="true"]')).toHaveCount(1)
-  await expect(page.locator('[data-layer][data-active="true"]')).toHaveAttribute('data-layer', secondId)
+  await expect(page.locator('[data-layer][data-active="true"]')).toHaveAttribute(
+    'data-layer',
+    secondId,
+  )
   expect(await groupMemberMarks(page)).toBe(2)
 
   const up = page.getByRole('button', { name: '上移一层', exact: true })
@@ -1018,14 +1057,18 @@ test('组内 inline 编辑后上下移按钮按整组边界禁用，整组移层
   await expect(down).toBeDisabled()
 })
 
-test('仅两层文字成组且在图层栈两端时，上移与下移按钮均禁用；解组后只按该层边界判断', async ({ page }) => {
+test('仅两层文字成组且在图层栈两端时，上移与下移按钮均禁用；解组后只按该层边界判断', async ({
+  page,
+}) => {
   await gotoReady(page)
   const firstId = await addPositionedText(page, '双层文字一', '700', '420')
   const secondId = await addPositionedText(page, '双层文字二', '1220', '650')
   await page.keyboard.press('Control+a')
   await expect.poll(async () => (await editorState(page)).selectedIds.length).toBe(2)
   await page.keyboard.press('Control+g')
-  await expect.poll(async () => (await editorState(page)).layers.filter((layer) => layer.groupId).length).toBe(2)
+  await expect
+    .poll(async () => (await editorState(page)).layers.filter((layer) => layer.groupId).length)
+    .toBe(2)
 
   await actualPixels(page)
   await dblclickLayer(page, { x: 700, y: 420 })
@@ -1047,18 +1090,21 @@ test('仅两层文字成组且在图层栈两端时，上移与下移按钮均�
 
   // Removing the group makes the same single selection the bottom edge only.
   await page.keyboard.press('Control+Shift+g')
-  await expect.poll(async () => (await editorState(page)).layers.every((layer) => layer.groupId === null)).toBe(true)
+  await expect
+    .poll(async () => (await editorState(page)).layers.every((layer) => layer.groupId === null))
+    .toBe(true)
   state = await editorState(page)
   expect(state.selectedIds).toEqual([firstId])
   await expect(up).toBeEnabled()
   await expect(down).toBeDisabled()
 
   await up.click()
-  await expect.poll(async () => (await editorState(page)).layers.map((layer) => layer.id).join(',')).toBe([secondId, firstId].join(','))
+  await expect
+    .poll(async () => (await editorState(page)).layers.map((layer) => layer.id).join(','))
+    .toBe([secondId, firstId].join(','))
   state = await editorState(page)
   expect(state.layers.map((layer) => layer.id)).toEqual([secondId, firstId])
   expect(state.selectedIds).toEqual([firstId])
   await expect(up).toBeDisabled()
   await expect(down).toBeEnabled()
 })
-

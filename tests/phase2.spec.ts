@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { test, expect, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
 import { enterEditor } from './enterEditor'
+import { exportBoard } from './png-helpers'
 
 function fixture(name: string) {
   const png = new PNG({ width: 240, height: 120 })
@@ -37,7 +38,7 @@ async function canvasCentre(page: Page) {
 
 async function exportPixels(page: Page) {
   const next = page.waitForEvent('download')
-  await page.locator('header').getByText('导出 PNG').click()
+  await exportBoard(page)
   const png = PNG.sync.read(await readFile(await (await next).path()))
   return (x: number, y: number) => {
     const offset = ((540 + y) * png.width + 960 + x) * 4
@@ -236,7 +237,10 @@ test('keyboard 1 fires immediately when the import operation leaves the DOM', as
     const observer = new MutationObserver((records) => {
       for (const record of records)
         for (const node of record.addedNodes)
-          if (node instanceof Element && (node.matches('.operation') || node.querySelector('.operation')))
+          if (
+            node instanceof Element &&
+            (node.matches('.operation') || node.querySelector('.operation'))
+          )
             state.seen = true
       if (state.seen && !state.fired && !document.querySelector('.operation')) {
         state.fired = true
@@ -303,7 +307,7 @@ test('an in-flight export makes the editor inert and ignores pointer/keyboard ed
       real(fn, ms === 30 ? 400 : ms, ...args)) as typeof window.setTimeout
   })
   const download = page.waitForEvent('download')
-  await page.locator('header').getByText('导出 PNG').click()
+  await exportBoard(page)
   await expect(page.locator('.operation')).toBeVisible()
   await expect(page.locator('.ps-shell')).toHaveAttribute('inert', '')
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
@@ -338,7 +342,9 @@ test('edit menu items in the portal are disabled while a drop import is busy', a
     const bytes = Uint8Array.from(atob(b64), (char) => char.charCodeAt(0))
     const data = new DataTransfer()
     data.items.add(new File([bytes], 'dropped.png', { type: 'image/png' }))
-    window.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }))
+    window.dispatchEvent(
+      new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }),
+    )
   }, fixture('dropped.png').buffer.toString('base64'))
 
   await expect(page.locator('.operation')).toBeVisible()
@@ -353,4 +359,3 @@ test('edit menu items in the portal are disabled while a drop import is busy', a
   await expect(page.locator('.operation')).toHaveCount(0)
   await expect(page.locator('[data-layer]')).toHaveCount(2)
 })
-

@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
 import { enterEditor } from './enterEditor'
+import { exportBoard } from './png-helpers'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const layers = (page: Page) => page.locator('[data-layer]')
@@ -30,7 +31,7 @@ async function stroke(page: Page, points: [number, number][], cancel = false) {
 
 async function pixels(page: Page) {
   const download = page.waitForEvent('download')
-  await page.locator('header').getByText('导出 PNG').click()
+  await exportBoard(page)
   const { data, width, height } = PNG.sync.read(await readFile(await (await download).path()))
   await expect(page.locator('.operation')).toHaveCount(0)
   expect([width, height]).toEqual([1920, 1080])

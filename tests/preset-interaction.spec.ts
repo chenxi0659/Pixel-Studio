@@ -76,7 +76,9 @@ test('预览保留原项目，阻断菜单、键盘与拖入；Esc 先取消手�
   page.on('filechooser', () => files.push('file'))
   page.on('download', () => files.push('download'))
   await preview(page)
-  await expect(page.locator('header').getByText('导出 PNG')).toBeDisabled()
+  for (const format of ['PNG', 'JPEG', 'WebP']) {
+    await expect(button(page, `导出 ${format}`)).toBeDisabled()
+  }
   await expect(page.locator('header').getByText('导入图片')).toBeDisabled()
   const point = await board(page)
   const initial = (await current(page)).presetEdit!

@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
 import { snapshot } from './draft-record'
 import { enterEditor } from './enterEditor'
+import { exportBoard } from './png-helpers'
 
 const status = (page: Page) => page.locator('.draft-status')
 const dirty = (page: Page) => page.locator('header').getByText('未保存', { exact: true })
@@ -33,7 +34,7 @@ async function move(page: Page, value: number) {
 
 async function pixels(page: Page) {
   const pending = page.waitForEvent('download')
-  await page.locator('header').getByText('导出 PNG').click()
+  await exportBoard(page)
   const image = PNG.sync.read(await readFile(await (await pending).path()))
   expect([image.width, image.height]).toEqual([1920, 1080])
   return image.data

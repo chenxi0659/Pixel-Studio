@@ -88,7 +88,7 @@
 |需求|状态|证据与下一步|
 |---|---|---|
 |11.1 PNG/JPEG/WebP 实际编码与保存|已实现|`export/image.ts`、`formats.ts`、`image_export.rs`，`export-formats.spec.ts`、`export-retry.spec.ts`，`5e3c27f` Windows 两范围三格式共六文件落盘和解码通过。保留编码和失败重试。|
-|11.1 顶部三入口直接进对应设置，移除独立设置入口|未实现|`TopBar` 顶部直接导整板 PNG，文件菜单另有设置。复用 `ExportDialog` 和格式参数，保留 Ctrl+E 旧语义至快捷键另有约定。|
+|11.1 顶部三入口直接进对应设置，移除独立设置入口|已实现|`TopBar` 和文件菜单共用三格式；`ExportDialog` 本次入口优先于重试格式。`export-formats`、`export-retry` 覆盖 920×620、取消、失败切换格式和 Ctrl+E 整板 1×。|
 |11.2 整画板、选中内容、指定区域|已实现|`ExportDraft.scope`、`exportSelection`、`exportGeometry`；`png-area.spec.ts`、`png-sized.spec.ts` 覆盖画板裁切、缩放和选择过滤。|
 |11.3 X/Y/宽/高数字输入、画板内约束|已实现|整数、正尺寸、禁止越界，分配前校验。`png-area.spec.ts` 覆盖最后一个像素和非法区域。|
 |11.3 真实合成缩略图、框选/移动/八柄、双向同步、项目记忆|未实现|仅短期重试表单。复用 `drawProject`，保留可见锁定层、去掉隐藏层，覆盖文字、打码、蒙版、背景；记忆和重试分开。|

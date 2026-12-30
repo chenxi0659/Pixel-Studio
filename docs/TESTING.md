@@ -1,5 +1,9 @@
 # 验收方法
 
+## 2.0 阶段 6 · 导出 · 2026-12-30
+
+- **报告 64** `.tools/6a-red-63` 点击 PNG 旧版直出，未见设置，0/1。修后 `6a-entry-64` 三个 `export-*` 和 `png-area`、`png-sized` 32/32，`6a-safety-64` 的 `privacy`、`phase2`、`editor`、`preset-interaction` 38/38。`6a-green-64`、`6a-guard-64` 宿主中断不计。G 建议补强 Esc，`6a-escape-64` 1/1。`pnpm.cmd typecheck`、改动 TS/CSS 局部 Prettier、TS 局部 ESLint、三个桌面脚本 `node --check` 通过。剪贴板替身，未跑桌面。
+
 ## 2.0 阶段 5 · 离线素材 · 2026-12-30
 
 - **报告 62** `8fe79d1` 新增 `modes` 23、`imports` 35、`editor` 9、`adjust` 43、`layers` 41。`node .tools/5-packs.cjs check` 13 批 54 文件 **404/404**。F 用 Python `-B` 从 376 处测试声明独立复算 404 个 ID，核对标题、文件、行列、Edge 通道和 `.last-run.json`，计入批次均单次通过，无重复、遗漏或跳过。G 复核 §10、§18 第 9 项通过。
@@ -453,3 +457,5 @@ python -B scripts/smoke-clipboard-windows.py .tools/PixelStudio-Export-51fec7b/p
 - 首条只用模拟 Win32 接口，最终 15/15 通过。含非测试进程、交互站、未知所有者、无主数据、归属改变、查询和关闭失败、迟到写入、读取和清理同时报错。另覆盖 Job 配置失败、属性更新失败、进程启动失败和授权后超时叠加 Job 终止失败。正常用户窗口站另实测 `check_station` 拒绝，未打开其剪贴板。
 - 第二条从 Python 入口启动。编辑器在创建时加入独立 Job。核实 WebView2 进程、私有桌面窗口、临时配置、剪贴板空闲，收到驱动就绪信号后再次检查，才允许复制。选择 JPEG、选中对象、2×，用 Win32 读取测试浏览器持有的 PNG，解码 128×64。像素 `(0,0)` 透明、`(32,32)` 红色不透明、`(95,32)` 绿色 Alpha 128。清理前再验归属，进程退出后确认空。驱动合并为一次 35 秒可见文本断言后复跑通过，日志 `.tools/final4-51fec7b-clipboard-final.log`。
 - 独立本机探针 `.tools/final4-job-termination.py` 在启动编辑器及 WebView2 后、尚未操作剪贴板时，确认第二实例被拒；强制结束 Python 后两个进程均在 5 秒内退出，互斥锁可再次获取。日志 `.tools/final4-51fec7b-kill.log`。未注入真实系统写入永久阻塞或写入期间断电。
+
+接手复验 6A，Edge export-formats 与 export-retry 共 18/18 通过（31.5 秒）。

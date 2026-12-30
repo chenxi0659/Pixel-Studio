@@ -40,10 +40,14 @@ export async function seed(page: Page) {
   await expect(field(page, '图片高度')).toHaveValue('32')
 }
 
-export async function settings(page: Page) {
-  await button(page, '文件').click()
-  await page.getByRole('menuitem', { name: '图片导出设置', exact: true }).click()
+export async function settings(page: Page, format: 'PNG' | 'JPEG' | 'WebP' = 'PNG') {
+  await button(page, `导出 ${format}`).click()
   await expect(page.getByRole('dialog', { name: '图片导出设置' })).toBeVisible()
+}
+
+export async function exportBoard(page: Page) {
+  await settings(page)
+  await button(page, '确认导出').click()
 }
 
 export async function download(

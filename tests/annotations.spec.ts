@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
 import { enterEditor } from './enterEditor'
+import { exportBoard } from './png-helpers'
 
 const red = [255, 69, 58, 255]
 const clear = [0, 0, 0, 0]
@@ -45,7 +46,7 @@ async function drag(
 
 async function pixels(page: Page) {
   const next = page.waitForEvent('download')
-  await page.locator('header').getByText('导出 PNG').click()
+  await exportBoard(page)
   const png = PNG.sync.read(await readFile(await (await next).path()))
   await expect(page.locator('.operation')).toHaveCount(0)
   expect([png.width, png.height]).toEqual([1920, 1080])

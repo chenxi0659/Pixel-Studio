@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
 import { enterEditor } from './enterEditor'
+import { exportBoard } from './png-helpers'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const field = (page: Page, name: string) => page.getByLabel(name, { exact: true })
@@ -43,7 +44,7 @@ async function edit(page: Page, name: string, value: number) {
 
 async function pixels(page: Page) {
   const next = page.waitForEvent('download')
-  await page.locator('header').getByText('导出 PNG').click()
+  await exportBoard(page)
   const { data, width, height } = PNG.sync.read(await readFile(await (await next).path()))
   await expect(page.locator('.operation')).toHaveCount(0)
   expect([width, height]).toEqual([1920, 1080])

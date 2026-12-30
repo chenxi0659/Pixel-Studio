@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
 import { enterEditor } from './enterEditor'
+import { exportBoard } from './png-helpers'
 
 function solid(name: string, width: number, height: number, channel: number) {
   const png = new PNG({ width, height })
@@ -29,7 +30,7 @@ async function setNumber(page: Page, label: string, value: number) {
 }
 async function download(page: Page) {
   const next = page.waitForEvent('download')
-  await page.locator('header').getByRole('button', { name: '导出 PNG' }).click()
+  await exportBoard(page)
   return PNG.sync.read(await readFile(await (await next).path()))
 }
 function pixel(png: PNG, x: number, y: number) {

@@ -5,7 +5,7 @@ import { PNG } from 'pngjs'
 import type { ArtFrame, ProjectV2 } from '../src/model'
 import { packProject } from '../src/project/pack'
 import { openArchive } from './budget-project'
-import { button, clear, download, field, number, settings } from './png-helpers'
+import { button, clear, download, exportBoard, field, number, settings } from './png-helpers'
 
 const blue = [10, 20, 210, 255]
 const paper = [255, 225, 180, 255]
@@ -153,9 +153,7 @@ test('4B 透明背景保留纸胶带，选中导出包含胶带，半透明仅�
   await button(page, '纯色').click()
   await button(page, '变换').click()
   await number(page, '不透明度', 50)
-  const half = await download(page, 400, 240, () =>
-    page.locator('header').getByText('导出 PNG').click(),
-  )
+  const half = await download(page, 400, 240, () => exportBoard(page))
   for (const y of [120, 163, 70]) expect(half.at(330, y)[3]).toBeLessThanOrEqual(128)
   expect(half.at(330, 120)[3]).toBeGreaterThanOrEqual(127)
   await button(page, '装饰').click()

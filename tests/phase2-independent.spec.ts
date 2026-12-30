@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { test, expect, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
 import { enterEditor } from './enterEditor'
+import { exportBoard } from './png-helpers'
 
 type Fixture = { name: string; mimeType: string; buffer: Buffer }
 
@@ -39,7 +40,7 @@ type Shot = {
 /** Reads the 1920x1080 PNG at absolute export coordinates (not centre-relative offsets). */
 async function exportShot(page: Page): Promise<Shot> {
   const next = page.waitForEvent('download')
-  await page.locator('header').getByText('导出 PNG').click()
+  await exportBoard(page)
   const png = PNG.sync.read(await readFile(await (await next).path()))
   return {
     width: png.width,

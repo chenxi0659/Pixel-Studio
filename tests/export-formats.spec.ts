@@ -6,6 +6,29 @@ const formats = ['JPEG', 'WebP'] as const
 const white = [255, 255, 255, 255]
 const greenOnWhite = [127, 255, 127, 255]
 
+test('6A 顶栏和文件菜单按格式打开，最小窗口取消不写文件', async ({ page }) => {
+  await page.setViewportSize({ width: 920, height: 620 })
+  await seed(page)
+  const files: string[] = []
+  page.on('download', (file) => files.push(file.suggestedFilename()))
+  for (const format of ['PNG', ...formats]) {
+    const name = `导出 ${format}`
+    const top = button(page, name)
+    await expect(top).toBeInViewport({ ratio: 1 })
+    await top.click()
+    await expect(button(page, format)).toHaveAttribute('aria-pressed', 'true')
+    await button(page, '取消').click()
+    await button(page, '文件').click()
+    await expect(page.getByRole('menuitem', { name: '图片导出设置' })).toHaveCount(0)
+    await page.getByRole('menuitem', { name, exact: true }).click()
+    await expect(button(page, format)).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    expect(files).toEqual([])
+  }
+  expect(await page.locator('header').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+})
+
 async function download(
   page: Page,
   format: (typeof formats)[number],
@@ -76,8 +99,7 @@ for (const format of formats) {
 
   test(`${format} passes quality to the encoder and fits an offset region`, async ({ page }) => {
     await seed(page)
-    await settings(page)
-    await button(page, format).click()
+    await settings(page, format)
     await field(page, '压缩质量').fill('83')
     await button(page, '指定区域').click()
     await field(page, '区域 X').fill('144')

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { PNG } from 'pngjs'
 import { button, clear, download, field, green, number, seed, settings } from './png-helpers'
 
-test('2× renders original pixels at different zooms and leaves both direct exports at 1×', async ({
+test('2× renders original pixels at different zooms and leaves the next PNG and Ctrl+E at 1×', async ({
   page,
 }) => {
   await seed(page)
@@ -23,9 +23,8 @@ test('2× renders original pixels at different zooms and leaves both direct expo
   await settings(page)
   await button(page, '2×').click()
   expect((await download(page, 640, 320)).data.equals(first.data)).toBe(true)
-  const direct = await download(page, 320, 160, () =>
-    page.locator('header').getByText('导出 PNG').click(),
-  )
+  await settings(page)
+  const direct = await download(page, 320, 160)
   const shortcut = await download(page, 320, 160, () => page.keyboard.press('Control+e'))
   expect(shortcut.data.equals(direct.data)).toBe(true)
   await page.keyboard.press('Control+z')

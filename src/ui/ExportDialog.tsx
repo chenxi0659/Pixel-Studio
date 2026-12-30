@@ -2,7 +2,7 @@ import { useId, useMemo, useState } from 'react'
 import { Dialog } from 'radix-ui'
 import { resolveRedaction } from '../core/references'
 import { useEditor } from '../core/store'
-import { defaultQuality, exportFormats } from '../export/formats'
+import { defaultQuality, exportFormats, formats } from '../export/formats'
 import { exportError } from '../export/geometry'
 import { exportSelection, hiddenCoverError } from '../export/selection'
 import type { Actions, ExportFit, ExportFormat, ExportOptions, ExportRegion } from '../model'
@@ -30,8 +30,6 @@ const fits = [
   ['contain', '透明留边'],
   ['cover', '居中裁切'],
 ] as const
-
-const formats: ExportFormat[] = ['png', 'jpeg', 'webp']
 
 function inputNumber(text: string) {
   return text.trim() ? Number(text) : NaN
@@ -97,11 +95,13 @@ export function ExportDialog({
   disabled,
   exportImage,
   copyImage,
+  entry,
   initial,
   retry,
   close,
 }: Pick<Actions, 'exportImage' | 'copyImage'> & {
   disabled: boolean
+  entry: ExportFormat
   initial?: ExportDraft
   retry: (draft: ExportDraft) => void
   close: () => void
@@ -122,7 +122,7 @@ export function ExportDialog({
     },
   )
   const [output, setOutput] = useState<Output>(initial?.output ?? { scale: 1 })
-  const [format, setFormat] = useState<ExportFormat>(initial?.format ?? 'png')
+  const [format, setFormat] = useState<ExportFormat>(entry)
   const [quality, setQuality] = useState(initial?.quality ?? String(defaultQuality))
   const copyHintId = useId()
   const region = partial

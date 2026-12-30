@@ -30,7 +30,8 @@ async function expectFreshSettings(page: Page) {
 
 test('a previous download notice cannot cover export actions at 920 × 620', async ({ page }) => {
   await page.setViewportSize({ width: 920, height: 620 })
-  await download(page, 320, 160, () => button(page, '导出 PNG').click())
+  await settings(page)
+  await download(page, 320, 160)
   const notice = page.locator('.notice')
   await expect(notice).toContainText('已发起 PNG 下载')
   await expect(notice).toBeVisible()
@@ -69,7 +70,7 @@ test('failed selection encoding can be retried once and a download clears the dr
   page,
 }) => {
   await failWebP(page)
-  await settings(page)
+  await settings(page, 'WebP')
   await expectPressed(page, '选中对象', '2×', 'WebP')
   await expect(field(page, '压缩质量')).toHaveValue('67')
   await expect(page.getByRole('dialog')).toContainText('输出尺寸 128 × 64 px')
@@ -126,7 +127,7 @@ for (const outcome of ['cancel', 'error'] as const) {
     await expectClosed(page)
     if (outcome === 'error') await expect(page.locator('.notice')).toContainText('目标文件被占用')
 
-    await settings(page)
+    await settings(page, 'JPEG')
     await expectPressed(page, '指定区域', 'JPEG', '白色留边')
     await expect(field(page, '保持比例')).not.toBeChecked()
     for (const [name, value] of Object.entries(values))
@@ -170,7 +171,7 @@ test('denied PNG copy retains the JPEG settings until a successful copy', async 
   await expect(page.locator('.notice')).toContainText('剪贴板权限')
   await expectClosed(page)
   expect(await copies.jsonValue()).toEqual(['64×48'])
-  await settings(page)
+  await settings(page, 'JPEG')
   await expectPressed(page, '选中对象', 'JPEG', '居中裁切')
   await expect(field(page, '压缩质量')).toHaveValue('42')
   await expect(page.getByRole('dialog')).toContainText('输出尺寸 64 × 48 px')
@@ -196,7 +197,7 @@ for (const [scope, format, invalid, endpoint, key] of [
     await button(page, '复制为 PNG').click()
     await expect(page.locator('.notice')).toContainText('不支持复制图片')
     await expectClosed(page)
-    await settings(page)
+    await settings(page, format)
     await expectPressed(page, scope, format)
     await expect(quality).toHaveValue(invalid)
 
@@ -220,11 +221,14 @@ for (const [scope, format, invalid, endpoint, key] of [
 test('dismissing a retry does not bring back a previous copy error', async ({ page }) => {
   await settings(page)
   await button(page, 'JPEG').click()
+  await button(page, '2×').click()
+  await field(page, '压缩质量').fill('63')
   await button(page, '复制为 PNG').click()
   await expect(page.locator('.notice')).toContainText('不支持复制图片')
   await expectClosed(page)
-  await settings(page)
-  await expectPressed(page, 'JPEG')
+  await settings(page, 'JPEG')
+  await expectPressed(page, 'JPEG', '2×')
+  await expect(field(page, '压缩质量')).toHaveValue('63')
   await page.keyboard.press('Escape')
   await expectClosed(page)
   await expect(page.locator('.notice')).toHaveCount(0, { timeout: 750 })
@@ -234,9 +238,18 @@ test('dismissing a retry does not bring back a previous copy error', async ({ pa
 test('Ctrl+E exports the board independently of a pending custom retry', async ({ page }) => {
   await failWebP(page)
   await download(page, 320, 160, () => page.keyboard.press('Control+e'))
-  await settings(page)
+  await settings(page, 'WebP')
   await expectPressed(page, '选中对象', '2×', 'WebP')
   await expect(field(page, '压缩质量')).toHaveValue('67')
+})
+
+test('6A 改选格式不会被失败草稿覆盖，仍保留范围与尺寸', async ({ page }) => {
+  await failWebP(page)
+  await settings(page, 'JPEG')
+  await expectPressed(page, '选中对象', '2×', 'JPEG')
+  await expect(field(page, '压缩质量')).toHaveValue('67')
+  await button(page, '取消').click()
+  await expectFreshSettings(page)
 })
 
 test('editing the selected layer discards a pending export retry', async ({ page }) => {

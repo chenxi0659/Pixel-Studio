@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
 import type { Layer } from '../src/model'
 import { enterEditor } from './enterEditor'
+import { exportBoard } from './png-helpers'
 
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
 const field = (p: Page, name: string) => p.getByLabel(name, { exact: true })
@@ -53,7 +54,7 @@ async function adjust(page: Page, name: string, value: number) {
 
 async function exported(page: Page) {
   const download = page.waitForEvent('download')
-  await page.locator('header').getByText('导出 PNG').click()
+  await exportBoard(page)
   const { width, height, data } = PNG.sync.read(await readFile(await (await download).path()))
   expect([width, height]).toEqual([1920, 1080])
   await expect(page.locator('.operation')).toHaveCount(0)

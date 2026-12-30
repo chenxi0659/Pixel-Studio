@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { test, expect, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
 import { enterEditor } from './enterEditor'
+import { exportBoard } from './png-helpers'
 
 const red = [255, 0, 0, 255],
   green = [0, 255, 0, 255],
@@ -48,7 +49,7 @@ async function configure(page: Page, mode: string) {
 }
 async function exported(page: Page, w: number, h: number) {
   const next = page.waitForEvent('download')
-  await page.locator('header').getByText('导出 PNG').click()
+  await exportBoard(page)
   const { width, height, data } = PNG.sync.read(await readFile(await (await next).path()))
   expect([width, height]).toEqual([w, h])
   await expect(page.locator('.operation')).toHaveCount(0)

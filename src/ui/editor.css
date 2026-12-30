@@ -202,8 +202,20 @@ body {
 .ps-actions {
   gap: 6px;
 }
-.ps-actions .ps-normal + .ps-normal {
-  margin-inline: 3px;
+.ps-formats {
+  display: flex;
+  gap: 3px;
+}
+.ps-formats .ps-normal {
+  padding-inline: 10px;
+}
+@media (max-width: 1080px) {
+  .ps-formats .ps-normal {
+    padding-inline: 7px;
+  }
+  .ps-formats svg {
+    display: none;
+  }
 }
 .ps-actions i,
 .ps-status i {
