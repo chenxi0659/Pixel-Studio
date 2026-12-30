@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 3 · 预设蒙版 · 2026-12-30
 
+- **报告 34 · 3G 验收通过** F 用 `python -B` 独立比对 `.tools/3g-start-list.json`、14 份报告、各目录 `.last-run.json` 和 Git `d6fa267`。49 文件、377 个唯一 ID、套件、标题与源码位置一致，均 `msedge`，每项单次 `passed`，重试、跳过、波动、意外、遗漏、重复均为 0。`entry`、`child`、`imports`、`crop` 中断目录未计入。双 worker `files` 21.406 秒：privacy 10、project 14；`ui` 11.449 秒：sampler 2、text-placement 8、tone-composite 1、tooltip 5、transform-budget 2。G 复核 §12.1 和 §18，未发现阻塞。19 项启动已包含在全量内。真实 Windows 最近项目见报告 29；原生索引占用时可能显示空列表，模拟 IPC 报错的提示只覆盖接口失败。未实测本版 V3 桌面双写、强退与安装包。
 - **报告 33** 接手 `1d69bf4` 时已有 `files` 24、`ui` 18。执行 `node .tools/3g-run.cjs check`，`d6fa267` 共 14 批 49 文件 377/377，pending 为空。`git diff --name-only d6fa267 HEAD` 仅文档，工作区干净，`Get-FileHash` 核对 release EXE 与报告 29 的 SHA-256 一致。没有重跑两批、构建或桌面专项。
 - **报告 32** 三 worker `layers` 41；`crop` 中断无 JSON，双 worker `masks` phase2-independent、phase2 22 补齐；双 worker `text` 27、`pixels` 23 全过。十二批 42 文件 335/377。
 - **报告 31** 三 worker `art` 43、`export` 28；`imports` 退出 4294967295 无 JSON。双 worker `budget` import-budget 和 layer-budget 10、`refs` ink、layer-references、marker、opaque 25 补齐。八批 30 文件 222/377。
