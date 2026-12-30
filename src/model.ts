@@ -200,6 +200,7 @@ export type PresetMotion =
   | { kind: 'image'; anchor: UV; factor: number; delta?: UV }
 export type PresetChange =
   | PresetMotion
+  | { kind: 'unlockBackground'; target: 'image' | 'redactions' }
   | {
       kind: 'background'
       value: 'transparent' | 'solid' | 'image'

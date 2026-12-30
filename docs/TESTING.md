@@ -2,6 +2,8 @@
 
 ## 2.0 阶段 3 · 预设蒙版 · 2026-12-30
 
+- **报告 05** `e5d5613` 后 `pnpm.cmd e2e tests/preset-storage.spec.ts -g 'V3 图片背景' --workers=1 --reporter=dot` 输出到 `.tools/3e-lock-before` 0/1（透明按钮仍可用），修后 `3e-lock-after` 1/1。F 编辑单测首轮 23/25，修正校验后项目引用，25/25。G 只读内存探针验证三类替换拒绝 33、解锁后成功 12、V3 往返 4、React 静态组合 8。主线 `pnpm.cmd typecheck`、`pnpm.cmd lint`、五文件 Prettier、`pnpm.cmd test --reporter=dot` 59 文件 659、`pnpm.cmd build`，Rust fmt、离线 24、Python `-B` 15 通过。`pnpm.cmd tauri build --no-bundle -- -j 3` 首次与 Edge 同时中断，单独复跑成功，EXE 及体积见报告 05。
+- 修后 `node .tools/3e-run.cjs list` 用独立 `.tools/3e-lock-` 前缀，47 文件 343 项。`node .tools/3e-run.cjs <批名> <并发> <文件名不含扩展名…>` 经 `pnpm.cmd e2e tests/<文件>.spec.ts … --reporter=dot,json --workers=N --output=.tools/3e-lock-<批名>` 写 JSON，`check` 查清单 ID、文件、标题、唯一单次通过及 `.last-run.json`。双 worker `interactions` preset-interaction、preset-storage 19，三 worker `render` 另外五份预设 17。`presets`、`migrate` 宿主退出 4294967295 无 JSON，未计。
 - **报告 03–04** `cba4c5c` 后接回 7 份源码和测试，主线强化断言。`pnpm.cmd typecheck`、`pnpm.cmd lint`、七文件 Prettier 和 `pnpm.cmd test --reporter=dot` 59 文件 656/656。`node .tools/3e-run.cjs list` 47 文件 342 项，`check` 核入同源码调色 7、标注 6、自动拼图 8。双 worker `interactions` 预设交互和存档 18，三 worker `render` 其余五份预设和 color-adjustments 21，通过 60/342。`recovery` 退出 4294967295 无 JSON 不计。G 只读内存检查 150 组恢复按钮及拦截组合通过；另复现锁定图片背景仍能换为透明、纯色和新图。
 - **报告 112、01–02（历史）** 预设 127 单测与两文件 Edge 17 项通过，之后新增背景恢复。全量 656、类型、Lint、前端、Rust fmt 和 24、Python 15、`pnpm.cmd tauri build --no-bundle` 通过。EXE 23,105,538 字节，哈希见报告 02，未实跑。报告 112 对命中范围的说明需区分：普通父层为 Fabric 9 px 方形角点，7 px 为预设编辑态窗口半径。
 

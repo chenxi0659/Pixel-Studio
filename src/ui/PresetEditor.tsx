@@ -1,5 +1,6 @@
 import { memo, useLayoutEffect, useRef } from 'react'
 import { ChevronDown, Frame, Image } from 'lucide-react'
+import { backgroundLock } from '../core/presetEdit'
 import { isImageLayer } from '../core/references'
 import { useEditor } from '../core/store'
 import type { Layer, PresetEdit, PresetFrame, PresetMask } from '../model'
@@ -94,6 +95,7 @@ const OtherPictures = memo(function OtherPictures() {
 function Background({ mask }: { mask: PresetMask }) {
   const { updatePreset } = useEditor.getState()
   const { background, windows } = mask
+  const lock = backgroundLock(background)
   const color = background.kind === 'solid' ? background.color : '#ffffff'
   const fill = (color: string) => updatePreset({ kind: 'background', value: 'solid', color })
   return (
@@ -101,10 +103,23 @@ function Background({ mask }: { mask: PresetMask }) {
       <p>
         预设背景 <small>固定在初始布局范围内</small>
       </p>
+      {lock && (
+        <>
+          <small>更换背景前请先解锁。解锁只影响背景副本，打码的显隐保持不变。</small>
+          <Button
+            size="small"
+            variant="outline"
+            onClick={() => updatePreset({ kind: 'unlockBackground', target: lock })}
+          >
+            {lock === 'image' ? '解锁背景图片' : '解锁背景全部打码层'}
+          </Button>
+        </>
+      )}
       <div className="ps-fields">
         <Button
           size="small"
           variant="outline"
+          disabled={!!lock}
           aria-pressed={background.kind === 'transparent'}
           onClick={() => updatePreset({ kind: 'background', value: 'transparent' })}
         >
@@ -113,6 +128,7 @@ function Background({ mask }: { mask: PresetMask }) {
         <Button
           size="small"
           variant="outline"
+          disabled={!!lock}
           aria-pressed={background.kind === 'solid'}
           onClick={() => fill(color)}
         >
@@ -129,6 +145,7 @@ function Background({ mask }: { mask: PresetMask }) {
           <Image />
           <select
             aria-label="背景图片来源"
+            disabled={!!lock}
             title={background.kind === 'image' ? background.image.name : undefined}
             value=""
             onChange={(event) =>

@@ -465,6 +465,47 @@ test('切到无隐藏打码的子图时仍能从图片属性恢复背景打码',
   expect(await readCovers()).toEqual([undefined, { locked: true }])
 })
 
+test('V3 图片背景和打码分别解锁后才可替换，撤销还原两层锁与隐藏状态', async ({ page }) => {
+  const project = structuredClone(preset)
+  const { background, windows } = project.layers[0].preset!
+  if (background.kind !== 'image') throw Error('测试需要图片背景')
+  delete windows[0].image.redactions
+  background.image.locked = true
+  background.image.redactions = [{ ...region, layerState: { locked: true, hidden: true } }]
+  await openArchive(page, makeArchive(project), 1)
+  await page.locator('[data-layer=parent] .ps-name').click()
+  await button(page, '编辑预设').click()
+  const transparent = button(page, '透明')
+  const solid = button(page, '纯色')
+  const source = page.getByLabel('背景图片来源')
+  const unlockImage = button(page, '解锁背景图片')
+  const unlockCovers = button(page, '解锁背景全部打码层')
+  const show = button(page, '显示全部打码层')
+  for (const unlock of [unlockImage, unlockCovers]) {
+    await expect(transparent).toBeDisabled()
+    await expect(solid).toBeDisabled()
+    await expect(source).toBeDisabled()
+    await unlock.click()
+  }
+  await expect(show).toBeVisible()
+  await expect(solid).toBeEnabled()
+  await expect(source).toBeEnabled()
+  await transparent.click()
+  await expect(show).toHaveCount(0)
+  await page.keyboard.press('Control+z')
+  await expect(show).toBeVisible()
+  await expect(transparent).toBeEnabled()
+  await page.keyboard.press('Control+z')
+  await expect(unlockCovers).toBeVisible()
+  await page.keyboard.press('Control+z')
+  await expect(unlockImage).toBeVisible()
+  await show.click()
+  await expect(unlockImage).toBeVisible()
+  await unlockImage.click()
+  await expect(unlockCovers).toBeVisible()
+  await expect(transparent).toBeDisabled()
+})
+
 test('3E 打开 V3 后自动与手动保存共用原授权，撤销重做同步同版项目和草稿', async ({ page }) => {
   await startBoth(page)
   const calls = await decodeCount(page)

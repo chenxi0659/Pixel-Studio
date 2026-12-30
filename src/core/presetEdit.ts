@@ -75,13 +75,44 @@ export function resumePreset(layer: Layer | undefined, windowId?: string): Prese
   }
 }
 
+export function backgroundLock(background: PresetBackground) {
+  if (background.kind !== 'image') return
+  if (background.image.locked) return 'image'
+  if (background.image.redactions?.some((r) => r.layerState?.locked)) return 'redactions'
+}
+
+/** Showing a cover and unlocking it are separate edits. Preserve the other flag. */
+function clearCoverFlag(image: PresetWindow['image'], flag: 'hidden' | 'locked') {
+  if (!image.redactions?.some((r) => r.layerState?.[flag])) return image
+  const redactions = image.redactions.map((r) => {
+    if (!r.layerState?.[flag]) return r
+    const next = { ...r }
+    const state = { ...r.layerState }
+    delete state[flag]
+    if (state.hidden || state.locked) next.layerState = state
+    else delete next.layerState
+    return next
+  })
+  return { ...image, redactions }
+}
+
 function backgroundFor(
   layers: Layer[],
   parent: PresetParent,
-  change: Extract<PresetChange, { kind: 'background' }>,
+  change: Extract<PresetChange, { kind: 'background' | 'unlockBackground' }>,
 ): PresetBackground {
   const { preset } = parent
   const current = preset.background
+  const lock = backgroundLock(current)
+  if (change.kind === 'unlockBackground') {
+    if (current.kind !== 'image' || !lock || change.target !== lock) return current
+    const image =
+      lock === 'image'
+        ? { ...current.image, locked: undefined }
+        : clearCoverFlag(current.image, 'locked')
+    return { kind: 'image', image }
+  }
+  if (lock) throw Error('请先解锁背景图片及其打码层，再更换背景')
   if (change.value === 'transparent')
     return current.kind === 'transparent' ? current : { kind: 'transparent' }
   if (change.value === 'solid') {
@@ -107,25 +138,14 @@ function backgroundFor(
 
 /** Only clear the hidden flag. IDs, lock state, geometry and shared assets stay intact. */
 export function showPresetRedactions(preset: PresetMask, windowId?: string): PresetMask {
-  function show(image: PresetWindow['image']) {
-    if (!image.redactions?.some((r) => r.layerState?.hidden)) return image
-    const redactions = image.redactions.map((r) => {
-      if (!r.layerState?.hidden) return r
-      const next = { ...r }
-      if (r.layerState.locked) next.layerState = { locked: true }
-      else delete next.layerState
-      return next
-    })
-    return { ...image, redactions }
-  }
   const windows = preset.windows.map((item) => {
     if (windowId !== undefined && item.id !== windowId) return item
-    const image = show(item.image)
+    const image = clearCoverFlag(item.image, 'hidden')
     return image === item.image ? item : { ...item, image }
   })
   let { background } = preset
   if (windowId === undefined && background.kind === 'image') {
-    const image = show(background.image)
+    const image = clearCoverFlag(background.image, 'hidden')
     if (image !== background.image) background = { ...background, image }
   }
   if (background === preset.background && windows.every((w, i) => w === preset.windows[i]))
@@ -170,7 +190,7 @@ function pictureFor(
 function changeMask(layers: Layer[], edit: PresetEdit, change: PresetChange): PresetMask {
   const { parent, windowId } = edit
   const { preset } = parent
-  if (change.kind === 'background') {
+  if (change.kind === 'background' || change.kind === 'unlockBackground') {
     const background = backgroundFor(layers, parent, change)
     return background === preset.background ? preset : { ...preset, background }
   }

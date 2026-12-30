@@ -542,6 +542,32 @@ it('clears hidden state while preserving a redaction lock', () => {
   })
 })
 
+const unlockImage = { kind: 'unlockBackground', target: 'image' } as const
+const unlockCovers = { kind: 'unlockBackground', target: 'redactions' } as const
+const replacements = [
+  { kind: 'background', value: 'transparent' },
+  { kind: 'background', value: 'solid', color: '#123456' },
+  { kind: 'background', value: 'image', sourceId: 'above' },
+] as const
+
+function backgroundImage() {
+  const { background } = parent().preset
+  if (background.kind !== 'image') throw Error('预设缺少图片背景')
+  return background.image
+}
+
+function rejectBackgroundChanges(...changes: PresetChange[]) {
+  const check = unchanged()
+  const edit = get().presetEdit
+  const original = structuredClone(edit)
+  for (const change of changes) {
+    expect(get().updatePreset(change), JSON.stringify(change)).toBe(false)
+    expect(get().presetEdit).toBe(edit)
+    expect(edit).toEqual(original)
+    check()
+  }
+}
+
 it('resolves background sources by picture ID and preserves both the original and its cover', () => {
   const before = loadPreset()
   expect(get().editPreset('mask')).toBe(true)
@@ -565,10 +591,132 @@ it('resolves background sources by picture ID and preserves both the original an
     expect(get().project.layers[3]).toBe(before.layers[3])
     expect(captureProject(get().project).files).toHaveLength(3)
     steps.push(get().project)
+    if (source.redactions?.some((cover) => cover.layerState?.locked)) {
+      expect(get().updatePreset(unlockCovers)).toBe(true)
+      expect(backgroundImage().redactions![0].layerState).toBeUndefined()
+      expect(source.redactions[0].layerState).toEqual({ locked: true })
+      steps.push(get().project)
+    }
   }
   expect(get().updatePreset({ kind: 'background', value: 'transparent' })).toBe(true)
   expect(parent().preset.background).toEqual({ kind: 'transparent' })
   checkEditHistory(...steps, get().project)
+})
+
+it('unlocks only the preview background copy and applies the entire preview in one step', () => {
+  expect(get().patchRedaction('redaction:low:cover', { visible: false })).toBe(true)
+  const source = get().project
+  const original = structuredClone(source)
+  const check = unchanged()
+  expect(get().beginPreset(slots)).toBe(true)
+  rejectBackgroundChanges(unlockImage, unlockCovers)
+  expect(get().updatePreset({ kind: 'background', value: 'image', sourceId: 'low' })).toBe(true)
+  const copy = structuredClone(backgroundImage())
+  const windows = structuredClone(parent().preset.windows)
+  expect(copy.redactions![0].layerState).toEqual({ hidden: true, locked: true })
+  rejectBackgroundChanges(unlockImage, ...replacements)
+  expect(get().updatePreset(unlockCovers)).toBe(true)
+  expect(backgroundImage()).toEqual({
+    ...copy,
+    redactions: [{ ...copy.redactions![0], layerState: { hidden: true } }],
+  })
+  rejectBackgroundChanges(unlockCovers)
+  expect(parent().preset.windows).toEqual(windows)
+  expect(source).toEqual(original)
+  check()
+  const preview = parent()
+  expect(get().applyPreset()).toBe(true)
+  const applied = get().project
+  expect(applied.layers[2]).toEqual(preview)
+  get().undo()
+  expect(get().project).toBe(source)
+  expect(get().project).toEqual(original)
+  get().redo()
+  expect(get().project).toBe(applied)
+})
+
+function loadLockedBackground(withCovers: boolean) {
+  const saved = structuredClone(loadPreset({ locked: true }))
+  const preset = saved.layers[2].preset!
+  const image = structuredClone(preset.windows[0].image)
+  image.id = 'background'
+  const cover = image.redactions![0]
+  if (withCovers) {
+    image.redactions = [
+      { ...cover, id: 'free', layerState: undefined },
+      { ...cover, id: 'hidden', layerState: { hidden: true, locked: true } },
+      cover,
+    ]
+  } else delete image.redactions
+  saved.layers[2].preset = { ...preset, background: { kind: 'image', image } }
+  const project = validateProject(saved)
+  get().loadProject(project)
+  expect(get().editPreset('mask')).toBe(true)
+  return project
+}
+
+it('blocks every replacement of a locked background even without covers', () => {
+  const saved = loadLockedBackground(false)
+  rejectBackgroundChanges(...replacements, unlockCovers)
+  expect(get().updatePreset(unlockImage)).toBe(true)
+  expect(backgroundImage().locked).toBeFalsy()
+  const unlocked = get().project
+  rejectBackgroundChanges(unlockImage, unlockCovers)
+  expect(get().updatePreset({ kind: 'background', value: 'solid', color: '#123456' })).toBe(true)
+  rejectBackgroundChanges(unlockImage, unlockCovers)
+  get().undo()
+  expect(get().project).toBe(unlocked)
+  get().undo()
+  expect(get().project).toBe(saved)
+  expect(backgroundImage().locked).toBe(true)
+})
+
+it('requires separate image and cover unlocks, preserving hidden flags, window locks and redo', () => {
+  const saved = loadLockedBackground(true)
+  const original = structuredClone(saved)
+  const copy = structuredClone(backgroundImage())
+  rejectBackgroundChanges(unlockCovers, ...replacements)
+  expect(get().updatePreset(unlockImage)).toBe(true)
+  const imageUnlocked = get().project
+  expect(backgroundImage().locked).toBeFalsy()
+  expect(backgroundImage().redactions).toEqual(copy.redactions)
+  expect(parent().preset.windows).toEqual(original.layers[2].preset!.windows)
+  expect(imageUnlocked.layers[2]).toEqual(parent())
+  rejectBackgroundChanges(unlockImage, ...replacements)
+  expect(get().updatePreset(unlockCovers)).toBe(true)
+  const allUnlocked = get().project
+  const [free, hidden, visible] = copy.redactions!
+  expect(backgroundImage().redactions).toEqual([
+    free,
+    { ...hidden, layerState: { hidden: true } },
+    { ...visible, layerState: undefined },
+  ])
+  expect(parent().preset.windows).toEqual(original.layers[2].preset!.windows)
+  expect(allUnlocked.layers[2]).toEqual(parent())
+  rejectBackgroundChanges(unlockImage, unlockCovers)
+  expect(get().updatePreset({ kind: 'background', value: 'image', sourceId: 'above' })).toBe(true)
+  const replaced = get().project
+  expect(backgroundImage().assetId).toBe(original.layers[3].assetId)
+  expect(saved).toEqual(original)
+  for (const step of [allUnlocked, imageUnlocked, saved]) {
+    get().undo()
+    expect(get().project).toBe(step)
+    expect(parent()).toEqual(step.layers[2])
+    if (step === imageUnlocked) {
+      expect(backgroundImage().locked).toBeFalsy()
+      expect(backgroundImage().redactions).toEqual(copy.redactions)
+      rejectBackgroundChanges(...replacements)
+    }
+  }
+  expect(get().canUndo).toBe(false)
+  expect(draftProject()).toBeNull()
+  for (const step of [imageUnlocked, allUnlocked, replaced]) {
+    get().redo()
+    expect(get().project).toBe(step)
+    expect(parent()).toEqual(step.layers[2])
+    expect(draftProject()).toBe(step)
+  }
+  expect(get().canRedo).toBe(false)
 })
 
 it('uses pointer-down deltas after collision and reprojects the window union without moving the background', () => {

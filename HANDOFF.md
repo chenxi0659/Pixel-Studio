@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 3E 预设专项已过，接背景锁保护
+# Pixel Studio 2.0 · 2026-12-30 · 3E 背景锁已修，Edge 36/343
 
-[速读](QUICK_READ.md) · [报告 04](速读报告/2026-12-30-04-预设专项通过与背景锁复现.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 05](速读报告/2026-12-30-05-背景解锁与预设全套通过.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
 
@@ -8,15 +8,15 @@
 
 ## B. 已完成改动
 
-`main` `cba4c5c` 后接回 store、model、PresetEditor、PrivacyPanel 与三份预设测试。主线采纳 F 的建议，补四角重做、单图与全部打码恢复、项目历史与锁的精确断言。G 的 150 组静态组合通过，但锁定图片背景仍可被替换。未推送。
+`main` `e5d5613` 接回恢复入口与三份测试。之后主线修 `presetEdit.ts`、`model.ts`、`PresetEditor.tsx` 和 `preset-storage.spec.ts`，F 补 `preset-edit.test.ts`，G 已独立复验。图片背景和打码分步解锁，不动原图、窗口或显隐。未推送。
 
 ## C. 实测结果
 
-修背景锁前 `.tools/3e-final-` 的 `interactions` 18/18、`render` 21/21，累计 60/342；`recovery` 中断无 JSON 不计。主线复验 Vitest 59 文件 656/656、类型、Lint、七文件格式。报告 01–02 的前端、Rust fmt 和 24、Python 15、Tauri 构建通过；复核 EXE 哈希一致，未实跑。主 JS 944.58 kB 体积提示仍在。
+修后 `.tools/3e-lock-` 清单 47 文件 343 项，`interactions` 19、`render` 17，七份预设已全过。类型、Lint、格式、Vitest 59 文件 659/659、前端、Rust fmt 和 24、Python 15、Tauri 默认优化构建通过，EXE 未实跑。详见[报告 05](速读报告/2026-12-30-05-背景解锁与预设全套通过.md)。
 
 ## D. 下一步
 
-1. `presetEdit.backgroundFor` 和 `PresetEditor` 防止替换锁定背景、带锁定打码的背景。显式解锁副本不影响原件或隐藏状态，须验撤销重做。修改业务后用独立前缀重新验收，修前 60 项不能混入。勿重查报告 112 的角点或旧清单。
+1. 先 `node .tools/3e-run.cjs check`，只跑 pending。清单与辅助脚本已切换为 `3e-lock-`。`presets` 和 `migrate` 宿主中断，无 JSON 不计。用 `node .tools/3e-run.cjs restore 2 migration phase4-recovery`、`node .tools/3e-run.cjs modes 1 autosave-modes` 续跑，随后按新批次名分批核对。不要混入修前 `3e-final-` 60 项。
 2. Edge 通过后更新 `docs/TESTING.md`、`docs/UPGRADE_MATRIX.md`、`docs/ROADMAP.md`、`docs/PROGRESS.md`、本交接和速读报告，审阅全部未提交文件后提交但不推送。3F 前继续拒绝剪切与删除预设。
 
 ## E. 约束与排雷
