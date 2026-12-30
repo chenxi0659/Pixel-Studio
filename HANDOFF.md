@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 3F 解除预设专项
+# Pixel Studio 2.0 · 2026-12-30 · 3F 解散已验证，接数量重排
 
-[速读](QUICK_READ.md) · [报告 12](速读报告/2026-12-30-12-解除预设与背景锁专项.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 13](速读报告/2026-12-30-13-解散容量与事务验证.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
 
@@ -8,15 +8,15 @@
 
 ## B. 已完成改动
 
-`main` 接手 `4390b9c`，`5bc80b1` 记开工。主线实现 `store.remove` 和父属性「解除预设」，支持混选、父位保图和背景锁保护；含预设剪切继续拒绝。C/G 完成只读分析，G 指出的子图全部不可编辑时无法解锁已补入口。F 的 `tests/preset-dissolve.test.ts` 待合入。
+`main` `dc85604` 实现 `store.remove` 和「解除预设」，支持混选、父位保图和背景锁保护；含预设剪切拒绝。F 的 `tests/preset-dissolve.test.ts` 随本单入库。下一批在途：主线 `model.ts` 约定 `beginPresetReflow`、`changePresetPicture`，C 数量 UI，F 重排测试。
 
 ## C. 实测结果
 
-主线父层、历史和编辑 52/52；Edge 解除、双父和全锁 3/3，含真实草稿和归档重开、模拟 IPC 同版双写。两个文件合跑宿主退出不计，等阶段全量统一覆盖。局部 ESLint 通过，类型检查撞到 F 在编测试的两个未使用导入，待复验。未做本版构建和全量。
+解散事务先红后绿，F 11/11，主线追加未选父目标后 12/12，含真实清单超限拒绝。类型复验通过（新增重排合同前）。另三套 52/52、Edge 3/3；两个文件合跑宿主退出不计，阶段全量统一覆盖。未构建、未全量。
 
 ## D. 下一步
 
-先合入 F 测试并复验类型。再在 `presetEdit` 复用创建预览的历史与文件保护，记录原编辑、移出图片和消耗的普通层。`canvas/engine.ts` 同父进出预览也要核对层栈。重排后按图片 ID 回选，预览取消回原编辑。后接替换、交换和复用。
+主线写 `presetReflow.ts`、`presetCommands.ts`，按原背景框布局，`presetEdit.reflow` 复用创建预览保护，同父进出预览也要在 `canvas/engine.ts` 重建层栈。预览取消回原编辑，应用一步。替换、交换和复用入口归主线 `PresetImage.tsx`；C 负责 `PresetChooser`、`PresetEditor`、`PresetCount` 和 `preset.css`；F 仅 `tests/preset-reflow.test.ts`。
 
 ## E. 约束与排雷
 
