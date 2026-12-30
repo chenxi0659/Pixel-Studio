@@ -2,6 +2,8 @@
 
 ## 2.0 阶段 4 · 艺术拼贴 · 2026-12-30
 
+- **报告 38** `a7e31e4` 首次 Tauri 和合批 Edge `art` 中断，单独 `-j 2` release 59.39 秒，EXE 23,284,348 字节 `0D804DAD…80E8E479`。`4a-board-` 的 `arrange` 3、`startup` 19、`canvas` 25（补 `render` 中断）、`child` 26，73/380 冻结。G 只读核对布局、store、键盘和画布路径，内存 10,000 组中 8,394 个成功组重放无误；16 组事务及 V2 往返、百图历史通过。
+- F 用 `.tools/4a-f37/short.mjs` 发现 1080 方板双 400×300 图，重心 seed 75 → 堆叠 1 → 重心 75，倾角 45、散落 100 时偏移 184.715404 px。主线新回归先失败，再仅在最终侧边比较允许 `8 × Number.EPSILON × 最大包围边长` 的误差。F 复验偏移 1.14×10⁻¹³ px，`sides.mjs` 核算 87,917 个位置，77 个选边误差清零。修后三套重排 50/50、64 文件 744/744、类型、Lint、两文件格式和前端构建通过；JS 975.09 kB 有体积提示。
 - **报告 37** `pnpm.cmd test src/core/artLayout.test.ts tests/art-rearrange.test.ts tests/art-compat.test.ts --reporter=dot` 三套 49 项，`pnpm.cmd test --reporter=dot` 64 文件 743 项，`pnpm.cmd typecheck`、`pnpm.cmd lint`、九文件 Prettier、`pnpm.cmd build` 通过。主 JS 975.04 kB 有体积提示。V1/V2 使用真实 PNG 包，单测替代 Image 解码，比较重开素材字节。接手时 `.tools/4a-entry-36` 两项失败，`4a-stage-37`、`4a-repeat-37`、`4a-precision-37` 仅余通过标记，均不计入正式清单。
 
 ## 2.0 阶段 3 · 预设蒙版 · 2026-12-30

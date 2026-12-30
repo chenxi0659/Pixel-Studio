@@ -62,8 +62,8 @@ function place(
     layer.height = h * length
     return visibleBounds(layer, angle)
   }
-  const fits = (bounds: Board, area: Area) =>
-    bounds.width <= area.width && bounds.height <= area.height
+  const fits = (bounds: Board, area: Area, tolerance = 0) =>
+    bounds.width <= area.width + tolerance && bounds.height <= area.height + tolerance
   const fitsAny = (bounds: Board) => areas.some((area) => fits(bounds, area))
 
   // Give narrower photos a little more length so they have comparable visual weight.
@@ -103,12 +103,14 @@ function place(
   if (inset > 0 && Math.min(layer.width, layer.height) < inset + 1)
     throw Error('缩小后描边会遮住图片，请减小描边宽度或扩大画板')
 
-  // Choose the closest feasible position for the entire decorated frame.
+  // Fit strictly above. Only when comparing sides, allow for rounding of equal
+  // extents (e.g. sin and cos at 45°) so a tiny difference can't discard a side.
+  const tolerance = 8 * Number.EPSILON * Math.max(bounds.width, bounds.height)
   const left = cx - bounds.width / 2
   const top = cy - bounds.height / 2
   let best = Infinity
   for (const area of areas) {
-    if (!fits(bounds, area)) continue
+    if (!fits(bounds, area, tolerance)) continue
     const x = Math.min(area.left + area.width - bounds.width, Math.max(area.left, left))
     const y = Math.min(area.top + area.height - bounds.height, Math.max(area.top, top))
     const distance = Math.hypot(x - left, y - top)

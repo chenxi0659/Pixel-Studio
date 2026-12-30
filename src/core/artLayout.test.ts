@@ -120,6 +120,24 @@ it('keeps both sides available when identical decorated squares just fit', () =>
   expect(new Set(result.map(({ x, y }) => `${x}:${y}`)).size).toBe(photos.length)
 })
 
+it('keeps the nearer side at 45 degrees after switching layouts and back', () => {
+  const photos = pictures(2).map((l, i) => ({
+    ...l,
+    id: i ? 'b' : 'a',
+    width: 400,
+    height: 300,
+  }))
+  const square = { width: 1080, height: 1080 }
+  const focus = { mode: 'focus', seed: 75, tilt: 45, spread: 100 } as const
+  const first = checked(photos, square, focus)
+  const stack = checked(first, square, { ...focus, mode: 'stack', seed: 1 })
+  const again = checked(stack, square, focus)
+  expect(first[1].rotation).toBe(-45)
+  expect(first[1].x).toBeCloseTo(again[1].x, 8)
+  expect(first[1].y).toBeCloseTo(again[1].y, 8)
+  expect(first[1].y).toBeCloseTo(654.0914, 4)
+})
+
 it.each(['stack', 'focus'] as const)(
   '%s fits the minimum board and 100 decorated images',
   (mode) => {
