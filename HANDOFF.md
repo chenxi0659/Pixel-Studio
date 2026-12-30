@@ -1,6 +1,6 @@
 # Pixel Studio 2.0 · 2026-12-30 · 3G 桌面重启通过，Edge 全量中
 
-[速读](QUICK_READ.md) · [报告 31](速读报告/2026-12-30-31-调色绘制与导入导出通过.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 32](速读报告/2026-12-30-32-图层裁剪文字与像素通过.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
 
@@ -12,11 +12,11 @@
 
 ## C. 实测结果
 
-类型、Lint、694 单测、Rust fmt 和 35、Python 15、前端与 Tauri 构建、隔离 WebView2 `--recent` 均通过。详见[测试](docs/TESTING.md)。`.tools/3g-start-` 基线 `d6fa267`，八批 30 文件 222/377；`entry`、`child`、`imports` 中断均已补齐。
+类型、Lint、694 单测、Rust fmt 和 35、Python 15、前端与 Tauri 构建、隔离 WebView2 `--recent` 均通过。详见[测试](docs/TESTING.md)。`.tools/3g-start-` 基线 `d6fa267`，十二批 42 文件 335/377；`entry`、`child`、`imports`、`crop` 中断均已补齐。
 
 ## D. 下一步
 
-`node .tools/3g-run.cjs check` 后接 `node .tools/3g-run.cjs layers 3 layer-context layer-style layer-tree`，再 `crop 2 phase2-independent phase2`、`text 2 phase3-regressions phase3-text`。只跑 pending，勿重建清单或重复桌面和构建。377 项全通过、唯一 ID 核实后更新矩阵和路线，完成 3G 验收。
+`node .tools/3g-run.cjs check` 后接 `node .tools/3g-run.cjs files 2 privacy project`、`node .tools/3g-run.cjs ui 2 sampler text-placement tone-composite tooltip transform-budget`。只跑 pending，勿重建清单或重复桌面和构建。377 项全通过、唯一 ID 核实后更新矩阵和路线，完成 3G 验收。
 
 ## E. 约束与排雷
 

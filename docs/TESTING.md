@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 3 · 预设蒙版 · 2026-12-30
 
+- **报告 32** 三 worker `layers` 41；`crop` 中断无 JSON，双 worker `masks` phase2-independent、phase2 22 补齐；双 worker `text` 27、`pixels` 23 全过。十二批 42 文件 335/377。
 - **报告 31** 三 worker `art` 43、`export` 28；`imports` 退出 4294967295 无 JSON。双 worker `budget` import-budget 和 layer-budget 10、`refs` ink、layer-references、marker、opaque 25 补齐。八批 30 文件 222/377。
 - **报告 30** `child` 退出 4294967295 无 JSON。`render` 三 worker 其余预设 25、`reopen` 双 worker preset-child 和 preset-storage 26，`recovery` 三 worker migration、phase4-recovery、autosave-modes 46 全过。与 `startup` 合计 116/377，已补齐 `entry` 和 `child`。
 - **报告 28–29 · 3G** 接回 `a084458` 启动 Edge 18/18；补充关闭和跳过操作后 `.tools/3g-close-red` 0/3 → `3g-close-fixed` 3/3。`cargo test --locked --offline --manifest-path src-tauri/Cargo.toml -j 1` 启动时索引独占 34/35 → 35/35，Rust fmt 通过。F `python -B scripts/test_smoke_clipboard_windows.py` 模拟 15/15，无系统剪贴板操作。类型、全量 Lint、`git diff --check`、61 文件 694 项 Vitest 通过。48 份新增或修改的前端、测试及脚本文件 Prettier 通过；五份旧测试 import-budget、phase2、phase3-regressions、phase3-text、project 经 `git show` 确认修改前就不符合格式，保留原有排版。
