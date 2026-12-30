@@ -133,10 +133,14 @@ function drawImageLayer(
     ctx.rotate(-angle)
     if (l.mask) ctx.translate((l.innerX ?? 0) * w, (l.innerY ?? 0) * h)
     const zoom = l.mask ? (l.innerZoom ?? 1) : 1
-    ctx.scale(l.flipX ? -1 : 1, l.flipY ? -1 : 1)
+    // Keep magnification in the matrix for the editor's original resampling.
+    // Apply reductions to the spans first: a tiny crop alone may overflow Canvas.
+    const magnify = Math.max(1, zoom)
+    const reduce = Math.min(1, zoom)
+    ctx.scale(l.flipX ? -magnify : magnify, l.flipY ? -magnify : magnify)
     // Panning can reveal pixels outside the crop, so always draw the full source.
-    const width = sourceSpan(w, zoom, c.width)
-    const height = sourceSpan(h, zoom, c.height)
+    const width = sourceSpan(w, reduce, c.width)
+    const height = sourceSpan(h, reduce, c.height)
     const x = -width * (c.x + c.width / 2)
     const y = -height * (c.y + c.height / 2)
     ctx.drawImage(source, x, y, width, height)

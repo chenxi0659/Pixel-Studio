@@ -106,13 +106,28 @@ test('preset source mapping matches the editor and detached PNG preserves covere
     ctx.restore()
     const pixels = () => ctx.getImageData(0, 0, canvas.width, canvas.height).data
     const before = pixels()
+    const parent: Layer = {
+      id: 'parent',
+      name: '预设',
+      visible: true,
+      opacity: 1,
+      ...preset.presetGeometry(draft),
+      preset: { ...draft, background: { kind: 'transparent' } },
+    }
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    drawProject(ctx, { ...project, version: 3, layers: [parent] })
+    const composed = pixels()
     const detached = preset.detachPresetImage(draft, 'left')
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    drawProject(ctx, { ...project, layers: [detached] })
+    const released = pixels()
     const png = await renderPng({ ...project, layers: [detached] })
     const bitmap = await createImageBitmap(png)
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     ctx.drawImage(bitmap, 0, 0)
     bitmap.close()
     const after = pixels()
+    let firstDifference
     let visible = 0,
       changed = 0,
       revealed = 0,
@@ -124,7 +139,22 @@ test('preset source mapping matches the editor and detached PNG preserves covere
       }
       visible++
       if (before[i] === 17 && before[i + 1] === 34 && before[i + 2] === 51) covered++
-      if (before.subarray(i, i + 4).some((v, channel) => after[i + channel] !== v)) changed++
+      if (
+        before.subarray(i, i + 4).some((v, channel) => {
+          const j = i + channel
+          return composed[j] !== v || released[j] !== v || after[j] !== v
+        })
+      ) {
+        firstDifference ??= {
+          x: (i / 4) % canvas.width,
+          y: Math.floor(i / 4 / canvas.width),
+          before: Array.from(before.subarray(i, i + 4)),
+          composed: Array.from(composed.subarray(i, i + 4)),
+          released: Array.from(released.subarray(i, i + 4)),
+          after: Array.from(after.subarray(i, i + 4)),
+        }
+        changed++
+      }
     }
 
     // A 10 px border becomes 1 px after a 10:1 reduction. Keeping it at 10 would hide the image.
@@ -175,6 +205,7 @@ test('preset source mapping matches the editor and detached PNG preserves covere
       maxError,
       visible,
       changed,
+      firstDifference,
       revealed,
       covered,
       unchanged: state === useEditor.getState(),
@@ -184,7 +215,7 @@ test('preset source mapping matches the editor and detached PNG preserves covere
   expect(result.visible).toBe(112 * 192)
   expect(result.covered).toBeGreaterThan(1000)
   expect(result.revealed).toBeGreaterThan(1000)
-  expect(result.changed).toBe(0)
+  expect(result.changed, JSON.stringify(result.firstDifference)).toBe(0)
   expect(result.innerPixel).toEqual([221, 34, 68, 255])
   expect(result.unmaskedPixel).toEqual(result.innerPixel)
   expect(result.centres).toEqual(result.controls)

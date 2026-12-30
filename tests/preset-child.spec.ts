@@ -307,7 +307,7 @@ test('3F 分离与减图共用预览，间距中可见完整移出图，应用�
   await reopen(page)
 })
 
-test('3F 交换和复用子图后独立调色，旧图回到预设下方，导出和重开一致', async ({ page }) => {
+test('3F 交换子图可一步撤销，重做后保存并重开保留交换结果', async ({ page }) => {
   const original = await state(page)
   const [left, right] = original.project.layers[0].preset!.windows
   await button(page, first).click()
@@ -319,10 +319,26 @@ test('3F 交换和复用子图后独立调色，旧图回到预设下方，导�
   await pixels(page, [60, 180, 360], [cyan, orange, blue])
   await page.keyboard.press('Control+z')
   expect((await state(page)).project).toEqual(original.project)
+  await page.keyboard.press('Control+y')
+  expect((await current(page)).mask).toEqual(swapped.mask)
+  await button(page, '退出编辑').click()
+  await reopen(page)
+  await pixels(page, [60, 180, 360], [cyan, orange, blue])
+})
+
+test('3F 复用子图后独立调色，旧图回到预设下方，导出和重开一致', async ({ page }) => {
+  const [left, right] = (await current(page)).mask.windows
+  await button(page, first).click()
+  const source = page.getByLabel('更换图片来源')
+  await source.selectOption(`window:${right.id}`)
+  await button(page, '交换图片').click()
+  await page.keyboard.press('Control+z')
+  expect((await state(page)).canRedo).toBe(true)
   await button(page, first).click()
   await source.selectOption(`window:${right.id}`)
   await button(page, '复用图片').click()
   const reused = await state(page)
+  expect(reused.canRedo).toBe(false)
   const [released, parent] = reused.project.layers
   expect(released.id).toBe(left.image.id)
   expect(parent.preset!.windows[0].image.id).not.toBe(right.image.id)
@@ -360,6 +376,8 @@ test('3F 用普通图替换子图，窄栏可操作，撤销和重做同时还�
   await button(page, '退出编辑').click()
   const png = await download(page, 480, 240, () => page.keyboard.press('Control+e'))
   expect(png.at(360, 120)).toEqual([255, 0, 0, 255])
+  await reopen(page)
+  await pixels(page, [120, 360], [blue, redPixel])
 })
 
 test('点第二张子图后拖动和滚轮只改图片，逐步撤销重做并退出', async ({ page }) => {

@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 3F 拆分像素差异已复现
+# Pixel Studio 2.0 · 2026-12-30 · 3F 拆分与换图重开通过
 
-[速读](QUICK_READ.md) · [报告 19](速读报告/2026-12-30-19-接回清单与拆分像素差异.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 20](速读报告/2026-12-30-20-拆分像素一致与三种换图重开.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
 
@@ -8,16 +8,16 @@
 
 ## B. 已完成改动
 
-`main` `ae6ee36`，接手时干净。已接回 `.tools/3f-final-` 清单和两批证据。F 只读独立核证，G 只读核对 §7 与验收范围。主线负责绘制、Edge、交接与 Git。
+`main` `e4a8bf7` 后修复 `src/render.ts` 放大采样，`preset.spec.ts` 逐像素比对四条路径，`preset-child.spec.ts` 分别核验三种换图存档。F/G 两名只读复核结束，已补交换撤销后复用、回选和写入说明。本机 `.tools/3f-run.cjs` 切到 `3f-center-`，明确核对实际 Edge 通道。
 
 ## C. 实测结果
 
-`check` 计入 `child` 25/357；`render` 24/25 整批排除。单跑 `preset.spec.ts:187` 再现 1 个像素变化，预期 0。报告 18 的 691 单测、类型、Lint、双构建和极值取色通过，EXE 未实跑，主 JS 有体积提示。
+四路像素严格一致，拆分与极值等 8/8，重开 3/3，追加撤销分支 1/1。类型、Lint、三文件格式、691 单测、双构建通过。原生 24、Python 15 沿用报告 16。主 JS 958.19 kB 有体积提示，EXE 未实跑。本版全量 Edge 待跑。
 
 ## D. 下一步
 
-先定位 `src/render.ts` 缩放、裁剪与 `detachPresetImage` 的采样差异，保留严格像素断言。联跑 `preset.spec.ts` 和 `preset-render.spec.ts`，修后前端、桌面构建及单测，提交修复后换新前缀全量 Edge，再更新 §7 矩阵与说明。勿重跑修前失败。
+先 `node .tools/3f-run.cjs check`。仅当 `Test-Path .tools/3f-center-base.txt` 为假才 `node .tools/3f-run.cjs list`。按 pending 跑 `node .tools/3f-run.cjs child 2 preset-child preset-storage`、`node .tools/3f-run.cjs render 3 preset-canvas preset-interaction preset-render preset-thumbnails preset`；其余分批参照 TESTING 报告 06–09。全过再更新 §7、§18 矩阵及说明。
 
 ## E. 约束与排雷
 
-`.tools` 被忽略，glob 空不代表没有证据，先用 `Get-ChildItem -Force .tools/3f-final-*`。不重跑旧 Windows 专项、3E 或 `3f-full-`。`Project` 唯一文档，预览不写历史和草稿，跨版本另存为。`pnpm.cmd`、Python `-B`、Edge 前台分批。勿碰系统剪贴板、用户进程、旧工作树、原 PDF、pyc，不推送发布、主动压缩或换模型。每次更新本单新增当日顺延报告。
+`.tools` 被忽略，glob 空不代表没有证据，用 `Get-ChildItem -Force .tools/3f-center-*`。只认新清单，旧 Windows 专项、3E、`3f-full-`、`3f-final-` 及本版单测和构建勿重跑。`Project` 唯一文档，预览不写历史和草稿，跨版本另存为。`pnpm.cmd`、Python `-B`、Edge 前台分批。勿碰系统剪贴板、用户进程、旧工作树、原 PDF、pyc，不推送发布、主动压缩或换模型。每次更新本单新增当日顺延报告。
