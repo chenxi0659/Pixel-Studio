@@ -2,6 +2,9 @@
 
 ## 2.0 阶段 5 · 离线素材 · 2026-12-30
 
+- **报告 60** `8fe79d1` Tauri CLI 再次中断，保留同版 Vite 产出，`src-tauri` 下 `cargo build --release --locked --offline --features tauri/custom-protocol -j 3` 1 分 08 秒通过（单任务曾中断）。EXE 144,034,477 字节，SHA-256 `19D8104B241AC48541661065CB72C809FBF5FB035C3D3693D0CF08CD12B717E6`。
+- `node scripts/smoke-export-windows.mjs src-tauri/target/release/pixel-studio.exe --materials`（临时目录设在本机 TEMP 的 opencode 下）通过。隔离 WebView2 配置和子进程，禁用页内剪贴板。启动后模拟断网，`navigator.onLine=false`，清单 2,973 项。检查原创说明、熊猫、影院宽银幕相框、赛博朋克 · 涂鸦板的预览非空、作者、使用条件、来源和许可正文，逐层插入撤销重做。原生保存后核对三层、PNG 尺寸、相框中心透明、WebP 原字节。重启后断网从最近项目打开，确认无历史、收藏可插入撤销，磁盘字节未变。检查期间无外部 HTTP(S) 请求。未测冷启动全程网络、安装包。
+- `node .tools/5-packs.cjs list` 54 文件 404 项，`output` 42、`masks` 22、`phase3` 27、`files` 42 全过。`text`、`phases` 中断由 `phase3` 补齐。累计 19 文件 133 项，未计旧版。脚本增加 public 基线检查。
 - **报告 59** `5-original-59` 原创降级及归档 4/4；`5-red-59` 原创说明缺失、200 HTML 回退页和本机包晚到挤走第 48 张，三项均失败。`MaterialLibrary` 按 `collection` 区分外部包，拒绝 HTML 和空许可；按选中 ID 推导页码。`5-green-59` 含真实熊猫许可 4/4。`pnpm.cmd typecheck`、`lint`、六文件 Prettier、`test --reporter=dot --maxWorkers=3` 69 文件 832 项通过。`tauri build --no-bundle -- -j 1` 前端通过，JS 1,067.22 kB 有体积提示，Rust 编译再退 4294967295。脚本新增 `--materials`，仅语法检查和审查。
 - **报告 58** F 独立按历史声明、清单、九批 JSON 和 `.last-run.json` 比对 ID、位置、标题、通道、单次结果。补回 `output` 42、`masks` 22，旧版 `f6bc9d9` 冻结 45 文件 331/400。`5-run.cjs check` 正确拒绝跨版累计。`3b3354b` `pnpm.cmd typecheck` 通过，`pnpm.cmd tauri build --no-bundle -- -j 2` 首次在前端、重试在 Rust 编译阶段退出 4294967295；后一次前端构建完成，主 JS 1,067.02 kB（体积提示）。
 - **报告 56** `5-offline-autosave` 中断无完整结果。`modes` 23、`edits` 52（含调色 15）、`imports` 35、`layers` 41 全过。`node .tools/5-run.cjs check` `f6bc9d9` 35 文件，累计 267/400。

@@ -1,10 +1,10 @@
-# Pixel Studio 2.0 · 2026-12-30 · 阶段 5 许可与跨页选择已修复
+# Pixel Studio 2.0 · 2026-12-30 · 阶段 5 Windows 断网重开通过
 
-[速读](QUICK_READ.md) · [报告 59](速读报告/2026-12-30-59-修复原创许可和跨页误选.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
+[速读](QUICK_READ.md) · [报告 60](速读报告/2026-12-30-60-新版断网实盘和首批回归.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
 
 ## A. 目标与验收
 
-[长期方案 §10](PIXEL_STUDIO_DEVELOPMENT_PLAN.md#L1069-L1139) 的外部素材已完成首批筛选和入库。用户将内置素材总上限调整为 15,000 张，优先覆盖不同题材，避免重复。阶段 5 仍待新版桌面验证及回归。
+[长期方案 §10](PIXEL_STUDIO_DEVELOPMENT_PLAN.md#L1069-L1139) 的素材已完成首批入库。上限 15,000 张，优先覆盖不同题材，避免重复。Windows 专项通过，接阶段 5 剩余回归。
 
 ## B. 已完成改动
 
@@ -14,13 +14,13 @@
 
 ## C. 实测结果
 
-- 修前 3 项均失败；修后含熊猫许可 4/4。类型、Lint、格式、832 单测和前端构建通过。G 复核完成。Tauri 单任务也在 Rust 编译中断，23,310,972 字节的 EXE 仍是旧版。
-- `f6bc9d9` 旧版九批 331/400 已冻结，含补记的 `output` 和 `masks`，勿接跑。
+- `8fe79d1` 类型、Lint、格式、832 单测和前端构建通过。Tauri release 用 Cargo 三任务完成，144,034,477 字节。`--materials` 断网实盘、收藏与重开通过，详见[测试](docs/TESTING.md)。未测安装包和冷启动全程网络。
+- 新版 `5-packs-` 四批 19 文件 133/404。导出、裁剪、文字和项目等已齐；旧版 `5-offline-` 冻结，勿接跑。
 
 ## D. 下一步
 
-1. 单独前台运行 `pnpm.cmd tauri build --no-bundle -- -j 1`，完成后 `node scripts/smoke-export-windows.mjs src-tauri/target/release/pixel-studio.exe --materials`。勿再用旧 `.tools/5-native.mjs`。
-2. `node .tools/5-packs.cjs list`（新前缀且校验 public），先跑新版 `output`、`masks`、`text` 和 `files`，再按 `check` 补齐全量。预计 404 项。完成桌面与全量后更新矩阵 §18 第 9 项。
+1. `node .tools/5-packs.cjs check`，不要重建清单或重跑桌面。接 `node .tools/5-packs.cjs materials 2 art-presets art-rearrange art-style library-insert library`，然后启动、预设、恢复和自动保存，再编辑、导入和图层。余 35 文件 271 项。
+2. F 独立核对 404 个唯一 ID，完成矩阵 §18 第 9 项与阶段验收。宿主多次在偶数分钟整中断，分批执行并按实际 JSON 计数。
 
 ## E. 约束与排雷
 
