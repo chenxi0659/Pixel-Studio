@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 3G 启动分流开发中
+# Pixel Studio 2.0 · 2026-12-30 · 3G 启动专项通过，正在集成
 
-[速读](QUICK_READ.md) · [报告 26](速读报告/2026-12-30-26-启动与最近项目开工.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 27](速读报告/2026-12-30-27-接回启动页与十二项实测.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
 
@@ -8,17 +8,15 @@
 
 ## B. 已完成改动
 
-接手 `main` `7fb2218` 干净，已核实 `7d460bb` 后仅文档。3G 分工中：F 新建 `tests/startup.spec.ts`，B 只迁移既有 Edge 入口，C 新建 `StartScreen.tsx` 和 `start.css`，E 负责 Rust 最近项目。主线独占其余改动、验收和提交。未推送。
+`main` `c9f0747` 领先 16，未推送。接手时已有 **43 份修改、6 个新文件**，均未提交：`src/main.tsx`、store、native、PresetChooser、Rust、5 个桌面脚本、29 份旧测试已改。新增 `src-tauri/src/project/recent.rs`、`src/ui/StartScreen.tsx`、`src/ui/start.css`、`tests/enterEditor.ts`、`tests/startup{,-create}.spec.ts`。已接线，无需再建页面、写第一版测试或迁移入口。当前仅提交接回记录。
 
 ## C. 实测结果
 
-`3f-center-` 18 批、47 文件、358/358；`check` 和独立 Python 核对一致。`recovery`、`edits`、`imports` 中断均已补齐，**3F 无待跑项**。类型、Lint、691 单测、双构建通过，原生 24、Python 15 沿用报告 16。主 JS 958.19 kB 有体积提示。本版 EXE 未实跑，Edge 的原生 IPC 为模拟。
+`pnpm.cmd typecheck` 首次宿主中断，单独重试通过，Lint 通过。`.tools/3g-handoff-27` 启动两套 Edge 12/12，含窄窗自定义新建、恢复分流、模拟 IPC、导入取消/损坏和预设撤销重做。旧 `3g-before-create` 缺启动页的失败已解决。3F 已验收，3G 全量、构建和桌面待验。
 
 ## D. 下一步
 
-3G 尚无通过记录。先完成启动分流、尺寸新建和快速拼图测试，再接页面。`useRecovery.tsx` 的 `ready(candidate)` 明确恢复，`ready()` 未恢复；仅在进入编辑器时启用编辑快捷键、拖放和剪贴板。保留真实草稿确认，既有编辑用例显式点自由画布。同步桌面冒烟脚本。
-
-Rust `list_recent_projects` 只传 `{id,name}`，`open_recent_project({id})` 点击时重新检查文件，复用 `prepareProject` → `activateProject` → 发布素材和切换文档。旧令牌不持久化，不开放任意路径。取消或失败保留现有项目、历史与授权。快速拼图导入 2–100 张后复用 3E 布局、预览和应用。
+收 G 入口与草稿、E Rust 复核及原生测试、F 迁移复核及 Python 结果。主线检查格式与完整性、处理问题、分模块提交；补启动前拖放/粘贴隔离。代码稳定后从新提交生成独立 `3g-` 清单，按 ID 逐批核对，跑单测、构建及隔离 `scripts/smoke-export-windows.mjs … --recent`。按报告更新实测，勿拿 3F 结果抵 3G。
 
 ## E. 约束与排雷
 

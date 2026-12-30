@@ -1,8 +1,13 @@
 # Pixel Studio 2.0 检查点 · 2026-12-30 · 3G 启动开发中
 
-[交接](../HANDOFF.md) · [报告 26](../速读报告/2026-12-30-26-启动与最近项目开工.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+[交接](../HANDOFF.md) · [报告 27](../速读报告/2026-12-30-27-接回启动页与十二项实测.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
 
-## 当前检查点 · 报告 26
+## 当前检查点 · 报告 27
+
+- `main` `c9f0747` 领先 16，未推送。43 份修改、6 个新增见[交接 B](../HANDOFF.md#b-已完成改动)，仍在工作区。启动页与原生最近项目已接通。类型单独重试、Lint、启动 Edge 12/12 通过；整体验收、真实 EXE 未做。下一步按[交接 D](../HANDOFF.md#d-下一步)。
+- Windows、Node 24.18、pnpm.cmd、Cargo、Python 3.14，Pirten 两款聊天模型，未公布并发上限。默认 general 三名同区只读：G 状态与草稿、E 原生复核和 Cargo、F 测试入口及 Python；主线独占开发、Edge、交接与 Git。
+
+## 历史 · 报告 26
 
 - 接手 `main` `7fb2218` 领先 15，工作区干净、无未跟踪项目文件。对比 `7d460bb` 仅文档，未推送。本次开工记录随文档提交，尚无 3G 测试结果。接[交接 D](../HANDOFF.md#d-下一步)。
 - Windows，Node 24.18、pnpm.cmd、Cargo、Python；Pirten 两款聊天模型，工具未列并发上限。四名默认 general 同区按文件隔离：F 启动分流测试、B 既有测试入口、C 启动页、E Rust 最近项目。主线做集成、快速拼图、脚本、Edge、验收与提交。
