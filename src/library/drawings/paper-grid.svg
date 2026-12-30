@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1920" viewBox="0 0 420 480">
+  <defs>
+    <linearGradient id="grid-stock" x1="0" y1="0" x2="0.63" y2="1">
+      <stop stop-color="#f7eac5"/>
+      <stop offset="0.085" stop-color="#fff9e6"/>
+      <stop offset="0.68" stop-color="#fffdf0"/>
+      <stop offset="1" stop-color="#f9efcf"/>
+    </linearGradient>
+    <linearGradient id="grid-fold" x1="0" y1="0" x2="0.55" y2="0.65">
+      <stop stop-color="#f1d89e"/>
+      <stop offset="0.6" stop-color="#fff6d3"/>
+      <stop offset="0.89" stop-color="#f6e7b6"/>
+      <stop offset="1" stop-color="#d9bd83"/>
+    </linearGradient>
+    <pattern id="grid-ruling" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M18 0V24M0 6H24" stroke="#88b8b8" stroke-width="0.96" opacity="0.74"/>
+      <circle cx="18" cy="6" r="1.13" fill="#79adad" opacity="0.88"/>
+    </pattern>
+    <pattern id="grid-punch" x="18" width="48" height="42" patternUnits="userSpaceOnUse">
+      <path d="M16.3 21C16.3 10.6 31.7 10.6 31.7 21" fill="none" stroke="#c1a577" stroke-width="1.6" opacity="0.7"/>
+      <path d="M16.3 21C16.3 31.4 31.7 31.4 31.7 21" fill="none" stroke="#fffdf4" stroke-width="1.9"/>
+    </pattern>
+  </defs>
+  <path fill="url(#grid-stock)" fill-rule="evenodd" stroke="#c5b997" stroke-width="1.1" d="
+    M5 2H415Q418 2 418 5V420L360 478H5Q2 478 2 475V5Q2 2 5 2Z
+    M35.5 21a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0Z
+    M83.5 21a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0Z
+    M131.5 21a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0Z
+    M179.5 21a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0Z
+    M227.5 21a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0Z
+    M275.5 21a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0Z
+    M323.5 21a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0Z
+    M371.5 21a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0Z"/>
+  <rect x="30" y="10" width="360" height="22" fill="url(#grid-punch)"/>
+  <path d="M5 474V5H416M7 39H413" fill="none" stroke="#fffef7" stroke-width="1.8"/>
+  <path d="M10 37H410" stroke="#c3aa7c" stroke-width="1.1" stroke-dasharray="5 4" opacity="0.82"/>
+  <path d="M17 53H403V411L351 463H17Z" fill="url(#grid-ruling)"/>
+  <path d="M64 47V469M67 47V469" stroke="#e38e79" stroke-width="1.15" opacity="0.84"/>
+  <path d="M16 54H404M16 462H350" stroke="#6ba9b0" stroke-width="1.2" opacity="0.74"/>
+  <path d="M18 64V87M18 424V453M402 63V85" stroke="#67a5aa" stroke-width="2.1"/>
+  <path d="M416 420Q377 422 350 411Q355 441 347 476L360 478Z" fill="#9a743a" opacity="0.12"/>
+  <path d="M416 420Q394 425 355 416Q359 454 353 476L360 478Z" fill="#9f7f4f" opacity="0.23"/>
+  <path d="M418 420Q392 424 361 418Q363 442 360 478Z" fill="url(#grid-fold)" stroke="#c9aa73" stroke-width="1.05" stroke-linejoin="round"/>
+  <path d="M362 474L415 421M363 420Q382 424 396 423" fill="none" stroke="#fff9db" stroke-width="1.5"/>
+</svg>

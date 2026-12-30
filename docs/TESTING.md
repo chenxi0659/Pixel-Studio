@@ -1,5 +1,9 @@
 # 验收方法
 
+## 2.0 阶段 5 · 离线素材 · 2026-12-30
+
+- **报告 53** `pnpm.cmd test tests/library-catalog.test.ts` 15/15，`verifyLibrary()` 用 Node 直接核实通过，`pnpm.cmd typecheck`、清单 ESLint 通过。存储模拟 9/9。两名绘图分别用 Python `-B` 检查 XML、比例、引用与透明区域，主线复查元素和 SHA-256。`5-ui-52` Edge 7/8，F 的 `library-insert` 四项全过，含断网首次预览、重复插入、清单超限无历史、重开后逐字节比对 4× alpha 和不透明 RGB。`library` 中拒绝 IndexedDB 时插入 HELLO 等候 5 秒仍处于操作中，`5-limited-53` 单独重试 1/1。未计为全量结果。
+
 ## 2.0 阶段 4 · 艺术拼贴 · 2026-12-30
 
 - **报告 50 · 阶段 4 通过** `canvas` 退出 4294967295 无完整结果，双 worker `masks` 22、`text` 27 补齐，三 worker `files` 42。`node .tools/4c-run.cjs check` 11 批 52 文件 389/389。F 独立对比 `8a463e9` 的 361 处声明、清单、JSON 和 `.last-run.json`，389 个唯一 ID、标题、位置均匹配，msedge 单次全过，无重复、遗漏、跳过、重试或波动。Git 核对应用和测试无差异。

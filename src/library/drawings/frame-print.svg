@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1920" viewBox="0 0 400 480">
+  <defs>
+    <linearGradient id="print-board" x1="0.15" y1="0" x2="0.8" y2="1">
+      <stop stop-color="#fffffc"/>
+      <stop offset="0.32" stop-color="#f7f6f0"/>
+      <stop offset="0.69" stop-color="#fffefa"/>
+      <stop offset="1" stop-color="#efede5"/>
+    </linearGradient>
+    <linearGradient id="print-rim" x1="0.26" y1="0" x2="0.34" y2="1">
+      <stop stop-color="#aba89f"/>
+      <stop offset="0.38" stop-color="#cecbc1"/>
+      <stop offset="0.96" stop-color="#e0ddd5"/>
+      <stop offset="1" stop-color="#ffffff"/>
+    </linearGradient>
+    <pattern id="print-grain" width="13" height="11" patternUnits="userSpaceOnUse">
+      <path d="M1 2H3M7 3H8M5 6H6M10 8H12M2 10H4" stroke="#8a8069" stroke-width="0.5" stroke-linecap="round" opacity="0.19"/>
+      <path d="M1 3H3M7 4H8M5 7H6M10 9H12M10 1H11" stroke="#ffffff" stroke-width="1" stroke-linecap="round" opacity="0.85"/>
+      <circle cx="2" cy="6.2" r="0.48" fill="#ccc6b6" opacity="0.35"/>
+      <circle cx="11" cy="3.6" r="0.32" fill="#bdb6a6" opacity="0.36"/>
+    </pattern>
+  </defs>
+  <path d="M4 1H396Q399 1 399 4V476Q399 479 396 479H4Q1 479 1 476V4Q1 1 4 1ZM26 25H374Q375 25 375 26V374Q375 375 374 375H26Q25 375 25 374V26Q25 25 26 25Z" fill="url(#print-board)" fill-rule="evenodd"/>
+  <path d="M4 3H396V476H4ZM24 24H376V376H24Z" fill="url(#print-grain)" fill-rule="evenodd"/>
+  <rect x="1" y="1" width="398" height="478" rx="3" fill="none" stroke="#c7c4bb" stroke-width="1.4"/>
+  <path d="M3 475V5Q3 3 5 3H396" fill="none" stroke="#ffffff" stroke-width="2.5"/>
+  <path d="M398 4V475Q398 478 395 478H4" fill="none" stroke="#b4aea2" stroke-width="1.6" opacity="0.61"/>
+  <path d="M5 476H396V6" fill="none" stroke="#ffffff" stroke-width="1.4" opacity="0.83"/>
+  <rect x="23.5" y="23.5" width="353" height="353" rx="2" fill="none" stroke="url(#print-rim)" stroke-width="3"/>
+  <path d="M24.5 373V26Q24.5 24.5 26 24.5H373M375.5 26V374Q375.5 375.5 374 375.5H26" fill="none" stroke="#9e988d" stroke-width="1" opacity="0.8"/>
+  <path d="M22 372V25Q22 22 25 22H374" fill="none" stroke="#ffffff" stroke-width="1.5"/>
+  <path d="M25 379H374" stroke="#d9d6ca" stroke-width="0.7" opacity="0.57"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M339 453Q357 449 368 430M347 450Q343 446 344 440Q350 444 347 450M354 446Q352 441 355 435Q358 442 354 446M361 440Q363 445 372 441Q366 438 361 440M351 449Q355 454 364 450Q358 447 351 449M364 436Q363 428 372 425Q372 432 364 436" stroke="#ffffff" stroke-width="2.4"/>
+    <path d="M339 452Q357 448 368 429M347 449Q343 445 344 439Q350 443 347 449M354 445Q352 440 355 434Q358 441 354 445M361 439Q363 444 372 440Q366 437 361 439M351 448Q355 453 364 449Q358 446 351 448M364 435Q363 427 372 424Q372 431 364 435" stroke="#c3bcae" stroke-width="1.35" opacity="0.72"/>
+  </g>
+</svg>

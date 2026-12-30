@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="416" viewBox="0 0 480 104">
+  <defs>
+    <linearGradient id="wave-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#8bc6d0"/>
+      <stop offset="0.5" stop-color="#def2dc"/>
+      <stop offset="1" stop-color="#4d8ca7"/>
+    </linearGradient>
+    <pattern id="wave-tide" width="160" height="104" patternUnits="userSpaceOnUse">
+      <rect width="160" height="104" fill="url(#wave-sky)"/>
+      <circle cx="118" cy="27" r="14" fill="#ffdc91"/>
+      <circle cx="118" cy="27" r="16.6" fill="none" stroke="#fff7ca" stroke-width="0.8"/>
+      <path d="M94 24H115M108 29H127M123 21H141M136 21H146M101 18H106" fill="none" stroke="#fff8d8" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M14 20Q19 17 23 22Q25 16 31 16M36 13Q39 12 42 15Q43 11 47 11" fill="none" stroke="#346c86" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M0 37C17 37 28 25 48 28S80 44 104 37S140 37 160 37V104H0Z" fill="#70b5bc"/>
+      <path d="M0 47C24 47 32 36 49 37S77 56 99 51C125 45 128 32 144 39Q151 47 160 47V104H0Z" fill="#4188a8"/>
+      <path d="M0 55C28 55 40 29 70 34C84 37 90 48 85 53C82 47 75 45 71 47C61 52 92 67 114 57S145 55 160 55V104H0Z" fill="#fff9df"/>
+      <path d="M0 59C29 59 41 32 69 38Q78 39 80 44C69 39 54 49 68 57S98 68 118 59S148 59 160 59V104H0Z" fill="#267295"/>
+      <path d="M7 65C31 62 42 44 60 44M31 59Q44 51 51 51M58 53Q60 62 80 67M104 67Q125 58 134 58" fill="none" stroke="#87cacc" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M0 74C20 74 30 60 51 63C80 68 81 87 112 73S140 74 160 74V104H0Z" fill="#77c4c6"/>
+      <path d="M0 84C24 84 37 64 68 75S99 96 122 77C131 69 146 84 160 84V104H0Z" fill="#1f506f"/>
+      <path d="M0 84C24 84 37 64 68 75S99 96 122 77C131 69 146 84 160 84M6 92Q18 90 27 85M43 80Q56 76 67 81M78 87Q99 100 116 88M121 85Q128 78 136 83" fill="none" stroke="#e3f6df" stroke-width="2" stroke-linecap="round"/>
+      <path d="M34 89Q52 78 71 89M133 88Q143 93 153 92M51 90H60M22 96L35 91" fill="none" stroke="#559db2" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M61 13Q62 20 68 20Q62 21 61 27Q60 21 54 20Q60 20 61 13M139 56Q140 63 146 63Q140 64 139 70Q138 64 132 63Q138 63 139 56" fill="#fff2b9"/>
+      <g fill="#fff5d9">
+        <circle cx="72" cy="29" r="1.6"/><circle cx="80" cy="24" r="1.1"/>
+        <circle cx="86" cy="33" r="2"/><circle cx="89" cy="40" r="1.1"/>
+        <circle cx="23" cy="52" r="1.3"/><circle cx="17" cy="48" r="1"/>
+        <circle cx="99" cy="55" r="1.7"/><circle cx="105" cy="51" r="1.1"/>
+        <circle cx="42" cy="67" r="1.2"/><circle cx="48" cy="65" r="0.9"/>
+        <circle cx="19" cy="76" r="1.3"/><circle cx="116" cy="74" r="1.4"/>
+      </g>
+    </pattern>
+  </defs>
+  <path d="M3 2L153 2.5L245 2L352 2.4L475 2L472 9L478 14L474 20L479 24L475 30L477 36L472 41L475 45L471 49L477 55L475 60L478 65L472 71L475 78L471 81L476 87L473 92L477 101L375 102L275 101.5L157 102L82 101.5L3 102L8 94L4 90L6 84L1 80L7 73L4 68L8 62L4 56L7 52L3 46L6 39L2 34L7 28L3 23L6 19L2 13L7 9Z" fill="url(#wave-tide)" stroke="#204c68" stroke-opacity="0.65" stroke-width="0.8" opacity="0.93"/>
+  <path d="M7 4H473M6 15L9 19L6 23M4 79L10 73M474 43L472 48L475 52M472 82L475 87M10 100L147 99.5L277 100L472 99.5" fill="none" stroke="#e3f5df" stroke-width="1.35" opacity="0.64"/>
+  <path d="M108 4H121L99 100H91ZM257 4H261L282 100H271ZM411 4H417L395 99H387Z" fill="#fffee6" opacity="0.11"/>
+</svg>

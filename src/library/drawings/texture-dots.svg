@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1440" viewBox="0 0 480 360">
+  <defs>
+    <pattern id="dots-screen" width="20" height="640" patternUnits="userSpaceOnUse" patternTransform="translate(0 -300) rotate(30)">
+      <g fill="#446779">
+        <circle cx="5" cy="45" r="0.4"/><circle cx="15" cy="55" r="0.5"/>
+        <circle cx="5" cy="65" r="0.6"/><circle cx="15" cy="75" r="0.7"/>
+        <circle cx="5" cy="85" r="0.8"/><circle cx="15" cy="95" r="0.9"/>
+        <circle cx="5" cy="105" r="1"/><circle cx="15" cy="115" r="1.1"/>
+        <circle cx="5" cy="125" r="1.2"/><circle cx="15" cy="135" r="1.3"/>
+        <circle cx="5" cy="145" r="1.4"/><circle cx="15" cy="155" r="1.5"/>
+      </g>
+      <g fill="#38556d">
+        <circle cx="5" cy="165" r="1.6"/><circle cx="15" cy="175" r="1.7"/>
+        <circle cx="5" cy="185" r="1.8"/><circle cx="15" cy="195" r="1.9"/>
+        <circle cx="5" cy="205" r="2"/><circle cx="15" cy="215" r="2.1"/>
+        <circle cx="5" cy="225" r="2.2"/><circle cx="15" cy="235" r="2.3"/>
+        <circle cx="5" cy="245" r="2.4"/><circle cx="15" cy="255" r="2.5"/>
+        <circle cx="5" cy="265" r="2.6"/><circle cx="15" cy="275" r="2.7"/>
+      </g>
+      <g fill="#354560">
+        <circle cx="5" cy="285" r="2.8"/><circle cx="15" cy="295" r="2.9"/>
+        <circle cx="5" cy="305" r="3"/><circle cx="15" cy="315" r="3.1"/>
+        <circle cx="5" cy="325" r="3.2"/><circle cx="15" cy="335" r="3.3"/>
+        <circle cx="5" cy="345" r="3.4"/><circle cx="15" cy="355" r="3.5"/>
+        <circle cx="5" cy="365" r="3.6"/><circle cx="15" cy="375" r="3.7"/>
+        <circle cx="5" cy="385" r="3.8"/><circle cx="15" cy="395" r="3.9"/>
+      </g>
+      <g fill="#343953">
+        <circle cx="5" cy="405" r="4"/><circle cx="15" cy="415" r="4.1"/>
+        <circle cx="5" cy="425" r="4.2"/><circle cx="15" cy="435" r="4.3"/>
+        <circle cx="5" cy="445" r="4.4"/><circle cx="15" cy="455" r="4.5"/>
+        <circle cx="5" cy="465" r="4.6"/><circle cx="15" cy="475" r="4.7"/>
+        <circle cx="5" cy="485" r="4.8"/><circle cx="15" cy="495" r="4.9"/>
+        <circle cx="5" cy="505" r="5"/><circle cx="15" cy="515" r="5"/>
+        <circle cx="5" cy="525" r="5"/><circle cx="15" cy="535" r="5"/>
+        <circle cx="5" cy="545" r="5"/><circle cx="15" cy="555" r="5"/>
+        <circle cx="5" cy="565" r="5"/><circle cx="15" cy="575" r="5"/>
+      </g>
+    </pattern>
+  </defs>
+  <rect width="480" height="360" fill="url(#dots-screen)" opacity="0.83"/>
+</svg>

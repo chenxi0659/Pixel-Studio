@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1440" viewBox="0 0 480 360">
+  <defs>
+    <linearGradient id="film-emulsion" x1="0" y1="0" x2="1" y2="0.35">
+      <stop stop-color="#633932"/>
+      <stop offset="0.06" stop-color="#34272a"/>
+      <stop offset="0.36" stop-color="#211e25"/>
+      <stop offset="0.66" stop-color="#32292a"/>
+      <stop offset="0.94" stop-color="#1f1d22"/>
+      <stop offset="1" stop-color="#4f302c"/>
+    </linearGradient>
+    <linearGradient id="film-lip" x1="0" y1="0" x2="0.8" y2="1">
+      <stop stop-color="#ee9851"/>
+      <stop offset="0.26" stop-color="#885039"/>
+      <stop offset="0.71" stop-color="#643d33"/>
+      <stop offset="1" stop-color="#ce7343"/>
+    </linearGradient>
+    <pattern id="film-gates" width="48" height="360" patternUnits="userSpaceOnUse">
+      <path d="M11 22V13Q11 9 15 9H33Q37 9 37 13V17M11 344V335Q11 331 15 331H33Q37 331 37 335V339" fill="none" stroke="#131519" stroke-width="1.5"/>
+      <path d="M12 27Q13 29 15 29H33Q37 29 37 25V20M12 349Q13 351 15 351H33Q37 351 37 347V342" fill="none" stroke="#966948" stroke-width="0.85" opacity="0.82"/>
+      <path d="M42 16H46V22H42ZM2 338H6V344H2Z" fill="#b25d39" opacity="0.53"/>
+      <path d="M4 5H21M27 5H46M4 355H12M17 355H43" stroke="#f8bd82" stroke-width="0.55" opacity="0.44"/>
+    </pattern>
+  </defs>
+  <path fill="url(#film-emulsion)" fill-rule="evenodd" d="
+    M5 1H475Q479 1 479 5V355Q479 359 475 359H5Q1 359 1 355V5Q1 1 5 1Z
+    M33 40H447Q450 40 450 43V317Q450 320 447 320H33Q30 320 30 317V43Q30 40 33 40Z
+    M15 10h18q3 0 3 3v12q0 3 -3 3h-18q-3 0 -3 -3v-12q0 -3 3 -3Z
+    M63 10h18q3 0 3 3v12q0 3 -3 3h-18q-3 0 -3 -3v-12q0 -3 3 -3Z
+    M111 10h18q3 0 3 3v12q0 3 -3 3h-18q-3 0 -3 -3v-12q0 -3 3 -3Z
+    M159 10h18q3 0 3 3v12q0 3 -3 3h-18q-3 0 -3 -3v-12q0 -3 3 -3Z
+    M207 10h18q3 0 3 3v12q0 3 -3 3h-18q-3 0 -3 -3v-12q0 -3 3 -3Z
+    M255 10h18q3 0 3 3v12q0 3 -3 3h-18q-3 0 -3 -3v-12q0 -3 3 -3Z
+    M303 10h18q3 0 3 3v12q0 3 -3 3h-18q-3 0 -3 -3v-12q0 -3 3 -3Z
+    M351 10h18q3 0 3 3v12q0 3 -3 3h-18q-3 0 -3 -3v-12q0 -3 3 -3Z
+    M399 10h18q3 0 3 3v12q0 3 -3 3h-18q-3 0 -3 -3v-12q0 -3 3 -3Z
+    M447 10h18q3 0 3 3v12q0 3 -3 3h-18q-3 0 -3 -3v-12q0 -3 3 -3Z
+    M15 332h18q3 0 3 3v12q0 3 -3 3h-18q-3 0 -3 -3v-12q0 -3 3 -3Z
+    M63 332h18q3 0 3 3v12q0 3 -3 3h-18q-3 0 -3 -3v-12q0 -3 3 -3Z
+    M111 332h18q3 0 3 3v12q0 3 -3 3h-18q-3 0 -3 -3v-12q0 -3 3 -3Z
+    M159 332h18q3 0 3 3v12q0 3 -3 3h-18q-3 0 -3 -3v-12q0 -3 3 -3Z
+    M207 332h18q3 0 3 3v12q0 3 -3 3h-18q-3 0 -3 -3v-12q0 -3 3 -3Z
+    M255 332h18q3 0 3 3v12q0 3 -3 3h-18q-3 0 -3 -3v-12q0 -3 3 -3Z
+    M303 332h18q3 0 3 3v12q0 3 -3 3h-18q-3 0 -3 -3v-12q0 -3 3 -3Z
+    M351 332h18q3 0 3 3v12q0 3 -3 3h-18q-3 0 -3 -3v-12q0 -3 3 -3Z
+    M399 332h18q3 0 3 3v12q0 3 -3 3h-18q-3 0 -3 -3v-12q0 -3 3 -3Z
+    M447 332h18q3 0 3 3v12q0 3 -3 3h-18q-3 0 -3 -3v-12q0 -3 3 -3Z"/>
+  <rect x="1.2" y="1.2" width="477.6" height="357.6" rx="4" fill="none" stroke="#171619" stroke-width="1.2"/>
+  <rect x="2" y="3" width="476" height="354" fill="url(#film-gates)"/>
+  <rect x="27.8" y="37.8" width="424.4" height="284.4" rx="5" fill="none" stroke="url(#film-lip)" stroke-width="2.3"/>
+  <path d="M24 40V32H456V40M24 320V328H456V320M21 43V317M459 43V317" fill="none" stroke="#0f1218" stroke-width="1.6"/>
+  <path d="M4 34H90M94 34H208M245 34H476M4 326H156M178 326H335M353 326H476M5 40V149M5 175V319M475 42V201M475 215V321" stroke="#c97f50" stroke-width="0.68" opacity="0.58"/>
+  <path d="M9 43H18L13.5 51ZM9 56H18L13.5 64ZM462 317H471L466.5 309ZM462 304H471L466.5 296Z" fill="#f9b459"/>
+  <g fill="#de7940">
+    <path d="M9 262H17V266H9ZM9 269H17V271H9ZM9 275H17V283H9ZM9 287H17V289H9ZM9 292H17V297H9ZM9 300H17V302H9ZM9 305H17V316H9Z"/>
+    <path d="M463 44H471V51H463ZM463 55H471V57H463ZM463 60H471V63H463ZM463 66H471V77H463ZM463 81H471V83H463ZM463 86H471V90H463ZM463 93H471V98H463Z"/>
+  </g>
+  <path d="M10 176L16 180L10 184ZM470 176L464 180L470 184Z" fill="#ffca75"/>
+  <path d="M8 105V133M13 211V219M465 201V228M472 117V136M61 7H74M126 31H139M350 8H403M314 353H351M99 353H108" stroke="#f1ca93" stroke-width="0.55" opacity="0.33"/>
+</svg>
