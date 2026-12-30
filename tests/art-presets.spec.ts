@@ -112,6 +112,7 @@ test('4C 同名覆盖和删除需确认，取消与写入失败保留原记录�
   await button(page, '我的风格').click()
   await field(page, '风格名称').fill('冬日')
   await button(page, '保存当前风格').click()
+  await expect(button(page, '载入风格 冬日')).toBeVisible()
   const initial = await saved(page)
   await button(page, '关闭').click()
   await button(page, '胶片').click()

@@ -8,6 +8,8 @@ import {
   ArrowUpToLine,
   ChevronRight,
   ClipboardPaste,
+  Download,
+  FolderOutput,
   Copy,
   Group,
   Layers,
@@ -16,7 +18,7 @@ import {
   Ungroup,
   type LucideIcon,
 } from 'lucide-react'
-import type { Editor, Project } from '../model'
+import type { Actions, Editor, Project } from '../model'
 import { canvasContextTargets, trackContextPointers } from '../core/layerContext'
 import { captureStyle, compatibleFields, styleChanges } from '../core/layerStyle'
 import { redactionKey } from '../core/references'
@@ -27,6 +29,7 @@ import { StylePicker, type CopiedStyle } from './StylePicker'
 import { alignModes } from './tools'
 
 interface Context {
+  windowId?: string
   hit: string
   project: Project
   ids: string[]
@@ -59,7 +62,10 @@ function layerContext(event: MouseEvent): Context | undefined {
   const hit =
     data?.redaction && data.sourceId
       ? redactionKey(data.sourceId, data.redaction)
-      : (data?.layer ?? data?.top ?? canvasContextTargets.get(event.nativeEvent))
+      : (data?.presetParent ??
+        data?.layer ??
+        data?.top ??
+        canvasContextTargets.get(event.nativeEvent))
   if (!hit) return
   event.preventDefault()
   if (
@@ -71,6 +77,16 @@ function layerContext(event: MouseEvent): Context | undefined {
   const field = document.activeElement
   if (field instanceof HTMLElement && field.matches('input,textarea,select')) field.blur()
   const state = useEditor.getState()
+  if (data?.presetWindow)
+    return {
+      project: state.project,
+      ids: state.selectedIds,
+      hit,
+      windowId: data.presetWindow,
+      x: event.clientX,
+      y: event.clientY,
+      origin: row?.querySelector('.ps-name'),
+    }
   // A partially selected group header means the whole group, even when its top
   // member happens to be the current inline target. Keep a full multi-selection.
   if (!state.selectedIds.includes(hit) || (data?.group && data.selected !== 'true'))
@@ -83,7 +99,11 @@ function layerContext(event: MouseEvent): Context | undefined {
 
 /** Shared by the list and Fabric. Only the menu retains the selection snapshot;
  * the style clipboard keeps the chosen appearance until the document changes. */
-export function useLayerMenu(busy: boolean, showInspector: () => void) {
+export function useLayerMenu(
+  busy: boolean,
+  showInspector: () => void,
+  exportLayers: Actions['exportLayers'],
+) {
   const [context, setContext] = useState<Context>()
   const [picker, setPicker] = useState<{ source: CopiedStyle; origin?: HTMLElement | null }>()
   const [copied, setCopied] = useState<CopiedStyle>()
@@ -121,6 +141,7 @@ export function useLayerMenu(busy: boolean, showInspector: () => void) {
       <>
         {context && !busy && valid && (
           <LayerMenu
+            exportLayers={exportLayers}
             ctx={context}
             copied={copied}
             copy={(source) => setPicker({ source, origin: context.origin })}
@@ -145,12 +166,14 @@ export function useLayerMenu(busy: boolean, showInspector: () => void) {
 
 function LayerMenu({
   ctx,
+  exportLayers,
   copied,
   copy,
   close,
   showInspector,
 }: {
   ctx: Context
+  exportLayers: Actions['exportLayers']
   copied?: CopiedStyle
   copy: (style: CopiedStyle) => void
   close: () => void
@@ -220,83 +243,98 @@ function LayerMenu({
             escaped.current = true
           }}
         >
-          {!a.child && (
+          {ctx.windowId ? (
+            item('导出子图 PNG', Download, true, () => exportLayers([hit], 'merged', ctx.windowId))
+          ) : (
             <>
-              {item('组合', Group, a.canGroup, (s) => s.group(), 'Ctrl+G')}
-              {item('解组', Ungroup, a.canUngroup, (s) => s.ungroup(), 'Ctrl+Shift+G')}
-              {a.inline
-                ? item('返回整组', Layers, true, (s) => s.select(hit))
-                : item('进入组内编辑', Layers, a.canEdit, (s) => {
-                    showInspector()
-                    s.editGroupMember(hit)
-                  })}
-              <Menu.Sub>
-                <Menu.SubTrigger className="ps-item" disabled={a.blocked || !a.units}>
-                  <AlignLeft />
-                  对齐与分布
-                  <ChevronRight className="ml-auto" />
-                </Menu.SubTrigger>
-                <Menu.Portal>
-                  <Menu.SubContent
-                    className="ps-menu ps-layer-menu"
-                    collisionPadding={8}
-                    sideOffset={3}
-                    onEscapeKeyDown={() => {
-                      escaped.current = true
-                    }}
-                  >
-                    <Menu.Label className="ps-menu-label">
-                      {a.units === 1 ? '对齐画布' : `对齐所选 ${a.units} 个对象`}
-                    </Menu.Label>
-                    {alignModes.map(([mode, label, Icon]) =>
-                      item(label, Icon, !mode.startsWith('space') || a.units >= 3, (s) =>
-                        s.align(mode),
-                      ),
-                    )}
-                  </Menu.SubContent>
-                </Menu.Portal>
-              </Menu.Sub>
-              <Divider />
-            </>
-          )}
-          {item('置顶', ArrowUpToLine, !!a.top, (s) => a.top && s.moveTo(id, a.top, true))}
-          {item('上移一层', ArrowUp, a.canRaise, (s) => s.reorder(id, 1))}
-          {item('下移一层', ArrowDown, a.canLower, (s) => s.reorder(id, -1))}
-          {item(
-            '置底',
-            ArrowDownToLine,
-            !!a.bottom,
-            (s) => a.bottom && s.moveTo(id, a.bottom, false),
-          )}
-          <Divider />
-          {!a.child && (
-            <>
-              {item('复制样式', Paintbrush, !!source, () => {
-                if (!source) return
-                const snapshot = captureStyle(source)
-                copy({ snapshot, fields: compatibleFields(snapshot, source) })
-              })}
+              {!a.child && (
+                <>
+                  {item('组合', Group, a.canGroup, (s) => s.group(), 'Ctrl+G')}
+                  {item('解组', Ungroup, a.canUngroup, (s) => s.ungroup(), 'Ctrl+Shift+G')}
+                  {a.inline
+                    ? item('返回整组', Layers, true, (s) => s.select(hit))
+                    : item('进入组内编辑', Layers, a.canEdit, (s) => {
+                        showInspector()
+                        s.editGroupMember(hit)
+                      })}
+                  <Menu.Sub>
+                    <Menu.SubTrigger className="ps-item" disabled={a.blocked || !a.units}>
+                      <AlignLeft />
+                      对齐与分布
+                      <ChevronRight className="ml-auto" />
+                    </Menu.SubTrigger>
+                    <Menu.Portal>
+                      <Menu.SubContent
+                        className="ps-menu ps-layer-menu"
+                        collisionPadding={8}
+                        sideOffset={3}
+                        onEscapeKeyDown={() => {
+                          escaped.current = true
+                        }}
+                      >
+                        <Menu.Label className="ps-menu-label">
+                          {a.units === 1 ? '对齐画布' : `对齐所选 ${a.units} 个对象`}
+                        </Menu.Label>
+                        {alignModes.map(([mode, label, Icon]) =>
+                          item(label, Icon, !mode.startsWith('space') || a.units >= 3, (s) =>
+                            s.align(mode),
+                          ),
+                        )}
+                      </Menu.SubContent>
+                    </Menu.Portal>
+                  </Menu.Sub>
+                  <Divider />
+                </>
+              )}
+              {item('置顶', ArrowUpToLine, !!a.top, (s) => a.top && s.moveTo(id, a.top, true))}
+              {item('上移一层', ArrowUp, a.canRaise, (s) => s.reorder(id, 1))}
+              {item('下移一层', ArrowDown, a.canLower, (s) => s.reorder(id, -1))}
               {item(
-                '粘贴样式',
-                ClipboardPaste,
-                applicable > 0,
-                (s) => {
-                  if (!copied) return
-                  const updates = styleChanges(copied.snapshot, a.targets, copied.fields)
-                  if (Object.keys(updates).length) s.patchMany(updates)
-                },
-                copied && !a.blocked ? `${applicable}/${a.targets.length} 层` : undefined,
+                '置底',
+                ArrowDownToLine,
+                !!a.bottom,
+                (s) => a.bottom && s.moveTo(id, a.bottom, false),
               )}
               <Divider />
+              {!a.child && (
+                <>
+                  {item(ids.length > 1 ? '合并导出 PNG' : '导出图层 PNG', Download, true, () =>
+                    exportLayers(ids, 'merged'),
+                  )}
+                  {ids.length > 1 &&
+                    item('分别导出 PNG', FolderOutput, true, () => exportLayers(ids, 'separate'))}
+                  {ids.length > 1 && (
+                    <Menu.Label className="ps-menu-label">分别导出不包含其他层的遮挡</Menu.Label>
+                  )}
+                  <Divider />
+                  {item('复制样式', Paintbrush, !!source, () => {
+                    if (!source) return
+                    const snapshot = captureStyle(source)
+                    copy({ snapshot, fields: compatibleFields(snapshot, source) })
+                  })}
+                  {item(
+                    '粘贴样式',
+                    ClipboardPaste,
+                    applicable > 0,
+                    (s) => {
+                      if (!copied) return
+                      const updates = styleChanges(copied.snapshot, a.targets, copied.fields)
+                      if (Object.keys(updates).length) s.patchMany(updates)
+                    },
+                    copied && !a.blocked ? `${applicable}/${a.targets.length} 层` : undefined,
+                  )}
+                  <Divider />
+                </>
+              )}
+              {a.inline && (
+                <Menu.Label className="ps-menu-label">
+                  复制和删除将作用于整组（{a.moving.size} 层）
+                </Menu.Label>
+              )}
+              {item('复制图层', Copy, !a.duplicateBlocked, (s) => s.duplicate(id), 'Ctrl+D')}
+              {item('删除图层', Trash2, !a.deleteBlocked, (s) => s.remove(id), 'Delete')}
             </>
           )}
-          {a.inline && (
-            <Menu.Label className="ps-menu-label">
-              复制和删除将作用于整组（{a.moving.size} 层）
-            </Menu.Label>
-          )}
-          {item('复制图层', Copy, !a.duplicateBlocked, (s) => s.duplicate(id), 'Ctrl+D')}
-          {item('删除图层', Trash2, !a.deleteBlocked, (s) => s.remove(id), 'Delete')}
         </Menu.Content>
       </Menu.Portal>
     </Menu.Root>

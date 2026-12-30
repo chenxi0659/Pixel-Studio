@@ -7,6 +7,7 @@ mod atomic_write;
 mod image_export;
 #[cfg(windows)]
 mod instance;
+mod layer_export;
 mod project;
 
 use std::{
@@ -86,7 +87,11 @@ fn main() {
     });
     builder
         .manage(ImageDrop::default())
+        .manage(layer_export::LayerExport::default())
         .on_page_load(|webview, payload| {
+            if webview.label() == "main" && matches!(payload.event(), PageLoadEvent::Started) {
+                webview.state::<layer_export::LayerExport>().reset();
+            }
             webview
                 .state::<ImageDrop>()
                 .on_page_load(webview.label(), payload.event());
@@ -105,6 +110,9 @@ fn main() {
             image_export::save_png,
             image_export::save_jpeg,
             image_export::save_webp,
+            layer_export::begin_layer_export,
+            layer_export::write_layer_png,
+            layer_export::end_layer_export,
             project::open_project,
             project::list_recent_projects,
             project::open_recent_project,
@@ -117,6 +125,9 @@ fn main() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .on_window_event(|window, event| {
+            if window.label() == "main" && matches!(event, WindowEvent::Destroyed) {
+                window.state::<layer_export::LayerExport>().reset();
+            }
             if let WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event {
                 if !window.state::<ImageDrop>().accepts(window.label()) {
                     return;

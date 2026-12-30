@@ -29,11 +29,14 @@ if (!$env:PIXEL_SMOKE_OUTPUT) {
 $root = Get-Item -LiteralPath $env:TEMP
 if ($root.FullName -ne (Get-Location).Path -or $root.Name -cnotmatch '^pixel-export-[a-zA-Z0-9]{6}$' -or
     ($root.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
-    $env:PIXEL_SMOKE_OUTPUT -cnotmatch '\A((area|selection)\.(png|jpg|webp)|autosave-[ab]\.pixproj)\z') {
+    $env:PIXEL_SMOKE_OUTPUT -cnotmatch '\A(layers|(area|selection)\.(png|jpg|webp)|autosave-[ab]\.pixproj)\z') {
     throw 'Unexpected export directory or filename'
 }
 $destination = Join-Path $root.FullName $env:PIXEL_SMOKE_OUTPUT
 if (Test-Path -LiteralPath $destination) { throw 'Refusing to replace a file' }
+
+$folderMode = $env:PIXEL_SMOKE_OUTPUT -ceq 'layers'
+if ($folderMode) { New-Item -ItemType Directory -Path $destination -ErrorAction Stop | Out-Null }
 
 Add-Type -TypeDefinition @'
 using System;
@@ -90,7 +93,7 @@ public static class ExportDialog {
         return value.ToString();
     }
 
-    public static string TrySave(Process editor, string path) {
+    public static string TrySave(Process editor, string path, bool folder) {
         // Only enumerate windows of our own editor threads. Reject ambiguous matches.
         editor.Refresh();
         var windows = new List<IntPtr>();
@@ -105,9 +108,11 @@ public static class ExportDialog {
         EnumChildWindows(dialog, collect, IntPtr.Zero);
         var button = windows.SingleOrDefault(w => Matches(editor, w, "Button") && GetDlgCtrlID(w) == IDOK);
         if (button == IntPtr.Zero) return "Save button";
+        if (folder && ReadEdit(editor, dialog) != "选择保存位置，将自动新建图层文件夹") return "layer folder picker";
         var expected = "Pixel Studio" + Path.GetExtension(path);
         var edit = windows.SingleOrDefault(w => {
             if (!Matches(editor, w, "Edit")) return false;
+            if (folder) return true; // Single visible Edit in the verified owned folder dialog.
             var initial = ReadEdit(editor, w);
             return initial == expected || initial == "Pixel Studio";
         });
@@ -116,7 +121,8 @@ public static class ExportDialog {
         Send(editor, edit, WM_SETTEXT, new StringBuilder(path));
         if (!Matches(editor, dialog, "#32770") || !Owns(editor, GetWindow(dialog, GW_OWNER)) ||
             !IsChild(dialog, edit) || !IsChild(dialog, button) || GetDlgCtrlID(button) != IDOK ||
-            !Matches(editor, button, "Button") || File.Exists(path) || Directory.Exists(path) ||
+            !Matches(editor, button, "Button") || File.Exists(path) || Directory.Exists(path) != folder ||
+            (folder && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) ||
             (File.GetAttributes(Path.GetDirectoryName(path)) & FileAttributes.ReparsePoint) != 0 ||
             ReadEdit(editor, edit) != path) {
             throw new InvalidOperationException("Refusing to confirm an unverified destination");
@@ -130,7 +136,7 @@ public static class ExportDialog {
 $deadline = [DateTime]::UtcNow.AddSeconds(12)
 do {
     if ($editor.HasExited) { throw 'Editor exited before saving' }
-    $waiting = [ExportDialog]::TrySave($editor, $destination)
+    $waiting = [ExportDialog]::TrySave($editor, $destination, $folderMode)
     if (!$waiting) { exit 0 }
     Start-Sleep -Milliseconds 150
 } while ([DateTime]::UtcNow -lt $deadline)

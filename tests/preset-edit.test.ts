@@ -48,6 +48,7 @@ function press(key: string, ctrlKey = false, repeat = false) {
     dismissNotice: vi.fn(),
     importImages: files,
     insertMaterial: vi.fn(),
+    exportLayers: files,
     exportPng: files,
     exportImage: vi.fn(),
     copyImage: vi.fn(),

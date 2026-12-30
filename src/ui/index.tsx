@@ -212,7 +212,7 @@ export function EditorShell({
     if (selectedImageId) setImageTabState({ id: selectedImageId, tab })
   }
   const busy = !!actions.busy
-  const layerMenu = useLayerMenu(busy, () => setCollapsed(false))
+  const layerMenu = useLayerMenu(busy, () => setCollapsed(false), actions.exportLayers)
   const cropping = useEditor((s) => !!s.cropDraft)
   const inPreset = useEditor((s) => !!s.presetEdit)
   const privacy = useEditor((s) => !!s.privacy)

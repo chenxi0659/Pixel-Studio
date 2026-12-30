@@ -2,6 +2,11 @@
 
 ## 2.0 阶段 6 · 导出 · 2026-12-30
 
+- **报告 66** 最终类型检查、Lint、863 单测、Rust fmt 和 41 测试、Edge 419/419、前端与 Tauri release 构建通过。Windows 隔离实盘验证三格式各两张及两张同名 PNG 的目录、编号和像素。 分别导出不含其他图层的遮挡。浏览器写锁仅限同源，失败时须检查目录。未测安装包、其他桌面系统或真实系统剪贴板。前端主包 1075 kB 有体积提示。
+
+- 最终证据位于本机 .tools/6c-final-edge.log、6c-final-desktop.log、6c-final-folders.log、6c-final-images.log。pnpm.cmd e2e --workers=3 全量一次通过（5.6 分钟）。首轮旧艺术风格测试在 Web Lock 写完前读取，已改为等待载入按钮。另两项图层树和素材插入在热更新时失败，未复现。浏览器 OPFS 实写含同源并发和已有目录冲突。
+- Windows 复验用 node scripts/smoke-export-windows.mjs src-tauri/target/release/pixel-studio.exe，另带 --layers 测分层。首轮目录选择器的控件编号与假设不符，改为验证所属进程、窗口标题、唯一可见输入框和临时路径。最终 EXE SHA-256 B9102400A881C60FA5FA01C08DE0AC7300E4054AE2057B76B620754068CD18E3。区域 120×100、选中 240×160 三格式和分层 240×160、120×80 均实盘解码通过。
+
 - **报告 65** 手势 22 项，Edge 区域与 PNG 12 项，补强后区域与隐私 16 项通过。类型和局部 ESLint 通过。 选区限本次打开，不写入项目。6C 文件在途，未跑全量及桌面构建。
 
 - **报告 64** `.tools/6a-red-63` 点击 PNG 旧版直出，未见设置，0/1。修后 `6a-entry-64` 三个 `export-*` 和 `png-area`、`png-sized` 32/32，`6a-safety-64` 的 `privacy`、`phase2`、`editor`、`preset-interaction` 38/38。`6a-green-64`、`6a-guard-64` 宿主中断不计。G 建议补强 Esc，`6a-escape-64` 1/1。`pnpm.cmd typecheck`、改动 TS/CSS 局部 Prettier、TS 局部 ESLint、三个桌面脚本 `node --check` 通过。剪贴板替身，未跑桌面。

@@ -35,6 +35,10 @@ import {
 import { checkLayerCount, prepareProject } from './project'
 import { archiveHasArt, autosaveToken } from './project/writePolicy'
 import { useRecovery } from './project/useRecovery'
+import { isTauri } from '@tauri-apps/api/core'
+import { layerPngs } from './export/layerPng'
+import { saveLayerPngs } from './native/layerExport'
+import { saveBrowserLayers } from './native/browserLayers'
 import { renderImage } from './export/image'
 import { exportFormats } from './export/formats'
 import type { Actions, ExportOptions, Layer } from './model'
@@ -317,6 +321,25 @@ function App() {
     saveProjectAs: () => saveProject(true),
     importImages: () => load(),
     insertMaterial,
+    exportLayers: (ids, mode, windowId) =>
+      void run('正在导出图层 PNG', async () => {
+        const outputs = layerPngs(useEditor.getState().project, ids, mode, windowId)
+        if (mode === 'merged') {
+          const result = await saveImage(await outputs[0].render(), 'png')
+          if (result)
+            notify(result === 'download' ? '已发起 PNG 下载，请确认文件已保存。' : 'PNG 已导出')
+          return
+        }
+        const save = isTauri() ? saveLayerPngs : saveBrowserLayers
+        const folder = await save(
+          outputs.map((o) => o.name),
+          (index) => {
+            setBusy('正在导出图层 ' + (index + 1) + ' / ' + outputs.length)
+            return outputs[index].render()
+          },
+        )
+        if (folder) notify('已导出 ' + outputs.length + ' 张 PNG 至 ' + folder)
+      }),
     exportPng: () => exportImage(),
     exportImage,
     copyImage: (options) => exportImage(options, true),

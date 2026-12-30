@@ -252,3 +252,9 @@ src/native/project.ts 封装浏览器文件选择和下载、Tauri 读写。Rust
 - `parseManifest` 接受 `(formatVersion, project.version)` 为 `(1,1)` 或 `(2,2)`。`migrateProject` 校验源文档，保留旧层负载、顺序、组和标识，迁移后再校验。新建文档和 `prepareProject` 的结果为 V2。文档仍只有图片、文字、标注、序号四类，打码仍附着在图片上。
 - `prepareProject` 是打开与恢复的共同入口。在解码前以暂存文件的元数据核算规范 V2 清单与 ZIP 大小，超限只允许上述 V1 例外。`pack.ts` 复查原始清单版本和内容；规范输出可用时始终写 V2。草稿记录版本独立，IndexedDB 仍用库版本 1 和原键；`autosave` 写 V2，恢复及关闭失败回滚保留原记录版本和 Blob。
 - 打开项目不主动结算输入，只有用户操作造成的失焦仍按原规则处理。文件任务中订阅到的引用变更记入 `collectionPending`。打开前先处理已裁掉的历史引用，文件任务结束时即使发生错误也处理待回收素材。导入可在提交前发布部分素材，显式标记需要清理。验证失败的项目只释放本次暂存资源。
+
+## 阶段 6 图片导出
+
+顶栏三格式共用 ExportDialog。RegionPreview 仅在区域模式且隐藏打码检查通过后挂载，以最长边 1200 像素为限调用 drawProject。画板引用不变时仅移动选框。regionGesture 从按下时的画板坐标计算整数位移。TopBar 按 documentEpoch 隔离成功选区，重试表单另存，不进入项目或历史。
+
+LayerMenu 经 Actions.exportLayers 进入 main 的互斥文件任务。layerPngs 先过滤画板内可见层并检查整批打码，再按需调用 renderImage。单窗口沿用父变换和裁剪，移除其余窗口与背景。每次只渲染、传输、写入一张。Windows 通过 begin_layer_export 选择本地目录，Rust 持有目录句柄并限制批次数量，write_layer_png 仅接收凭据、名称和 PNG。完成、失败清理、刷新和销窗都会释放授权。浏览器用目录选择器和同源 Web Lock 串行写入，无法阻止外部进程同时修改目录。

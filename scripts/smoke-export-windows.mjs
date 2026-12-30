@@ -15,6 +15,7 @@ import { PNG } from 'pngjs'
 import { enterEditor } from '../tests/enterEditor.ts'
 
 // Native saves are the default. Never silently downgrade a failed disk check to an IPC check.
+const layers = process.argv[3] === '--layers'
 const payloadOnly = process.argv[3] === '--payload-only'
 const autosave = process.argv[3] === '--autosave'
 const recent = process.argv[3] === '--recent'
@@ -23,10 +24,10 @@ const restart = recent || materials
 if (
   process.platform !== 'win32' ||
   basename(process.argv[2] ?? '') !== 'pixel-studio.exe' ||
-  process.argv.length !== (payloadOnly || autosave || restart ? 4 : 3)
+  process.argv.length !== (layers || payloadOnly || autosave || restart ? 4 : 3)
 ) {
   throw Error(
-    'Usage: node scripts/smoke-export-windows.mjs path/to/pixel-studio.exe [--payload-only|--autosave|--recent|--materials]',
+    'Usage: node scripts/smoke-export-windows.mjs path/to/pixel-studio.exe [--layers|--payload-only|--autosave|--recent|--materials]',
   )
 }
 const executable = await realpath(process.argv[2])
@@ -311,6 +312,39 @@ async function verifyLossy(page, bytes, output, format, size, points) {
   })
 }
 
+async function verifyLayers(page, app, port) {
+  await addLayer(page, false)
+  await addLayer(page, true)
+  const rows = page.locator('[data-layer] .ps-name')
+  for (const row of [rows.first(), rows.last()]) {
+    await row.dblclick()
+    const input = page.getByLabel('图层名称', { exact: true })
+    await input.fill('同名.png')
+    await input.press('Enter')
+  }
+  await page.keyboard.press('Control+a')
+  await rows.first().click({ button: 'right' })
+  await page.getByRole('menuitem', { name: '分别导出 PNG' }).click()
+  await native(app, port, 'layers')
+  await expect(page.locator('.notice')).toContainText('已导出 2 张 PNG', { timeout })
+  await checkRoot()
+  const folder = join(root, 'layers', 'Pixel Studio 图层')
+  if ((await realpath(folder)) !== folder) throw Error('Unexpected layer export path')
+  for (const [file, width, height, color] of [
+    ['同名.png', 240, 160, back],
+    ['同名 (2).png', 120, 80, front],
+  ]) {
+    const path = join(folder, file)
+    const info = await lstat(path)
+    if (!info.isFile() || info.nlink !== 1 || (await realpath(path)) !== path)
+      throw Error('Unexpected output')
+    const image = PNG.sync.read(await readFile(path))
+    expect([image.width, image.height]).toEqual([width, height])
+    expect([...image.data.subarray(0, 4)]).toEqual(color)
+  }
+  console.log('Native layer directory, duplicate names and both PNG files passed')
+}
+
 async function verifyExports(page, app, port) {
   if (payloadOnly) expect(await page.evaluate(capturePayload)).toBe(true)
   await addLayer(page, false)
@@ -485,6 +519,7 @@ async function run(saved) {
     await native(app, port)
     browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout })
     const page = await isolatedPage(browser, restarting)
+    if (layers) return await verifyLayers(page,app,port)
     if (materials) {
       const { verifyMaterials } = await import('./smoke-materials.mjs')
       return await verifyMaterials(page, saved, (name) => native(app, port, name), readOutput)

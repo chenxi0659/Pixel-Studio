@@ -419,6 +419,7 @@ export interface Actions {
   importImages: () => void
   /** Returns an error to display within the modal, or null after one successful insertion. */
   insertMaterial: (id: string) => Promise<string | null>
+  exportLayers: (ids: readonly string[], mode: 'merged' | 'separate', windowId?: string) => void
   exportPng: () => void
   /** False on cancellation or failure so the dialog can retain settings for a retry. */
   exportImage: (options: ExportOptions) => Promise<boolean>
