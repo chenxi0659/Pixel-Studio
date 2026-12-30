@@ -207,7 +207,10 @@ export function PresetEditor({ edit }: { edit: PresetEdit }) {
       data-mode={mode}
       data-target={target}
       onKeyDown={(event) => {
-        if (event.key === ' ' && event.target instanceof HTMLButtonElement) event.stopPropagation()
+        if (!(event.target instanceof HTMLButtonElement)) return
+        if (event.key === ' ') event.stopPropagation()
+        // A layout choice moves focus to Cancel before Enter is released.
+        if (event.key === 'Enter' && event.repeat) event.preventDefault()
       }}
     >
       <h2>

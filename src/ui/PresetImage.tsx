@@ -1,4 +1,4 @@
-import { memo, useRef, useState } from 'react'
+import { memo, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronDown, FlipHorizontal, FlipVertical, Maximize, RotateCcw } from 'lucide-react'
 import { neutral, normalizeAdjustments, sameAdjustments } from '../adjustments'
 import { fitPresetPicture } from '../core/preset'
@@ -27,11 +27,10 @@ const PictureSource = memo(function PictureSource({ windowId }: { windowId: stri
   const [picked, setPicked] = useState<{ value: string; source: string; target: string } | null>(
     null,
   )
-  if (!parentId) return null
-  const windows = layers.find((layer) => layer.id === parentId)?.preset?.windows ?? []
+  const parent = parentId ? layers.find((layer) => layer.id === parentId) : undefined
+  const windows = parent?.preset?.windows ?? []
   const target = windows.find((w) => w.id === windowId)?.image.id
-  if (!target) return null
-  const available = layers.filter(availablePresetSource)
+  const available = target ? layers.filter(availablePresetSource) : []
   function resolve(value: string) {
     if (value.startsWith('layer:')) return available.find((l) => l.id === value.slice(6))?.id
     const slot = windows.find((w) => w.id === value.slice(7))
@@ -39,9 +38,18 @@ const PictureSource = memo(function PictureSource({ windowId }: { windowId: stri
       return slot.image.id
   }
   // History can remove a slot or give its ID to another photo without remounting this panel.
-  const valid = picked && picked.target === target && resolve(picked.value) === picked.source
-  if (picked && !valid) setPicked(null)
-  const value = valid ? picked.value : ''
+  const stale = !!picked && (picked.target !== target || resolve(picked.value) !== picked.source)
+  useLayoutEffect(() => {
+    if (!stale) return
+    // Return focus before clearing the choice disables or removes the active button.
+    const panel = group.current
+    const active = document.activeElement
+    if (active instanceof HTMLButtonElement && panel?.contains(active))
+      panel.focus({ preventScroll: true })
+    setPicked(null)
+  }, [stale])
+  if (!target) return null
+  const value = picked?.value ?? ''
   const sourceWindowId = value.startsWith('window:') ? value.slice(7) : ''
   const sourceLayerId = value.startsWith('layer:') ? value.slice(6) : ''
   function apply(change: PresetPictureChange) {

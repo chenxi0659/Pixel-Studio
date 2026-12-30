@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 3F 接回审查修复，单测通过
+# Pixel Studio 2.0 · 2026-12-30 · 3F 键盘复验通过，接极小裁剪
 
-[速读](QUICK_READ.md) · [报告 16](速读报告/2026-12-30-16-接回换图与边界修复.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 17](速读报告/2026-12-30-17-重排键盘修复与绘制边界.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
 
@@ -8,15 +8,15 @@
 
 ## B. 已完成改动
 
-`main` `7d8d3ec`（报告 15）后有未登记的 14 个修改，无未跟踪项目文件。本次接回并提交：`src/core` 的 `copyLayers`、`copyPresets.test`、`preset`、`presetEdit`、`presetLayouts`、`presetReflow`；`src/ui` 的 `PresetCount`、`PresetEditor`、`PresetImage`、`preset.css`；`tests` 的 `preset-child`、`preset-storage`、`preset-edit`、`preset-reflow`。涉及图片背景复制回退、实际父变换、命名、跨页选图、焦点和历史换图。G/C 只读复核，F 独立测试。
+`main` `bc6d3bf` 已接回报告 16 全部文件。C 的两个问题用 Edge 复现并修复，`PresetEditor.tsx` 过滤按钮 Enter 连发，`PresetImage.tsx` 在按钮禁用或消失前回焦，`preset-child.spec.ts` 增加连续键盘与同窗口换来源回归。G 事务复核通过，F 发现极端裁剪绘制问题。
 
 ## C. 实测结果
 
-主线四套 77/77、全量 61 文件 691/691、类型、Lint、14 文件格式、Rust fmt 和离线 24、Python 15 通过。旧目录 `3f-source-repro` 确有换图来源残留，`3f-source-after`、`3f-pages-16` 有通过标记，不计入全量。未做本版双构建、Edge 全量或 EXE 实跑。
+`3f-keys-red` 1/3 → `3f-keys-after` 4/4，类型、Lint、三文件格式通过。报告 16 的 691 单测、前端构建为键盘修复前；Rust 24、Python 15 未涉及变动。`3f-full-` 旧基线 354 项，首批中断无 JSON，整份清单废止。尚未全量、桌面构建或实跑 EXE。
 
 ## D. 下一步
 
-处理复核意见。源码稳定后用本机 `node .tools/3f-run.cjs list` 建 `.tools/3f-full-` 清单（如已有 `3f-full-base.txt` 先 `check`，不要重建）。先 `node .tools/3f-run.cjs child 2 preset-child preset-storage`，按剩余文件前台分批，自动逐项核验。再验双构建、更新矩阵与说明。源码未变时不要重跑本次单测和原生测试。
+主线已复现 `.tools/3f-f16/draw.mjs` 及 `float`，见 TESTING。先给 `tests/preset-render.spec.ts` 加真实取色和 1×/4× PNG 对照，处理 `src/render.ts` 局部绘制参数溢出；复验探针与全量单测、类型、Lint、双构建。冻结源码后修改本机 `.tools/3f-run.cjs` 前缀为 `3f-final-`，用 `list`、分批、`check` 核对所有 ID。更新矩阵和说明。
 
 ## E. 约束与排雷
 

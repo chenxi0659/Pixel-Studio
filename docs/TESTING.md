@@ -2,6 +2,8 @@
 
 ## 2.0 阶段 3 · 预设蒙版 · 2026-12-30
 
+- **报告 17** `bc6d3bf` 前端构建通过（957.87 kB 提示），`3f-full-child` 宿主中断无 JSON，后续代码变化使旧清单作废。C 提示长按 Enter 误取消、撤销令按钮失焦。主线 `pnpm.cmd e2e tests/preset-child.spec.ts:110 tests/preset-child.spec.ts:149 tests/preset-child.spec.ts:210 --workers=1 --reporter=dot --output=.tools/3f-keys-red` 1/3，修后加 `:234` 及 `3f-keys-after` 4/4。涵盖 Tab、空格、同 ID 窗口改图、普通层来源消失与外部焦点。类型、Lint、三文件格式通过。
+- G 内存验证 8 组复制、24 组极值、2,048 点最大误差 7.50×10⁻¹² px，七步事务 V3 往返。F `.tools/3f-f16` 独立验证 4,320 组重排（3,100 接受、1,220 拒绝）、24,800 点、180 组复制、240 候选、36 次重排分离与 32 次复制粘贴。主线复跑 `node --import ./.tools/3f-f16/hook.mjs .tools/3f-f16/draw.mjs` 和追加 `float` 参数：第三图重排后局部 `drawImage` 尺寸分别为 Infinity 和 1e39，后者转 float32 也溢出。均为模拟 Canvas，未作像素结论。
 - **报告 16** `7d8d3ec` 后接回 14 份修改。`3f-source-repro` 的失败记录显示撤销后换图来源仍为 `window:w2`，`3f-source-after`、`3f-pages-16` 有通过标记，待全量逐项复核。`pnpm.cmd test src/core/copyPresets.test.ts tests/preset-edit.test.ts tests/preset-reflow.test.ts tests/preset-layouts.test.ts --reporter=dot` 77/77；全量 `pnpm.cmd test --reporter=dot` 61 文件 691/691，类型、全量 Lint、改动文件 Prettier 通过。`cargo fmt --manifest-path src-tauri/Cargo.toml -- --check`、`cargo test --locked --offline --manifest-path src-tauri/Cargo.toml -j 1` 24/24、`python -B scripts/test_smoke_clipboard_windows.py` 15/15 通过。
 - **报告 13–15** `preset-dissolve` 12、`preset-reflow` 14，含真实 4 MiB 上限、拒绝保持重做、V3 往返。`pnpm.cmd e2e tests/preset-child.spec.ts -g '3F' --output=.tools/3f-child-15 --reporter=dot` 5/5，包含 `3f-child-14` 的两项；在 480×240 画板分别取样顶层移入、Esc 复原及 80 px 间隔中的移出图，另验 920×620 和选图返回。类型、Lint、十二文件格式通过，追加三项后类型和该测试文件 ESLint 通过。
 - **报告 12** `3f-initial-red` 背景打码锁 Delete 仍一律拒绝；修后 `3f-release` 存档和双父 2/2、`3f-release-blocked` 全锁父级解锁 1/1。单测 `preset-history`、`preset-parent`、`preset-edit` 52/52。`3f-release-suite` 宿主中断不计，阶段全量统一覆盖。
