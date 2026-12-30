@@ -1,14 +1,36 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './style.css'
 import { EditorShell } from './ui'
+import { StartScreen } from './ui/StartScreen'
+import { initializeTheme } from './ui/theme'
+import { StartupLayouts } from './ui/PresetChooser'
 import { Workspace } from './canvas'
-import { checkImportSize, pickImages, saveImage, listenDrop, guardClose } from './native'
-import { onAssetReferencesChanged, onEditError, retainedIds, useEditor } from './core/store'
+import {
+  checkImportSize,
+  enableImageDrop,
+  pickImages,
+  saveImage,
+  listenDrop,
+  guardClose,
+} from './native'
+import {
+  blankProject,
+  onAssetReferencesChanged,
+  onEditError,
+  retainedIds,
+  useEditor,
+} from './core/store'
 import { shortcut } from './core/keys'
 import { attachClipboard, clipboardAssetIds, copyPng } from './native/clipboard'
 import { collect, importLayer } from './assets'
-import { activateProject, pickProject } from './native/project'
+import {
+  activateProject,
+  listRecentProjects,
+  openRecentProject,
+  pickProject,
+  type RecentProject,
+} from './native/project'
 import { checkLayerCount, prepareProject } from './project'
 import { autosaveToken } from './project/writePolicy'
 import { useRecovery } from './project/useRecovery'
@@ -36,20 +58,39 @@ function prepareForDecode() {
   collectUnused()
 }
 
+type Screen = 'checking' | 'start' | 'layouts' | 'editor'
+
+function checkCollageCount(count: number) {
+  if (count < 2 || count > 100) throw Error('快速拼图需要选择 2–100 张图片')
+}
+
 function App() {
+  const [screen, setScreen] = useState<Screen>('checking')
+  const [recent, setRecent] = useState<RecentProject[] | 'browser' | 'loading' | 'error'>('loading')
   const [busy, setBusy] = useState<string | null>('正在检查本地草稿')
   const [notice, notify] = useState('')
   const running = useRef(true)
   const collectionPending = useRef(false)
   const busyRef = useRef(busy)
-  const { autosave, status, dialog, file, setFile, save, mode, changeMode, resume } = useRecovery(
-    (draft) => {
+  const { autosave, status, dialog, file, setFile, save, mode, changeMode, resume, recoveryGuard } =
+    useRecovery((draft) => {
       if (draft) notify('已恢复本地草稿，请保存为项目文件。')
+      setScreen(draft ? 'editor' : 'start')
       running.current = false
       busyRef.current = null
       setBusy(null)
-    },
-  )
+    })
+  useEffect(() => {
+    if (screen !== 'start') return
+    let active = true
+    listRecentProjects().then(
+      (entries) => active && setRecent(entries),
+      () => active && setRecent('error'),
+    )
+    return () => {
+      active = false
+    }
+  }, [screen])
   function collectPending() {
     if (!collectionPending.current) return
     collectionPending.current = false
@@ -88,7 +129,7 @@ function App() {
       setBusy(null)
     }
   }
-  function load(readFiles?: () => Promise<File[]>) {
+  function load(readFiles?: () => Promise<File[]>, quick = false) {
     // Drops arrive at the window even when a modal covers the board.
     if (readFiles && document.querySelector('[role="dialog"], [role="alertdialog"]')) return
     if (useEditor.getState().privacy) {
@@ -96,7 +137,9 @@ function App() {
       return
     }
     run('正在导入图片', async () => {
-      const inputs = await (readFiles ?? pickImages)()
+      const inputs = await (readFiles
+        ? readFiles()
+        : pickImages(quick ? checkCollageCount : undefined))
       if (!inputs.length) return
       checkLayerCount(useEditor.getState().project.layers.length + inputs.length)
       checkImportSize(inputs)
@@ -113,7 +156,11 @@ function App() {
           throw Error(`本批图片未导入：${file.name} · ${message(e)}`)
         }
       }
-      return add(items)
+      if (!add(items)) return false
+      if (quick) {
+        useEditor.getState().selectMany(items.map((layer) => layer.id))
+        setScreen('layouts')
+      }
     })
   }
   function projectAction(label: string, job: () => Promise<void>) {
@@ -144,6 +191,53 @@ function App() {
       useEditor.getState().markSaved(project)
       if (!useEditor.getState().dirty) await autosave.current?.clear()
       notify('项目已保存。项目包含原始素材，分享打码结果请使用导出的 PNG。')
+    })
+  }
+  function openProject(recentId?: string) {
+    projectAction('正在打开项目', async () => {
+      if (
+        useEditor.getState().dirty &&
+        !window.confirm('成功打开项目后，将丢弃当前未保存的编辑及其本地草稿。继续吗？')
+      )
+        return
+      const selected = await (recentId === undefined
+        ? pickProject(file.token)
+        : openRecentProject(recentId))
+      if (!selected) return
+      // Focus loss while choosing a file may already have pruned undo/redo history.
+      collectPending()
+      const { project, publishAssets, formatVersion } = await prepareProject(
+        selected.bytes,
+        'editor',
+      )
+      const opened = { name: selected.name, token: selected.token, formatVersion }
+      try {
+        await activateProject(opened.token, !!autosaveToken(opened, project))
+      } catch (error) {
+        publishAssets.discard()
+        throw error
+      }
+      publishAssets()
+      setFile(opened)
+      useEditor.getState().loadProject(project)
+      setScreen('editor')
+      await autosave.current?.clear()
+      notify('项目已打开')
+    })
+  }
+  function newProject(width?: number, height?: number) {
+    projectAction('正在新建项目', async () => {
+      if (
+        useEditor.getState().dirty &&
+        !window.confirm('新建将丢弃当前图层、历史记录及其本地草稿。已保存的文件不受影响。继续吗？')
+      )
+        return
+      const project = blankProject(width, height)
+      await activateProject()
+      setFile({ name: null })
+      useEditor.getState().loadProject(project)
+      setScreen('editor')
+      void autosave.current?.clear()
     })
   }
   function exportImage(options?: ExportOptions, copy = false) {
@@ -182,61 +276,29 @@ function App() {
       if (running.current) return
       if (!changeMode(next)) notify('自动保存设置仅本次生效，重启后请重新检查设置。')
     },
-    openProject: () =>
-      projectAction('正在打开项目', async () => {
-        if (
-          useEditor.getState().dirty &&
-          !window.confirm('成功打开项目后，将丢弃当前未保存的编辑及其本地草稿。继续吗？')
-        )
-          return
-        const selected = await pickProject(file.token)
-        if (!selected) return
-        // Focus loss while choosing a file may already have pruned undo/redo history.
-        collectPending()
-        const { project, publishAssets, formatVersion } = await prepareProject(
-          selected.bytes,
-          'editor',
-        )
-        const opened = { name: selected.name, token: selected.token, formatVersion }
-        try {
-          await activateProject(opened.token, !!autosaveToken(opened, project))
-        } catch (error) {
-          publishAssets.discard()
-          throw error
-        }
-        publishAssets()
-        setFile(opened)
-        useEditor.getState().loadProject(project)
-        await autosave.current?.clear()
-        notify('项目已打开')
-      }),
+    openProject: () => openProject(),
     saveProject: () => saveProject(),
     saveProjectAs: () => saveProject(true),
     importImages: () => load(),
     exportPng: () => exportImage(),
     exportImage,
     copyImage: (options) => exportImage(options, true),
-    newProject: () =>
-      projectAction('正在新建项目', async () => {
-        if (
-          useEditor.getState().dirty &&
-          !window.confirm(
-            '新建将丢弃当前图层、历史记录及其本地草稿。已保存的文件不受影响。继续吗？',
-          )
-        )
-          return
-        await activateProject()
-        setFile({ name: null })
-        useEditor.getState().reset()
-        void autosave.current?.clear()
-      }),
+    newProject: () => newProject(),
   }
   useEffect(() => {
+    if (screen !== 'editor') return
     const keys = (event: KeyboardEvent) => shortcut(event, actions)
     window.addEventListener('keydown', keys)
     return () => window.removeEventListener('keydown', keys)
   })
   useEffect(() => onEditError(notify), [])
+  useEffect(() => {
+    if (screen === 'editor') {
+      enableImageDrop().catch(() => notify('无法启用图片拖放，请使用“导入图片”。'))
+    }
+  }, [screen])
+  // Keep the window listeners stable, including the browser's drop navigation guard.
+  const canEdit = useEffectEvent(() => screen === 'editor' && !running.current)
   useEffect(() => {
     const unsub = onAssetReferencesChanged(() => {
       if (running.current) collectionPending.current = true
@@ -244,11 +306,14 @@ function App() {
     })
     const detach = attachClipboard(
       (files) => load(async () => files),
-      () => running.current,
+      () => !canEdit(),
       notify,
       collectUnused,
     )
-    const drop = listenDrop(load).catch((e) => notify(message(e)))
+    const drop = listenDrop((read) => {
+      if (canEdit()) load(read)
+    }).catch((e) => notify(message(e)))
+    const canLeaveRecovery = () => busyRef.current === '正在检查本地草稿' && !recoveryGuard.current
     const close = guardClose(
       () => {
         const { dirty, project, presetEdit, presetGesture } = useEditor.getState()
@@ -256,7 +321,7 @@ function App() {
         return dirty ? project : null
       },
       async (discard) => {
-        if (busyRef.current !== '正在关闭项目') return busyRef.current === '正在检查本地草稿'
+        if (busyRef.current !== '正在关闭项目') return canLeaveRecovery()
         if (!discard && useEditor.getState().dirty) return false
         if (!autosave.current) return true
         const cleared = await autosave.current.clear('close')
@@ -271,7 +336,7 @@ function App() {
         }
         notify('关闭失败：' + detail)
       },
-      () => !running.current || busyRef.current === '正在检查本地草稿',
+      () => !running.current || canLeaveRecovery(),
       {
         async prepare() {
           if (running.current) return
@@ -292,7 +357,7 @@ function App() {
     ).catch((error) => notify(message(error)))
     const guard = (e: BeforeUnloadEvent) => {
       const { dirty, presetEdit, presetGesture } = useEditor.getState()
-      if (dirty || presetEdit?.mode === 'create' || presetGesture) {
+      if (recoveryGuard.current || dirty || presetEdit?.mode === 'create' || presetGesture) {
         e.preventDefault()
         e.returnValue = true
       }
@@ -312,9 +377,26 @@ function App() {
   }, [notice])
   return (
     <>
-      <EditorShell {...actions} draftStatus={status}>
-        <Workspace />
-      </EditorShell>
+      {screen === 'start' && (
+        <StartScreen
+          busy={!!busy}
+          warning={status.kind === 'error' ? status.message : undefined}
+          recent={recent}
+          onFree={() => {
+            if (!running.current) setScreen('editor')
+          }}
+          onQuick={() => load(undefined, true)}
+          onNew={newProject}
+          onOpen={actions.openProject}
+          onRecent={openProject}
+        />
+      )}
+      {(screen === 'editor' || screen === 'layouts') && (
+        <EditorShell {...actions} draftStatus={status}>
+          <Workspace />
+        </EditorShell>
+      )}
+      {screen === 'layouts' && <StartupLayouts close={() => setScreen('editor')} />}
       {dialog}
       {busy && !dialog && (
         <div className="operation" role="status">
@@ -329,4 +411,5 @@ function App() {
     </>
   )
 }
+initializeTheme()
 createRoot(document.getElementById('root')!).render(<App />)

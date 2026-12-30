@@ -32,6 +32,33 @@ async function encodeDraft(project: Project, signal: AbortSignal) {
   }
 }
 
+// A new transaction runs after the timed-out one, even if its completion event was late.
+export async function checkBackup(draft: Draft | 'invalid') {
+  try {
+    const stored = await readDraft()
+    if (stored === null) return 'missing'
+    if (draft === 'invalid') return stored === 'invalid' ? 'present' : 'unknown'
+    if (
+      stored === 'invalid' ||
+      stored.savedAt !== draft.savedAt ||
+      stored.version !== draft.version ||
+      stored.name !== draft.name ||
+      stored.blob.size !== draft.blob.size
+    )
+      return 'unknown'
+    // IndexedDB clones Blobs. Compare in chunks only on timeout, without loading two archives.
+    const chunk = 1024 * 1024
+    for (let start = 0; start < draft.blob.size; start += chunk) {
+      const a = new Uint8Array(await draft.blob.slice(start, start + chunk).arrayBuffer())
+      const b = new Uint8Array(await stored.blob.slice(start, start + chunk).arrayBuffer())
+      for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return 'unknown'
+    }
+    return 'present'
+  } catch {
+    return 'unknown'
+  }
+}
+
 export function createAutosave(
   report: (status: DraftStatus) => void,
   recovered: { project: Project; savedAt: number } | null = null,
@@ -103,32 +130,6 @@ export function createAutosave(
     if (backup) retryBackup = backup
     unverified = project
     report(recoveryError)
-  }
-
-  async function checkBackup(draft: Draft) {
-    // A new transaction runs after the timed-out one, even if its completion event was late.
-    try {
-      const stored = await readDraft()
-      if (stored === null) return 'missing'
-      if (
-        stored === 'invalid' ||
-        stored.savedAt !== draft.savedAt ||
-        stored.version !== draft.version ||
-        stored.name !== draft.name ||
-        stored.blob.size !== draft.blob.size
-      )
-        return 'unknown'
-      // IndexedDB clones Blobs. Compare in chunks only on timeout, without loading two archives.
-      const chunk = 1024 * 1024
-      for (let start = 0; start < draft.blob.size; start += chunk) {
-        const a = new Uint8Array(await draft.blob.slice(start, start + chunk).arrayBuffer())
-        const b = new Uint8Array(await stored.blob.slice(start, start + chunk).arrayBuffer())
-        for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return 'unknown'
-      }
-      return 'present'
-    } catch {
-      return 'unknown'
-    }
   }
 
   async function restoreBackup(draft: Draft) {

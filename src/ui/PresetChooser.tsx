@@ -151,6 +151,27 @@ export function Layouts(props: Props & { close: () => void; back?: () => void })
   )
 }
 
+function LayoutDialog({ close, ...props }: Props & { close: () => void }) {
+  return (
+    <Dialog.Portal>
+      <Dialog.Overlay className="ps-overlay" />
+      <Dialog.Content className="ps-preset-dialog">
+        <Layouts {...props} close={close} />
+      </Dialog.Content>
+    </Dialog.Portal>
+  )
+}
+
+/** The startup import creates a fresh document containing exactly the selected photos. */
+export function StartupLayouts({ close }: { close: () => void }) {
+  const selected = useEditor((state) => state.project.layers)
+  return (
+    <Dialog.Root open onOpenChange={(open) => !open && close()}>
+      <LayoutDialog selected={selected} close={close} />
+    </Dialog.Root>
+  )
+}
+
 export function PresetChooser(props: Props) {
   const [open, setOpen] = useState(false)
   const selecting = useEditor((s) => s.tool === 'select' || s.tool === 'hand')
@@ -170,12 +191,7 @@ export function PresetChooser(props: Props) {
           {props.edit ? '更换布局' : '快速拼图'}
         </Button>
       </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="ps-overlay" />
-        <Dialog.Content className="ps-preset-dialog">
-          <Layouts {...props} close={() => setOpen(false)} />
-        </Dialog.Content>
-      </Dialog.Portal>
+      <LayoutDialog {...props} close={() => setOpen(false)} />
     </Dialog.Root>
   )
 }

@@ -7,6 +7,7 @@ interface RecoveryDialogProps {
   name: string | null
   savedAt: number | null
   error: string | null
+  unverified: boolean
   busy: boolean
   onRecover: () => void
   onDiscard: () => void
@@ -17,6 +18,7 @@ export function RecoveryDialog({
   name,
   savedAt,
   error,
+  unverified,
   busy,
   onRecover,
   onDiscard,
@@ -57,12 +59,21 @@ export function RecoveryDialog({
                 </div>
               )}
               {error && <p role="alert">{error}</p>}
-              <p>草稿保存在本机，包含打码前的原图。</p>
+              {unverified ? (
+                <p role="alert">
+                  无法确认本地草稿是否已删除。
+                  {saved && '仍可尝试恢复内存中的副本，请及时手动保存。'}
+                </p>
+              ) : (
+                <p>草稿保存在本机，包含打码前的原图。</p>
+              )}
               <p aria-live="polite">
                 {busy ? (
                   '正在处理草稿…'
                 ) : confirming ? (
                   <strong>丢弃后将永久删除这份草稿，此操作无法撤销。</strong>
+                ) : unverified ? (
+                  '跳过恢复将丢弃内存中的副本，本次编辑将暂停自动保存。'
                 ) : (
                   <>{saved && '恢复后请手动保存项目。'}选择保留草稿，本次编辑将暂停自动保存。</>
                 )}
@@ -85,7 +96,7 @@ export function RecoveryDialog({
               disabled={busy}
               onClick={onSkip}
             >
-              保留草稿
+              {unverified ? '跳过恢复' : '保留草稿'}
             </Button>
             {confirming ? (
               <Button

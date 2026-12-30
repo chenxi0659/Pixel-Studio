@@ -364,7 +364,7 @@ export type DraftStatus =
   | { kind: 'idle' | 'pending' | 'saving' | 'writing' }
   | { kind: 'project'; savedAt: number }
   | { kind: 'saved'; savedAt: number }
-  | { kind: 'error'; message: string }
+  | { kind: 'error'; message: string; paused?: true }
 
 /** Integer board pixels from the top left. Independent of image-local, normalized Crop. */
 export interface ExportRegion {

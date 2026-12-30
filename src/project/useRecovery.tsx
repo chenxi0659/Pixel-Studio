@@ -3,12 +3,13 @@ import { draftProject, useEditor } from '../core/store'
 import type { AutosaveMode, DraftStatus, Project } from '../model'
 import { autosaveProject, ProjectConflictError, writeProject } from '../native/project'
 import { RecoveryDialog } from '../ui/RecoveryDialog'
-import { createAutosave } from './autosave'
-import { readDraft, removeDraft, type Draft } from './draftStorage'
+import { checkBackup, createAutosave } from './autosave'
+import { DraftTransactionTimeout, readDraft, removeDraft, type Draft } from './draftStorage'
 import { encodeProject, prepareProject } from './index'
 import { archiveVersion, autosaveToken, saveToken, type ProjectFile } from './writePolicy'
 
 const preference = 'pixel-studio:autosave-mode'
+const uncertain = '无法确认本地草稿是否仍在，本次请手动保存项目'
 
 function readMode(): AutosaveMode {
   try {
@@ -29,8 +30,10 @@ export function useRecovery(ready: (restored?: Draft) => void) {
   const [status, report] = useState<DraftStatus>({ kind: 'idle' })
   const [candidate, setCandidate] = useState<Draft | 'invalid' | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [unverified, setUnverified] = useState(false)
   const [busy, setBusy] = useState(false)
-  const deciding = useRef(false)
+  // Close and reload events may arrive before the next dialog render.
+  const recoveryGuard = useRef<'deciding' | 'memory-only' | null>(null)
   const lease = useRef<AbortController | null>(null)
 
   function setFile(next: ProjectFile) {
@@ -95,13 +98,13 @@ export function useRecovery(ready: (restored?: Draft) => void) {
     sync()
   }
 
-  function skip(message: string) {
+  function skip(message: string, restored?: Draft) {
     lease.current?.abort()
     autosave.current?.cancel()
     autosave.current = null
-    report({ kind: 'error', message })
+    report({ kind: 'error', paused: true, message })
     setCandidate(null)
-    ready()
+    ready(restored)
   }
 
   useEffect(() => {
@@ -152,14 +155,35 @@ export function useRecovery(ready: (restored?: Draft) => void) {
   useEffect(() => useEditor.subscribe(sync), [])
 
   async function decide(action: 'recover' | 'discard' | 'skip') {
-    if (!candidate || deciding.current) return
-    deciding.current = true
+    if (!candidate || recoveryGuard.current === 'deciding') return
+    let unresolved = unverified
+    recoveryGuard.current = 'deciding'
     setBusy(true)
     setError(null)
     try {
-      if (action === 'skip') return skip('已保留原草稿，本次请手动保存')
+      if (action === 'skip') {
+        if (
+          unverified &&
+          candidate !== 'invalid' &&
+          !window.confirm('跳过恢复会丢弃内存中的副本。若本机草稿已删除，将无法恢复。继续吗？')
+        )
+          return
+        unresolved = false
+        return skip(unverified ? uncertain : '已保留原草稿，本次请手动保存')
+      }
       if (action === 'discard') {
-        await removeDraft()
+        try {
+          await removeDraft()
+        } catch (failure) {
+          if (!(failure instanceof DraftTransactionTimeout)) throw failure
+          const result = await checkBackup(candidate)
+          unresolved = result === 'unknown'
+          if (result !== 'missing') {
+            if (result === 'present') setError('未能删除草稿，请重试或保留草稿')
+            return
+          }
+        }
+        unresolved = false
         autosave.current = createAutosave(report, null, undefined, projectWriter)
         ready()
       } else {
@@ -169,6 +193,10 @@ export function useRecovery(ready: (restored?: Draft) => void) {
         publishAssets()
         useEditor.getState().loadProject(project, 'draft')
         setFile({ name: candidate.name })
+        if (unverified) {
+          unresolved = false
+          return skip(uncertain, candidate)
+        }
         autosave.current = createAutosave(
           report,
           { project, savedAt: candidate.savedAt },
@@ -181,9 +209,10 @@ export function useRecovery(ready: (restored?: Draft) => void) {
       setCandidate(null)
     } catch (failure) {
       const reason = failure instanceof Error ? failure.message : '请稍后重试'
-      setError(action === 'recover' ? '恢复失败：' + reason : '未能删除草稿，请重试或保留草稿')
+      setError(action === 'recover' ? '恢复失败：' + reason : '未能删除草稿，请重试')
     } finally {
-      deciding.current = false
+      recoveryGuard.current = unresolved && candidate !== 'invalid' ? 'memory-only' : null
+      setUnverified(unresolved)
       setBusy(false)
     }
   }
@@ -193,11 +222,12 @@ export function useRecovery(ready: (restored?: Draft) => void) {
       name={candidate === 'invalid' ? null : candidate.name}
       savedAt={candidate === 'invalid' ? null : candidate.savedAt}
       error={error ?? (candidate === 'invalid' ? '草稿已损坏或版本不受支持' : null)}
+      unverified={unverified}
       busy={busy}
       onRecover={() => void decide('recover')}
       onDiscard={() => void decide('discard')}
       onSkip={() => void decide('skip')}
     />
   )
-  return { autosave, status, dialog, file, setFile, save, mode, changeMode, resume }
+  return { autosave, status, dialog, file, setFile, save, mode, changeMode, resume, recoveryGuard }
 }

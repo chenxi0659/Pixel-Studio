@@ -1,0 +1,303 @@
+.ps-start {
+  height: 100dvh;
+  padding-inline: clamp(16px, 5vw, 60px);
+  overflow: auto;
+  scroll-padding-block: 72px 20px;
+  background: var(--workspace);
+  user-select: none;
+}
+.ps-start-body {
+  max-width: 860px;
+  margin-inline: auto;
+  padding-block: clamp(28px, 28dvh - 100px, 170px) 48px;
+}
+.ps-start .lucide {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.75;
+}
+.ps-start header,
+.ps-start h1,
+.ps-start-warning,
+.ps-start-fields,
+.ps-start-fields label,
+.ps-start-presets,
+.ps-start-confirm,
+.ps-start-recent button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ps-start header {
+  flex-wrap: wrap;
+  margin-bottom: 26px;
+}
+.ps-start h1 {
+  margin-right: auto;
+  gap: 13px;
+  font-size: 27px;
+  font-weight: 650;
+  letter-spacing: -0.9px;
+}
+.ps-start header .ps-button {
+  height: 36px;
+  padding-inline: 15px;
+  background: var(--panel);
+}
+.ps-start header [aria-expanded='true'] {
+  color: var(--on);
+  border-color: var(--on);
+}
+.ps-start-warning {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  background: color-mix(in srgb, var(--panel), var(--danger) 8%);
+  color: var(--danger);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.ps-start-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.ps-start-choices button,
+.ps-start-form {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.ps-start-choices button {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 1fr auto auto;
+  gap: 3px 12px;
+  align-items: center;
+  text-align: left;
+  padding: 14px clamp(16px, 2.2vw, 26px) 22px;
+}
+.ps-start-choices button::before,
+.ps-start-preview {
+  background: radial-gradient(
+      color-mix(in srgb, var(--muted) 23%, transparent) 0.9px,
+      transparent 1px
+    )
+    center / 14px 14px;
+}
+.ps-start-choices button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  mask-image: linear-gradient(black 35%, transparent 78%);
+}
+.ps-start-choices svg:first-child {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: clamp(136px, 19dvh, 180px);
+  margin-bottom: 6px;
+}
+.ps-start-choices strong {
+  font-size: 18px;
+  font-weight: 600;
+}
+.ps-start-choices span,
+.ps-start-recent p {
+  color: var(--sub);
+}
+.ps-start-choices .lucide {
+  grid-column: 2;
+  grid-row: 2 / 4;
+  width: 20px;
+  height: 20px;
+  color: var(--on);
+}
+.ps-start :is(.ps-start-choices, .ps-start-recent) button:enabled {
+  cursor: pointer;
+}
+.ps-start :is(.ps-start-choices, .ps-start-recent) button:disabled {
+  opacity: 0.6;
+}
+.ps-start button:focus-visible {
+  outline: 2px solid var(--on);
+  outline-offset: 2px;
+}
+.ps-start-choices button:hover:enabled {
+  border-color: var(--on);
+  background: color-mix(in srgb, var(--panel), var(--accent) 7%);
+}
+.ps-start-choices button:active:enabled {
+  background: var(--press);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ps-start-choices button,
+  .ps-start-choices .lucide {
+    transition:
+      background var(--speed),
+      border-color var(--speed),
+      transform var(--speed);
+  }
+  .ps-start-choices button:hover:enabled .lucide {
+    transform: translateX(4px);
+  }
+}
+.ps-start-recent {
+  margin-top: clamp(26px, 5dvh, 44px);
+}
+.ps-start-recent h2,
+.ps-start-form legend {
+  font-size: 16px;
+  font-weight: 600;
+}
+.ps-start-recent h2 {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.ps-start-recent p {
+  margin-top: 22px;
+}
+.ps-start-recent ul {
+  margin-top: 6px;
+}
+.ps-start-recent button {
+  width: 100%;
+  padding: 12px;
+  border-radius: var(--radius);
+  color: var(--muted);
+  text-align: left;
+}
+.ps-start-recent button:hover:enabled {
+  background: var(--surface);
+  color: var(--on);
+}
+.ps-start-recent button:active:enabled {
+  background: var(--press);
+}
+.ps-start-recent bdi {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg);
+}
+.ps-start-recent button span {
+  flex: none;
+  color: var(--sub);
+  white-space: nowrap;
+}
+.ps-start-form {
+  display: flex;
+}
+.ps-start-preview {
+  flex: 0 0 30%;
+  display: grid;
+  place-items: center;
+  border-right: 1px solid var(--line);
+}
+.ps-start-preview span {
+  min-width: 1px;
+  min-height: 1px;
+  outline: 1px solid var(--on);
+  background: conic-gradient(
+      var(--hover) 25%,
+      var(--panel) 0 50%,
+      var(--hover) 0 75%,
+      var(--panel) 0
+    )
+    0 0 / 16px 16px;
+}
+.ps-start-form fieldset {
+  flex: 1;
+  min-width: 0;
+  margin: clamp(16px, 2.4vw, 28px);
+}
+.ps-start-fields {
+  margin-block: 18px 14px;
+  color: var(--muted);
+}
+.ps-start-fields label {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--workspace);
+  white-space: nowrap;
+}
+.ps-start-fields label:focus-within {
+  border-color: var(--on);
+}
+.ps-start-fields label:has(:disabled) {
+  opacity: 0.6;
+}
+.ps-start-fields input {
+  width: 0;
+  flex: 1;
+  color: var(--fg);
+  outline: none;
+}
+.ps-start-presets,
+.ps-start-confirm {
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--sub);
+}
+.ps-start-confirm {
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+.ps-start-confirm p {
+  margin-right: auto;
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 810px) {
+  .ps-start-preview {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .ps-start-body {
+    padding-top: 32px;
+  }
+  .ps-start h1 {
+    flex-basis: 100%;
+    margin-bottom: 8px;
+  }
+  .ps-start-choices {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .ps-start-choices button {
+    grid-template-columns: 38% minmax(0, 1fr);
+    grid-template-rows: 1fr 1fr;
+    padding-block: 12px;
+  }
+  .ps-start-choices svg:first-child {
+    grid-area: 1 / 1 / 3 / 2;
+    height: auto;
+    margin: 0;
+  }
+  .ps-start-choices strong {
+    align-self: end;
+  }
+  .ps-start-choices span {
+    align-self: start;
+  }
+  .ps-start-choices .lucide,
+  .ps-start-fields > span {
+    display: none;
+  }
+  .ps-start-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

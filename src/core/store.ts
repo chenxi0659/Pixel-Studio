@@ -56,16 +56,14 @@ import type {
 
 const drawing = (tool: Tool) => tool === 'annotate' || tool === 'marker'
 
-const blank = (): Project => ({
-  version: CURRENT_DOCUMENT_VERSION,
-  width: 1920,
-  height: 1080,
-  layers: [],
-})
+export function blankProject(width = 1920, height = 1080): Project {
+  checkSize(width, height)
+  return { version: CURRENT_DOCUMENT_VERSION, width, height, layers: [] }
+}
 type Snapshot = Pick<Editor, 'project' | 'selectedIds'>
 const before: Snapshot[] = [],
   after: Snapshot[] = []
-const firstProject = blank()
+const firstProject = blankProject()
 let initial: Project | null = firstProject
 let size = { width: 0, height: 0 }
 /** Live typing or slider input is coalesced into one history entry until blur, undo or a style change. */
@@ -1071,6 +1069,6 @@ export const useEditor = create<Editor>((set, get) => {
       initial = null
       set({ dirty: true })
     },
-    reset: () => replaceDocument(blank()),
+    reset: () => replaceDocument(blankProject()),
   }
 })

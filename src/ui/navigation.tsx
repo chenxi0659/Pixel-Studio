@@ -36,6 +36,7 @@ import { layerActions } from './layerActions'
 import { useEditor } from '../core/store'
 import type { Actions, DraftStatus } from '../model'
 import { Button, Menu, Divider, Item } from './primitives'
+import { applyTheme, currentTheme } from './theme'
 
 interface Panels {
   collapsed: boolean
@@ -270,21 +271,7 @@ const themes = [
   ['system', '跟随系统', Monitor],
 ] as const
 function ThemeMenu() {
-  const [theme, setTheme] = useState(() => {
-    try {
-      return localStorage.getItem('pixel-theme') ?? 'dark'
-    } catch {
-      return 'dark'
-    }
-  })
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    try {
-      localStorage.setItem('pixel-theme', theme)
-    } catch {
-      /* Storage is optional in restricted WebViews. */
-    }
-  }, [theme])
+  const [theme, setTheme] = useState(currentTheme)
   const Icon = themes.find((t) => t[0] === theme)?.[2] ?? Moon
   return (
     <Menu
@@ -295,7 +282,13 @@ function ThemeMenu() {
       }
     >
       {themes.map(([id, label, Glyph]) => (
-        <Item key={id} action={() => setTheme(id)}>
+        <Item
+          key={id}
+          action={() => {
+            applyTheme(id)
+            setTheme(id)
+          }}
+        >
           <Glyph />
           {label}
           {theme === id && <Check className="ml-auto" />}

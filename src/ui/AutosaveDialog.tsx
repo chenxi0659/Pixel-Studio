@@ -35,6 +35,7 @@ export function AutosaveDialog({
   const [mode, setMode] = useState(autosaveMode)
   const group = useId()
   const selected = useRef<HTMLInputElement>(null)
+  const paused = draftStatus.kind === 'error' && draftStatus.paused
   return (
     <Dialog.Root open onOpenChange={(open) => !open && close()}>
       <Dialog.Portal>
@@ -79,7 +80,8 @@ export function AutosaveDialog({
             {projectConflict && (
               <p role="status">原文件已变更或移走。请按 Ctrl+Shift+S 另存为新项目。</p>
             )}
-            {!projectConflict &&
+            {!paused &&
+              !projectConflict &&
               mode === 'both' &&
               (projectWritable || draftStatus.kind !== 'error') && (
                 <p role="status">
@@ -92,7 +94,11 @@ export function AutosaveDialog({
                   )}
                 </p>
               )}
-            <p>更改设置不会撤回已发出的写入。</p>
+            <p>
+              {paused
+                ? '本次自动保存已暂停。更改将在下次可以自动保存时生效。'
+                : '更改设置不会撤回已发出的写入。'}
+            </p>
           </div>
           {draftStatus.kind === 'writing' && <p role="status">正在写入项目文件…</p>}
           {draftStatus.kind === 'error' && <p role="alert">{draftStatus.message}</p>}
