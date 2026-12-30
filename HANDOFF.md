@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 3E 背景锁已修，Edge 36/343
+# Pixel Studio 2.0 · 2026-12-30 · 3E 全量 Edge 125/343
 
-[速读](QUICK_READ.md) · [报告 05](速读报告/2026-12-30-05-背景解锁与预设全套通过.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 06](速读报告/2026-12-30-06-迁移恢复与编辑回归.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
 
@@ -8,7 +8,7 @@
 
 ## B. 已完成改动
 
-`main` `e5d5613` 接回恢复入口与三份测试。之后主线修 `presetEdit.ts`、`model.ts`、`PresetEditor.tsx` 和 `preset-storage.spec.ts`，F 补 `preset-edit.test.ts`，G 已独立复验。图片背景和打码分步解锁，不动原图、窗口或显隐。未推送。
+`main` `e5d5613` 接回恢复入口与三份测试，`69b7a45` 修背景锁，F 补事务，G 已复验。源码测试已提交，未推送。报告 06 同步使用说明与验收记录。
 
 ## C. 实测结果
 
@@ -16,7 +16,7 @@
 
 ## D. 下一步
 
-1. 先 `node .tools/3e-run.cjs check`，只跑 pending。清单与辅助脚本已切换为 `3e-lock-`。`presets` 和 `migrate` 宿主中断，无 JSON 不计。用 `node .tools/3e-run.cjs restore 2 migration phase4-recovery`、`node .tools/3e-run.cjs modes 1 autosave-modes` 续跑，随后按新批次名分批核对。不要混入修前 `3e-final-` 60 项。
+1. `node .tools/3e-run.cjs check` 只接 pending。修后 `3e-lock-` 七批 18 文件 125/343，已过预设、迁移、恢复、自动保存和调色编辑。接 `node .tools/3e-run.cjs export 3 editor export-clipboard export-formats export-retry`，随后导入预算和图层。清单不重建，旧 `3e-final-` 不混入。
 2. Edge 通过后更新 `docs/TESTING.md`、`docs/UPGRADE_MATRIX.md`、`docs/ROADMAP.md`、`docs/PROGRESS.md`、本交接和速读报告，审阅全部未提交文件后提交但不推送。3F 前继续拒绝剪切与删除预设。
 
 ## E. 约束与排雷
