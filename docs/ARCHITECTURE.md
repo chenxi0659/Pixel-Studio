@@ -57,6 +57,11 @@ client 坐标减容器左上角得到 CSS 视口坐标，视口 = 项目 × zoom
 - `MultiProperties` 通过 `canCollage` 过滤多选图片。`ArtCollagePanel` 在组件内校验倾角和散落范围，点击时生成种子，调用 `store.rearrangeArt`。`core/artLayout.ts` 先按 ID 排序再用种子洗牌；堆叠采用螺旋，重心构图先放主图，再将其余图片投向环形或螺旋上的目标位置。
 - 旋转后的占用范围由 `visibleBounds` 计算，包含固定像素的装饰和阴影。空间不足时二分缩小。重心构图从主图中心保护区四侧选择最近可放置的位置，只有比较各侧时才允许浮点舍入误差。检查描边和 `fullFrame` 后只回填选中图片原来的层位。`commit` 负责预算、历史和草稿；原有图片、素材、项目版本规则不变。
 
+## 2.0 阶段 4B · 风格配方
+
+- `artRecipe` 校验九项独立参数。`applyArtStyle` 在布局前按画板短边及平均面积计算外边距，给选中图片替换装饰。`rearrangeArt` 直接使用已有图片。两者共用 `arrange`，按原层位一次提交。`artFrame` 生成固定撕纸轮廓、胶片孔、拍立得框及纸胶带，`decorationRender` 在同一离屏层完成合成。取色、画布和导出共用。
+- `artFrame` 与 `tape` 是 V2/V3 图片装饰可选字段。`archiveHasArt` 遍历普通图片、预设子图和图片背景，以不可变项目为键缓存。打开和保存文件时记录是否有艺术装饰；越过这一边界时，手动保存重选路径，双写只写草稿。文件资格独立于项目历史。
+
 ## 原生与测试边界
 
 src/native 另提供 guardClose，在 Tauri 关闭请求中判断未保存状态及文件任务。浏览器关闭通过 beforeunload 提示。src-tauri/src/image_export.rs 的 save_png、save_jpeg、save_webp 接收二进制请求，保存目标由系统对话框决定。没有开放 shell、通用写入或全盘静态路径权限。tests/renderer.ts 将渲染器与素材模块通过同一模块图加载，避免开发服务器热更新生成两份缓存。

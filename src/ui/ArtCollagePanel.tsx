@@ -1,13 +1,35 @@
 import { useId, useRef, useState } from 'react'
-import { ChevronDown, ChevronUp, Images, Shuffle } from 'lucide-react'
+import { ChevronDown, ChevronUp, Images, Paintbrush, Shuffle } from 'lucide-react'
+import { artRecipes } from '../core/artRecipe'
 import { useEditor } from '../core/store'
-import type { ArtLayoutOptions } from '../model'
+import type { ArtFrame, ArtLayoutOptions, ArtRecipe } from '../model'
+import { ColorControl } from './ColorControl'
 import { Button } from './primitives'
+import './ArtCollagePanel.css'
 
 const layouts = [
   ['stack', '散落堆叠'],
   ['focus', '重心构图'],
 ] as const
+
+const fields = [
+  { key: 'tilt', label: '最大倾角', max: 45, unit: '°' },
+  { key: 'overlap', label: '重叠程度', max: 100, unit: '%' },
+  { key: 'variation', label: '大小差异', max: 100, unit: '%' },
+  { key: 'spread', label: '散落范围', max: 100, unit: '%' },
+] as const
+
+const recipeKeys = Object.keys(artRecipes[0].recipe) as (keyof ArtRecipe)[]
+
+function makeDraft({ tilt, spread, overlap, variation, ...style }: ArtRecipe) {
+  return {
+    ...style,
+    tilt: String(tilt),
+    spread: String(spread),
+    overlap: String(overlap),
+    variation: String(variation),
+  }
+}
 
 function LayoutIcon({ mode }: Pick<ArtLayoutOptions, 'mode'>) {
   return (
@@ -47,35 +69,43 @@ function LayoutIcon({ mode }: Pick<ArtLayoutOptions, 'mode'>) {
 
 export function ArtCollagePanel() {
   const [open, setOpen] = useState(false)
-  const [mode, setMode] = useState<ArtLayoutOptions['mode']>('stack')
-  const [tilt, setTilt] = useState('15')
-  const [spread, setSpread] = useState('60')
+  const [draft, setDraft] = useState(() => makeDraft(artRecipes[0].recipe))
   const lastSeed = useRef<number | null>(null)
   const errorId = useId()
-  const fields = [
-    { label: '最大倾角', value: tilt, change: setTilt, max: 45, unit: '°' },
-    { label: '散落范围', value: spread, change: setSpread, max: 100, unit: '%' },
-  ]
-  const invalid = fields.filter(({ value, max }) => {
+  const invalid = fields.filter(({ key, max }) => {
+    const value = draft[key]
     const n = Number(value)
     return value === '' || !Number.isInteger(n) || n < 0 || n > max
   })
+  const geometry = {
+    mode: draft.mode,
+    tilt: Number(draft.tilt),
+    spread: Number(draft.spread),
+    overlap: Number(draft.overlap),
+    variation: Number(draft.variation),
+  }
+  const recipe: ArtRecipe | null = invalid.length ? null : { ...draft, ...geometry }
 
-  function rearrange() {
-    if (invalid.length) return
+  function loadRecipe(recipe: ArtRecipe) {
+    setDraft(makeDraft(recipe))
+  }
+
+  function nextSeed() {
     const [random] = crypto.getRandomValues(new Uint32Array(1))
     const seed = random === lastSeed.current ? (random + 1) >>> 0 : random
     lastSeed.current = seed
-    useEditor.getState().rearrangeArt({ mode, tilt: Number(tilt), spread: Number(spread), seed })
+    return seed
   }
 
   return (
     <div
-      className="ps-collage"
+      className="ps-collage ps-art-collage"
       onKeyDown={(event) => {
         if (event.key !== ' ' && event.key !== 'Enter') return
         event.stopPropagation()
-        if (event.repeat || event.target instanceof HTMLInputElement) event.preventDefault()
+        const input = event.target instanceof HTMLInputElement ? event.target : null
+        if (input?.type === 'number' || (event.repeat && input?.type !== 'text'))
+          event.preventDefault()
       }}
     >
       <Button size="small" variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -83,18 +113,79 @@ export function ArtCollagePanel() {
         艺术拼贴{open ? <ChevronUp /> : <ChevronDown />}
       </Button>
       <form hidden={!open} noValidate onSubmit={(event) => event.preventDefault()}>
+        <p>内置风格 · 点击填入参数</p>
+        <div className="ps-tabs ps-art-recipes" role="group" aria-label="内置风格">
+          {artRecipes.map(({ name, recipe: preset }) => (
+            <Button
+              key={name}
+              size="small"
+              aria-pressed={
+                recipe !== null && recipeKeys.every((key) => recipe[key] === preset[key])
+              }
+              onClick={() => loadRecipe(preset)}
+            >
+              <i aria-hidden style={{ backgroundColor: preset.color }} />
+              {name}
+            </Button>
+          ))}
+        </div>
+        <div className="ps-art-options">
+          <span>相框</span>
+          <label className="ps-field ps-text-select">
+            <select
+              aria-label="相框"
+              value={draft.frame}
+              onChange={(event) =>
+                setDraft({ ...draft, frame: event.currentTarget.value as ArtFrame })
+              }
+            >
+              {artRecipes.map(({ name, recipe }) => (
+                <option key={recipe.frame} value={recipe.frame}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown />
+          </label>
+          <label className="ps-text-toggle">
+            <input
+              type="checkbox"
+              checked={draft.tape}
+              onChange={(event) => setDraft({ ...draft, tape: event.currentTarget.checked })}
+            />
+            纸胶带
+          </label>
+          <span>底色</span>
+          <ColorControl
+            label="底色"
+            value={draft.color}
+            commit={(color) => setDraft({ ...draft, color })}
+          />
+          <label className="ps-text-toggle">
+            <input
+              type="checkbox"
+              checked={draft.shadow}
+              onChange={(event) => setDraft({ ...draft, shadow: event.currentTarget.checked })}
+            />
+            阴影
+          </label>
+        </div>
         <div className="ps-tabs" role="group" aria-label="艺术拼贴布局">
           {layouts.map(([key, label]) => (
-            <Button key={key} size="small" aria-pressed={mode === key} onClick={() => setMode(key)}>
+            <Button
+              key={key}
+              size="small"
+              aria-pressed={draft.mode === key}
+              onClick={() => setDraft({ ...draft, mode: key })}
+            >
               <LayoutIcon mode={key} />
               {label}
             </Button>
           ))}
         </div>
-        <small>图片可重叠，保留原图的调色和装饰。</small>
-        {fields.map((field) => (
-          <div className="ps-fields" key={field.label}>
-            <label className="ps-field">
+        <div className="ps-art-geometry">
+          {fields.map((field) => (
+            <label className="ps-field" key={field.key}>
               <span>{field.label}</span>
               <input
                 type="number"
@@ -105,27 +196,41 @@ export function ArtCollagePanel() {
                 aria-label={field.label}
                 aria-invalid={invalid.includes(field)}
                 aria-describedby={invalid.includes(field) ? errorId : undefined}
-                value={field.value}
-                onChange={(event) => field.change(event.currentTarget.value)}
+                value={draft[field.key]}
+                onChange={(event) => setDraft({ ...draft, [field.key]: event.currentTarget.value })}
               />
               <small>{field.unit}</small>
             </label>
-          </div>
-        ))}
+          ))}
+        </div>
         {invalid.length > 0 && (
           <div className="ps-error" role="alert" id={errorId}>
             {invalid.map(({ label, max }) => `${label}需为 0–${max} 的整数。`).join('')}
           </div>
         )}
+        <small>重新排列保留原装饰。应用风格会重排并替换装饰。两者都保留调色。</small>
         <div className="ps-fields">
           <Button
             size="default"
-            variant="default"
-            disabled={invalid.length > 0}
-            onClick={rearrange}
+            variant="outline"
+            disabled={!recipe}
+            onClick={() => {
+              if (recipe) useEditor.getState().rearrangeArt({ ...geometry, seed: nextSeed() })
+            }}
           >
             <Shuffle />
             重新排列
+          </Button>
+          <Button
+            size="default"
+            variant="default"
+            disabled={!recipe}
+            onClick={() => {
+              if (recipe) useEditor.getState().applyArtStyle(recipe, nextSeed())
+            }}
+          >
+            <Paintbrush />
+            应用风格
           </Button>
         </div>
       </form>

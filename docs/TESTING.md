@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 4 · 艺术拼贴 · 2026-12-30
 
+- **报告 44** `f7ca868` 加八个暂存文件。`pnpm.cmd typecheck`、`lint`、相对 `7c02cc5` 的 20 个源码和测试 Prettier、暂存差异检查通过。`art-style.test` 和 `art-storage.test` 34/34。`pnpm.cmd e2e tests/art-style.spec.ts tests/preset-storage.spec.ts -g 4B --workers=2 --reporter=list --output=.tools/4b-integrate-44` Edge 4/4，含实际画布、取色、1× 和 4× PNG、半透明与选中导出、窄窗撤销重开、旧件写入限制（真实草稿、模拟原生 IPC）。定向结果不累计进最终全量。
 - **报告 42 · 4A 通过** F 以 Python `-B` 对照 Git 276 份输入、清单和 14 份 Edge 结果及各自 `.last-run.json`。380 个唯一 ID 与套件、源码位置和标题相符，`msedge`，单次通过，无遗漏、重试、跳过、波动或意外。`masks`、`files`、`recovery`、`imports` 不计。G 核对 §8、§18 第 8 项及重排三项 Edge。主线修正矩阵基线和文案。透明度零的可见图层仍参与布局。
 - **报告 41** `384248e` 接回 `crop` 22、`text` 27、`pixels` 23、`storage` 24、`ui` 18。`node .tools/4a-run.cjs check` 核实 `8c4afa5` 修后 14 批 50 文件 380/380，pending 为空；`git diff --name-only 8c4afa5` 仅文档，`Get-FileHash` 核实 EXE 与报告 39 一致。无复跑。
 - **报告 40** 双 worker `edits` 43、`export` 28；`imports` 退出 4294967295 无完整报告，单 worker `budget` import-budget 和 layer-budget 10、双 worker `refs` ink、layer-references、marker、opaque 25 补齐。双 worker `layers` layer-context、layer-style、layer-tree 41 通过。`4a-sides-` 九批 266/380。

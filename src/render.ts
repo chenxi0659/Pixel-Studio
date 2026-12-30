@@ -86,6 +86,7 @@ function drawPicture(ctx: CanvasRenderingContext2D, l: Layer, assetId: string) {
     if (
       decoration.borderWidth ||
       decoration.background !== 'none' ||
+      (decoration.tape && decoration.padding) ||
       (decoration.shadow && decoration.shadowOpacity)
     ) {
       return drawDecoratedImage(ctx, l, decoration, (surface) =>

@@ -1,0 +1,40 @@
+.ps-art-collage .ps-art-recipes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 0;
+}
+.ps-art-recipes .ps-button {
+  padding-inline: 3px;
+  gap: 5px;
+}
+.ps-art-recipes i {
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+}
+.ps-art-options {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 10px;
+}
+.ps-art-options > span {
+  font-size: 12px;
+  color: var(--sub);
+}
+.ps-art-collage .ps-art-options .ps-text-toggle {
+  margin-top: 0;
+}
+.ps-art-options select {
+  scroll-margin-block: 60px 8px;
+}
+.ps-art-geometry {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.ps-art-geometry .ps-field {
+  padding-inline: 5px;
+  gap: 4px;
+}

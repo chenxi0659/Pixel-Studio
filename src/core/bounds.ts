@@ -45,7 +45,7 @@ export function rotatedHalfExtents(
 export function visibleBounds(layer: Layer, angle = rotation(layer.rotation)): Bounds {
   const d = normalizeDecoration(layer.decoration ?? {})
   const shadow = d.shadow && d.shadowOpacity > 0
-  const padding = d.background !== 'none' || d.borderWidth || shadow ? d.padding : 0
+  const padding = d.background !== 'none' || d.borderWidth || shadow || d.tape ? d.padding : 0
   const innerRadius = Math.min(d.radius, layer.width / 2, layer.height / 2)
   const radius = innerRadius ? innerRadius + padding : 0
   const half = rotatedHalfExtents(

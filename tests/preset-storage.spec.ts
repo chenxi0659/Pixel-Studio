@@ -758,6 +758,66 @@ test('3E 已授权 V2 与 V3 跨版只写草稿，取消另存保留目标，撤
   ])
 })
 
+test('4B 同版艺术装饰跨越旧件边界只写草稿，另存、撤销和重开按实际文件重算', async ({ page }) => {
+  await startBoth(page)
+  const source = { ...ordinary, layers: [picture, { ...picture, id: 'second' }] }
+  const art = {
+    ...source,
+    layers: source.layers.map((l) => ({
+      ...l,
+      decoration: { artFrame: 'torn' as const, tape: true as const, padding: 8 },
+    })),
+  }
+  const native = await desktop(
+    page,
+    [response('old', source), response('art', art)],
+    [null, 'copy'],
+  )
+  await open(page, 'old')
+  await page.keyboard.press('Control+a')
+  await button(page, '艺术拼贴').click()
+  await button(page, '应用风格').click()
+  const project = await page.evaluate(async () => {
+    const path = '/tests/renderer.ts'
+    const { useEditor }: typeof import('./renderer') = await import(path)
+    return useEditor.getState().project
+  })
+  expect(project.layers.map((l) => l.decoration?.artFrame)).toEqual(['instant', 'instant'])
+  const styled = await savedDraft(page, 'old', project, false)
+  expect((await native.jsonValue()).writes).toEqual([])
+  await page.keyboard.press('Control+s')
+  await idle(page)
+  await expect(projectName(page)).toHaveText('old.pixproj')
+  expect((await snapshot(page))?.blob).toEqual(styled)
+  await save(page, 'copy')
+  const writes = [manual(null, styled), manual(null, styled)]
+  await page.keyboard.press('Control+z')
+  await savedDraft(page, 'copy', source, false)
+  expect((await native.jsonValue()).writes).toEqual(writes)
+  await page.keyboard.press('Control+y')
+  await expect(dirty(page)).toHaveCount(0)
+  await page.keyboard.press('ArrowRight')
+  const moved = await savedDraft(
+    page,
+    'copy',
+    {
+      ...project,
+      layers: project.layers.map((l) => ({ ...l, x: l.x + 1 })),
+    },
+    true,
+  )
+  await open(page, 'art')
+  await number(page, '画布宽度', 360)
+  const resized = await savedDraft(page, 'art', { ...art, width: 360 }, true)
+  expect(await native.jsonValue()).toEqual({
+    activated: [
+      { token: 'old', writable: true },
+      { token: 'art', writable: true },
+    ],
+    writes: [...writes, auto('copy', moved), auto('art', resized)],
+  })
+})
+
 test('3E V1 仍需手动保存为 V2 才能双写原文件', async ({ page }) => {
   await startBoth(page)
   const native = await desktop(page, [response('legacy', { ...ordinary, version: 1 })])

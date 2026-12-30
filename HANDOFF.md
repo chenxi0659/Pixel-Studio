@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 4B 接回风格配方
+# Pixel Studio 2.0 · 2026-12-30 · 4B 风格配方集成
 
-[速读](QUICK_READ.md) · [报告 43](速读报告/2026-12-30-43-核清风格配方在途文件.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
+[速读](QUICK_READ.md) · [报告 44](速读报告/2026-12-30-44-风格配方像素与旧件保护.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
 
 ## A. 目标与验收
 
@@ -8,16 +8,16 @@
 
 ## B. 已完成改动
 
-`main` `7c02cc5` 接手。报告 42 后已有八处未提交：`src/{model,decoration,main}`、`core/{artLayout,store}`、`project/{schema,useRecovery,writePolicy}`，另有未跟踪 `src/artFrame.ts`、`src/core/artRecipe.ts`。保留全部：配方、几何参数、艺术装饰标识与文件资格已有初稿。无推送。
+`main` 实际接手 `f7ca868` 已含配方、命令、旧件保护和两套单测。原暂存的 `artFrame`、`bounds`、`decorationRender`、`render`、`ArtCollagePanel` TSX/CSS、`art-style.spec` 和 `preset-storage.spec` 八文件随本单提交。无遗漏或未跟踪文件，未推送。
 
 ## C. 实测结果
 
-4A `8c4afa5` 已验收，历史见[测试](docs/TESTING.md)，无需再核。4B 仅核对十文件及调用路径，未验收。
+4B 两套单测 34/34、Edge 四项、类型、Lint、20 文件格式通过，含画布、取色、1×/4×、窄窗重开、模拟 IPC 双写。旧 `.tools/4b-*-44` 缺清单，按本轮 [测试](docs/TESTING.md) 为准。尚未完成独立复核、全量及双构建。
 
 ## D. 下一步
 
-1. 接[4B](docs/PHASE4_ART.md)。A 负责 `tests/art-style.test.ts`、E 负责 `tests/art-storage.test.ts`，B 接 `artFrame/decorationRender`，C 接 `ArtCollagePanel`。主线补 `render` 分流、取色、画布和高倍 PNG、重开及旧件双写，再集成审查。先看实际增量，勿重写十文件。
-2. 4C 自定义配方只存本机可校验参数，验证重启、坏数据和写入失败；勿把项目素材写入偏好。
+1. 收 F 几何与 G 存档复核。无需重新接线或复查 4A。4C 复用 `isArtRecipe`、`makeDraft` 和 `applyArtStyle`，命名预设仅保存本机九项规则，重启可复用；坏数据、重名和写入失败不得静默覆盖。
+2. [4B/4C](docs/PHASE4_ART.md) 合并做最终全量；代码稳定提交后再用新前缀建 Edge 清单、跑双构建、更新矩阵。
 
 ## E. 约束与排雷
 

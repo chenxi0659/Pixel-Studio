@@ -1,3 +1,4 @@
+import { addInstantFrame, addTornFrame, paperTape, perforate } from './artFrame'
 import { compositeSurface } from './compositeSurface'
 import type { ImageDecoration } from './model'
 
@@ -41,6 +42,17 @@ function addFrame(path: Path2D, frame: Frame) {
   path.roundRect(-frame.width / 2, -frame.height / 2, frame.width, frame.height, frame.radius)
 }
 
+function paperOutline(frame: Frame, photo: Frame, { artFrame, padding }: ImageDecoration) {
+  const path = new Path2D()
+  if (padding && artFrame === 'instant') addInstantFrame(path, photo, padding)
+  else if (padding && artFrame === 'torn') addTornFrame(path, photo, padding)
+  else {
+    addFrame(path, frame)
+    if (padding && artFrame === 'film') return perforate(path, photo, padding)
+  }
+  return path
+}
+
 function fillShadow(ctx: CanvasRenderingContext2D, outer: Path2D, shadow: Shadow) {
   ctx.save()
   ctx.translate(shadow.x, shadow.y)
@@ -69,13 +81,31 @@ function backgroundPaint(ctx: CanvasRenderingContext2D, frame: Frame, d: ImageDe
   return gradient
 }
 
-function strokeFrame(ctx: CanvasRenderingContext2D, frame: Frame, d: ImageDecoration) {
-  const ring = new Path2D()
-  addFrame(ring, frame)
-  const width = frame.width - 2 * d.borderWidth
-  const height = frame.height - 2 * d.borderWidth
+function strokeFrame(
+  ctx: CanvasRenderingContext2D,
+  frame: Frame,
+  outer: Path2D,
+  d: ImageDecoration,
+) {
+  const art = d.artFrame && d.padding > 0
+  const ring = new Path2D(outer)
+  // Preserve the opening guaranteed by layout and preset detachment even where
+  // the rim is narrower than the padding or the border surrounds a perforation.
+  const inset = art ? Math.max(d.padding, d.borderWidth) : d.borderWidth
+  const width = frame.width - 2 * inset
+  const height = frame.height - 2 * inset
   if (width > 0 && height > 0)
-    addFrame(ring, { width, height, radius: Math.max(0, frame.radius - d.borderWidth) })
+    addFrame(ring, { width, height, radius: Math.max(0, frame.radius - inset) })
+  if (art) {
+    ctx.save()
+    ctx.clip(ring, 'evenodd')
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = 2 * d.borderWidth
+    ctx.strokeStyle = d.borderColor
+    ctx.stroke(outer)
+    ctx.restore()
+    return
+  }
   ctx.fillStyle = d.borderColor
   ctx.fill(ring, 'evenodd')
 }
@@ -108,14 +138,20 @@ export function drawDecoratedImage(
       : undefined
   const bounds = decorationBufferBounds(target.canvas, frame, matrix, shadow)
   compositeSurface(target, bounds, '图片装饰', (ctx) => {
-    const outer = new Path2D()
-    addFrame(outer, frame)
-    if (shadow) fillShadow(ctx, outer, shadow)
+    const photo = { width: size.width, height: size.height, radius }
+    const outer = paperOutline(frame, photo, d)
+    const tape = d.tape && d.padding ? paperTape(photo, d.padding) : undefined
+    if (shadow) {
+      const silhouette = tape ? new Path2D(outer) : outer
+      if (tape) silhouette.addPath(tape.path)
+      fillShadow(ctx, silhouette, shadow)
+    }
     if (d.background !== 'none') {
       ctx.fillStyle = backgroundPaint(ctx, frame, d)
       ctx.fill(outer)
     }
     drawImage(ctx)
-    if (d.borderWidth) strokeFrame(ctx, frame, d)
+    if (d.borderWidth) strokeFrame(ctx, frame, outer, d)
+    tape?.paint(ctx)
   })
 }
