@@ -352,3 +352,68 @@ test('连续滚轮以各次指针为锚点预览，停止后只提交一步，Es
   await page.keyboard.press('Control+z')
   expect((await current(page)).project.version).toBe(2)
 })
+
+test('窗口八个控制点逐一向内拖动，只改对应边且每次可一步撤销', async ({ page }) => {
+  await preview(page)
+  await button(page, '应用预设').click()
+  await button(page, '编辑预设').click()
+  await page.keyboard.press('1')
+  const point = await board(page)
+  const { project } = await current(page)
+  const [first, neighbor] = project.layers[0].preset!.windows
+  // 左右等分 400 × 240 画板，首窗中心为 (100, 120)。
+  for (const dx of [-1, 0, 1]) {
+    for (const dy of [-1, 0, 1]) {
+      if (!dx && !dy) continue
+      await test.step(`控制点方向 (${dx}, ${dy})`, async () => {
+        const x = 100 + dx * 100
+        const y = 120 + dy * 120
+        await page.mouse.move(...point(x, y))
+        await page.mouse.down()
+        await page.mouse.move(...point(x - dx * 32, y - dy * 24), { steps: 4 })
+        await page.mouse.up()
+        const [changed, other] = (await current(page)).project.layers[0].preset!.windows
+        expect(changed.frame).toEqual({
+          left: dx < 0 ? 32 : 0,
+          top: dy < 0 ? 24 : 0,
+          right: dx > 0 ? 168 : 200,
+          bottom: dy > 0 ? 216 : 240,
+        })
+        expect(changed.image).toEqual(first.image)
+        expect(other).toEqual(neighbor)
+        await page.keyboard.press('Control+z')
+        expect((await current(page)).project).toEqual(project)
+      })
+    }
+  }
+})
+
+test('窗口外框之外的固定背景可点选整体，透明时同一位置不命中', async ({ page }) => {
+  await preview(page)
+  const point = await board(page)
+  await page.mouse.move(...point(0, 120))
+  await page.mouse.down()
+  await page.mouse.move(...point(80, 120), { steps: 4 })
+  await page.mouse.up()
+  await button(page, '纯色').click()
+  await button(page, '应用预设').click()
+  const parent = (await current(page)).project.layers[0]
+  expect(parent.x - parent.width / 2).toBeGreaterThan(40)
+  const clickBackground = async () => {
+    await button(page, '画布属性').click()
+    expect((await current(page)).selectedIds).toEqual([])
+    await page.mouse.click(...point(40, 120))
+    return (await current(page)).selectedIds
+  }
+  expect(await clickBackground()).toEqual([parent.id])
+  await button(page, '编辑预设').click()
+  await page.getByLabel('背景图片来源').selectOption(parent.preset!.windows[0].image.id)
+  await button(page, '退出编辑').click()
+  expect((await output(page))(40, 120)).toEqual(red)
+  expect(await clickBackground()).toEqual([parent.id])
+  await button(page, '编辑预设').click()
+  await button(page, '透明').click()
+  await button(page, '退出编辑').click()
+  expect((await output(page))(40, 120)).toEqual([0, 0, 0, 0])
+  expect(await clickBackground()).toEqual([])
+})
