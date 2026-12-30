@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 5 · 离线素材 · 2026-12-30
 
+- **报告 58** F 独立按历史声明、清单、九批 JSON 和 `.last-run.json` 比对 ID、位置、标题、通道、单次结果。补回 `output` 42、`masks` 22，旧版 `f6bc9d9` 冻结 45 文件 331/400。`5-run.cjs check` 正确拒绝跨版累计。`3b3354b` `pnpm.cmd typecheck` 通过，`pnpm.cmd tauri build --no-bundle -- -j 2` 首次在前端、重试在 Rust 编译阶段退出 4294967295；后一次前端构建完成，主 JS 1,067.02 kB（体积提示）。
 - **报告 56** `5-offline-autosave` 中断无完整结果。`modes` 23、`edits` 52（含调色 15）、`imports` 35、`layers` 41 全过。`node .tools/5-run.cjs check` `f6bc9d9` 35 文件，累计 267/400。
 - **报告 55** `f6bc9d9` 执行 `pnpm.cmd tauri build --no-bundle -- -j 2` 1 分 10 秒，23,310,972 字节，SHA-256 `CDB369B73A88BD33C65A3E43E84D340D0706BCFA6D08128F5B3101ACA37F1671`。`node .tools/5-native.mjs src-tauri/target/release/pixel-studio.exe --materials` 通过，沿用报告 50 的独立进程、临时路径和 PID 检查，禁用页内剪贴板。进入编辑器后 WebView2 模拟断网，确认 `navigator.onLine=false`，16 张解码及 128 方形采样均非空，五张彩色图案及胶片透明抽检通过。收藏雏菊、插入撤销重做，恢复网络模拟后原生保存，验 312×384 层及 1248×1536 PNG。重启同配置从最近项目打开，断网复验预览、收藏、插入撤销和文件未变。未测安装包和桌面自定义入包。`node .tools/5-run.cjs list` 基线 54 文件 400 项，`library/presets` 中断未计，双 worker `materials` 22、三 worker `startup` 42、`layouts` 52 补齐，累计 116。
 - **报告 54** `5-review-red2` 移除外部文件后同图复用保存报找不到文件，收藏后按钮失焦，两项均复现；连续空格包名修前也能重复创建。改为复制已核实的字节、解除忙碌后恢复焦点、包名合并空白。中断及测试定位问题重跑，拒绝存储测试给插入留 12 秒窗口；双窗切到当前操作页。G 复核后修正模拟实例断言。`pnpm.cmd e2e tests/library.spec.ts tests/library-insert.spec.ts --workers=2 --reporter=list --output=.tools/5-library-54` 11/11，通过真实重启 Edge 配置、收藏合并、IDB 事务强制中止、删除包后历史和项目原图、选图取消焦点、风格切换和多选恢复。`pnpm.cmd typecheck`、`lint`、改动 TS/CSS/配置 Prettier、69 文件 832 单测、`build` 通过。主 JS 1,063.20 kB，仍有 500 kB 提示。桌面与全量未跑。

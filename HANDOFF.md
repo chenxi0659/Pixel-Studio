@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 阶段 5 已入库 2,973 张素材
+# Pixel Studio 2.0 · 2026-12-30 · 阶段 5 桌面构建与回归
 
-[速读](QUICK_READ.md) · [报告 57](速读报告/2026-12-30-57-内置素材与Emoji入库.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
+[速读](QUICK_READ.md) · [报告 58](速读报告/2026-12-30-58-接回旧版导出裁剪与新构建.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
 
 ## A. 目标与验收
 
@@ -15,12 +15,12 @@
 ## C. 实测结果
 
 - `3b3354b` 类型检查、相关文件 Lint、15 项清单单测及 4 项 Edge 专项通过。屏蔽外网、允许本机服务时，连续插入 11 张并撤销成功。尚未验证此版 Tauri 打包及桌面断网重开。
-- 历史基线 `f6bc9d9` 的 Windows 断网实测仅覆盖原有 16 张。Edge 七批 267/400 属于旧版回归记录，见[测试](docs/TESTING.md)。
+- `f6bc9d9` 旧版九批 331/400 已冻结，含原先漏记的 `output` 和 `masks`。`5-run.cjs check` 因源码变化正确拒绝接跑，不要再跑旧版。新版类型和前端构建通过，Tauri 两次中断，目录内 23,310,972 字节的 EXE 仍是旧版。
 
 ## D. 下一步
 
-1. 用 `3b3354b` 或后续代码构建桌面版，断网抽查 Emoji、相框、WebP 和许可详情，确认插入、保存、重开及撤销正常。
-2. 先用 `node .tools/5-run.cjs check` 核对旧清单与新增用例。保留旧证据，新基线使用新前缀，接续导出、裁剪、文字及项目回归。旧版余项从 `node .tools/5-run.cjs output 3 export-clipboard export-formats export-retry picker png-area png-effects png-sized png` 对应的分组开始，再核对 phase2、phase3 和其余文件。
+1. 降低桌面构建并发。`.tools/5-native.mjs` 固定检查 16 张，不适用于新版；在正式 Windows 脚本中补 `--materials`，断网抽查熊猫、影院宽银幕相框、赛博朋克涂鸦板和各自许可，确认插入、保存、重开及撤销。
+2. 收 G 审查，冻结应用与脚本后再 `node .tools/5-packs.cjs list`（新前缀且校验 public），先跑新版 `output`、`masks`、`text` 和 `files`，再按 `check` 补齐全量。预计 401 项。补全单测、Lint、使用说明和矩阵。
 
 ## E. 约束与排雷
 
