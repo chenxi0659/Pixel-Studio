@@ -1,8 +1,13 @@
 # Pixel Studio 2.0 检查点 · 2026-12-30 · 3G 启动开发中
 
-[交接](../HANDOFF.md) · [报告 28](../速读报告/2026-12-30-28-启动隔离与草稿超时复验.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+[交接](../HANDOFF.md) · [报告 29](../速读报告/2026-12-30-29-启动保护与桌面重启通过.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
 
-## 当前检查点 · 报告 28
+## 当前检查点 · 报告 29
+
+- `main` `d6fa267` 领先 21，仅文档在途，未推送。三份模块提交见[交接 B](../HANDOFF.md#b-已完成改动)。E 复现索引覆盖，G 指出关窗风险，主线修复后均复核通过。F 核 29 份旧文件、改 5 份；主线补桌面临时目录与文件保护、集成和实测。分工已结束。
+- 694 单测、35 原生、15 Python、双构建、隔离 Windows 重启通过。前端体积提示及历史格式见[测试](TESTING.md)。全量仅核入 `startup` 19/377；[交接 D](../HANDOFF.md#d-下一步)接预设。未做安装包、其他桌面专项。
+
+## 历史 · 报告 28
 
 - `main` `a084458` 领先 17，56 个开发文件在途，未推送。`src/project/useRecovery.tsx` 已复用 `checkBackup` 验证丢弃超时，`main.tsx` 仅编辑时接收图片。类型及两套启动 Edge 18/18 通过。继续[交接 D](../HANDOFF.md#d-下一步)，勿重复补拖放。
 - Windows、Node 24.18、pnpm.cmd、Cargo、Python 3.14；Pirten 两款聊天模型，未列并发上限。三名默认 general 同区只读：G 草稿和入口、E 原生与 Cargo、F 旧测试及 Python；主线独占修改、Edge、构建、文档与提交。

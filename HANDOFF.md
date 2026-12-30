@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 3G 集成复验
+# Pixel Studio 2.0 · 2026-12-30 · 3G 桌面重启通过，Edge 全量中
 
-[速读](QUICK_READ.md) · [报告 28](速读报告/2026-12-30-28-启动隔离与草稿超时复验.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 29](速读报告/2026-12-30-29-启动保护与桌面重启通过.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
 
@@ -8,15 +8,15 @@
 
 ## B. 已完成改动
 
-`main` `a084458` 领先 17，未推送。接手时 **49 份修改、7 个新文件** 未提交。报告 27 后已加主题初始化、拖放和粘贴隔离、100 张拼图、同名最近项、暂停双写提示、删除超时复查及测试。无需重做。新文件：`src-tauri/src/project/recent.rs`、`src/ui/{StartScreen.tsx,start.css,theme.ts}`、`tests/{enterEditor.ts,startup.spec.ts,startup-create.spec.ts}`。
+`main` `d6fa267` 领先 21，源码和测试全已提交，未推送。`6172ee8` 原生列表、索引保护及拖放；`d97a6c4` 启动页、主题、拼图、恢复与内存副本关窗保护；`d6fa267` 旧测试入口和桌面脚本。G/E 复核通过，F 的五份隔离改动已整合。无遗留开发或子任务。
 
 ## C. 实测结果
 
-`pnpm.cmd typecheck`、`git diff --check`、`.tools/3g-resume-28` 启动 Edge 两套 18/18 通过，覆盖 `3g-discard-red` 失败的两项。已格式化四个新改文件。原生、旧测试格式及整体验收待核。
+类型、Lint、694 单测、Rust fmt 和 35、Python 15、前端与 Tauri 构建、隔离 WebView2 `--recent` 均通过。详见[测试](docs/TESTING.md)。独立 `.tools/3g-start-` 基线 `d6fa267`，`startup` 19/377；`entry` 中断无 JSON，不计入。
 
 ## D. 下一步
 
-核对 Rust `unavailable_index_at_startup_does_not_erase_saved_history_later`、收 G/E/F 复核并处理问题。按模块提交后生成独立 `3g-` 清单，按 ID 核验，跑单测、双构建及隔离 `scripts/smoke-export-windows.mjs … --recent`。
+`node .tools/3g-run.cjs check` 后接 `node .tools/3g-run.cjs child 2 preset-child preset-storage`，再 `render 3 preset-canvas preset-interaction preset-render preset-thumbnails preset`。按 pending 续跑，勿重建清单、重复启动、桌面或构建。377 项全通过、唯一 ID 核实后更新矩阵和路线，完成 3G 验收。
 
 ## E. 约束与排雷
 
