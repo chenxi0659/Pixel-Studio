@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type JSHandle, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
+import { enterEditor } from './enterEditor'
 
 // Independent Edge regression coverage for task-7 review findings:
 // (a) text shadow CTM scaling at fit / intermediate / 100% zoom,
@@ -101,6 +102,7 @@ function layerOf(state: EditorSnap, id: string): LayerSnap {
 
 async function gotoReady(page: Page): Promise<void> {
   await page.goto('/')
+  await enterEditor(page)
   await expect(page.getByRole('button', { name: '添加文字 (T)' })).toBeVisible()
   await expect(page.locator('[data-layer]')).toHaveCount(0)
 }

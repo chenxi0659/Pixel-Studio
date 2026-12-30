@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
+import { enterEditor } from './enterEditor'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const field = (page: Page, name: string) => page.getByLabel(name, { exact: true })
@@ -11,6 +12,7 @@ const clear = [0, 0, 0, 0]
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
+  await enterEditor(page)
   await button(page, '实际像素 (1)').click()
   await expect(field(page, '缩放比例')).toHaveText('100%')
 })

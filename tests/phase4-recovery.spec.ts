@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
 import { snapshot } from './draft-record'
+import { enterEditor } from './enterEditor'
 
 const status = (page: Page) => page.locator('.draft-status')
 const dirty = (page: Page) => page.locator('header').getByText('未保存', { exact: true })
@@ -58,6 +59,7 @@ async function openProject(page: Page, buffer: Buffer) {
 
 async function seed(page: Page) {
   await page.goto('/')
+  await enterEditor(page)
   await importImage(page, '原图.png')
   await move(page, 720)
   await saved(page)
@@ -140,6 +142,7 @@ test('keeping a valid draft protects it from later edits in the skipped session'
   const draft = await seed(page)
   await page.reload()
   await choose(page, '保留草稿')
+  await enterEditor(page)
   await expect(status(page)).toContainText('已保留原草稿')
   await expect(layers(page)).toHaveCount(0)
   await importImage(page, '其他编辑.png')
@@ -153,6 +156,7 @@ test('keeping a valid draft protects it from later edits in the skipped session'
   await other.keyboard.press('Escape')
   await expect(other.getByRole('button', { name: '丢弃草稿', exact: true })).toBeVisible()
   await other.keyboard.press('Escape')
+  await enterEditor(other)
   await expect(status(other)).toContainText('已保留原草稿')
   expect(await snapshot(other)).toEqual(draft)
   await restoreInNewWindow(page)
@@ -213,6 +217,7 @@ test('a stalled startup read releases the lock and ignores its late result', asy
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-open-held', 'yes')
   await page.clock.fastForward(11000)
+  await enterEditor(page)
   await expect(status(page)).toContainText('检查草稿超时')
   await importImage(page, '继续编辑.png')
   await page.evaluate(releaseDraftOpen)
@@ -227,6 +232,7 @@ test('storage access denied leaves a usable editor without claiming autosave', a
     Object.defineProperty(window, 'indexedDB', { value: undefined })
   })
   await page.goto('/')
+  await enterEditor(page)
   await expect(status(page)).toContainText('本地草稿不可用')
   await importImage(page, '手动保存.png')
   await expect(status(page)).toContainText('请手动保存')
@@ -247,6 +253,7 @@ test('a corrupt archive never loads and only confirmed discard removes it', asyn
   await choose(page, '确认丢弃')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(await snapshot(page)).toBeNull()
+  await enterEditor(page)
   await importImage(page, '重新开始.png')
   await saved(page)
   expect(await snapshot(page)).not.toBeNull()
@@ -260,6 +267,7 @@ test('a second window can save manually without replacing or clearing the owner 
   const owner = await context.newPage()
   const draft = await seed(owner)
   await page.goto('/')
+  await enterEditor(page)
   await expect(status(page)).toHaveAttribute('data-kind', 'error')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await importImage(page, '第二窗口.png')
@@ -307,6 +315,7 @@ test('an aborted discard keeps recovery exclusive and a blocked window cannot ta
 
   const other = await context.newPage()
   await other.goto('/')
+  await enterEditor(other)
   await expect(status(other)).toContainText('其他窗口正在使用草稿')
   await expect(other.getByRole('dialog')).toHaveCount(0)
   await restore(page, 720)
@@ -338,6 +347,7 @@ test('a rejected Web Lock request leaves the saved draft available to a new wind
     }
   })
   await page.reload()
+  await enterEditor(page)
   await expect(status(page)).toHaveAttribute('data-kind', 'error')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await importImage(page, '手动保存.png')

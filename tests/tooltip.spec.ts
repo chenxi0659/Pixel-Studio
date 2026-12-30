@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
+import { enterEditor } from './enterEditor'
 
 async function openEditor(page: Page) {
   await page.goto('/')
+  await enterEditor(page)
   await expect(page.locator('.ps-shell')).toHaveAttribute('aria-busy', 'false')
 }
 

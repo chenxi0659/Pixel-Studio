@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import { packProject, prepareManifest, type ProjectSnapshot } from '../src/project/pack'
 import { createTextLayer } from '../src/text'
+import { enterEditor } from './enterEditor'
 
 /** Pad an archive without making the inspector or layer list lay out a huge string. */
 export async function openAtLimit(page: Page, { project, files }: ProjectSnapshot, spareBytes = 0) {
@@ -16,6 +17,7 @@ export async function openAtLimit(page: Page, { project, files }: ProjectSnapsho
 export async function openArchive(page: Page, bytes: Uint8Array, layerCount: number) {
   const buffer = Buffer.from(bytes)
   await page.goto('/')
+  await enterEditor(page)
   await expect(page.locator('.ps-shell')).toHaveAttribute('aria-busy', 'false')
   await page.getByRole('button', { name: '文件', exact: true }).click()
   const opening = page.waitForEvent('filechooser')

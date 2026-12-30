@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
+import { enterEditor } from './enterEditor'
 import { settings } from './png-helpers'
 
 // A ramp, a hard edge, and an alternating pattern distinguish each treatment.
@@ -18,6 +19,7 @@ async function setup(page: Page) {
     }
   }
   await page.goto('/')
+  await enterEditor(page)
   const chooser = page.waitForEvent('filechooser')
   await page.locator('header').getByText('导入图片').click()
   await (

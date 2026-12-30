@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { enterEditor } from './enterEditor'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const tools = (page: Page) => page.getByRole('group', { name: '绘制类型' })
@@ -6,7 +7,7 @@ const kinds = ['箭头', '直线', '矩形', '椭圆', '自由画笔', '荧光�
 
 async function openEditor(page: Page) {
   await page.goto('/')
-  // Fabric mounts before the startup draft check releases keyboard shortcuts.
+  await enterEditor(page)
   await expect(page.locator('.ps-shell')).toHaveAttribute('aria-busy', 'false')
 }
 

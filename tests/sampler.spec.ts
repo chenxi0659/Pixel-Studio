@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { PNG } from 'pngjs'
 import type { Layer, Project } from '../src/model'
+import { enterEditor } from './enterEditor'
 
 test('all 256 alpha levels match decoded PNG across sampler tile boundaries', async ({ page }) => {
   await page.goto('/')
@@ -55,6 +56,7 @@ test.describe('fractional device scale', () => {
   test.use({ viewport: { width: 921, height: 621 }, deviceScaleFactor: 1.5 })
   test('an odd CSS viewport does not shift the centre to the preceding pixel', async ({ page }) => {
     await page.goto('/')
+    await enterEditor(page)
     await page.locator('.upper-canvas').waitFor()
     await expect(page.locator('.ps-shell')).toHaveAttribute('aria-busy', 'false')
     await page.keyboard.press('1')

@@ -5,6 +5,7 @@ import type { PresetWindow, Project, ProjectV2, ProjectV3 } from '../src/model'
 import { decodeArchive, encodeArchive } from '../src/project/archive'
 import { snapshot } from './draft-record'
 import { openArchive } from './budget-project'
+import { enterEditor } from './enterEditor'
 import { button, download, field, number } from './png-helpers'
 
 function source(name: string, blue: number) {
@@ -125,6 +126,7 @@ async function startBoth(page: Page) {
   await page.clock.install()
   await page.addInitScript(() => localStorage.setItem('pixel-studio:autosave-mode', 'both'))
   await page.goto('/')
+  await enterEditor(page)
   await idle(page)
 }
 
@@ -244,6 +246,7 @@ test('3E 非法 V3 恢复失败后可保留草稿，新编辑不覆盖原记录'
   expect(await calls()).toBe(0)
   expect(await snapshot(page)).toEqual(record)
   await button(page, '保留草稿').click()
+  await enterEditor(page)
   await idle(page)
   await expect(page.locator('[data-layer]')).toHaveCount(0)
   await expect(button(page, '撤销 (Ctrl+Z)')).toBeDisabled()
@@ -275,6 +278,7 @@ async function desktop(page: Page, files: number[][], choices: (string | null)[]
             args: Uint8Array | ArrayBuffer | { token: string; writable: boolean },
             options?: { headers: Record<string, string> },
           ) {
+            if (command === 'enable_image_drop') return
             if (command === 'open_project') return Uint8Array.from(files.shift()!).buffer
             if (command === 'activate_project' && 'token' in args) {
               state.activated.push(args)
@@ -310,6 +314,7 @@ const auto = (token: string, bytes: number[]) => ({ command: 'autosave_project',
 
 test('3E 拒绝非法 V3 后保留原授权、同源文件名、选择、历史与草稿', async ({ page }) => {
   await page.goto('/')
+  await enterEditor(page)
   await idle(page)
   const calls = await decodeCount(page)
   const native = await desktop(page, [response('active', ordinary), response('candidate', invalid)])

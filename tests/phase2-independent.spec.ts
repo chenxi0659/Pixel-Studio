@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
+import { enterEditor } from './enterEditor'
 
 type Fixture = { name: string; mimeType: string; buffer: Buffer }
 
@@ -70,6 +71,7 @@ async function exportShot(page: Page): Promise<Shot> {
 
 async function openImages(page: Page, ...files: Fixture[]) {
   await page.goto('/')
+  await enterEditor(page)
   const chooser = page.waitForEvent('filechooser')
   await page.locator('header').getByText('导入图片').click()
   await (await chooser).setFiles(files)
@@ -665,6 +667,7 @@ test('internal copy/paste and external image paste use only synthetic clipboard 
 
 test('keyboard 1 fires immediately when the import operation leaves the DOM', async ({ page }) => {
   await page.goto('/')
+  await enterEditor(page)
   const fitZoom = (await page.getByLabel('缩放比例').textContent())?.trim() ?? ''
   expect(fitZoom).toMatch(/^\d+(\.\d+)?%$/)
   await page.evaluate(() => {

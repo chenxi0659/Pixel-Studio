@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { enterEditor } from './enterEditor'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const textTool = (page: Page) => button(page, '添加文字 (T)')
@@ -22,6 +23,7 @@ async function selectMarker(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
+  await enterEditor(page)
   await button(page, '实际像素 (1)').click()
   await expect(page.getByLabel('缩放比例')).toHaveText('100%')
 })

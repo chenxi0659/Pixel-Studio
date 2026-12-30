@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { test, expect, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
 import { decodeArchive } from '../src/project/archive'
+import { enterEditor } from './enterEditor'
 
 const title = 'Pixel Studio.pixproj'
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -12,6 +13,7 @@ const layers = (page: Page) => page.locator('[data-layer]')
 
 async function seed(page: Page, name = '样图.png') {
   await page.goto('/')
+  await enterEditor(page)
   const image = new PNG({ width: 240, height: 128 })
   for (let i = 0; i < image.data.length; i += 4) image.data.set([80, 120, 160, 255], i)
   const buffer = PNG.sync.write(image)
@@ -108,6 +110,7 @@ test('a saved archive alone restores editable text, redacted copies, effects and
   // An archive must work without the source profile's autosaved draft or cached assets.
   const fresh = await browser.newPage()
   await fresh.goto('/')
+  await enterEditor(fresh)
   await expect(layers(fresh)).toHaveCount(0)
   const opening = fresh.waitForEvent('filechooser')
   await menu(fresh, '打开项目')
@@ -141,6 +144,7 @@ test('save-as keeps the opened project’s asset filename when image bytes are a
   context,
 }) => {
   const donor = await context.newPage()
+  await donor.addInitScript(() => localStorage.setItem('pixel-studio:autosave-mode', 'off'))
   const shared = await seed(donor, 'B.png')
   const buffer = await save(donor, 'Control+s')
   await donor.close()
@@ -343,6 +347,7 @@ test('1C switching images and reopening the same layer ID both start on transfor
 
 test('1C opening a different project resets the image tab and history', async ({ page, context }) => {
   const donor = await context.newPage()
+  await donor.addInitScript(() => localStorage.setItem('pixel-studio:autosave-mode', 'off'))
   await seed(donor, 'B.png')
   const archive = await save(donor, 'Control+s')
   await donor.close()

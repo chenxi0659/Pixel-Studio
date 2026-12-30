@@ -1,11 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
+import { enterEditor } from './enterEditor'
 
 const png = PNG.sync.write(new PNG({ width: 2, height: 2 }))
 const image = { name: '样图.png', mimeType: 'image/png', buffer: png }
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
+  await enterEditor(page)
   await expect(page.locator('.ps-shell')).toHaveAttribute('aria-busy', 'false')
   await page.evaluate(() => {
     const create = URL.createObjectURL

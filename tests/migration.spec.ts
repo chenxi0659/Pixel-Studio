@@ -7,6 +7,7 @@ import { decodeArchive, encodeArchive, MAX_MANIFEST_BYTES } from '../src/project
 import { createTextLayer } from '../src/text'
 import { openArchive } from './budget-project'
 import { snapshot } from './draft-record'
+import { enterEditor } from './enterEditor'
 
 // Build a V1 fixture without calling the current serializer or migration code.
 const source = new PNG({ width: 64, height: 64 })
@@ -401,6 +402,7 @@ test('2D V1 重存为 V2，跨窗口重开保留分组、同源打码和每个�
 
 test('2D V1 草稿恢复不改原记录，编辑后 Worker 写 V2，重启后像素相同', async ({ page }) => {
   await page.goto('/')
+  await enterEditor(page)
   await idle(page)
   const record = {
     version: 1 as const,
@@ -475,6 +477,7 @@ test('2D 错版、无效引用或规范化超限不替换当前编辑、草稿�
 
 test('2D 草稿包错版时恢复失败，可选择保留原记录', async ({ page }) => {
   await page.goto('/')
+  await enterEditor(page)
   await idle(page)
   const record = {
     version: 1 as const,
@@ -487,6 +490,7 @@ test('2D 草稿包错版时恢复失败，可选择保留原记录', async ({ pa
   await page.getByRole('button', { name: '恢复草稿', exact: true }).click()
   await expect(page.getByRole('dialog')).toContainText('版本不匹配')
   await page.getByRole('button', { name: '保留草稿', exact: true }).click()
+  await enterEditor(page)
   await idle(page)
   await expect(page.locator('[data-layer]')).toHaveCount(0)
   expect(await snapshot(page)).toEqual(record)

@@ -10,6 +10,11 @@
   }
   let result
   try {
+    const free = await waitFor(
+      () => document.querySelector('main[aria-label="启动选择"] button[aria-label="自由画布"]'),
+      'startup missing',
+    )
+    free.click()
     await waitFor(
       () => document.querySelector('canvas.upper-canvas')?.clientWidth,
       'canvas missing',

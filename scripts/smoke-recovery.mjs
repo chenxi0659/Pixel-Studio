@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { expect } from '@playwright/test'
 import { PNG } from 'pngjs'
 import { createWebView, timeout } from './smoke-webview.mjs'
+import { enterEditor } from '../tests/enterEditor.ts'
 
 const grant = { name: 'synthetic.pixproj', token: 'recovery-test-only' }
 const webview = await createWebView()
@@ -216,6 +217,7 @@ async function brightness(page, before, after) {
 }
 
 async function verifyEmpty(page) {
+  await enterEditor(page)
   await expect(page.locator('.ps-shell[aria-busy=false]')).toBeVisible({ timeout })
   await expect(page.locator('.draft-status')).toHaveAttribute('data-kind', 'idle')
   await expect(page.getByRole('dialog')).toHaveCount(0)

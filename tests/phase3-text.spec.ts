@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
+import { enterEditor } from './enterEditor'
 
 type RGB = readonly [number, number, number]
 type Box = { left: number; top: number; right: number; bottom: number; count: number }
@@ -126,6 +127,7 @@ async function exportShot(page: Page): Promise<Shot> {
 
 async function gotoReady(page: Page): Promise<void> {
   await page.goto('/')
+  await enterEditor(page)
   await expect(page.getByRole('button', { name: '添加文字 (T)' })).toBeVisible()
   await expect(page.locator('[data-layer]')).toHaveCount(0)
 }

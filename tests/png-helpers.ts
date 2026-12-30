@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
+import { enterEditor } from './enterEditor'
 
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 export const field = (page: Page, name: string) => page.getByLabel(name, { exact: true })
@@ -16,6 +17,7 @@ export async function number(page: Page, name: string, value: number) {
 
 export async function seed(page: Page) {
   await page.goto('/')
+  await enterEditor(page)
   await expect(page.locator('.operation')).toHaveCount(0)
   await number(page, '画布宽度', 320)
   await number(page, '画布高度', 160)

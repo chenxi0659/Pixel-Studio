@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
 import type { Layer } from '../src/model'
+import { enterEditor } from './enterEditor'
 
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
 const field = (p: Page, name: string) => p.getByLabel(name, { exact: true })
@@ -16,6 +17,7 @@ async function openImage(page: Page, secret?: number) {
       input.data.set([value, value, value, alpha], 4 * (y * input.width + x))
     }
   await page.goto('/')
+  await enterEditor(page)
   const opening = page.waitForEvent('filechooser')
   await page.locator('header').getByText('导入图片').click()
   await (
@@ -104,6 +106,7 @@ test('changing only covered pixels cannot affect adjacent pixels through sharpen
   const outputs = []
   for (const secret of [0, 255]) {
     const page = await context.newPage()
+    await page.addInitScript(() => localStorage.setItem('pixel-studio:autosave-mode', 'off'))
     const { x, y } = await openImage(page, secret)
     await adjust(page, '曝光', 100)
     await adjust(page, '锐化', 100)

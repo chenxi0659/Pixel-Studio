@@ -4,6 +4,7 @@ import { isAbsolute, relative } from 'node:path'
 import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium, expect } from '@playwright/test'
+import { enterEditor } from '../tests/enterEditor.ts'
 
 const [port, profile, desktop] = process.argv.slice(2)
 if (!/^Pixel[a-f0-9]{32}$/.test(desktop) || !isAbsolute(profile) || process.stdin.isTTY)
@@ -30,6 +31,7 @@ try {
   const page = context.pages()[0] ?? (await context.waitForEvent('page', { timeout: 5000 }))
   page.setDefaultTimeout(8000)
   await page.waitForURL(/^https?:\/\/tauri\.localhost\//)
+  await enterEditor(page)
   await expect(page.locator('.ps-shell[aria-busy=false]')).toBeVisible()
   const cdp = await context.newCDPSession(page)
   // A non-interactive window station cannot become the user's foreground window.

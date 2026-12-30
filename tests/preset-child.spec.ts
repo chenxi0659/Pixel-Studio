@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
 import { openArchive } from './budget-project'
+import { enterEditor } from './enterEditor'
 import { download } from './png-helpers'
 
 const blue = [0, 0, 255, 255]
@@ -56,8 +57,14 @@ async function pixels(page: Page, xs: number[], expected: number[][]) {
     .toEqual(expected)
 }
 
-test.beforeEach(async ({ page }) => {
+const saved = { tag: '@reopen' }
+
+test.beforeEach(async ({ page }, info) => {
+  // Browser downloads leave the document dirty. Reopen the archive without a competing draft.
+  if (info.tags.includes(saved.tag))
+    await page.addInitScript(() => localStorage.setItem('pixel-studio:autosave-mode', 'off'))
   await page.goto('/')
+  await enterEditor(page)
   await enter(page, '画布宽度', 480)
   await enter(page, '画布高度', 240)
   const chooser = page.waitForEvent('filechooser')
@@ -265,7 +272,7 @@ test('3F 撤销减图时同一窗口换了图片或普通来源消失，清空�
   await expect(source).toHaveValue('')
 })
 
-test('3F 分离与减图共用预览，间距中可见完整移出图，应用后导出和保存重开', async ({ page }) => {
+test('3F 分离与减图预览，间距中可见移出图，应用后导出并重开', saved, async ({ page }) => {
   await addRed(page)
   await button(page, first).click()
   await button(page, '窗口').click()
@@ -307,7 +314,7 @@ test('3F 分离与减图共用预览，间距中可见完整移出图，应用�
   await reopen(page)
 })
 
-test('3F 交换子图可一步撤销，重做后保存并重开保留交换结果', async ({ page }) => {
+test('3F 交换子图可一步撤销，重做后保存并重开保留交换结果', saved, async ({ page }) => {
   const original = await state(page)
   const [left, right] = original.project.layers[0].preset!.windows
   await button(page, first).click()
@@ -326,7 +333,7 @@ test('3F 交换子图可一步撤销，重做后保存并重开保留交换结�
   await pixels(page, [60, 180, 360], [cyan, orange, blue])
 })
 
-test('3F 复用子图后独立调色，旧图回到预设下方，导出和重开一致', async ({ page }) => {
+test('3F 复用子图独立调色，旧图回到预设下方，导出和重开一致', saved, async ({ page }) => {
   const [left, right] = (await current(page)).mask.windows
   await button(page, first).click()
   const source = page.getByLabel('更换图片来源')
@@ -354,7 +361,7 @@ test('3F 复用子图后独立调色，旧图回到预设下方，导出和重�
   await reopen(page)
 })
 
-test('3F 用普通图替换子图，窄栏可操作，撤销和重做同时还原层序与窗口', async ({ page }) => {
+test('3F 窄栏用普通图替换子图，撤销和重做还原层序与窗口', saved, async ({ page }) => {
   await page.setViewportSize({ width: 920, height: 620 })
   const separator = page.getByRole('separator', { name: '调整面板宽度' })
   for (let i = 0; i < 3; i++) await separator.press('ArrowRight')

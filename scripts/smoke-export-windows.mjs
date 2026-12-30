@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer'
 import { execFile, spawn } from 'node:child_process'
 import console from 'node:console'
+import { createHash } from 'node:crypto'
 import { once } from 'node:events'
 import { lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
@@ -11,17 +12,19 @@ import { URL } from 'node:url'
 import { promisify } from 'node:util'
 import { chromium, expect } from '@playwright/test'
 import { PNG } from 'pngjs'
+import { enterEditor } from '../tests/enterEditor.ts'
 
 // Native saves are the default. Never silently downgrade a failed disk check to an IPC check.
 const payloadOnly = process.argv[3] === '--payload-only'
 const autosave = process.argv[3] === '--autosave'
+const recent = process.argv[3] === '--recent'
 if (
   process.platform !== 'win32' ||
   basename(process.argv[2] ?? '') !== 'pixel-studio.exe' ||
-  process.argv.length !== (payloadOnly || autosave ? 4 : 3)
+  process.argv.length !== (payloadOnly || autosave || recent ? 4 : 3)
 ) {
   throw Error(
-    'Usage: node scripts/smoke-export-windows.mjs path/to/pixel-studio.exe [--payload-only|--autosave]',
+    'Usage: node scripts/smoke-export-windows.mjs path/to/pixel-studio.exe [--payload-only|--autosave|--recent]',
   )
 }
 const executable = await realpath(process.argv[2])
@@ -32,7 +35,9 @@ const temp = await realpath(tmpdir())
 if (!/^[A-Za-z]:\\/.test(temp) || temp.includes('%'))
   throw Error('Expected a local literal TEMP path')
 const root = await mkdtemp(join(temp, 'pixel-export-'))
+const rootId = await lstat(root, { bigint: true })
 const profile = join(root, 'profile')
+let profileId
 const env = {
   ...Object.fromEntries(
     Object.entries(process.env).filter(
@@ -43,10 +48,22 @@ const env = {
   TMP: root,
 }
 
-async function checkRoot() {
-  if (dirname(root) !== temp || (await realpath(root)) !== root) {
+async function checkDirectory(path, original) {
+  const current = await lstat(path, { bigint: true })
+  if (
+    !current.isDirectory() ||
+    current.dev !== original.dev ||
+    current.ino !== original.ino ||
+    (await realpath(path)) !== path
+  ) {
     throw Error('Unexpected temporary directory; refusing to use or remove it')
   }
+}
+
+async function checkRoot() {
+  if (dirname(root) !== temp) throw Error('Expected a direct child of TEMP')
+  await checkDirectory(root, rootId)
+  if (profileId) await checkDirectory(profile, profileId)
 }
 
 async function native(app, port, output = '') {
@@ -75,7 +92,7 @@ async function native(app, port, output = '') {
   }
 }
 
-async function isolatedPage(browser) {
+async function isolatedPage(browser, restarting) {
   const session = await browser.newBrowserCDPSession()
   const result = await session.send('Browser.getBrowserCommandLine')
   await session.detach()
@@ -94,16 +111,19 @@ async function isolatedPage(browser) {
   const page = context.pages()[0] ?? (await context.waitForEvent('page', { timeout }))
   page.setDefaultTimeout(timeout)
   await page.waitForURL(/^https?:\/\/tauri\.localhost\//)
-  await expect(page.locator('.ps-shell[aria-busy=false]')).toBeVisible({ timeout })
-  await expect(page.locator('[data-layer]')).toHaveCount(0)
-  await expect(page.getByLabel('画布宽度')).toHaveValue('1920')
-  await expect(page.getByLabel('画布高度')).toHaveValue('1080')
   await page.evaluate(() => {
     if (!globalThis.isTauri) throw Error('Native export unavailable')
     if (!globalThis.isSecureContext || !navigator.clipboard?.write || !globalThis.ClipboardItem)
       throw Error('WebView2 image clipboard API unavailable')
     Object.defineProperty(globalThis.navigator, 'clipboard', { value: undefined })
   })
+  if (restarting) return page
+  if (recent) await expect(page.getByText('暂无最近项目', { exact: true })).toBeVisible({ timeout })
+  await enterEditor(page)
+  await expect(page.locator('.ps-shell[aria-busy=false]')).toBeVisible({ timeout })
+  await expect(page.locator('[data-layer]')).toHaveCount(0)
+  await expect(page.getByLabel('画布宽度')).toHaveValue('1920')
+  await expect(page.getByLabel('画布高度')).toHaveValue('1080')
   return page
 }
 
@@ -328,9 +348,114 @@ async function verifyExports(page, app, port) {
   await expect(page.getByLabel('画布高度')).toHaveValue('1080')
 }
 
-async function run() {
+async function verifyRecent(page, app, port, saved) {
+  const { decodeArchive } = await import('../src/project/archive.ts')
+  const first = 'autosave-a.pixproj'
+  const second = 'autosave-b.pixproj'
+  const moved = 'moved.pixproj'
+  const original = saved ? saved.original : await addLayer(page, false)
+  const assetId = createHash('sha256').update(original).digest('hex')
+  const position = page.getByLabel('位置 X', { exact: true })
+  const dirty = page.locator('header').getByText('未保存', { exact: true })
+
+  function checkArchive(bytes, x) {
+    const entries = decodeArchive(bytes)
+    expect(entries.size).toBe(2)
+    const manifest = JSON.parse(Buffer.from(entries.get('project.json')).toString('utf8'))
+    expect(manifest).toMatchObject({
+      format: 'pixel-studio',
+      formatVersion: 2,
+      project: { version: 2, layers: [{ assetId, name: 'back.png', x, y: 540 }] },
+      assets: [{ id: assetId, name: 'back.png', mime: 'image/png', size: original.length }],
+    })
+    expect(original.equals(entries.get('assets/' + assetId)), 'Embedded image changed').toBe(true)
+    return manifest
+  }
+
+  async function checkOrder(names) {
+    const list = await page.evaluate(() =>
+      globalThis.__TAURI_INTERNALS__.invoke('list_recent_projects'),
+    )
+    expect(list).toEqual(names.map((name) => ({ id: expect.stringMatching(/\S/), name })))
+    expect(new Set(list.map((entry) => entry.id)).size).toBe(names.length)
+  }
+
+  if (!saved) {
+    async function saveAs(name, shortcut, x) {
+      await expect(position).toHaveValue(String(x))
+      await expect(dirty).toBeVisible()
+      await page.keyboard.press(shortcut)
+      await native(app, port, name)
+      await expect(page.locator('header')).toContainText(name, { timeout })
+      await expect(page.locator('.operation')).toHaveCount(0, { timeout })
+      await expect(dirty).toHaveCount(0)
+      const bytes = await readOutput(name)
+      checkArchive(bytes, x)
+      return bytes
+    }
+    const a = await saveAs(first, 'Control+s', 960)
+    // Give B a distinct revision so reopening the wrong document cannot pass as A.
+    await page.keyboard.press('ArrowLeft')
+    const b = await saveAs(second, 'Control+Shift+s', 959)
+    return { original, a, b }
+  }
+
+  async function checkMoved() {
+    expect(saved.b.equals(await readOutput(moved)), 'Moved B changed').toBe(true)
+    await expect(lstat(join(root, second))).rejects.toMatchObject({ code: 'ENOENT' })
+  }
+
+  const start = page.getByRole('main', { name: '启动选择' })
+  const entries = start.getByRole('button', { name: /autosave-.*\.pixproj/ })
+  await expect(entries).toHaveCount(2, { timeout })
+  await expect(entries.first()).toHaveAccessibleName(second)
+  await expect(page.locator('canvas.upper-canvas')).toHaveCount(0)
+  await checkOrder([second, first])
+  expect(saved.b.equals(await readOutput(second)), 'B changed across restart').toBe(true)
+  await expect(lstat(join(root, moved))).rejects.toMatchObject({ code: 'ENOENT' })
+  await rename(join(root, second), join(root, moved))
+  await entries.first().click()
+  await expect(page.locator('.notice:visible')).toContainText('无法访问最近项目，文件可能已移走', {
+    timeout,
+  })
+  await expect(page.locator('.operation')).toHaveCount(0)
+  await expect(start).toBeVisible()
+  await expect(page.locator('canvas.upper-canvas')).toHaveCount(0)
+  await checkOrder([second, first])
+  await checkMoved()
+  expect(saved.a.equals(await readOutput(first)), 'A changed before reopening').toBe(true)
+  await start.getByRole('button', { name: first, exact: true }).click()
+  await expect(page.locator('header')).toContainText(first, { timeout })
+  await expect(page.locator('[data-layer]')).toHaveText('back.png')
+  await expect(page.locator('.operation')).toHaveCount(0)
+  // A manual save also updates recency. Verify activation before any edit or save.
+  await checkOrder([first, second])
+  await expect(dirty).toHaveCount(0)
+  await page.keyboard.press('Control+a')
+  await expect(position).toHaveValue('960')
+  await page.keyboard.press('ArrowRight')
+  await expect(position).toHaveValue('961')
+  await expect(dirty).toBeVisible()
+  expect(saved.a.equals(await readOutput(first)), 'A changed before manual save').toBe(true)
+  await page.keyboard.press('Control+s')
+  await expect(page.locator('.notice')).toContainText('项目已保存', { timeout })
+  await expect(dirty).toHaveCount(0)
+  await expect(page.locator('.operation')).toHaveCount(0)
+  await checkOrder([first, second])
+  const expected = checkArchive(saved.a, 960)
+  expected.project.layers[0].x = 961
+  expect(checkArchive(await readOutput(first), 961)).toEqual(expected)
+  await checkMoved()
+}
+
+async function run(saved) {
+  const restarting = !!saved
   await checkRoot()
-  await mkdir(profile)
+  if (!restarting) {
+    await mkdir(profile)
+    profileId = await lstat(profile, { bigint: true })
+    await checkRoot()
+  }
   const server = createServer()
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
@@ -356,7 +481,8 @@ async function run() {
   try {
     await native(app, port)
     browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout })
-    const page = await isolatedPage(browser)
+    const page = await isolatedPage(browser, restarting)
+    if (recent) return await verifyRecent(page, app, port, saved)
     if (autosave) {
       const { verifyAutosave } = await import('./smoke-autosave.mjs')
       await verifyAutosave(
@@ -370,14 +496,24 @@ async function run() {
   } finally {
     process.off('SIGINT', stop)
     stop()
-    await exited
-    await browser?.close()
+    try {
+      await exited
+      // Wait for WebView2 to release the shared profile before starting the next editor.
+      if (recent && browser) await expect.poll(() => browser.isConnected(), { timeout }).toBe(false)
+    } finally {
+      await browser?.close()
+    }
   }
 }
 
 try {
-  await run()
+  const saved = await run()
+  if (recent) await run(saved)
 } finally {
   await checkRoot()
   await rm(root, { recursive: true, force: true, maxRetries: 12, retryDelay: 200 })
 }
+if (recent)
+  console.log(
+    'Native recent projects: restart, order, moved B, reopened A and saved archive passed',
+  )

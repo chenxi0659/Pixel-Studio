@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
+import { enterEditor } from './enterEditor'
 
 function solid(name: string, width: number, height: number, channel: number) {
   const png = new PNG({ width, height })
@@ -40,6 +41,7 @@ test('4K file chooser, layer selection, transform history and actual PNG downloa
   page,
 }) => {
   await page.goto('/')
+  await enterEditor(page)
   await page.getByRole('button', { name: '尺寸预设' }).click()
   await page.getByRole('menuitem', { name: /4K/ }).click()
   await expect(page.getByLabel('画布宽度')).toHaveValue('3840')
@@ -70,6 +72,7 @@ test('4K file chooser, layer selection, transform history and actual PNG downloa
 })
 test('drop, pointer drag, panning, layer shortcuts and input focus', async ({ page }) => {
   await page.goto('/')
+  await enterEditor(page)
   await setNumber(page, '画布宽度', 640)
   await setNumber(page, '画布高度', 360)
   const drag = await page.evaluateHandle(
@@ -127,6 +130,7 @@ test('unscaled odd-sized imports preserve original RGB without half-pixel interp
   page,
 }) => {
   await page.goto('/')
+  await enterEditor(page)
   const row = new PNG({ width: 3, height: 1 })
   row.data = Buffer.from([255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255])
   await choose(page, { name: 'rgb.png', mimeType: 'image/png', buffer: PNG.sync.write(row) })
@@ -139,6 +143,7 @@ test('Esc rolls back a live drag in the rendered preview as well as the model', 
   page,
 }) => {
   await page.goto('/')
+  await enterEditor(page)
   await choose(page, solid('drag.png', 400, 200, 0))
   await page.keyboard.press('1')
   const bounds = (await page.locator('.upper-canvas').boundingBox())!
@@ -160,6 +165,7 @@ test('imports JPEG, WebP and BMP and rejects invalid input without losing layers
   page,
 }) => {
   await page.goto('/')
+  await enterEditor(page)
   const files = await page.evaluate(async () => {
     const source = document.createElement('canvas')
     source.width = 37
@@ -223,6 +229,7 @@ test.describe('1B import and layer controls', () => {
     page,
   }) => {
     await page.goto('/')
+    await enterEditor(page)
     await choose(page, solid('header.png', 48, 24, 0))
     const rail = page.getByRole('complementary', { name: '工具栏' })
     const remove = page.locator('.ps-layers button[aria-label^="删除图层"]')
@@ -250,6 +257,7 @@ test.describe('1B import and layer controls', () => {
     page,
   }) => {
     await page.goto('/')
+    await enterEditor(page)
     const panel = page.locator('.ps-layers')
     const heading = panel.getByRole('heading')
     const remove = heading.getByRole('button', { name: /^删除图层/ })
@@ -263,6 +271,7 @@ test.describe('1B import and layer controls', () => {
 
   test('empty selection, a locked member and crop mode prevent deletion', async ({ page }) => {
     await page.goto('/')
+    await enterEditor(page)
     await choose(page, solid('free.png', 64, 48, 0), solid('locked.png', 64, 48, 1))
     const panel = page.locator('.ps-layers')
     const rows = panel.locator('[data-layer]')
@@ -297,6 +306,7 @@ test.describe('1B import and layer controls', () => {
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/')
+    await enterEditor(page)
     await choose(page, solid('first.png', 36, 24, 0), solid('second.png', 32, 20, 2))
     const panel = page.locator('.ps-layers')
     const danger = await panel.evaluate((node) => {

@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
+import { enterEditor } from './enterEditor'
 
 function photo(name: string, color: number[]) {
   const image = new PNG({ width: 60, height: 40 })
@@ -55,6 +56,7 @@ async function output(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
+  await enterEditor(page)
   const pending = page.waitForEvent('filechooser')
   await page.locator('header').getByText('导入图片').click()
   await (await pending).setFiles([photo('红.png', red), photo(longName, blue)])

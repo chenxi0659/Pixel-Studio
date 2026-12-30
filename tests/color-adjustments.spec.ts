@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
+import { enterEditor } from './enterEditor'
 
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
 const field = (p: Page, name: string) => p.getByLabel(name, { exact: true })
@@ -16,6 +17,7 @@ test.beforeEach(async ({ page }) => {
       input.data.set(pixel, 4 * (y * input.width + x))
     }
   await page.goto('/')
+  await enterEditor(page)
   const opening = page.waitForEvent('filechooser')
   await page.locator('header').getByText('导入图片').click()
   await (

@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
+import { enterEditor } from './enterEditor'
 
 function fixture(name: string) {
   const png = new PNG({ width: 240, height: 120 })
@@ -14,6 +15,7 @@ function fixture(name: string) {
 
 async function openImages(page: Page, ...names: string[]) {
   await page.goto('/')
+  await enterEditor(page)
   const chooser = page.waitForEvent('filechooser')
   await page.locator('header').getByText('导入图片').click()
   await (await chooser).setFiles(names.map(fixture))
@@ -223,6 +225,7 @@ test('snaps to the artboard center, allows temporary bypass and drags layers', a
 
 test('keyboard 1 fires immediately when the import operation leaves the DOM', async ({ page }) => {
   await page.goto('/')
+  await enterEditor(page)
   const zoom = page.getByLabel('缩放比例')
   const fit = (await zoom.textContent())!
   expect(fit).not.toBe('100%')

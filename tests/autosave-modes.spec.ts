@@ -3,6 +3,7 @@ import { PNG } from 'pngjs'
 import { decodeArchive, encodeArchive } from '../src/project/archive'
 import { parseManifest } from '../src/project/manifest'
 import { snapshot } from './draft-record'
+import { enterEditor } from './enterEditor'
 import { button, field, number } from './png-helpers'
 
 const draft = '仅保存恢复数据'
@@ -16,6 +17,7 @@ const width = (page: Page) => field(page, '画布宽度')
 test.beforeEach(async ({ page }, info) => {
   if (!info.tags.includes('@realtime')) await page.clock.install()
   await page.goto('/')
+  await enterEditor(page)
   await idle(page)
 })
 
@@ -92,6 +94,7 @@ async function desktop(
             args?: Uint8Array | ArrayBuffer | { token?: string; writable?: boolean },
             options?: { headers: Record<string, string> },
           ) {
+            if (command === 'enable_image_drop') return
             if (command === 'open_project') {
               state.opens++
               if (outcome === 'lateConflict') return new ArrayBuffer(0)
@@ -183,6 +186,7 @@ test('默认仅保存恢复数据，即使已经手动保存过项目', async ({
 test('关闭自动保存后重启仍关闭，已授权项目也不写草稿或文件', async ({ page }) => {
   await mode(page, draft, off)
   await page.reload()
+  await enterEditor(page)
   await idle(page)
   await mode(page, off)
   const native = await desktop(page)

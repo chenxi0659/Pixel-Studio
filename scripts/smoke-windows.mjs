@@ -2,8 +2,10 @@ import console from 'node:console'
 import { expect } from '@playwright/test'
 import { decodeArchive, encodeArchive } from '../src/project/archive.ts'
 import { checkEditorPage, createWebView } from './smoke-webview.mjs'
+import { enterEditor } from '../tests/enterEditor.ts'
 
 async function verifyWindows(page) {
+  await enterEditor(page)
   await expect(page.locator('.ps-shell[aria-busy=false]')).toBeVisible({ timeout: 15000 })
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.locator('[data-layer]')).toHaveCount(0)
