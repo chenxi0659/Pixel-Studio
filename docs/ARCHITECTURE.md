@@ -69,6 +69,7 @@ client 坐标减容器左上角得到 CSS 视口坐标，视口 = 项目 × zoom
 
 ## 2.0 阶段 5 · 离线素材
 
+- `verifyCollections.ts` 构建时按 `sources/reviewed.json` 验证 `public/materials/` 下的逐文件摘要、图像与许可引用、唯一 ID、总量上限。`collections.ts` 经应用同源路径获取七份清单，缓存成功的元数据，失败包重开时重试。`MaterialLibrary` 每页 48 张，缩略图延迟解码，展开时才读许可文本。`materials.ts` 保留位图原字节，SVG 按设计尺寸转为 PNG；项目重开不依赖内置清单。
 - `library/catalog.ts` 与 `review.ts` 由 Vite 的 `verifyLibrary` 核对，来源见 [ORIGIN](../src/library/ORIGIN.md)。`images.ts` 静态收录 SVG 字符串，预览用 `img`，插入才按设计像素生成 PNG。`main.insertMaterial` 在文件互斥区内调用 `materialLayer`、`importLayer` 和一次 `add`，失败回收未引用素材。普通图片也从已校验字节创建 `File`，磁盘路径失效后仍可存档。内置图案初始倍率最多 1/4，手动放大后由原图重采样。
 - `MaterialButton` 在工具栏和艺术拼贴面板共用，`EditorShell` 持有 `MaterialLibrary`。推荐从表单的 `frame` 派生。素材包经原生或浏览器 `pickImages` 选择，`previewFile` 顺序校验和缩图，不注册为项目原图。`storage.ts` 的独立 IndexedDB `pixel-studio-library` v1 在同一事务读取最新索引和包、更新、等待提交。收藏写索引，删包同时清理对应收藏。插入时重读本机原件，项目仅依赖自身的打包文件。个人库和草稿共享同源存储配额。
 

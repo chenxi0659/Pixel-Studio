@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 5 · 离线素材 · 2026-12-30
 
+- **报告 59** `5-original-59` 原创降级及归档 4/4；`5-red-59` 原创说明缺失、200 HTML 回退页和本机包晚到挤走第 48 张，三项均失败。`MaterialLibrary` 按 `collection` 区分外部包，拒绝 HTML 和空许可；按选中 ID 推导页码。`5-green-59` 含真实熊猫许可 4/4。`pnpm.cmd typecheck`、`lint`、六文件 Prettier、`test --reporter=dot --maxWorkers=3` 69 文件 832 项通过。`tauri build --no-bundle -- -j 1` 前端通过，JS 1,067.22 kB 有体积提示，Rust 编译再退 4294967295。脚本新增 `--materials`，仅语法检查和审查。
 - **报告 58** F 独立按历史声明、清单、九批 JSON 和 `.last-run.json` 比对 ID、位置、标题、通道、单次结果。补回 `output` 42、`masks` 22，旧版 `f6bc9d9` 冻结 45 文件 331/400。`5-run.cjs check` 正确拒绝跨版累计。`3b3354b` `pnpm.cmd typecheck` 通过，`pnpm.cmd tauri build --no-bundle -- -j 2` 首次在前端、重试在 Rust 编译阶段退出 4294967295；后一次前端构建完成，主 JS 1,067.02 kB（体积提示）。
 - **报告 56** `5-offline-autosave` 中断无完整结果。`modes` 23、`edits` 52（含调色 15）、`imports` 35、`layers` 41 全过。`node .tools/5-run.cjs check` `f6bc9d9` 35 文件，累计 267/400。
 - **报告 55** `f6bc9d9` 执行 `pnpm.cmd tauri build --no-bundle -- -j 2` 1 分 10 秒，23,310,972 字节，SHA-256 `CDB369B73A88BD33C65A3E43E84D340D0706BCFA6D08128F5B3101ACA37F1671`。`node .tools/5-native.mjs src-tauri/target/release/pixel-studio.exe --materials` 通过，沿用报告 50 的独立进程、临时路径和 PID 检查，禁用页内剪贴板。进入编辑器后 WebView2 模拟断网，确认 `navigator.onLine=false`，16 张解码及 128 方形采样均非空，五张彩色图案及胶片透明抽检通过。收藏雏菊、插入撤销重做，恢复网络模拟后原生保存，验 312×384 层及 1248×1536 PNG。重启同配置从最近项目打开，断网复验预览、收藏、插入撤销和文件未变。未测安装包和桌面自定义入包。`node .tools/5-run.cjs list` 基线 54 文件 400 项，`library/presets` 中断未计，双 worker `materials` 22、三 worker `startup` 42、`layouts` 52 补齐，累计 116。

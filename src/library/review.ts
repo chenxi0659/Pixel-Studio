@@ -1,6 +1,6 @@
 // SHA-256 of the reviewed UTF-8 sources (LF). See ORIGIN.md before changing this list.
 export const reviewed: { proof: string; files: Readonly<Record<string, string>> } = {
-  proof: '079bd5bfeee35336b05f758dfa71f5ca508b60f7fee914c572da539907488a8a',
+  proof: '1646309f5a4d6d974399da10b29c888f1ded71759a7ec6366ec21f39c855da72',
   files: {
     'tape-plaid': 'a7705c3887541b16d3e6410cd7e879741e32e0b93bde6c7820a71a7a479450c7',
     'tape-wave': '1140eea98ee76ea09aad4d5d50872f53661070f74e1c79021cd5bb0d3c056a27',

@@ -9,8 +9,8 @@
 | tape-plaid、tape-wave、frame-film、frame-print、paper-grid、paper-torn、texture-light、texture-dots | 纸品、相框与纹理的几何图案 |
 | sticker-star、sticker-sun、nature-fern、nature-flower、word-hello、word-love、stamp-date、stamp-air | 涂鸦、自然装饰、手绘文字和印章路径 |
 
-## 外部候选，全部排除
+## 本记录的适用范围
 
-[长期方案 §10](../../PIXEL_STUDIO_DEVELOPMENT_PLAN.md) 的 Open Collage、Kitbitz Assets、Mega Doodles Pack、Open Source Stickers、OpenMoji、Free Digital Scrapbooking、TAPED、Mistjar、Iconify、SVGMoji 均未选取文件，未核验其单项许可。没有下载、打包或运行时访问。将来引入时须另存素材作者、固定来源版本、适用的许可原文和证明，逐文件核实商用、修改、再分发、署名和其他条件，落实后再单独扩展校验规则。不得沿用本记录或仓库代码许可证。
+以上说明仅覆盖这 16 张原创图案。[外部素材包](sources/README.md)另有逐文件的作者、来源、许可、改动和使用条件。使用或分享作品前，请在素材库查看对应的「来源与许可原文」。不得将本记录或仓库代码许可用于外部素材。
 
 个人导入的图片只用于本机素材包，由导入者确认有权使用；本记录不适用于这些文件。

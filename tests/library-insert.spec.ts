@@ -24,13 +24,15 @@ test.beforeEach(async ({ context }) => {
   await context.addInitScript(() => localStorage.setItem('pixel-studio:autosave-mode', 'off'))
 })
 
-test('5A 断网首次打开可解码全部图案，搜索插入后一步撤销、重做', async ({ page, context }) => {
+test('5A 本机服务不可达时仍可解码原创图案，搜索插入后一步撤销、重做', async ({ page, context }) => {
   await page.goto('/')
   await enterEditor(page)
   await context.setOffline(true)
   try {
     expect(await page.evaluate(() => navigator.onLine)).toBe(false)
     const dialog = await library(page)
+    await expect(dialog.getByRole('alert')).toContainText('部分内置素材包未能加载')
+    await field(page, '素材来源').selectOption({ label: '原创图案' })
     const cards = dialog.getByRole('button', { name: /^预览 / })
     await expect(cards).toHaveCount(16)
     const images = cards.locator('img')

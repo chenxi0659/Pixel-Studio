@@ -95,9 +95,14 @@ function Credit({ item }: { item: Builtin }) {
         onToggle={(event) => {
           if (!event.currentTarget.open || text) return
           fetch(item.evidence)
-            .then((response) => {
-              if (!response.ok) throw Error()
-              return response.text()
+            .then(async (response) => {
+              // A missing packaged resource can fall back to the app's HTML with status 200.
+              if (!response.ok || response.headers.get('content-type')?.includes('text/html'))
+                throw Error()
+              const license = await response.text()
+              if (!license.trim() || /^\s*<(?:!doctype\s+html|html)\b/iu.test(license))
+                throw Error()
+              return license
             })
             .then(setText, () => setText('无法读取许可文件'))
         }}
@@ -150,7 +155,7 @@ export function MaterialLibrary({ origin, frame, insert, close }: Props) {
   const matches: (Material | Builtin)[] = []
   const groups = new Set<string>()
   function include(item: Material | Builtin) {
-    const credit = 'evidence' in item ? item : undefined
+    const credit = 'collection' in item ? item : undefined
     if (filter === 'favorites' && !favorites.has(item.id)) return
     if (
       !['all', 'favorites', 'recommend'].includes(filter) &&
@@ -177,9 +182,12 @@ export function MaterialLibrary({ origin, frame, insert, close }: Props) {
     for (const item of builtins) include(item)
   }
   const pages = Math.ceil(matches.length / pageSize)
-  const current = Math.max(0, Math.min(page, pages - 1))
+  // Local packs and the built-in indexes can finish in either order. Follow the chosen
+  // item even if newly loaded matches push it across a page boundary.
+  const index = choice ? matches.findIndex((item) => item.id === choice) : -1
+  const current = index >= 0 ? Math.floor(index / pageSize) : Math.max(0, Math.min(page, pages - 1))
   const visible = matches.slice(current * pageSize, (current + 1) * pageSize)
-  const selected = visible.find((item) => item.id === choice) ?? visible[0]
+  const selected = index >= 0 ? matches[index] : visible[0]
   function turn(next: number) {
     setPage(next)
     setChoice('')
@@ -454,7 +462,7 @@ export function MaterialLibrary({ origin, frame, insert, close }: Props) {
                       <h3>
                         <bdi>{selected.name}</bdi>
                       </h3>
-                      {'evidence' in selected ? (
+                      {'collection' in selected ? (
                         <Credit key={'credit-' + selected.id} item={selected} />
                       ) : selected.pack ? (
                         <p>本机导入 · 使用与分享前请确认图片授权。</p>

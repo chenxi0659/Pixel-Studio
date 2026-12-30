@@ -18,13 +18,15 @@ import { enterEditor } from '../tests/enterEditor.ts'
 const payloadOnly = process.argv[3] === '--payload-only'
 const autosave = process.argv[3] === '--autosave'
 const recent = process.argv[3] === '--recent'
+const materials = process.argv[3] === '--materials'
+const restart = recent || materials
 if (
   process.platform !== 'win32' ||
   basename(process.argv[2] ?? '') !== 'pixel-studio.exe' ||
-  process.argv.length !== (payloadOnly || autosave || recent ? 4 : 3)
+  process.argv.length !== (payloadOnly || autosave || restart ? 4 : 3)
 ) {
   throw Error(
-    'Usage: node scripts/smoke-export-windows.mjs path/to/pixel-studio.exe [--payload-only|--autosave|--recent]',
+    'Usage: node scripts/smoke-export-windows.mjs path/to/pixel-studio.exe [--payload-only|--autosave|--recent|--materials]',
   )
 }
 const executable = await realpath(process.argv[2])
@@ -118,7 +120,8 @@ async function isolatedPage(browser, restarting) {
     Object.defineProperty(globalThis.navigator, 'clipboard', { value: undefined })
   })
   if (restarting) return page
-  if (recent) await expect(page.getByText('暂无最近项目', { exact: true })).toBeVisible({ timeout })
+  if (restart)
+    await expect(page.getByText('暂无最近项目', { exact: true })).toBeVisible({ timeout })
   await enterEditor(page)
   await expect(page.locator('.ps-shell[aria-busy=false]')).toBeVisible({ timeout })
   await expect(page.locator('[data-layer]')).toHaveCount(0)
@@ -482,6 +485,10 @@ async function run(saved) {
     await native(app, port)
     browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout })
     const page = await isolatedPage(browser, restarting)
+    if (materials) {
+      const { verifyMaterials } = await import('./smoke-materials.mjs')
+      return await verifyMaterials(page, saved, (name) => native(app, port, name), readOutput)
+    }
     if (recent) return await verifyRecent(page, app, port, saved)
     if (autosave) {
       const { verifyAutosave } = await import('./smoke-autosave.mjs')
@@ -499,7 +506,8 @@ async function run(saved) {
     try {
       await exited
       // Wait for WebView2 to release the shared profile before starting the next editor.
-      if (recent && browser) await expect.poll(() => browser.isConnected(), { timeout }).toBe(false)
+      if (restart && browser)
+        await expect.poll(() => browser.isConnected(), { timeout }).toBe(false)
     } finally {
       await browser?.close()
     }
@@ -508,11 +516,13 @@ async function run(saved) {
 
 try {
   const saved = await run()
-  if (recent) await run(saved)
+  if (restart) await run(saved)
 } finally {
   await checkRoot()
   await rm(root, { recursive: true, force: true, maxRetries: 12, retryDelay: 200 })
 }
+if (materials)
+  console.log('Native offline material previews, licenses, undo, save and restart passed')
 if (recent)
   console.log(
     'Native recent projects: restart, order, moved B, reopened A and saved archive passed',

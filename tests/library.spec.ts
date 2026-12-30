@@ -274,3 +274,77 @@ test('内置 Emoji 可分类、按字符查找、查看授权和插入', async (
   await page.keyboard.press('Control+z')
   await expect(page.locator('[data-layer]')).toHaveCount(0)
 })
+
+test('原创图案显示免署名说明，隐藏外部许可详情', async ({ page }) => {
+  await open(page)
+  await field(page, '素材来源').selectOption({ label: '原创图案' })
+  await button(page, '预览 杏桃格纹').click()
+  await expect(dialog(page).getByText('可商用、可再分发，无需署名')).toBeVisible()
+  await expect(dialog(page).locator('summary')).toHaveCount(0)
+})
+
+test('外部许可文件返回 200 HTML 时只显示读取失败提示', async ({ page }) => {
+  await open(page)
+  await button(page, 'Emoji').click()
+  await field(page, '搜索素材').fill('🐼')
+  await button(page, '预览 熊猫').click()
+  const license = '**/materials/**/*.txt'
+  await page.route(license, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: '<!doctype html><html><body>错误回退页内容</body></html>',
+    }),
+  )
+  const response = page.waitForResponse(license)
+  await dialog(page).getByText('来源与许可原文').click()
+  expect((await response).status()).toBe(200)
+  await expect(dialog(page).getByText('无法读取许可文件', { exact: true })).toBeVisible()
+  await expect(dialog(page)).not.toContainText('错误回退页内容')
+})
+
+test('本机包晚于内置素材加载时，跨页保留已选的第 48 张并插入原选择', async ({ page }) => {
+  await open(page)
+  await create(page, '旅行手帐')
+  await pick(page, png('车票.png'))
+  await expect(button(page, '预览 车票.png')).toBeVisible()
+  await button(page, '关闭素材库').click()
+
+  // 真实读取照常提交，只暂缓本机库下一次只读事务的完成通知。
+  const gate = await page.evaluateHandle(() => {
+    const gate = { release: null as (() => void) | null }
+    const transaction = IDBDatabase.prototype.transaction
+    IDBDatabase.prototype.transaction = function (...args) {
+      const tx = transaction.apply(this, args)
+      if (this.name === 'pixel-studio-library' && tx.mode === 'readonly') {
+        IDBDatabase.prototype.transaction = transaction
+        tx.addEventListener('complete', (event) => {
+          event.stopImmediatePropagation()
+          gate.release = () => tx.oncomplete?.(event)
+        })
+      }
+      return tx
+    }
+    return gate
+  })
+  await button(page, '素材库').click()
+  await expect.poll(() => gate.evaluate((g) => !!g.release)).toBe(true)
+  await expect(cards(page)).toHaveCount(48)
+  await expect(dialog(page).getByRole('alert')).toHaveCount(0)
+  const last = cards(page).last()
+  await last.click()
+  await expect(last).toHaveAttribute('aria-pressed', 'true')
+  const name = await last.innerText()
+  const src = await last.locator('img').evaluate((img: HTMLImageElement) => img.src)
+  const preview = dialog(page).getByRole('img', { name, exact: true })
+  await expect(preview).toHaveJSProperty('src', src)
+
+  await gate.evaluate((g) => g.release!())
+  await expect(button(page, '旅行手帐')).toBeVisible()
+  await expect(button(page, '上一页')).toBeEnabled()
+  await expect(cards(page).first()).toHaveAttribute('aria-pressed', 'true')
+  await expect(preview).toHaveJSProperty('src', src)
+  await button(page, '插入画布').click()
+  const suffix = src.endsWith('.svg') ? '.png' : src.slice(src.lastIndexOf('.'))
+  await expect(button(page, name + suffix)).toBeVisible()
+})
