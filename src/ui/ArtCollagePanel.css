@@ -6,7 +6,9 @@
   padding-inline: 3px;
   gap: 5px;
 }
-.ps-art-recipes i {
+.ps-art-recipes i,
+.ps-art-saved i {
+  flex: none;
   width: 10px;
   height: 10px;
   border: 1px solid var(--muted);
@@ -37,4 +39,48 @@
 .ps-art-geometry .ps-field {
   padding-inline: 5px;
   gap: 4px;
+}
+.ps-art-heading,
+.ps-art-saved > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.ps-art-heading {
+  margin-block: 8px;
+  color: var(--sub);
+  font-size: 12px;
+}
+.ps-art-library {
+  overflow-wrap: anywhere;
+}
+.ps-art-library [role='alert'] {
+  margin-top: 12px;
+  color: var(--danger);
+}
+.ps-art-library .ps-style-actions {
+  margin-top: 16px;
+}
+.ps-art-saved:not(:empty) {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+  max-height: 40vh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.ps-art-saved .ps-button:first-child {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  height: auto;
+  padding-block: 8px;
+  text-align: left;
+  white-space: normal;
+}
+.ps-art-saved small {
+  flex: none;
+  margin-left: auto;
+  color: var(--sub);
 }

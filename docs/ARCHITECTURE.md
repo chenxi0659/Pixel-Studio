@@ -62,6 +62,10 @@ client 坐标减容器左上角得到 CSS 视口坐标，视口 = 项目 × zoom
 - `artRecipe` 校验九项独立参数。`applyArtStyle` 在布局前按画板短边及平均面积计算外边距，给选中图片替换装饰。`rearrangeArt` 直接使用已有图片。两者共用 `arrange`，按原层位一次提交。`artFrame` 生成固定撕纸轮廓、胶片孔、拍立得框及纸胶带，`decorationRender` 在同一离屏层完成合成。取色、画布和导出共用。
 - `artFrame` 与 `tape` 是 V2/V3 图片装饰可选字段。`archiveHasArt` 遍历普通图片、预设子图和图片背景，以不可变项目为键缓存。打开和保存文件时记录是否有艺术装饰；越过这一边界时，手动保存重选路径，双写只写草稿。文件资格独立于项目历史。
 
+## 2.0 阶段 4C · 本机风格
+
+- `ArtPresetDialog` 每次打开都通过 `ui/artPresets.ts` 读取 `pixel-studio:art-recipes:v1`。列表最多 30 条，精确名称去重，九参数复用 `isArtRecipe`。读取受限、记录损坏、有效空列表分别处理。写前对照原始字符串，成功后才更新列表。载入经 `makeDraft` 填表，使用时生成新种子，保存和载入不接触文档或草稿。
+
 ## 原生与测试边界
 
 src/native 另提供 guardClose，在 Tauri 关闭请求中判断未保存状态及文件任务。浏览器关闭通过 beforeunload 提示。src-tauri/src/image_export.rs 的 save_png、save_jpeg、save_webp 接收二进制请求，保存目标由系统对话框决定。没有开放 shell、通用写入或全盘静态路径权限。tests/renderer.ts 将渲染器与素材模块通过同一模块图加载，避免开发服务器热更新生成两份缓存。

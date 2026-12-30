@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, Images, Paintbrush, Shuffle } from 'lucide-reac
 import { artRecipes } from '../core/artRecipe'
 import { useEditor } from '../core/store'
 import type { ArtFrame, ArtLayoutOptions, ArtRecipe } from '../model'
+import { ArtPresetDialog } from './ArtPresetDialog'
 import { ColorControl } from './ColorControl'
 import { Button } from './primitives'
 import './ArtCollagePanel.css'
@@ -113,7 +114,10 @@ export function ArtCollagePanel() {
         艺术拼贴{open ? <ChevronUp /> : <ChevronDown />}
       </Button>
       <form hidden={!open} noValidate onSubmit={(event) => event.preventDefault()}>
-        <p>内置风格 · 点击填入参数</p>
+        <div className="ps-art-heading">
+          <span>点击风格填入参数</span>
+          <ArtPresetDialog recipe={recipe} load={loadRecipe} />
+        </div>
         <div className="ps-tabs ps-art-recipes" role="group" aria-label="内置风格">
           {artRecipes.map(({ name, recipe: preset }) => (
             <Button
