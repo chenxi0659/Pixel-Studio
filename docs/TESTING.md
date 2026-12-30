@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 5 · 离线素材 · 2026-12-30
 
+- **报告 61** `8fe79d1` 的 `5-packs-` 新增 `materials` 26、`startup` 19、`presets` 52、`recovery` 23，均单次通过。`layouts` 中断后以 `presets` 补齐。累计 35 文件 253/404。
 - **报告 60** `8fe79d1` Tauri CLI 再次中断，保留同版 Vite 产出，`src-tauri` 下 `cargo build --release --locked --offline --features tauri/custom-protocol -j 3` 1 分 08 秒通过（单任务曾中断）。EXE 144,034,477 字节，SHA-256 `19D8104B241AC48541661065CB72C809FBF5FB035C3D3693D0CF08CD12B717E6`。
 - `node scripts/smoke-export-windows.mjs src-tauri/target/release/pixel-studio.exe --materials`（临时目录设在本机 TEMP 的 opencode 下）通过。隔离 WebView2 配置和子进程，禁用页内剪贴板。启动后模拟断网，`navigator.onLine=false`，清单 2,973 项。检查原创说明、熊猫、影院宽银幕相框、赛博朋克 · 涂鸦板的预览非空、作者、使用条件、来源和许可正文，逐层插入撤销重做。原生保存后核对三层、PNG 尺寸、相框中心透明、WebP 原字节。重启后断网从最近项目打开，确认无历史、收藏可插入撤销，磁盘字节未变。检查期间无外部 HTTP(S) 请求。未测冷启动全程网络、安装包。
 - `node .tools/5-packs.cjs list` 54 文件 404 项，`output` 42、`masks` 22、`phase3` 27、`files` 42 全过。`text`、`phases` 中断由 `phase3` 补齐。累计 19 文件 133 项，未计旧版。脚本增加 public 基线检查。
