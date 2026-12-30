@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 3F 键盘复验通过，接极小裁剪
+# Pixel Studio 2.0 · 2026-12-30 · 3F 像素回归与双构建通过
 
-[速读](QUICK_READ.md) · [报告 17](速读报告/2026-12-30-17-重排键盘修复与绘制边界.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 18](速读报告/2026-12-30-18-极小裁剪像素与双构建.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
 
@@ -8,15 +8,15 @@
 
 ## B. 已完成改动
 
-`main` `bc6d3bf` 已接回报告 16 全部文件。C 的两个问题用 Edge 复现并修复，`PresetEditor.tsx` 过滤按钮 Enter 连发，`PresetImage.tsx` 在按钮禁用或消失前回焦，`preset-child.spec.ts` 增加连续键盘与同窗口换来源回归。G 事务复核通过，F 发现极端裁剪绘制问题。
+`main` `bc6d3bf` 接回上轮，`2dc0ef4` 键盘修复。本次 `src/render.ts` 先合成蒙版缩放与裁剪尺寸，`tests/preset-render.spec.ts` 覆盖 JS 及 Canvas 两种范围溢出。G 事务、C 交互及 F 绘制复核均结束，无在途分工。
 
 ## C. 实测结果
 
-`3f-keys-red` 1/3 → `3f-keys-after` 4/4，类型、Lint、三文件格式通过。报告 16 的 691 单测、前端构建为键盘修复前；Rust 24、Python 15 未涉及变动。`3f-full-` 旧基线 354 项，首批中断无 JSON，整份清单废止。尚未全量、桌面构建或实跑 EXE。
+极值取色和 PNG 0/1 → 1/1。类型、Lint、两文件格式、691 单测、前端和桌面构建通过；Rust 24、Python 15 见报告 16，对照未变。主 JS 958.16 kB 有体积提示，EXE 未实跑。`3f-full-` 旧清单已废止。
 
 ## D. 下一步
 
-主线已复现 `.tools/3f-f16/draw.mjs` 及 `float`，见 TESTING。先给 `tests/preset-render.spec.ts` 加真实取色和 1×/4× PNG 对照，处理 `src/render.ts` 局部绘制参数溢出；复验探针与全量单测、类型、Lint、双构建。冻结源码后修改本机 `.tools/3f-run.cjs` 前缀为 `3f-final-`，用 `list`、分批、`check` 核对所有 ID。更新矩阵和说明。
+只剩本版 Edge 全量、验收矩阵与说明。`.tools/3f-run.cjs` 已指向 `3f-final-`，若存在 `3f-final-base.txt` 先 `node .tools/3f-run.cjs check`，否则 `node .tools/3f-run.cjs list`。从 `node .tools/3f-run.cjs child 2 preset-child preset-storage` 开始，按 pending 继续。中断无 JSON 才换批名。未变更源码无需复跑单测和构建。
 
 ## E. 约束与排雷
 

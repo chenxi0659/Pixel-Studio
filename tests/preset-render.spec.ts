@@ -7,6 +7,7 @@ import {
   transformPreset,
   transformPresetImage,
 } from '../src/core/preset'
+import { layoutWindows } from '../src/core/presetEdit'
 import type { Layer, PresetBackground, PresetDraft, Project, ProjectV3 } from '../src/model'
 
 const board: ProjectV3 = { version: 3, width: 256, height: 160, layers: [] }
@@ -129,6 +130,44 @@ async function render(page: Page, project: Project, probes: Probe[] = []) {
   }
   return decoded
 }
+
+test('3F 重排后极小裁剪与蒙版缩放相抵，取色和两档 PNG 均保留原图', async ({ page }) => {
+  const images = [await picture(page, [red]), await picture(page, [green])]
+  const extra = await picture(page, [red, blue, blue, green])
+  const slots = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({
+      id: `slot${i}`,
+      frame: { left: (300 * i) / count, top: 0, right: (300 * (i + 1)) / count, bottom: 100 },
+    }))
+  const preset = {
+    ...createPresetDraft(images, slots(2)),
+    scale: 0.05,
+    background: { kind: 'transparent' } as const,
+  }
+  // The local crop alone overflows a JS number or a Canvas float, respectively.
+  for (const [side, crop, innerZoom] of [
+    [1e-300, 1e-307, 2e-300],
+    [1, 1e-37, 2e-30],
+  ]) {
+    const source: Layer = {
+      ...extra,
+      width: side,
+      height: side,
+      mask: 'rect',
+      innerZoom,
+      crop: { x: 0.5, y: 0.5, width: crop, height: crop },
+    }
+    const windows = layoutWindows(preset, [...images, source], slots(3))
+    await render(page, scene({ ...preset, windows }), [
+      [2, 2, red],
+      [7, 2, green],
+      [10, 0, blue],
+      [12, 2, blue],
+      [14, 4, blue],
+      [15, 2, clear],
+    ])
+  }
+})
 
 test('3D 窗口间隙显示三种背景，改窗保留原背景框，整体缩放平移时背景跟随', async ({ page }) => {
   const draft = pair(await picture(page, [white]), await picture(page, [black]))

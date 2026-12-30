@@ -97,6 +97,13 @@ function drawPicture(ctx: CanvasRenderingContext2D, l: Layer, assetId: string) {
   drawImageLayer(ctx, l, image)
 }
 
+// Apply the mask zoom before expanding a crop that could overflow a Canvas float.
+// If both factors are tiny, divide the smaller one first to avoid underflow.
+function sourceSpan(size: number, zoom: number, crop: number) {
+  if (size < 1 && zoom < 1) return (Math.min(size, zoom) / crop) * Math.max(size, zoom)
+  return (size * zoom) / crop
+}
+
 function drawImageLayer(
   ctx: CanvasRenderingContext2D,
   l: Layer,
@@ -126,15 +133,13 @@ function drawImageLayer(
     ctx.rotate(-angle)
     if (l.mask) ctx.translate((l.innerX ?? 0) * w, (l.innerY ?? 0) * h)
     const zoom = l.mask ? (l.innerZoom ?? 1) : 1
-    ctx.scale((l.flipX ? -1 : 1) * zoom, (l.flipY ? -1 : 1) * zoom)
-    // Map the entire source into the frame. Panning can reveal pixels outside a previous crop.
-    ctx.drawImage(
-      source,
-      -w / 2 - (w * c.x) / c.width,
-      -h / 2 - (h * c.y) / c.height,
-      w / c.width,
-      h / c.height,
-    )
+    ctx.scale(l.flipX ? -1 : 1, l.flipY ? -1 : 1)
+    // Panning can reveal pixels outside the crop, so always draw the full source.
+    const width = sourceSpan(w, zoom, c.width)
+    const height = sourceSpan(h, zoom, c.height)
+    const x = -width * (c.x + c.width / 2)
+    const y = -height * (c.y + c.height / 2)
+    ctx.drawImage(source, x, y, width, height)
   } finally {
     ctx.restore()
   }
