@@ -1,0 +1,451 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Dialog } from 'radix-ui'
+import { Folder, Heart, Images, Plus, Search, Sparkles, Sticker, Trash2, X } from 'lucide-react'
+import { artRecipes } from '../core/artRecipe'
+import { categories, origin as rights } from '../library/catalog'
+import { drawings } from '../library/images'
+import { chooseMaterials } from '../library/materials'
+import {
+  addPack,
+  readLibrary,
+  removePack,
+  setFavorite,
+  type LibraryState,
+} from '../library/storage'
+import type { Actions } from '../model'
+import type { LibraryRequest } from './MaterialButton'
+import { Button } from './primitives'
+import './MaterialLibrary.css'
+
+type Props = LibraryRequest & { insert: Actions['insertMaterial']; close: () => void }
+type Material = {
+  id: string
+  name: string
+  category: string
+  tags: string
+  preview: string | Blob
+  pack?: string
+  dimensions?: string
+}
+
+function Picture({ item, large = false }: { item: Material; large?: boolean }) {
+  const ref = useRef<HTMLImageElement>(null)
+  const [size, setSize] = useState('')
+  useEffect(() => {
+    const image = ref.current!
+    const source = item.preview
+    if (typeof source === 'string') {
+      image.src = source
+      return
+    }
+    const url = URL.createObjectURL(source)
+    image.src = url
+    return () => URL.revokeObjectURL(url)
+  }, [item.preview])
+  return (
+    <>
+      <span className="ps-material-image">
+        <img
+          ref={ref}
+          draggable={false}
+          alt={large ? item.name : ''}
+          onLoad={
+            large
+              ? ({ currentTarget: img }) => setSize(`${img.naturalWidth} × ${img.naturalHeight}`)
+              : undefined
+          }
+        />
+      </span>
+      {large && (
+        <small>
+          {item.category} · {item.dimensions || size} px
+        </small>
+      )}
+    </>
+  )
+}
+
+const message = (error: unknown) => (error instanceof Error ? error.message : '无法操作本机素材库')
+
+export function MaterialLibrary({ origin, frame, insert, close }: Props) {
+  const style = artRecipes.find(({ recipe }) => recipe.frame === frame)?.name
+  const search = useRef<HTMLInputElement>(null)
+  const returnFocus = useRef<HTMLElement | 'search' | null>(null)
+  const [library, setLibrary] = useState<LibraryState | null>(null)
+  const [warning, setWarning] = useState('')
+  const [error, setError] = useState('')
+  const [working, setWorking] = useState(false)
+  const [mode, setMode] = useState<'browse' | 'create' | 'delete'>('browse')
+  const [name, setName] = useState('')
+  const [confirmed, setConfirmed] = useState(false)
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState(frame ? 'recommend' : 'all')
+  const [choice, setChoice] = useState('')
+  const packs = library?.packs ?? []
+  const favorites = new Set(library?.favorites)
+  const pack = packs.find((p) => p.id === filter)
+  const personal: Material[] = packs.flatMap((p) =>
+    p.items.map((item) => ({
+      id: item.id,
+      name: item.file.name,
+      category: p.name,
+      tags: '本机 自定义',
+      pack: p.id,
+      dimensions: `${item.width} × ${item.height}`,
+      preview: item.thumbnail,
+    })),
+  )
+  const recommended = drawings.filter((item) => frame && item.styles.includes(frame))
+  const all: Material[] = [...drawings, ...personal]
+  const terms = query.trim().toLowerCase().split(/\s+/u)
+  const matches = (filter === 'recommend' ? recommended : all).filter((item: Material) => {
+    if (filter === 'favorites' && !favorites.has(item.id)) return false
+    if (
+      !['all', 'favorites', 'recommend'].includes(filter) &&
+      (item.pack ?? item.category) !== filter
+    )
+      return false
+    const text = `${item.name} ${item.category} ${item.tags}`.toLowerCase()
+    return terms.every((term) => text.includes(term))
+  })
+  const selected: Material | undefined = matches.find((item) => item.id === choice) ?? matches[0]
+  const favorite = !!selected && favorites.has(selected.id)
+
+  useEffect(() => {
+    let active = true
+    readLibrary().then(
+      (next) => {
+        if (active) setLibrary(next)
+      },
+      (reason) => {
+        if (active) setWarning(`${message(reason)}。仍可使用内置素材。`)
+      },
+    )
+    return () => {
+      active = false
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    if (working) return
+    const target = returnFocus.current
+    returnFocus.current = null
+    if (!target) return
+    if (target !== 'search' && target.isConnected && !target.matches(':disabled'))
+      target.focus({ preventScroll: true })
+    else search.current?.focus()
+  }, [working, mode])
+
+  function browse(next = filter) {
+    if (mode !== 'browse') returnFocus.current = 'search'
+    setMode('browse')
+    setError('')
+    setFilter(next)
+    setChoice('')
+    setQuery('')
+    setConfirmed(false)
+    setName('')
+  }
+
+  async function perform(job: () => Promise<void>) {
+    if (working) return
+    returnFocus.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setWorking(true)
+    setError('')
+    try {
+      await job()
+    } catch (error) {
+      setError(message(error))
+    } finally {
+      setWorking(false)
+    }
+  }
+
+  function create() {
+    return perform(async () => {
+      const items = await chooseMaterials()
+      if (!items.length) return
+      const next = await addPack(name, items)
+      setLibrary(next)
+      browse(next.packs.find((p) => p.items.some((i) => i.id === items[0].id))?.id ?? 'all')
+    })
+  }
+
+  function category(key: string, label: string, icon?: React.ReactNode) {
+    return (
+      <Button
+        key={key}
+        size="small"
+        title={label}
+        aria-pressed={filter === key}
+        onClick={() => browse(key)}
+      >
+        {icon}
+        <span>{label}</span>
+      </Button>
+    )
+  }
+
+  return (
+    <Dialog.Root
+      open
+      onOpenChange={(open) => {
+        if (!open && !working) close()
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Overlay className="ps-overlay" />
+        <Dialog.Content
+          className="ps-materials"
+          aria-busy={working}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault()
+            search.current?.focus()
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            const target = origin.isConnected
+              ? origin
+              : document.querySelector<HTMLButtonElement>('.ps-library-trigger')
+            target?.focus({ preventScroll: true })
+          }}
+          onKeyDown={(event) => {
+            if (
+              event.repeat &&
+              (event.key === ' ' || event.key === 'Enter') &&
+              event.target instanceof HTMLButtonElement
+            )
+              event.preventDefault()
+          }}
+          onEscapeKeyDown={(event) => {
+            if (working || mode !== 'browse') event.preventDefault()
+            if (!working && mode !== 'browse') browse()
+          }}
+        >
+          <header>
+            <Dialog.Title>
+              <Sticker />
+              素材库
+            </Dialog.Title>
+            <Dialog.Description className="sr-only">
+              选择素材预览，插入为独立图片图层。
+            </Dialog.Description>
+            {mode === 'browse' && (
+              <label className="ps-material-search">
+                <Search />
+                <input
+                  ref={search}
+                  type="search"
+                  disabled={working}
+                  aria-label="搜索素材"
+                  placeholder="搜索名称、分类或关键词"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value)
+                    setChoice('')
+                    setError('')
+                  }}
+                />
+              </label>
+            )}
+            <Dialog.Close asChild>
+              <Button aria-label="关闭素材库" disabled={working}>
+                <X />
+              </Button>
+            </Dialog.Close>
+          </header>
+          {mode === 'browse' ? (
+            <div className="ps-material-body" inert={working}>
+              <nav aria-label="素材分类">
+                {category('all', '全部素材', <Images />)}
+                {category('favorites', '我的收藏', <Heart />)}
+                {style && category('recommend', `${style}推荐`, <Sparkles />)}
+                <small>内置分类</small>
+                {categories.map((label) => category(label, label))}
+                <small>本机素材包</small>
+                {packs.map((p) => category(p.id, p.name, <Folder />))}
+                <Button
+                  disabled={!library}
+                  size="small"
+                  variant="outline"
+                  onClick={() => {
+                    setError('')
+                    setMode('create')
+                  }}
+                >
+                  <Plus />
+                  导入素材
+                </Button>
+              </nav>
+              <div className="ps-material-list">
+                <div className="ps-material-count">
+                  <span role="status">{matches.length} 项素材</span>
+                  {pack && (
+                    <Button
+                      size="small"
+                      onClick={() => {
+                        setError('')
+                        setMode('delete')
+                      }}
+                    >
+                      <Trash2 />
+                      删除素材包
+                    </Button>
+                  )}
+                </div>
+                <div className="ps-material-grid" key={filter + ':' + query}>
+                  {matches.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      title={item.name}
+                      aria-label={'预览 ' + item.name}
+                      aria-pressed={item.id === selected?.id}
+                      onClick={() => {
+                        setChoice(item.id)
+                        setError('')
+                      }}
+                    >
+                      <Picture item={item} />
+                      {favorites.has(item.id) && <Heart fill="currentColor" />}
+                      <bdi>{item.name}</bdi>
+                    </button>
+                  ))}
+                  {!matches.length && <p>{query ? '未找到匹配的素材' : '还没有收藏的素材'}</p>}
+                </div>
+              </div>
+              <section className="ps-material-detail" aria-label="素材预览">
+                {selected ? (
+                  <>
+                    <div>
+                      <Picture key={selected.id} item={selected} large />
+                      <h3>
+                        <bdi>{selected.name}</bdi>
+                      </h3>
+                      {selected.pack ? (
+                        <p>本机导入 · 使用与分享前请确认图片授权。</p>
+                      ) : (
+                        <p>
+                          {rights.author}
+                          <br />
+                          可商用、可再分发，{rights.attribution}。
+                        </p>
+                      )}
+                    </div>
+                    <Button
+                      size="default"
+                      variant="outline"
+                      disabled={!library}
+                      aria-pressed={favorite}
+                      onClick={() =>
+                        perform(async () => {
+                          setLibrary(await setFavorite(selected.id, !favorite))
+                          if (filter === 'favorites') returnFocus.current = 'search'
+                        })
+                      }
+                    >
+                      <Heart fill={favorite ? 'currentColor' : 'none'} />
+                      {favorite ? '取消收藏' : '收藏素材'}
+                    </Button>
+                    <Button
+                      variant="default"
+                      size="default"
+                      onClick={() =>
+                        perform(async () => {
+                          const reason = await insert(selected.id)
+                          if (reason) setError(reason)
+                          else close()
+                        })
+                      }
+                    >
+                      <Plus />
+                      插入画布
+                    </Button>
+                  </>
+                ) : (
+                  <p>选择素材查看预览</p>
+                )}
+              </section>
+            </div>
+          ) : (
+            <section className="ps-material-pack">
+              {mode === 'create' ? (
+                <>
+                  <h3>新建本机素材包</h3>
+                  <p>
+                    选择一张或多张 PNG、JPEG、WebP、BMP 图片。最多 20 个包、100 张原图，合计 64
+                    MiB。请另存备份，清除应用数据会移除本机素材。
+                  </p>
+                  <label>
+                    素材包名称
+                    <input
+                      autoFocus
+                      type="text"
+                      value={name}
+                      placeholder="例如：旅行手帐"
+                      disabled={working}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={confirmed}
+                      disabled={working}
+                      onChange={(e) => setConfirmed(e.target.checked)}
+                    />
+                    我有权使用将要导入的图片
+                  </label>
+                </>
+              ) : (
+                <>
+                  <h3>删除「{pack?.name}」？</h3>
+                  <p>将从本机移除整包图片及其收藏，无法撤销。已插入项目的图层会保留。</p>
+                </>
+              )}
+              <div>
+                <Button
+                  autoFocus={mode === 'delete'}
+                  size="default"
+                  disabled={working}
+                  variant="outline"
+                  onClick={() => browse()}
+                >
+                  取消
+                </Button>
+                {mode === 'create' ? (
+                  <Button
+                    size="default"
+                    variant="default"
+                    disabled={working || !confirmed || !name.trim()}
+                    onClick={create}
+                  >
+                    {working ? '正在导入…' : '选择图片并导入'}
+                  </Button>
+                ) : (
+                  pack && (
+                    <Button
+                      size="default"
+                      variant="default"
+                      disabled={working}
+                      onClick={() =>
+                        perform(async () => {
+                          setLibrary(await removePack(pack.id))
+                          browse('all')
+                        })
+                      }
+                    >
+                      确认删除
+                    </Button>
+                  )
+                )}
+              </div>
+            </section>
+          )}
+          {(error || warning) && <div role="alert">{error || warning}</div>}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}

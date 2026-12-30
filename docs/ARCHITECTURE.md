@@ -67,6 +67,11 @@ client 坐标减容器左上角得到 CSS 视口坐标，视口 = 项目 × zoom
 - `ArtPresetDialog` 每次打开都通过 `ui/artPresets.ts` 读取 `pixel-studio:art-recipes:v1`。列表最多 30 条，精确名称去重，九参数复用 `isArtRecipe`。读取受限、记录损坏、有效空列表分别处理。写前对照原始字符串，成功后才更新列表。载入经 `makeDraft` 填表，使用时生成新种子，保存和载入不接触文档或草稿。
 - 同名 Web Lock 内比较原值并替换，锁忙或读写失败保留列表。新名称合并连续空白，拒绝不可见控制字符；旧名称必要时以码点呈现。`autosave.update` 切换文件资格时撤销旧任务，沿用同批未保存编辑的 10 秒调度期限。
 
+## 2.0 阶段 5 · 离线素材
+
+- `library/catalog.ts` 与 `review.ts` 由 Vite 的 `verifyLibrary` 核对，来源见 [ORIGIN](../src/library/ORIGIN.md)。`images.ts` 静态收录 SVG 字符串，预览用 `img`，插入才按设计像素生成 PNG。`main.insertMaterial` 在文件互斥区内调用 `materialLayer`、`importLayer` 和一次 `add`，失败回收未引用素材。普通图片也从已校验字节创建 `File`，磁盘路径失效后仍可存档。内置图案初始倍率最多 1/4，手动放大后由原图重采样。
+- `MaterialButton` 在工具栏和艺术拼贴面板共用，`EditorShell` 持有 `MaterialLibrary`。推荐从表单的 `frame` 派生。素材包经原生或浏览器 `pickImages` 选择，`previewFile` 顺序校验和缩图，不注册为项目原图。`storage.ts` 的独立 IndexedDB `pixel-studio-library` v1 在同一事务读取最新索引和包、更新、等待提交。收藏写索引，删包同时清理对应收藏。插入时重读本机原件，项目仅依赖自身的打包文件。个人库和草稿共享同源存储配额。
+
 ## 原生与测试边界
 
 src/native 另提供 guardClose，在 Tauri 关闭请求中判断未保存状态及文件任务。浏览器关闭通过 beforeunload 提示。src-tauri/src/image_export.rs 的 save_png、save_jpeg、save_webp 接收二进制请求，保存目标由系统对话框决定。没有开放 shell、通用写入或全盘静态路径权限。tests/renderer.ts 将渲染器与素材模块通过同一模块图加载，避免开发服务器热更新生成两份缓存。

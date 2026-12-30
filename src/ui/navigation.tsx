@@ -29,6 +29,7 @@ import {
   X,
 } from 'lucide-react'
 import { AutosaveDialog } from './AutosaveDialog'
+import { MaterialButton } from './MaterialButton'
 import { ExportDialog, type ExportDraft } from './ExportDialog'
 import { isInk } from '../ink'
 import { isImageLayer } from '../core/references'
@@ -384,6 +385,7 @@ export function Rail({ help, busy }: Pick<Panels, 'help'> & Pick<Actions, 'busy'
       >
         <Pipette />
       </Button>
+      <MaterialButton />
       <div className="ps-spacer" />
       <ThemeMenu />
       <Button hint="快捷键 (?)" onClick={help}>

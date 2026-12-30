@@ -20,6 +20,8 @@ import { TopBar, Rail, Help } from './navigation'
 import { Inspector, type ImageTab } from './Inspector'
 import { useLayerFolds } from './useLayerFolds'
 import { useLayerMenu } from './LayerMenu'
+import { OpenLibrary, type LibraryRequest } from './MaterialButton'
+import { MaterialLibrary } from './MaterialLibrary'
 import './editor.css'
 
 function BoardOverlay({ busy, importImages }: Pick<Actions, 'busy' | 'importImages'>) {
@@ -218,6 +220,7 @@ export function EditorShell({
   const collapsed = hidden && !cropping && !privacy && !drawing && !inPreset
   const [width, setWidth] = useState(288)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [library, setLibrary] = useState<LibraryRequest | null>(null)
   const help = () => setHelpOpen(true)
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
@@ -261,41 +264,48 @@ export function EditorShell({
           toggle={() => setCollapsed(!collapsed)}
           help={help}
         />
-        <div className="ps-body">
-          <Rail {...actions} help={help} />
-          <main className="ps-workspace">
-            {children}
-            <BoardOverlay {...actions} />
-          </main>
-          {!collapsed && (
-            <div className="ps-side" style={{ width }}>
-              <div
-                className="ps-split"
-                role="separator"
-                tabIndex={0}
-                aria-orientation="vertical"
-                aria-label="调整面板宽度"
-                aria-valuenow={width}
-                aria-valuemin={260}
-                aria-valuemax={460}
-                onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
-                onPointerMove={(e) => {
-                  if (e.currentTarget.hasPointerCapture(e.pointerId))
-                    resize(window.innerWidth - e.clientX)
-                }}
-                onKeyDown={(e) => {
-                  if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
-                    e.preventDefault()
-                    e.stopPropagation()
-                    resize(width + (e.key === 'ArrowLeft' ? 10 : -10))
-                  }
-                }}
-                onDoubleClick={() => setWidth(288)}
-              />
-              <Inspector {...actions} imageTab={imageTab} setImageTab={setImageTab} folds={folds} />
-            </div>
-          )}
-        </div>
+        <OpenLibrary.Provider value={busy ? null : setLibrary}>
+          <div className="ps-body">
+            <Rail {...actions} help={help} />
+            <main className="ps-workspace">
+              {children}
+              <BoardOverlay {...actions} />
+            </main>
+            {!collapsed && (
+              <div className="ps-side" style={{ width }}>
+                <div
+                  className="ps-split"
+                  role="separator"
+                  tabIndex={0}
+                  aria-orientation="vertical"
+                  aria-label="调整面板宽度"
+                  aria-valuenow={width}
+                  aria-valuemin={260}
+                  aria-valuemax={460}
+                  onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+                  onPointerMove={(e) => {
+                    if (e.currentTarget.hasPointerCapture(e.pointerId))
+                      resize(window.innerWidth - e.clientX)
+                  }}
+                  onKeyDown={(e) => {
+                    if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                      e.preventDefault()
+                      e.stopPropagation()
+                      resize(width + (e.key === 'ArrowLeft' ? 10 : -10))
+                    }
+                  }}
+                  onDoubleClick={() => setWidth(288)}
+                />
+                <Inspector
+                  {...actions}
+                  imageTab={imageTab}
+                  setImageTab={setImageTab}
+                  folds={folds}
+                />
+              </div>
+            )}
+          </div>
+        </OpenLibrary.Provider>
         <StatusBar
           draftStatus={draftStatus}
           autosaveMode={actions.autosaveMode}
@@ -305,6 +315,13 @@ export function EditorShell({
       </div>
       {layerMenu.content}
       <Help open={helpOpen} onChange={setHelpOpen} />
+      {library && (
+        <MaterialLibrary
+          {...library}
+          insert={actions.insertMaterial}
+          close={() => setLibrary(null)}
+        />
+      )}
     </HintProvider>
   )
 }

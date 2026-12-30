@@ -24,6 +24,7 @@ import {
 import { shortcut } from './core/keys'
 import { attachClipboard, clipboardAssetIds, copyPng } from './native/clipboard'
 import { collect, importLayer } from './assets'
+import { materialLayer } from './library/materials'
 import {
   activateProject,
   listRecentProjects,
@@ -96,19 +97,23 @@ function App() {
     collectionPending.current = false
     collectUnused()
   }
-  async function run(label: string, job: () => Promise<void | boolean>) {
+  async function run(
+    label: string,
+    job: () => Promise<void | boolean>,
+    report: (reason: string) => void = notify,
+  ) {
     if (running.current) return false
     // Check the live gesture before capturing a project or requesting clipboard access.
     if (useEditor.getState().presetEdit) {
-      notify('请先应用或取消预览，或按 Esc 退出预设编辑')
+      report('请先应用或取消预览，或按 Esc 退出预设编辑')
       return false
     }
     if (useEditor.getState().redactionGesture) {
-      notify('请先松手提交打码，或按 Esc 取消当前操作')
+      report('请先松手提交打码，或按 Esc 取消当前操作')
       return false
     }
     if (useEditor.getState().cropDraft) {
-      notify('请先应用或取消裁剪')
+      report('请先应用或取消裁剪')
       return false
     }
     running.current = true
@@ -118,7 +123,7 @@ function App() {
     try {
       return (await job()) !== false
     } catch (e) {
-      notify(message(e))
+      report(message(e))
       return false
     } finally {
       running.current = false
@@ -162,6 +167,32 @@ function App() {
         setScreen('layouts')
       }
     })
+  }
+  async function insertMaterial(id: string) {
+    if (useEditor.getState().privacy) return '请先按 Esc 退出打码'
+    let reason = '无法插入素材，请稍后重试'
+    const report = (text: string) => {
+      reason = text
+    }
+    const ok = await run(
+      '正在插入素材',
+      async () => {
+        const { project, add } = useEditor.getState()
+        checkLayerCount(project.layers.length + 1)
+        collectUnused()
+        collectionPending.current = true
+        const item = await materialLayer(id, project)
+        const stop = onEditError(report)
+        try {
+          return add([item])
+        } finally {
+          stop()
+        }
+      },
+      report,
+    )
+    notify('')
+    return ok ? null : reason
   }
   function projectAction(label: string, job: () => Promise<void>) {
     if (useEditor.getState().privacy) {
@@ -285,6 +316,7 @@ function App() {
     saveProject: () => saveProject(),
     saveProjectAs: () => saveProject(true),
     importImages: () => load(),
+    insertMaterial,
     exportPng: () => exportImage(),
     exportImage,
     copyImage: (options) => exportImage(options, true),

@@ -4,6 +4,7 @@ import { artRecipes } from '../core/artRecipe'
 import { useEditor } from '../core/store'
 import type { ArtFrame, ArtLayoutOptions, ArtRecipe } from '../model'
 import { ArtPresetDialog } from './ArtPresetDialog'
+import { MaterialButton } from './MaterialButton'
 import { ColorControl } from './ColorControl'
 import { Button } from './primitives'
 import './ArtCollagePanel.css'
@@ -133,6 +134,7 @@ export function ArtCollagePanel() {
             </Button>
           ))}
         </div>
+        <MaterialButton frame={draft.frame} />
         <div className="ps-art-options">
           <span>相框</span>
           <label className="ps-field ps-text-select">

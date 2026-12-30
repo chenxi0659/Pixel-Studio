@@ -72,6 +72,20 @@ async function decodeAsset(
   }
 }
 
+/** Validate an immutable copy for a personal pack without adding it to the project cache. */
+export async function previewFile<T>(file: File, preview: (asset: Asset) => Promise<T>) {
+  if (!validAssetName(file.name) || !validAssetMime(file.type)) throw Error('图片文件名或类型无效')
+  const { id, buffer } = await inspectFile(file)
+  const copy = new File([buffer], file.name, { type: file.type })
+  const asset = await decodeAsset(copy, id, buffer, totalPixels())
+  try {
+    return await preview(asset)
+  } finally {
+    URL.revokeObjectURL(asset.image.src)
+    asset.image.removeAttribute('src')
+  }
+}
+
 /** Validate all inputs before publishing the assets together. The editor serializes file jobs. */
 export async function prepareProjectAssets(files: ReadonlyMap<string, File>) {
   const staged = new Map<string, Asset>()
@@ -106,22 +120,27 @@ export async function prepareProjectAssets(files: ReadonlyMap<string, File>) {
   return Object.assign(publish, { discard })
 }
 
-export async function importLayer(file: File, project: Project, index: number): Promise<Layer> {
-  if (!validAssetName(file.name) || !validAssetMime(file.type)) {
-    file = new File([file], validAssetName(file.name) ? file.name : '未命名图片', {
-      type: validAssetMime(file.type) ? file.type : '',
-    })
-  }
+export async function importLayer(
+  file: File,
+  project: Project,
+  index: number,
+  maxScale: 1 | 0.25 = 1,
+): Promise<Layer> {
   const { id: assetId, buffer } = await inspectFile(file)
-  if (!assets.has(assetId))
-    assets.set(assetId, await decodeAsset(file, assetId, buffer, totalPixels()))
+  const name = validAssetName(file.name) ? file.name : '未命名图片'
+  if (!assets.has(assetId)) {
+    // A browser File can lose its backing path. Keep the exact bytes already hashed,
+    // including when a later insertion reuses the image from the redo branch.
+    const copy = new File([buffer], name, { type: validAssetMime(file.type) ? file.type : '' })
+    assets.set(assetId, await decodeAsset(copy, assetId, buffer, totalPixels()))
+  }
   const { naturalWidth: w, naturalHeight: h } = getAsset(assetId).image
-  const scale = Math.min(1, project.width / w, project.height / h)
+  const scale = Math.min(maxScale, project.width / w, project.height / h)
   const offset = (index % 8) * Math.min(32, project.width / 40, project.height / 40)
   return {
     id: crypto.randomUUID(),
     assetId,
-    name: file.name,
+    name,
     // Align unscaled source edges to whole pixels even on odd/even mismatches.
     x:
       scale === 1

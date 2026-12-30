@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 5 · 离线素材 · 2026-12-30
 
+- **报告 54** `5-review-red2` 移除外部文件后同图复用保存报找不到文件，收藏后按钮失焦，两项均复现；连续空格包名修前也能重复创建。改为复制已核实的字节、解除忙碌后恢复焦点、包名合并空白。中断及测试定位问题重跑，拒绝存储测试给插入留 12 秒窗口；双窗切到当前操作页。G 复核后修正模拟实例断言。`pnpm.cmd e2e tests/library.spec.ts tests/library-insert.spec.ts --workers=2 --reporter=list --output=.tools/5-library-54` 11/11，通过真实重启 Edge 配置、收藏合并、IDB 事务强制中止、删除包后历史和项目原图、选图取消焦点、风格切换和多选恢复。`pnpm.cmd typecheck`、`lint`、改动 TS/CSS/配置 Prettier、69 文件 832 单测、`build` 通过。主 JS 1,063.20 kB，仍有 500 kB 提示。桌面与全量未跑。
 - **报告 53** `pnpm.cmd test tests/library-catalog.test.ts` 15/15，`verifyLibrary()` 用 Node 直接核实通过，`pnpm.cmd typecheck`、清单 ESLint 通过。存储模拟 9/9。两名绘图分别用 Python `-B` 检查 XML、比例、引用与透明区域，主线复查元素和 SHA-256。`5-ui-52` Edge 7/8，F 的 `library-insert` 四项全过，含断网首次预览、重复插入、清单超限无历史、重开后逐字节比对 4× alpha 和不透明 RGB。`library` 中拒绝 IndexedDB 时插入 HELLO 等候 5 秒仍处于操作中，`5-limited-53` 单独重试 1/1。未计为全量结果。
 
 ## 2.0 阶段 4 · 艺术拼贴 · 2026-12-30

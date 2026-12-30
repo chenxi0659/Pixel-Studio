@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 5A 清单已核，5B/C 在途
+# Pixel Studio 2.0 · 2026-12-30 · 阶段 5 专项通过，接全量
 
-[速读](QUICK_READ.md) · [报告 53](速读报告/2026-12-30-53-八类十六项清单通过.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
+[速读](QUICK_READ.md) · [报告 54](速读报告/2026-12-30-54-离线插入与本机素材包通过.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
 
 ## A. 目标与验收
 
@@ -8,11 +8,11 @@
 
 ## B. 已完成改动
 
-`main` `efd6656` 后提交 5A `src/library/` 清单、16 图、来源证据、校验、Vite 与单测，未推送。未提交的 5B/C：`library/{images,materials,storage}`、`ui/Material*`、工具栏、风格面板、编辑器入口、`model`、`assets`、`preset-edit` 及其余三份 `library*` 测试，勿覆盖。
+`main` 5A 清单 `0e4af1b`，5B/C 十六个开发文件随本单提交，未推送。`library/{images,materials,storage}`、`ui/Material*`、工具栏、风格面板、编辑器入口、`model`、`assets`、`preset-edit` 及其余三份 `library*` 测试已接通。[使用说明](README.md#离线素材库)
 
 ## C. 实测结果
 
-阶段 4 的 `.tools/4c-library-` 冻结。5A 清单 15/15、Node 独立校验、类型通过；5B/C 存储单测 9/9，Edge 首跑 7/8，受限库插入等待超过 5 秒，单独重试通过。见[测试](docs/TESTING.md)。未完成修复、全量与双构建。
+`5-library-54` Edge 11/11，类型、Lint、格式、832 单测和前端构建通过。G 提出的原件失效、焦点、空白同名问题已复现修复并复核。见[测试](docs/TESTING.md)。桌面与全量 Edge 未跑，勿计专项。
 
 ## D. 下一步
 
@@ -33,7 +33,7 @@
 
 外部文件须另建来源与证明，记录原始链接、固定版本、文件路径、作者、许可原文、商用、修改、再分发、署名和其他义务。缺证据或权限不足不入库；不能套用仓库代码许可或本地原创记录。核准后再接校验、离线预览、插入与归档测试。
 
-**本轮主线**：先复现并修正 G 提示的磁盘原件失效、收藏与选图取消焦点、连续空白同名。再验收断网、插入、撤销、重开、4×、自定义包及推荐。`.tools/5-run.cjs` 和 `.tools/5-native.mjs --materials` 已备未跑。
+**本轮主线**：执行 `pnpm.cmd tauri build --no-bundle -- -j 2`、`node .tools/5-native.mjs src-tauri/target/release/pixel-studio.exe --materials`。`node .tools/5-run.cjs list` 建新清单 `5-offline-`，`check` 查余项，前台分批执行；每批用新名，核入后再验收。勿重复阶段 4。
 
 ## E. 约束与排雷
 
