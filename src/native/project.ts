@@ -46,6 +46,26 @@ function decodeNativeProject(result: ArrayBuffer): ProjectInput | null {
   return { name: metadata.name, token: metadata.token, bytes }
 }
 
+export interface RecentProject {
+  id: string
+  name: string
+}
+
+export async function listRecentProjects(): Promise<RecentProject[] | 'browser'> {
+  if (!isTauri()) return 'browser'
+  const entries = await invoke<RecentProject[]>('list_recent_projects')
+  if (
+    !Array.isArray(entries) ||
+    entries.some((entry) => typeof entry?.id !== 'string' || typeof entry.name !== 'string')
+  )
+    throw Error('最近项目列表不可用')
+  return entries
+}
+
+export async function openRecentProject(id: string): Promise<ProjectInput | null> {
+  return decodeNativeProject(await invoke<ArrayBuffer>('open_recent_project', { id }))
+}
+
 export async function pickProject(currentToken?: string): Promise<ProjectInput | null> {
   if (isTauri()) {
     const result = await invoke<ArrayBuffer>('open_project', { currentToken })

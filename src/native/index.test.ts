@@ -242,6 +242,18 @@ describe('desktop boundary', () => {
     expect(native.destroy).toHaveBeenCalledTimes(2)
     expect(onError).toHaveBeenCalledOnce()
   })
+  it('validates the count before reading native images and allows cancellation', async () => {
+    native.open.mockResolvedValueOnce(null).mockResolvedValueOnce(['one.png'])
+    const validate = vi.fn(() => {
+      throw Error('至少两张')
+    })
+    await expect(pickImages(validate)).resolves.toEqual([])
+    expect(validate).not.toHaveBeenCalled()
+    await expect(pickImages(validate)).rejects.toThrow('至少两张')
+    expect(validate).toHaveBeenCalledWith(1)
+    expect(native.stat).not.toHaveBeenCalled()
+    expect(native.readFile).not.toHaveBeenCalled()
+  })
   it('checks the size before reading large native files', async () => {
     native.open.mockResolvedValueOnce(['photo.jpg'])
     native.stat.mockResolvedValueOnce({ size: 64 * 1024 * 1024 + 1, isFile: true })

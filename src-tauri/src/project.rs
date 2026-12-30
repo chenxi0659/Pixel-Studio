@@ -1,11 +1,15 @@
+mod recent;
+
+use recent::RecentProjects;
 use sha2::{Digest, Sha256};
 use std::{
     fs::File,
+    hash::{BuildHasher, RandomState},
     io::{self, Read, Write},
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicU64, Ordering},
-        Mutex,
+        LazyLock, Mutex,
     },
 };
 use tauri::ipc::{InvokeBody, Request, Response};
@@ -18,12 +22,16 @@ const PROJECT_TOKEN: &str = "x-pixel-project-token";
 // Stable IPC error code. Ordinary I/O failures remain retryable.
 const PROJECT_CHANGED: &str = "PROJECT_CHANGED";
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+// Distinguish process-local handles even after restarting with the same profile.
+static SESSION: LazyLock<RandomState> = LazyLock::new(RandomState::new);
 
 #[cfg(windows)]
 type FileId = (u32, u32, u32);
 
 #[cfg(windows)]
-fn file_id(file: &File) -> io::Result<FileId> {
+fn file_info(
+    file: &File,
+) -> io::Result<windows_sys::Win32::Storage::FileSystem::BY_HANDLE_FILE_INFORMATION> {
     use std::os::windows::io::AsRawHandle;
     use windows_sys::Win32::Storage::FileSystem::{
         GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION,
@@ -34,6 +42,12 @@ fn file_id(file: &File) -> io::Result<FileId> {
     if unsafe { GetFileInformationByHandle(file.as_raw_handle(), &mut info) } == 0 {
         return Err(io::Error::last_os_error());
     }
+    Ok(info)
+}
+
+#[cfg(windows)]
+fn file_id(file: &File) -> io::Result<FileId> {
+    let info = file_info(file)?;
     Ok((
         info.dwVolumeSerialNumber,
         info.nFileIndexHigh,
@@ -157,6 +171,7 @@ enum SaveTarget<'a> {
 struct Grants {
     active: Option<Grant>,
     candidate: Option<Grant>,
+    recent: RecentProjects,
 }
 
 impl Grants {
@@ -168,7 +183,22 @@ impl Grants {
         let path = file.into_path().map_err(|e| e.to_string())?;
         check_path(&path)?;
         let (file, len) = read_project(&path)?;
-        let token = new_token();
+        self.stage(path, file, len)
+    }
+
+    fn open_recent(&mut self, id: &str) -> Result<Vec<u8>, String> {
+        self.candidate = None;
+        let path = self.recent.resolve(id)?;
+        check_path(&path)?;
+        let file = recent::open_file(&path).map_err(|_| {
+            "无法访问最近项目，文件可能已移走或路径含有链接，请使用“打开项目”重新选择"
+        })?;
+        let (file, len) = checked_project(file)?;
+        self.stage(path, file, len)
+    }
+
+    fn stage(&mut self, path: PathBuf, file: File, len: u64) -> Result<Vec<u8>, String> {
+        let token = new_id();
         let header = serde_json::to_vec(&metadata(&path, &token)).map_err(|e| e.to_string())?;
         let offset = 4 + header.len();
         let mut response = Vec::with_capacity(offset + len as usize);
@@ -192,7 +222,8 @@ impl Grants {
 
     fn activate(&mut self, token: Option<&str>, writable: Option<bool>) -> Result<(), String> {
         let Some(token) = token else {
-            *self = Self::default();
+            self.active = None;
+            self.candidate = None;
             return Ok(());
         };
         // Only the latest open, after frontend validation, can become current.
@@ -202,7 +233,14 @@ impl Grants {
             .ok_or("项目打开凭据已失效，请重新打开")?;
         grant.allow_autosave = writable == Some(true);
         self.active = Some(grant);
+        self.remember_active();
         Ok(())
+    }
+
+    fn remember_active(&mut self) {
+        if let Some(grant) = &self.active {
+            self.recent.remember(&grant.path);
+        }
     }
 
     fn current(&mut self, token: &str) -> Result<&mut Grant, String> {
@@ -235,7 +273,7 @@ impl Grants {
                 let path = file.into_path().map_err(|e| e.to_string())?;
                 let version = write_project(&path, bytes, None)?;
                 self.active.insert(Grant {
-                    token: new_token(),
+                    token: new_id(),
                     path,
                     version: Some(version),
                     allow_autosave: true,
@@ -245,21 +283,29 @@ impl Grants {
         };
         let result = metadata(&grant.path, &grant.token);
         self.candidate = None;
+        self.remember_active();
         Ok(Some(result))
     }
 }
 
-#[derive(Default)]
 pub struct ProjectAccess(Mutex<Grants>);
 
 impl ProjectAccess {
+    pub fn for_profile(profile: Option<PathBuf>) -> Self {
+        Self(Mutex::new(Grants {
+            recent: profile.map(RecentProjects::load).unwrap_or_default(),
+            ..Grants::default()
+        }))
+    }
+
     fn lock(&self) -> Result<std::sync::MutexGuard<'_, Grants>, String> {
         self.0.lock().map_err(|_| "项目操作状态不可用".into())
     }
 }
 
-fn new_token() -> String {
-    NEXT_ID.fetch_add(1, Ordering::Relaxed).to_string()
+fn new_id() -> String {
+    let n = NEXT_ID.fetch_add(1, Ordering::Relaxed);
+    format!("{:016x}-{n}", SESSION.hash_one(n))
 }
 
 fn check_window(window: &tauri::Window) -> Result<(), String> {
@@ -289,6 +335,10 @@ fn read_project(path: &Path) -> Result<(File, u64), String> {
         return Err("请选择普通项目文件".into());
     }
     let file = File::open(path).map_err(|e| format!("无法打开项目：{e}"))?;
+    checked_project(file)
+}
+
+fn checked_project(file: File) -> Result<(File, u64), String> {
     let info = file.metadata().map_err(|e| format!("无法读取项目：{e}"))?;
     if !info.is_file() {
         return Err("请选择普通项目文件".into());
@@ -386,6 +436,25 @@ pub async fn open_project(
 }
 
 #[tauri::command]
+pub async fn list_recent_projects(
+    window: tauri::Window,
+    access: tauri::State<'_, ProjectAccess>,
+) -> Result<Vec<serde_json::Value>, String> {
+    check_window(&window)?;
+    Ok(access.lock()?.recent.list())
+}
+
+#[tauri::command]
+pub async fn open_recent_project(
+    window: tauri::Window,
+    access: tauri::State<'_, ProjectAccess>,
+    id: String,
+) -> Result<Response, String> {
+    check_window(&window)?;
+    access.lock()?.open_recent(&id).map(Response::new)
+}
+
+#[tauri::command]
 pub async fn activate_project(
     window: tauri::Window,
     access: tauri::State<'_, ProjectAccess>,
@@ -447,8 +516,13 @@ mod tests {
 
     fn open(grants: &mut Grants, path: &Path) -> String {
         let response = grants.open(Some(FilePath::Path(path.to_owned()))).unwrap();
+        response_token(response, path)
+    }
+
+    fn response_token(response: Vec<u8>, path: &Path) -> String {
         let len = u32::from_le_bytes(response[..4].try_into().unwrap()) as usize;
         let header: serde_json::Value = serde_json::from_slice(&response[4..4 + len]).unwrap();
+        assert_eq!(header["name"], path.file_name().unwrap().to_str().unwrap());
         assert_eq!(&response[4 + len..], fs::read(path).unwrap());
         header["token"].as_str().unwrap().into()
     }
@@ -464,6 +538,169 @@ mod tests {
         let manual = grants.save(Current(token), ZIP);
         assert_eq!(auto.unwrap_err(), expected);
         assert_eq!(manual.unwrap_err(), expected);
+    }
+
+    #[test]
+    fn recent_projects_change_only_after_activation_or_manual_save() {
+        let profile = TestDirectory::create();
+        let dir = TestDirectory::create();
+        let path = dir.0.join("原图 项目.PIXPROJ");
+        let other = dir.0.join("other.pixproj");
+        fs::write(&path, ZIP).unwrap();
+        let access = ProjectAccess::for_profile(Some(profile.0.clone()));
+        let mut grants = access.lock().unwrap();
+        let token = open(&mut grants, &path);
+        assert!(grants.activate(Some("wrong"), None).is_err());
+        assert!(grants.recent.list().is_empty());
+        assert_eq!(fs::read_dir(&profile.0).unwrap().count(), 0);
+        grants.activate(Some(&token), Some(true)).unwrap();
+        let first = grants.recent.list();
+        let id = first[0]["id"].as_str().unwrap();
+        assert_eq!(
+            first,
+            [serde_json::json!({"id": id, "name": "原图 项目.PIXPROJ"})]
+        );
+        assert_ne!(id, token);
+        let index = fs::read_dir(&profile.0)
+            .unwrap()
+            .next()
+            .unwrap()
+            .unwrap()
+            .path();
+        assert_eq!(
+            fs::read(&index).unwrap(),
+            serde_json::to_vec(&[&path]).unwrap()
+        );
+
+        fs::remove_file(&index).unwrap();
+        grants.autosave(Some(&token), ZIP).unwrap();
+        assert!(grants.save(SaveAs(None), ZIP).unwrap().is_none());
+        assert!(grants
+            .save(SaveAs(Some(FilePath::Path(dir.0.join("bad.exe")))), ZIP)
+            .is_err());
+        assert!(!index.exists());
+        grants.save(Current(&token), ZIP).unwrap();
+        assert_eq!(grants.recent.list(), first);
+        assert!(index.exists());
+        grants
+            .save(SaveAs(Some(FilePath::Path(other.clone()))), ZIP)
+            .unwrap();
+        grants.activate(None, None).unwrap();
+        assert_eq!(grants.recent.list()[1], first[0]);
+        assert_eq!(
+            fs::read(&index).unwrap(),
+            serde_json::to_vec(&[&other, &path]).unwrap()
+        );
+        assert_eq!(fs::read_dir(&profile.0).unwrap().count(), 1);
+        assert!(ProjectAccess::for_profile(Some(dir.0.clone()))
+            .lock()
+            .unwrap()
+            .recent
+            .list()
+            .is_empty());
+    }
+
+    #[test]
+    fn recent_reopen_requires_a_fresh_candidate_and_keeps_current_until_activation() {
+        let profile = TestDirectory::create();
+        let dir = TestDirectory::create();
+        let path = dir.0.join("old.pixproj");
+        let other = dir.0.join("current.pixproj");
+        let start = || ProjectAccess::for_profile(Some(profile.0.clone()));
+        let (previous_token, previous_id) = {
+            let access = start();
+            let mut grants = access.lock().unwrap();
+            let saved = grants
+                .save(SaveAs(Some(FilePath::Path(path.clone()))), ZIP)
+                .unwrap()
+                .unwrap();
+            (
+                saved["token"].as_str().unwrap().to_owned(),
+                grants.recent.list()[0]["id"].as_str().unwrap().to_owned(),
+            )
+        };
+        fs::remove_file(&path).unwrap();
+        let access = start();
+        let mut grants = access.lock().unwrap();
+        let id = grants.recent.list()[0]["id"].as_str().unwrap().to_owned();
+        assert_ne!(id, previous_id);
+        let saved = grants
+            .save(SaveAs(Some(FilePath::Path(other.clone()))), ZIP)
+            .unwrap()
+            .unwrap();
+        let current = saved["token"].as_str().unwrap();
+        let before = grants.recent.list();
+        assert!(grants.open_recent(&id).is_err());
+        fs::write(&path, b"replaced").unwrap();
+        for invalid in [
+            previous_id.as_str(),
+            &previous_token,
+            current,
+            path.to_str().unwrap(),
+        ] {
+            assert!(grants.open_recent(invalid).is_err());
+        }
+        let pending = response_token(grants.open_recent(&id).unwrap(), &path);
+        assert_ne!(pending, previous_token);
+        deny_writes(&mut grants, &id);
+        deny_writes(&mut grants, &pending);
+        let next = response_token(grants.open_recent(&id).unwrap(), &path);
+        assert_ne!(pending, next);
+        assert!(grants.activate(Some(&pending), Some(true)).is_err());
+        assert_eq!(grants.recent.list(), before);
+        grants.autosave(Some(current), b"current").unwrap();
+        assert_eq!(fs::read(&other).unwrap(), b"current");
+        grants.activate(Some(&next), Some(false)).unwrap();
+        assert_eq!(grants.recent.list(), [before[1].clone(), before[0].clone()]);
+        deny_writes(&mut grants, current);
+        assert!(grants.autosave(Some(&next), ZIP).is_err());
+        grants.save(Current(&next), ZIP).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), ZIP);
+    }
+
+    #[test]
+    fn recent_reopen_rechecks_file_type_size_and_links_before_reading() {
+        let dir = TestDirectory::create();
+        let path = dir.0.join("changed.pixproj");
+        let original = dir.0.join("original.bin");
+        let mut grants = Grants::default();
+        grants.recent.remember(&path);
+        let entries = grants.recent.list();
+        let id = entries[0]["id"].as_str().unwrap();
+        fs::create_dir(&path).unwrap();
+        assert!(grants.open_recent(id).is_err());
+        fs::remove_dir(&path).unwrap();
+        fs::write(&path, []).unwrap();
+        assert!(grants.open_recent(id).unwrap_err().contains("为空"));
+        File::create(&path)
+            .unwrap()
+            .set_len(MAX_PROJECT_BYTES + 1)
+            .unwrap();
+        assert!(grants.open_recent(id).unwrap_err().contains("256 MiB"));
+        fs::remove_file(&path).unwrap();
+        fs::write(&original, b"unrelated").unwrap();
+        fs::hard_link(&original, &path).unwrap();
+        assert!(grants.open_recent(id).is_err());
+        assert!(grants.candidate.is_none());
+        assert_eq!(fs::read(&original).unwrap(), b"unrelated");
+    }
+
+    #[test]
+    fn unavailable_recent_index_does_not_break_open_save_or_autosave() {
+        let dir = TestDirectory::create();
+        let blocked = dir.0.join("blocked");
+        fs::write(&blocked, b"file").unwrap();
+        let access = ProjectAccess::for_profile(Some(blocked.clone()));
+        let mut grants = access.lock().unwrap();
+        let path = dir.0.join("new.pixproj");
+        fs::write(&path, b"old").unwrap();
+        let token = open(&mut grants, &path);
+        grants.activate(Some(&token), None).unwrap();
+        grants.save(Current(&token), ZIP).unwrap();
+        grants.autosave(Some(&token), b"new").unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"new");
+        assert_eq!(fs::read(&blocked).unwrap(), b"file");
+        assert_eq!(grants.recent.list().len(), 1);
     }
 
     #[test]

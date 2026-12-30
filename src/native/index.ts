@@ -66,9 +66,10 @@ async function nativeFiles(paths: string[]) {
   return files
 }
 
-export async function pickImages(): Promise<File[]> {
+export async function pickImages(checkCount?: (count: number) => void): Promise<File[]> {
   if (isTauri()) {
     const paths = await open({ multiple: true, filters: [{ name: '图片', extensions }] })
+    if (paths?.length) checkCount?.(paths.length)
     return nativeFiles(paths ?? [])
   }
 
@@ -79,6 +80,7 @@ export async function pickImages(): Promise<File[]> {
     input.accept = extensions.map((ext) => '.' + ext).join(',')
     input.onchange = () => {
       try {
+        if (input.files?.length) checkCount?.(input.files.length)
         resolve(browserFiles(input.files))
       } catch (error) {
         reject(error)
@@ -104,6 +106,10 @@ export async function saveImage(blob: Blob, format: ExportFormat): Promise<boole
     setTimeout(() => URL.revokeObjectURL(link.href), 10000)
   }
   return 'download'
+}
+
+export async function enableImageDrop() {
+  if (isTauri()) await invoke<void>('enable_image_drop')
 }
 
 // Accept or discard the drop synchronously; start I/O only inside the editor's import job.

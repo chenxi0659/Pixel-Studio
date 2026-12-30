@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   activateProject,
   autosaveProject,
+  listRecentProjects,
+  openRecentProject,
   pickProject,
   ProjectConflictError,
   writeProject,
@@ -25,6 +27,33 @@ function encodedProject(name: string, token: string, bytes: Uint8Array) {
 beforeEach(() => vi.clearAllMocks())
 
 describe('desktop project IO', () => {
+  it('lists only on desktop and opens an entry by id using a new candidate grant', async () => {
+    native.isTauri.mockReturnValueOnce(false)
+    await expect(listRecentProjects()).resolves.toBe('browser')
+    expect(native.invoke).not.toHaveBeenCalled()
+    const name = '草图.pixproj'
+    const entries = [
+      { name, id: 'first' },
+      { name, id: 'second' },
+    ]
+    native.invoke.mockResolvedValueOnce(entries)
+    expect(await listRecentProjects()).toEqual(entries)
+    const bytes = Uint8Array.of(80, 75, 3, 4)
+    native.invoke.mockResolvedValueOnce(encodedProject(name, 'fresh', bytes))
+    expect(await openRecentProject(entries[1].id)).toEqual({ name, token: 'fresh', bytes })
+    expect(native.invoke.mock.calls).toEqual([
+      ['list_recent_projects'],
+      ['open_recent_project', { id: 'second' }],
+    ])
+  })
+
+  it('rejects invalid recent listings and truncated project data without activating a grant', async () => {
+    native.invoke.mockResolvedValueOnce([{ name: 'invalid.pixproj' }])
+    await expect(listRecentProjects()).rejects.toThrow('列表不可用')
+    native.invoke.mockResolvedValueOnce(Uint8Array.of(1, 2, 3).buffer)
+    await expect(openRecentProject('id')).rejects.toThrow('无效数据')
+    expect(native.invoke).toHaveBeenCalledTimes(2)
+  })
   it('distinguishes a changed file from a retryable write failure for both commands', async () => {
     const bytes = Uint8Array.of(80, 75, 3, 4)
     for (const write of [writeProject, autosaveProject]) {
