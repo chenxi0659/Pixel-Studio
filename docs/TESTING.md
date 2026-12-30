@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 3 · 预设蒙版 · 2026-12-30
 
+- **报告 19** `ae6ee36` 已有 `.tools/3f-final-list.json`，`list` 拒绝覆盖；`node .tools/3f-run.cjs check` 核入 `child` 两文件 25/357。`render` 24/25 排除，`pnpm.cmd e2e tests/preset.spec.ts --workers=1 --reporter=dot --output=.tools/3f-pixel-19` 单跑同样失败，拆分后 21,504 个原可见像素中有 1 个改变，断言要求零差异。
 - **报告 18** `pnpm.cmd e2e tests/preset-render.spec.ts -g 3F --workers=1 --reporter=dot` 输出 `3f-zoom-red`：第三图 (10,0) 透明 0/1；组合缩放后 `3f-zoom-after` 1/1，再防乘积下溢后 `3f-zoom-final` 1/1。取色及 1×、4× PNG 对照邻窗、内部、边界及透明区。F 复验 5,760 组、34,560 点最大误差 7.28×10⁻¹² px，两类重排后局部尺寸 2e9、float32 有限；C 复核键盘无阻塞。
 - 修后 `pnpm.cmd typecheck`、`pnpm.cmd lint`、两文件 Prettier、`pnpm.cmd test --reporter=dot` 61 文件 691/691、`pnpm.cmd build` 通过。JS 958.16 kB 有体积提示。`pnpm.cmd tauri build --no-bundle -- -j 3` 首次构建宿主中断，独立重跑 release 46.53 秒通过，EXE 23,107,586 字节，SHA-256 `6448581D8B58C29F08101205AB9FF53F5AD9881D227D71A68E55BDEB6F7F8B05`，未实跑。`git diff --exit-code bc6d3bf -- src-tauri scripts package.json pnpm-lock.yaml` 通过，原生与 Python 见报告 16。
 - **报告 17** `bc6d3bf` 前端构建通过（957.87 kB 提示），`3f-full-child` 宿主中断无 JSON，后续代码变化使旧清单作废。C 提示长按 Enter 误取消、撤销令按钮失焦。主线 `pnpm.cmd e2e tests/preset-child.spec.ts:110 tests/preset-child.spec.ts:149 tests/preset-child.spec.ts:210 --workers=1 --reporter=dot --output=.tools/3f-keys-red` 1/3，修后加 `:234` 及 `3f-keys-after` 4/4。涵盖 Tab、空格、同 ID 窗口改图、普通层来源消失与外部焦点。类型、Lint、三文件格式通过。

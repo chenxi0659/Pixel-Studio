@@ -1,8 +1,13 @@
-# Pixel Studio 2.0 检查点 · 2026-12-30 · 3F 双构建通过
+# Pixel Studio 2.0 检查点 · 2026-12-30 · 3F 拆分回归
 
-[交接](../HANDOFF.md) · [报告 18](../速读报告/2026-12-30-18-极小裁剪像素与双构建.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+[交接](../HANDOFF.md) · [报告 19](../速读报告/2026-12-30-19-接回清单与拆分像素差异.md) · [阶段 3](PHASE3.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
 
-## 当前检查点 · 报告 18
+## 当前检查点 · 报告 19
+
+- `main` `ae6ee36` 领先 8，接手干净无未跟踪项目文件，本批仅文档，未推送。Windows、Node 24.18、pnpm.cmd、Cargo、Python 3.14。Pirten 两款聊天模型，工具未列并发上限。默认 general 两名同区只读：F 核批次，G 核需求，主线独占改动、Edge 和提交。
+- `3f-final-` 47 文件 357 项，`child` 25 项通过，`render` 整批未计，拆分 PNG 单独复现一像素差异。未完成 Edge 全量，EXE 未实跑。接[交接 D](../HANDOFF.md#d-下一步)，修改应用后须换新清单。
+
+## 历史 · 报告 18
 
 - `main` `2dc0ef4` 领先 7，未推送。`render.ts` 和 `preset-render.spec.ts` 随本单提交。F 极值修复 Edge 0/1 → 1/1；F 和 C 复验通过，G 已结束。类型、Lint、两文件格式、691 单测、双构建通过；原生和 Python 同报告 16。前端 958.16 kB 提示，EXE `6448581D…6F7F8B05` 未实跑。接[交接 D](../HANDOFF.md#d-下一步)从新清单续验。
 
