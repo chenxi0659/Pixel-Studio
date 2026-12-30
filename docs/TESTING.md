@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 3 · 预设蒙版 · 2026-12-30
 
+- **报告 30** `child` 退出 4294967295 无 JSON。`render` 三 worker 其余预设 25、`reopen` 双 worker preset-child 和 preset-storage 26，`recovery` 三 worker migration、phase4-recovery、autosave-modes 46 全过。与 `startup` 合计 116/377，已补齐 `entry` 和 `child`。
 - **报告 28–29 · 3G** 接回 `a084458` 启动 Edge 18/18；补充关闭和跳过操作后 `.tools/3g-close-red` 0/3 → `3g-close-fixed` 3/3。`cargo test --locked --offline --manifest-path src-tauri/Cargo.toml -j 1` 启动时索引独占 34/35 → 35/35，Rust fmt 通过。F `python -B scripts/test_smoke_clipboard_windows.py` 模拟 15/15，无系统剪贴板操作。类型、全量 Lint、`git diff --check`、61 文件 694 项 Vitest 通过。48 份新增或修改的前端、测试及脚本文件 Prettier 通过；五份旧测试 import-budget、phase2、phase3-regressions、phase3-text、project 经 `git show` 确认修改前就不符合格式，保留原有排版。
 - `pnpm.cmd build` 首次宿主中断，单独重跑通过。主 JS 968.42 kB，仍有 >500 kB 提示。`pnpm.cmd tauri build --no-bundle -- -j 3` release 54.20 秒，EXE 23,282,300 字节，SHA-256 `28CF1786D795E3B73C8A8FC0234D430C78C742074B9CB32F0485F6D4B4C8D418`。`node scripts/smoke-export-windows.mjs src-tauri/target/release/pixel-studio.exe --recent` 通过：空列表开始，隔离 WebView2、原生保存 A/B，同配置重启、B 移走不重建、A 重开激活后置顶、改 X 960→961 后手动保存。核对清单、内嵌 PNG 及 B 原字节。脚本只操作独立临时目录，复核目录身份、PID 和配置路径，使用合成事件并禁用页面剪贴板。
 - `node .tools/3g-run.cjs list` 自 `d6fa267` 生成 `.tools/3g-start-list.json` 49 文件 377 项。沿用报告 21 的 `check` 规则。三 worker `entry` 退出 4294967295 无 JSON；双 worker `startup` 两套 19/19。报告 28 的定向结果不累计。
