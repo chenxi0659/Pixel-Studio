@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 4 · 艺术拼贴 · 2026-12-30
 
+- **报告 49** `4c-library-` 三 worker `edits` 37、`export` 42、`layers` 41，双 worker `budget` 35 全过。累计八批 41 文件 298/389。导出剪贴板测试使用替身。
 - **报告 48** `8a463e9`：`pnpm.cmd tauri build --no-bundle -- -j 2` release 1 分 17 秒，23,286,396 字节，SHA-256 `5D51825B29EF7CDD4967A9A459E4C39F7B5C45F1E099141399930E0E698ED843`。未实跑。相对 `d6fa267` 原生、脚本、依赖和 Playwright 配置未变，原生与 Python 历史见报告 29。`node .tools/4c-run.cjs list` 前缀 `4c-library-`，按报告 21 核验。三 worker `art` 30、`presets` 52；`drafts` 退出 4294967295 无 JSON，双 worker `recovery` 23、`autosave` 38（模式 23、调色 15）补齐。18 文件 143/389。
 - **报告 47** G 独立 Node 内存复验：双写 V2/V3 普通与艺术互切均在 10 秒开始打包，24 组异步竞争、60 组资格及 12 份新旧读器对照通过。另一名 G 复验锁和原名称问题通过。`4c-lock-47` Edge 5/5 含双窗口锁、过期快照和键盘焦点。再补 U+2060、U+2800 和旧名称编码区分单测，`pnpm.cmd test --reporter=dot` 67 文件 808/808，类型、Lint、28 文件 Prettier、`git diff --check` 和 `pnpm.cmd build` 均通过（中途并行类型与 Lint 中断，已重试）。JS 987.56 kB 体积提示。
 - **报告 46** `autosave.test.ts -t ten-second` 每秒改变文件资格，修前第 10 秒未写，修后只写最新草稿、下一次恢复双写。跨项目粘贴测试改用公开 `add`，`autosave`、`art-storage`、`preset-write`、`preset-dissolve` 68/68。`pnpm.cmd typecheck`、Lint、28 文件格式、67 文件 802 单测通过。前端构建一次宿主中断，单独复跑通过，JS 986.36 kB 体积提示。4C G 的 Node 交错写入和 jsdom 确认焦点问题待修。

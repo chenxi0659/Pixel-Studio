@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 4B/4C 全量 143/389
+# Pixel Studio 2.0 · 2026-12-30 · 4B/4C 全量 298/389
 
-[速读](QUICK_READ.md) · [报告 48](速读报告/2026-12-30-48-桌面构建与拼贴恢复回归.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
+[速读](QUICK_READ.md) · [报告 49](速读报告/2026-12-30-49-编辑图层与输出回归.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
 
 ## A. 目标与验收
 
@@ -12,11 +12,11 @@
 
 ## C. 实测结果
 
-`8a463e9` 808 单测、类型、Lint、格式和双构建通过；桌面 EXE 未实跑。`.tools/4c-library-` 四批 18 文件 143/389。`drafts` 中断，已由 `recovery`、`autosave` 补齐；勿再跑这些文件。详见[测试](docs/TESTING.md)。
+`8a463e9` 808 单测、类型、Lint、格式和双构建通过；桌面 EXE 未实跑。`.tools/4c-library-` 八批 41 文件 298/389。新增 `edits`、`export`、`budget` 和 `layers`。`drafts` 已补齐。详见[测试](docs/TESTING.md)。
 
 ## D. 下一步
 
-1. `node .tools/4c-run.cjs check` 只跑 pending。接 `node .tools/4c-run.cjs edits 3 annotations collage decoration drawing-tools edit-budget editor`，然后导入导出、图层、裁剪文字、像素项目和界面。每批用新名，勿重建清单。
+1. `node .tools/4c-run.cjs check` 只跑 pending。接 `node .tools/4c-run.cjs canvas 3 phase2-independent phase2 phase3-regressions phase3-text`，再跑 `files 3 privacy project sampler text-placement tone-composite tooltip transform-budget`。中断换名拆分，勿重建清单。
 2. 完整 Edge 核证后合并验收 [4B/4C](docs/PHASE4_ART.md)，更新矩阵、README 和下一阶段入口。
 
 ## E. 约束与排雷
