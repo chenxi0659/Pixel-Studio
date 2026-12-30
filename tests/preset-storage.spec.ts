@@ -419,6 +419,52 @@ test('所有子图都不可编辑时给出原因，仍能从父层恢复打码',
   await expect(button(page, '显示全部打码层')).toHaveCount(0)
 })
 
+test('切到无隐藏打码的子图时仍能从图片属性恢复背景打码', async ({ page }) => {
+  const project = structuredClone(preset)
+  const { background } = project.layers[0].preset!
+  if (background.kind !== 'image') throw Error('测试需要图片背景')
+  background.image.redactions = [{ ...region, layerState: { locked: true, hidden: true } }]
+  await openArchive(page, makeArchive(project), 1)
+  await page.locator('[data-layer=parent] .ps-name').click()
+  await button(page, '编辑预设').click()
+  await button(page, '图片').click()
+  await expect(page.locator('.ps-preset-editor')).toHaveAttribute('data-target', 'image')
+  const current = button(page, '显示此图的打码层')
+  const all = button(page, '显示全部打码层')
+  const readCovers = () =>
+    page.evaluate(async () => {
+      const modulePath = '/src/core/store.ts'
+      const { useEditor } = (await import(
+        /* @vite-ignore */ modulePath
+      )) as typeof import('../src/core/store')
+      const { windows, background } = useEditor.getState().project.layers[0].preset!
+      if (background.kind !== 'image') throw Error('测试缺少图片背景')
+      return [
+        windows[0].image.redactions![0].layerState,
+        background.image.redactions![0].layerState,
+      ]
+    })
+  const hidden = { locked: true, hidden: true }
+  await expect(all).toBeVisible()
+  await current.click()
+  await expect(current).toHaveCount(0)
+  expect(await readCovers()).toEqual([undefined, hidden])
+  await all.click()
+  await expect(all).toHaveCount(0)
+  expect(await readCovers()).toEqual([undefined, { locked: true }])
+  await page.keyboard.press('Control+z')
+  expect(await readCovers()).toEqual([undefined, hidden])
+  await page.keyboard.press('Control+z')
+  expect(await readCovers()).toEqual([{ hidden: true }, hidden])
+  await expect(current).toBeVisible()
+  await all.click()
+  expect(await readCovers()).toEqual([undefined, { locked: true }])
+  await page.keyboard.press('Control+z')
+  expect(await readCovers()).toEqual([{ hidden: true }, hidden])
+  await page.keyboard.press('Control+y')
+  expect(await readCovers()).toEqual([undefined, { locked: true }])
+})
+
 test('3E 打开 V3 后自动与手动保存共用原授权，撤销重做同步同版项目和草稿', async ({ page }) => {
   await startBoth(page)
   const calls = await decodeCount(page)

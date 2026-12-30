@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 import { collect, importLayer } from '../src/assets'
 import { shortcut } from '../src/core/keys'
 import { createPresetDraft } from '../src/core/preset'
+import { showPresetRedactions } from '../src/core/presetEdit'
 import {
   draftProject,
   onAssetReferencesChanged,
@@ -11,7 +12,7 @@ import {
   useEditor,
 } from '../src/core/store'
 import { defaultMarker, makeMarker } from '../src/marker'
-import type { Actions, Layer, PresetChange, PresetParent, Project } from '../src/model'
+import type { Actions, Layer, PresetChange, PresetParent, Project, Redaction } from '../src/model'
 import { captureProject } from '../src/project'
 import { MAX_MANIFEST_BYTES } from '../src/project/archive'
 import { measureManifest } from '../src/project/pack'
@@ -508,6 +509,37 @@ it('restores hidden covers in the preview or selected preset without changing th
   get().undo()
   get().undo()
   expect(get().project).toBe(initial)
+})
+
+it('clears hidden state while preserving a redaction lock', () => {
+  const project = loadPreset()
+  const preset = structuredClone(project.layers[2].preset!)
+  const hidden: Redaction = {
+    id: 'free',
+    kind: 'rect',
+    effect: 'solid',
+    color: '#111111',
+    strength: 8,
+    brushSize: 16,
+    rect: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 },
+    layerState: { hidden: true },
+  }
+  const locked: Redaction = { ...hidden, id: 'locked', layerState: { hidden: true, locked: true } }
+  const withHidden = {
+    ...preset,
+    windows: preset.windows.map((window, index) =>
+      index === 0
+        ? { ...window, image: { ...window.image, redactions: [hidden, locked] } }
+        : window,
+    ),
+  }
+  const shown = showPresetRedactions(withHidden)
+  expect(shown.windows[0].image.redactions?.[0]).toMatchObject({ id: 'free' })
+  expect(shown.windows[0].image.redactions?.[0]).not.toHaveProperty('layerState')
+  expect(shown.windows[0].image.redactions?.[1]).toEqual({
+    ...locked,
+    layerState: { locked: true },
+  })
 })
 
 it('resolves background sources by picture ID and preserves both the original and its cover', () => {

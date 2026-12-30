@@ -157,6 +157,37 @@ test('真实拖动只缩当前窗口，应用、撤销、重做与 PNG 一致；
   expect((await current(page)).presetEdit).toBeNull()
 })
 
+test('父级四个外延角点按屏幕像素命中，等比缩放时对角保持固定', async ({ page }) => {
+  await preview(page)
+  await button(page, '应用预设').click()
+  await button(page, '缩放比例').click()
+  await page.getByRole('menuitem', { name: '150%' }).click()
+  const point = await board(page)
+  const { project, view } = await current(page)
+  expect(view.zoom).toBe(1.5)
+  for (const dx of [-1, 1]) {
+    for (const dy of [-1, 1]) {
+      const [x, y] = point(dx > 0 ? 400 : 0, dy > 0 ? 240 : 0)
+      await page.mouse.move(x + dx * 4, y + dy * 4)
+      await page.mouse.down()
+      await page.mouse.move(x - dx * 75, y - dy * 45, { steps: 5 })
+      await page.mouse.up()
+      const afterDrag = await current(page)
+      const resized = afterDrag.project.layers[0]
+      expect(resized.width).toBeLessThan(370)
+      expect(resized.width / resized.height).toBeCloseTo(400 / 240, 9)
+      expect(resized.x - (dx * resized.width) / 2).toBeCloseTo(dx > 0 ? 0 : 400, 6)
+      expect(resized.y - (dy * resized.height) / 2).toBeCloseTo(dy > 0 ? 0 : 240, 6)
+      await page.keyboard.press('Control+z')
+      expect((await current(page)).project).toEqual(project)
+      await page.keyboard.press('Control+y')
+      expect(await current(page)).toEqual(afterDrag)
+      await page.keyboard.press('Control+z')
+      expect((await current(page)).project).toEqual(project)
+    }
+  }
+})
+
 test('父级角点在 Shift 下仍等比，移动和混选均保留窗口局部数据', async ({ page }) => {
   await preview(page)
   await button(page, '应用预设').click()

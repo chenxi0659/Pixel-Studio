@@ -613,7 +613,7 @@ export const useEditor = create<Editor>((set, get) => {
         { action: '新增打码区域' },
       ),
     ),
-    showPresetRedactions() {
+    showPresetRedactions(all = false) {
       const s = get()
       const edit = s.presetEdit
       if (
@@ -633,7 +633,7 @@ export const useEditor = create<Editor>((set, get) => {
       if (!layer?.preset || !layer.visible || layer.locked) return false
       const preset = showPresetRedactions(
         layer.preset,
-        edit?.target === 'image' ? edit.windowId : undefined,
+        all || edit?.target !== 'image' ? undefined : edit.windowId,
       )
       if (preset === layer.preset) return false
       const parent = { ...layer, preset }

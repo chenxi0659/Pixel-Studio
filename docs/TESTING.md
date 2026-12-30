@@ -1,6 +1,9 @@
 # 验收方法
 
-## 2.0 阶段 3 · 预设蒙版 · 2026-12-29
+## 2.0 阶段 3 · 预设蒙版 · 2026-12-30
+
+- **报告 03–04** `cba4c5c` 后接回 7 份源码和测试，主线强化断言。`pnpm.cmd typecheck`、`pnpm.cmd lint`、七文件 Prettier 和 `pnpm.cmd test --reporter=dot` 59 文件 656/656。`node .tools/3e-run.cjs list` 47 文件 342 项，`check` 核入同源码调色 7、标注 6、自动拼图 8。双 worker `interactions` 预设交互和存档 18，三 worker `render` 其余五份预设和 color-adjustments 21，通过 60/342。`recovery` 退出 4294967295 无 JSON 不计。G 只读内存检查 150 组恢复按钮及拦截组合通过；另复现锁定图片背景仍能换为透明、纯色和新图。
+- **报告 112、01–02（历史）** 预设 127 单测与两文件 Edge 17 项通过，之后新增背景恢复。全量 656、类型、Lint、前端、Rust fmt 和 24、Python 15、`pnpm.cmd tauri build --no-bundle` 通过。EXE 23,105,538 字节，哈希见报告 02，未实跑。报告 112 对命中范围的说明需区分：普通父层为 Fabric 9 px 方形角点，7 px 为预设编辑态窗口半径。
 
 - **报告 111** `527cb13` 主线 `pnpm.cmd e2e tests/preset-interaction.spec.ts tests/preset-child.spec.ts --workers=1 --reporter=dot --output=.tools/3e-111-check` 9/9。`node .tools/3e-view.mjs after` 最小窗右栏 260px，属性区 259、列表 243、卡片网格 722px 均无横溢出，图片缩放 63px。G 与主线 `node .tools/3e-110-g/probe.mjs` V3 真实编解码、模拟图片解码和文件写入，V2/V3 双向切换只写同版授权，重开后隐藏打码阻断且普通显示命令无效。
 - **报告 110** `567222d` 加上轮未提交测试，`pnpm.cmd test tests/preset-edit.test.ts --reporter=dot` 19/20，`1eaeb64` 加 `tests/preset-history.test.ts` 28/28，含窗口 ID 调换。`pnpm.cmd e2e tests/preset-interaction.spec.ts:200 tests/preset-interaction.spec.ts:237 tests/preset-interaction.spec.ts:251 --workers=1 --reporter=dot --output=.tools/3e-110-repro` 修前 0/3，图片缩放宽 22<40、双击打开底层、滚轮结束前无手势。后增测长名，行号已变。更早一次选行不全且宿主中断未计。

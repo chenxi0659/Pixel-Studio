@@ -2,13 +2,26 @@ import { memo, useLayoutEffect, useRef } from 'react'
 import { ChevronDown, Frame, Image } from 'lucide-react'
 import { isImageLayer } from '../core/references'
 import { useEditor } from '../core/store'
-import type { PresetEdit, PresetFrame, PresetMask } from '../model'
+import type { Layer, PresetEdit, PresetFrame, PresetMask } from '../model'
 import { ColorControl } from './ColorControl'
 import { Field } from './Field'
 import { PresetChooser } from './PresetChooser'
 import { PresetImage } from './PresetImage'
 import { RedactionWarning } from './PrivacyPanel'
 import { Button } from './primitives'
+import { hasHiddenRedactions } from './layerActions'
+
+function hasVisibleHiddenRedactions(image: Layer) {
+  return image.visible && image.opacity > 0 && hasHiddenRedactions(image)
+}
+
+function hasOtherHiddenRedactions(parent: PresetEdit['parent'], windowId: string) {
+  const { background, windows } = parent.preset
+  return (
+    (background.kind === 'image' && hasVisibleHiddenRedactions(background.image)) ||
+    windows.some(({ id, image }) => id !== windowId && hasVisibleHiddenRedactions(image))
+  )
+}
 
 function WindowFields({ frame }: { frame: PresetFrame }) {
   const { updatePreset } = useEditor.getState()
@@ -219,7 +232,19 @@ export function PresetEditor({ edit }: { edit: PresetEdit }) {
             图片
           </Button>
         </div>
-        <RedactionWarning source={target === 'image' && item ? item.image : parent} preset />
+        {target === 'image' && item ? (
+          hasHiddenRedactions(item.image) ? (
+            <RedactionWarning
+              source={item.image}
+              preset
+              offerAll={hasOtherHiddenRedactions(parent, item.id)}
+            />
+          ) : hasOtherHiddenRedactions(parent, item.id) ? (
+            <RedactionWarning source={parent} preset showAll />
+          ) : null
+        ) : (
+          <RedactionWarning source={parent} preset />
+        )}
         {!item || item.image.locked || !item.image.visible ? (
           <p>无法编辑隐藏或锁定的子图，请选择其他窗口。</p>
         ) : target === 'image' ? (
