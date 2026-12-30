@@ -35,7 +35,7 @@ import { isImageLayer } from '../core/references'
 import { layerActions } from './layerActions'
 import { useEditor } from '../core/store'
 import { exportFormats, formats } from '../export/formats'
-import type { Actions, DraftStatus, ExportFormat } from '../model'
+import type { Actions, DraftStatus, ExportFormat, ExportRegion } from '../model'
 import { Button, Menu, Divider, Item } from './primitives'
 import { applyTheme, currentTheme } from './theme'
 
@@ -80,6 +80,8 @@ export function TopBar({
     dismissNotice()
     setEntry(format)
   }
+  const epoch = useEditor((s) => s.documentEpoch)
+  const [last, setLast] = useState<{ epoch: number; region: ExportRegion }>()
   const [retry, setRetry] = useState<ExportDraft>()
   useEffect(() => {
     if (!retry) return
@@ -210,6 +212,8 @@ export function TopBar({
           disabled={exportBlocked}
           exportImage={exportImage}
           copyImage={copyImage}
+          remembered={last?.epoch === epoch ? last.region : undefined}
+          remember={(region) => setLast({ epoch, region })}
           initial={retry}
           retry={setRetry}
           close={() => {

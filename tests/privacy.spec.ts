@@ -379,6 +379,7 @@ test('2E 子层与来源锁定阻止误删，隐藏时阻止快捷导出、三�
   for (const choice of [...formats, '指定区域', '选中对象']) {
     await button(page, choice).click()
     await expectBlocked()
+    await expect(page.locator('canvas[aria-label="画板合成预览"]')).toHaveCount(0)
   }
   await button(page, '取消').click()
   expect(downloads).toBe(0)

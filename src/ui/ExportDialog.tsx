@@ -7,6 +7,7 @@ import { exportError } from '../export/geometry'
 import { exportSelection, hiddenCoverError } from '../export/selection'
 import type { Actions, ExportFit, ExportFormat, ExportOptions, ExportRegion } from '../model'
 import { Button } from './primitives'
+import { RegionPreview } from './RegionPreview'
 import { resolutions } from './resolutions'
 
 type Axis = 'width' | 'height'
@@ -91,17 +92,24 @@ function field(
   )
 }
 
+function fields({ x, y, width, height }: ExportRegion) {
+  return { x: String(x), y: String(y), width: String(width), height: String(height) }
+}
 export function ExportDialog({
   disabled,
   exportImage,
   copyImage,
   entry,
   initial,
+  remembered,
+  remember,
   retry,
   close,
 }: Pick<Actions, 'exportImage' | 'copyImage'> & {
   disabled: boolean
   entry: ExportFormat
+  remembered?: ExportRegion
+  remember: (region: ExportRegion) => void
   initial?: ExportDraft
   retry: (draft: ExportDraft) => void
   close: () => void
@@ -114,12 +122,12 @@ export function ExportDialog({
   const partial = scope === 'area'
   const selected = scope === 'selection'
   const [area, setArea] = useState(
-    initial?.area ?? {
-      x: '0',
-      y: '0',
-      width: String(board.width),
-      height: String(board.height),
-    },
+    initial?.area ??
+      fields(
+        remembered && !exportError(board, { width: 1, height: 1, region: remembered })
+          ? remembered
+          : { x: 0, y: 0, width: board.width, height: board.height },
+      ),
   )
   const [output, setOutput] = useState<Output>(initial?.output ?? { scale: 1 })
   const [format, setFormat] = useState<ExportFormat>(entry)
@@ -165,6 +173,7 @@ export function ExportDialog({
     close()
     const saved = await (copy ? copyImage(pngOptions) : exportImage(options))
     const editor = useEditor.getState()
+    if (saved && region) remember(region)
     if (!saved && editor.project === board && editor.selectedIds === ids) {
       retry({ scope, area, output, format, quality })
     }
@@ -207,6 +216,13 @@ export function ExportDialog({
               {partial ? '画板左上角坐标为 (0, 0)' : '导出不改变画板尺寸'}
             </Dialog.Description>
           </div>
+          {region && !hiddenCoverError(board.layers) && (
+            <RegionPreview
+              board={board}
+              region={region}
+              change={(value) => setArea(fields(value))}
+            />
+          )}
           <form
             noValidate
             onSubmit={(event) => {
