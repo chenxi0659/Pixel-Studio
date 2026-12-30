@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 3 · 预设蒙版 · 2026-12-30
 
+- **报告 09 · 3E 通过** 双 worker `pixels` picker、png-area、png-effects、png-sized、png 23；单 worker `privacy` 10、`files` project 14；双 worker `ui` sampler、text-placement、tone-composite、tooltip、transform-budget 18。`node .tools/3e-run.cjs check` 核对 17 批、47 文件 343/343，pending 为空，跳过、失败、波动均为零。核对 `69b7a45..a461396` 业务、测试和构建配置无变化，沿用报告 05 双构建与全量单测。V3 存档专项使用真实 Worker、IndexedDB 和模拟原生 IPC；本版 EXE 未实跑，旧 Windows 专项不能替代 V3 实机验证。
 - **报告 08** F 独立解析前十一批，229 个唯一 ID、文件/标题/行列、单次通过及 Edge 配置相符。G 核查 §7 无 3E 阻塞。双 worker `masks` 宿主退出 4294967295 无 JSON，同两份文件 phase2-independent、phase2 用 `crop` 22/22；双 worker `text` phase3-regressions、phase3-text 27/27。`check` 共十三批 35 文件 278/343。
 - **报告 07** `20efaa6` 对照 `69b7a45` 仅文档。沿用报告 05 的 `check` 补记 `export` 三 worker editor、export-clipboard、export-formats、export-retry 28，`imports` 双 worker import-budget、ink、layer-budget、layer-references、marker、opaque 35，`tree` 双 worker layer-style、layer-tree 13，`menu` 单 worker layer-context 28。`layers` 缺 JSON 未计。共十一批 31 文件 229/343。
 - **报告 06** `69b7a45` 双 worker `restore` 中断无 JSON。单 worker `archive` migration 11、`drafts` phase4-recovery 12、`modes` autosave-modes 23，三 worker `art` adjustments、annotations、collage、color-adjustments 25，`edits` decoration、detail-adjustments、drawing-tools、edit-budget 18。逐项核对七批 18 文件 125/343。

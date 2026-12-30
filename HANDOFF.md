@@ -1,23 +1,23 @@
-# Pixel Studio 2.0 · 2026-12-30 · 3E 全量 Edge 278/343
+# Pixel Studio 2.0 · 2026-12-30 · 3E 全量 Edge 343/343
 
-[速读](QUICK_READ.md) · [报告 08](速读报告/2026-12-30-08-裁剪蒙版与文字回归.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 09](速读报告/2026-12-30-09-预设创建与编辑全量通过.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
 
-3E：创建、预览、应用和编辑。验收父级只能平移和等比、禁入普通组，旧文件不被自动升降版；预设内隐藏打码已有显式恢复入口，V3 重开拦截→恢复→撤销→重做导出像素专项已通过。全量前端、Rust/Python 回归、前端构建和 Tauri 桌面构建已通过，待完整 Edge 清单后再进入 3F。
+3E 创建、预览、一步应用和编辑已通过。父级单选平移及等比，混选仅平移，禁止加入普通组。预设内隐藏打码显式恢复，V3 重开拦截→恢复→撤销→重做导出像素通过。3F 未开工。
 
 ## B. 已完成改动
 
-`main` `88e7651`，与 `69b7a45` 相比仅文档变更。F 独立核对前十一批通过，G 只读核查 3E 功能范围无阻塞。均已结束。主线补裁剪、蒙版与文字。
+`main` `a461396`，对照 `69b7a45` 仅文档。F 独立核对前十一批通过，G 只读核查交付范围无阻塞。主线完成全部 Edge，更新测试、矩阵、架构与路线，未推送。
 
 ## C. 实测结果
 
-修后 `.tools/3e-lock-` 清单 47 文件 343 项，`interactions` 19、`render` 17，七份预设已全过。类型、Lint、格式、Vitest 59 文件 659/659、前端、Rust fmt 和 24、Python 15、Tauri 默认优化构建通过，EXE 未实跑。详见[报告 05](速读报告/2026-12-30-05-背景解锁与预设全套通过.md)。
+`node .tools/3e-run.cjs check` 已核对 `3e-lock-` 17 批 47 文件 343/343，pending 为空，勿重建清单或混入旧 `3e-final-`。同版历史：类型、Lint、格式、Vitest 59 文件 659/659、前端、Rust fmt 和 24、Python 15、Tauri 默认优化构建通过，EXE 未实跑。详见[报告 05](速读报告/2026-12-30-05-背景解锁与预设全套通过.md)。
 
 ## D. 下一步
 
-1. `node .tools/3e-run.cjs check` 只接 pending。`3e-lock-` 十三批 35 文件 278/343，`masks` 中断由 `crop` 补齐，`text` 已过。接 `node .tools/3e-run.cjs pixels 2 picker png-area png-effects png-sized png`，随后 `privacy 1 privacy`、`files 1 project`、`ui 2 sampler text-placement tone-composite tooltip transform-budget`。清单不重建，旧 `3e-final-` 不混入。
-2. Edge 通过后更新 `docs/TESTING.md`、`docs/UPGRADE_MATRIX.md`、`docs/ROADMAP.md`、`docs/PROGRESS.md`、本交接和速读报告，审阅全部未提交文件后提交但不推送。3F 前继续拒绝剪切与删除预设。
+1. 不重跑已验 343 项。单独补 `tests/preset-interaction.spec.ts` 两个真实鼠标专项：窗口八柄分别拖动并撤销、窗口并集外点可见背景及透明对照。结果与原清单分记，命名避开 `3e-lock-`。
+2. 下一开发阶段为 [3F](docs/PHASE3.md)，先确定拆分的层序、版本、背景锁和历史约束。现有保护继续拒绝剪切与删除预设。
 
 ## E. 约束与排雷
 

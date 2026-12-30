@@ -23,13 +23,20 @@ client 坐标减容器左上角得到 CSS 视口坐标，视口 = 项目 × zoom
 
 - `Layer.preset` 是 V3 独有的互斥内容。`PresetMask` 在 `PresetDraft` 的局部几何外保存背景。顶层几何由 `presetGeometry` 从窗口并集投影，读入时要求数值一致。`schema.ts` 在向下验证前限定子图和图片背景为无组的普通图片，旋转绝对值小于 360°；顶层沿用旧限制。按索引顺序遍历点列、打码与窗口，拒绝序列化后会变成 `null` 的空位。顶层、子图和背景图片全局唯一且合计不超过 10,000 层。
 - `core/references.ts::imageOwners` 先列图片背景，再按窗口顺序列子图，包含不可见项。素材按内容 ID 去重，历史、剪贴板、归档与打码标记都覆盖这些图片。`copyLayers` 逐图深拷贝、重分配标识，整批尝试平移 24 px；父级重新投影失败时依次尝试单轴、原位。`store.append` 按新增内容选择 V3，版本与图层经同一次预算检查并进入同一条历史。普通文档仍写 V2，紧凑 V1 例外保留。
-- `manifest.ts` 对 V1/V2 丢弃同名 `preset` 扩展，无打码标记时移除所有 `layerState`。V3 内容发生变化时，`budget.ts` 完整校验引用、清单、素材与 ZIP 大小。草稿仍是版本 2 的 IndexedDB 记录，内部可承载 V3 包。`prepareProject(bytes)` 在解码、激活文件授权和换文档之前完整验证 V3；`useRecovery` 按实际归档版本决定是否能沿用写入资格，V2/V3 互换只能另存。直接归档读写供专项验证。预设绘制、交互与最后一个预设拆除时的存档策略留到 3D–F。
+- `manifest.ts` 对 V1/V2 丢弃同名 `preset` 扩展，无打码标记时移除所有 `layerState`。V3 内容发生变化时，`budget.ts` 完整校验引用、清单、素材与 ZIP 大小。草稿仍是版本 2 的 IndexedDB 记录，内部可承载 V3 包。`prepareProject(bytes)` 在解码、激活文件授权和换文档之前完整验证 V3。最后一个预设拆除时的版本策略待 3F。
 
 ## 2.0 阶段 3D · 投影与合成
 
 - `drawLayer` 将预设交给 `presetRender.ts`。Fabric 根据实时对象矩阵、视口和 DPR 传入画板变换；`drawProject` 在平移至普通图层前保留画板变换，导出直接传入区域、适配和倍率的计算结果，取色使用单位变换。只支持父级平移和等比缩放，输出可分别缩放两轴。局部点先在 JS 中计算父级投影，再映射到设备像素，避免从已被 Canvas 舍入的动态控制框中心反算固定背景。
 - 固定背景先画，窗口按存储顺序独立裁切。各窗口边缘和轴对齐图片框在设备像素上分别取整；改变窗口大小不会重新拟合图片。`fitPresetBackground` 用原图片框等比覆盖初始背景框，存档与合成共用尺寸校验。子图沿用普通图的裁剪、打码、调色、装饰。父级半透明时 `compositeSurface` 仅分配与当前输出相交的整体外框，合成后一次施加透明度，异常时释放缓冲和恢复上下文。
-- `export/selection.ts` 对每个可见窗口和背景分别与画板求交，再合并边界。`hiddenCoverError` 检查输出集中的可见来源及其打码。Fabric 即使所有窗口移出视口仍检查背景。V3 编辑器限制继续保留至 3E。
+- `export/selection.ts` 对每个可见窗口和背景分别与画板求交，再合并边界。`hiddenCoverError` 检查输出集中的可见来源及其打码。Fabric 即使所有窗口移出视口仍检查背景。
+
+## 2.0 阶段 3E · 预设创建、编辑与写入
+
+- `PresetChooser` 选择布局后，`core/presetCommands.ts` 把临时父层放在 `presetEdit`。`presetLayers` 按原层序在最高来源的位置预览，应用时同一函数生成待提交图层，连同 V3 版本、选择一次提交。取消清除临时状态；预览和手势不改 `Project`，不触发草稿。`keys.ts`、`main.tsx` 与菜单共同限制编辑期间的文件和结构操作。
+- `canvas/presetControls.ts` 使用当前视口映射八个窗口控制点。`presetGesture` 存按下时的父层，拖动按起点计算，连续滚轮合并提交。正式编辑时 `store.step` 根据父层和图片 ID 恢复活动窗口。`presetParent.ts` 限制整体变换，单选仅平移和等比，混选仅平移；`WorkspaceCanvas` 命中范围包括窗口并集之外的可见固定背景。
+- 父层、窗口和图片分别使用 `PresetProperties`、`PresetEditor` 和 `PresetImage`。`PresetRows` 以父 ID 和窗口 ID 定位，子图不进入顶层选择。`showPresetRedactions` 可针对当前子图或所有子图及背景，保留锁。替换图片背景前逐步检查图片锁与打码锁。3F 前 `store.remove` 拒绝含预设的剪切与删除。
+- `project/writePolicy.ts` 根据实际归档版本和已授权文件的 `formatVersion` 判断写入资格。V2/V3 互换只自动写草稿，手动保存要求重新选目标；撤销、重做均重算。恢复草稿不继承同名授权。V1 手动转换及紧凑旧稿策略保持原有行为。
 
 ## 原生与测试边界
 
