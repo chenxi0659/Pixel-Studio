@@ -269,7 +269,7 @@ it('pastes a preset into V2 in one V3 transaction and pins both files through re
 })
 
 it.each(['none', 'window', 'background'] as const)(
-  'refuses preset cut and deletion without replacing the prior clipboard or redo (locked cover: %s)',
+  'refuses preset cut and protects locked backgrounds without replacing clipboard or redo (%s)',
   async (locked) => {
     const { parent, other, source } = await load(locked)
     get().select(other.id)
@@ -285,8 +285,10 @@ it.each(['none', 'window', 'background'] as const)(
     expect(before).toMatchObject({ selectedIds: ids, canRedo: true, canUndo: false })
     send('cut')
     expect(get()).toBe(before)
-    expect(get().remove(parent.id)).toBe(false)
-    expect(get()).toBe(before)
+    if (locked === 'background') {
+      expect(get().remove(parent.id)).toBe(false)
+      expect(get()).toBe(before)
+    }
     expect(fields).toEqual(previous)
     expect(clipboardAssetIds()).toEqual([])
     get().redo()

@@ -17,7 +17,13 @@ import { cropFrame, fitRatio, fullFrame, validCrop, whole } from './crop'
 import { layout } from './layout'
 import { changePresetParent } from './presetParent'
 import { idlePreset, presetCommands } from './presetCommands'
-import { resumePreset, showPresetRedactions } from './presetEdit'
+import {
+  releasePicture,
+  removalError,
+  resumePreset,
+  showPresetRedactions,
+  unlockBackground,
+} from './presetEdit'
 import {
   collectAssetIds,
   isImageLayer,
@@ -613,6 +619,26 @@ export const useEditor = create<Editor>((set, get) => {
         { action: '新增打码区域' },
       ),
     ),
+    unlockPresetBackground(id, target) {
+      const s = get()
+      if (
+        s.presetEdit ||
+        s.cropDraft ||
+        s.privacy ||
+        s.redactionGesture ||
+        editSession ||
+        (s.tool !== 'select' && s.tool !== 'hand') ||
+        s.selectedIds.length !== 1 ||
+        s.selectedId !== id
+      )
+        return false
+      const layer = s.project.layers.find((l) => l.id === id)
+      if (!layer?.preset || !layer.visible || layer.locked) return false
+      const background = unlockBackground(layer.preset.background, target)
+      if (background === layer.preset.background) return false
+      const parent = { ...layer, preset: { ...layer.preset, background } }
+      return commit(replaceLayer(s.project, parent), { action: '解锁预设背景' })
+    },
     showPresetRedactions(all = false) {
       const s = get()
       const edit = s.presetEdit
@@ -925,11 +951,40 @@ export const useEditor = create<Editor>((set, get) => {
       const child = resolveRedaction(project.layers, id)
       if (child) return removeChild(child, prepareCut)
       const items = selected(id)
-      if (!items.length || items.some((l) => l.locked)) return false
-      if (items.some((l) => l.preset)) return rejectEdit('删除图层', '预设需要先拆分，图片已保留')
-      if (items.some((l) => l.redactions?.some((r) => r.layerState?.locked)))
-        return rejectEdit('删除图层', '请先解锁关联的打码层')
+      if (!items.length || get().presetEdit) return false
+      const dissolving = items.some((l) => l.preset)
+      if (prepareCut && dissolving) return rejectEdit('剪切图层', '请先解除预设，再剪切图片')
+      for (const item of items) {
+        const error = removalError(item)
+        if (error) return rejectEdit('删除图层', error)
+      }
       const removed = new Set(items.map((layer) => layer.id))
+      if (dissolving) {
+        const layers: Layer[] = []
+        const released: string[] = []
+        try {
+          for (const layer of project.layers) {
+            if (!removed.has(layer.id)) layers.push(layer)
+            else if (layer.preset) {
+              for (const item of layer.preset.windows) {
+                const image = releasePicture(layer, layer.preset, item.id)
+                layers.push(image)
+                released.push(image.id)
+              }
+            }
+          }
+        } catch (error) {
+          return rejectEdit('解除预设', error)
+        }
+        // Keep V3 even after the last preset: the authorized file remains the same version.
+        return commit(
+          { ...project, layers },
+          {
+            selectedIds: selectedIds.some((key) => removed.has(key)) ? released : selectedIds,
+            action: '解除预设',
+          },
+        )
+      }
       const layers = project.layers.filter((layer) => !removed.has(layer.id))
       // A short legacy ID can grow to a UUID. Before replacing the clipboard, ensure
       // the remapped selection fits by itself on an empty board of the same size.

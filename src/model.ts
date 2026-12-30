@@ -248,6 +248,7 @@ export interface Editor {
   selectPresetWindow: (id: string, target: PresetEdit['target']) => void
   updatePreset: (change: PresetChange) => boolean
   showPresetRedactions: (all?: boolean) => boolean
+  unlockPresetBackground: (id: string, target: 'image' | 'redactions') => boolean
   beginPresetGesture: () => boolean
   previewPresetGesture: (motion: PresetMotion) => void
   finishPresetGesture: (cancel?: boolean) => void

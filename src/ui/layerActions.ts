@@ -1,3 +1,4 @@
+import { removalError } from '../core/presetEdit'
 import { imageOwners, redactionKey, resolveRedaction, selectionUnitKey } from '../core/references'
 import { canEditGroupMember, expandGroupSelection } from '../core/selection'
 import type { Layer } from '../model'
@@ -12,12 +13,7 @@ export function layerActions(layers: Layer[], ids: string[]) {
     ? child.locked || !!child.source.locked
     : layers.some((layer) => moving.has(layer.id) && layer.locked)
   const deleteBlocked =
-    blocked ||
-    layers.some(
-      (layer) =>
-        moving.has(layer.id) &&
-        (layer.preset || layer.redactions?.some((r) => r.layerState?.locked)),
-    )
+    blocked || layers.some((layer) => moving.has(layer.id) && removalError(layer))
   const duplicateBlocked = blocked || (!!child && !child.source.visible)
   return { child, moving, blocked, deleteBlocked, duplicateBlocked }
 }

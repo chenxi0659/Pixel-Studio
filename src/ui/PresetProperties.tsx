@@ -1,4 +1,5 @@
-import { LayoutDashboard, Pencil } from 'lucide-react'
+import { LayoutDashboard, Pencil, Ungroup } from 'lucide-react'
+import { backgroundLock } from '../core/presetEdit'
 import { useEditor } from '../core/store'
 import type { Layer, PresetMask } from '../model'
 import { Field } from './Field'
@@ -8,7 +9,8 @@ import { Alignment } from './tools'
 
 export function PresetProperties({ layer, mask }: { layer: Layer; mask: PresetMask }) {
   const { id, width, height, x, y, opacity } = layer
-  const { patch, select, editPreset } = useEditor.getState()
+  const { patch, select, editPreset, remove, unlockPresetBackground } = useEditor.getState()
+  const lock = backgroundLock(mask.background)
   const selecting = useEditor((s) => s.tool === 'select' || s.tool === 'hand')
   const editable = mask.windows.some(({ image }) => image.visible && !image.locked)
   return (
@@ -36,6 +38,32 @@ export function PresetProperties({ layer, mask }: { layer: Layer; mask: PresetMa
             编辑预设
           </Button>
           {!editable && <p>所有子图均已隐藏或锁定，无法编辑预设。</p>}
+          <div className="ps-fields">
+            <Button
+              size="small"
+              variant="outline"
+              disabled={!selecting || !!lock}
+              onClick={() => remove(id)}
+            >
+              <Ungroup />
+              解除预设
+            </Button>
+          </div>
+          {lock ? (
+            <>
+              <small>解除预设前请先解锁背景。</small>
+              <Button
+                size="small"
+                variant="outline"
+                disabled={!selecting}
+                onClick={() => unlockPresetBackground(id, lock)}
+              >
+                {lock === 'image' ? '解锁背景图片' : '解锁背景全部打码层'}
+              </Button>
+            </>
+          ) : (
+            <small>解除或删除预设将移除背景，保留全部完整图片。</small>
+          )}
           <p>
             位置 <small>窗口外框中心点</small>
           </p>

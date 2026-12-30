@@ -506,6 +506,89 @@ test('V3 图片背景和打码分别解锁后才可替换，撤销还原两层�
   await expect(transparent).toBeDisabled()
 })
 
+test('3F 背景打码锁阻止删除；解除最后一个预设后沿用 V3 授权，重开只需子图原件', async ({
+  page,
+}) => {
+  await startBoth(page)
+  const native = await desktop(page, [response('v3', preset)])
+  await open(page, 'v3')
+  await page.locator('[data-layer=parent] .ps-name').click()
+  await page.keyboard.press('Delete')
+  await expect(page.locator('.notice')).toContainText('解锁背景')
+  await expect(button(page, '解除预设')).toBeDisabled()
+  await button(page, '编辑预设').click()
+  await button(page, '解锁背景全部打码层').click()
+  await button(page, '退出编辑').click()
+  await button(page, '解除预设').click()
+  await expect(page.locator('[data-layer]')).toHaveCount(2)
+  await page.keyboard.press('Control+z')
+  await expect(button(page, '解除预设')).toBeEnabled()
+  await page.keyboard.press('Control+y')
+  const released: ProjectV3 = {
+    version: 3,
+    width: 320,
+    height: 160,
+    layers: [
+      {
+        ...picture,
+        x: 54,
+        y: 56,
+        width: 96,
+        height: 96,
+        opacity: 0.9,
+        redactions: [{ ...region, layerState: { hidden: true } }],
+      },
+      {
+        ...picture,
+        id: 'second',
+        x: 156,
+        y: 56,
+        width: 120,
+        height: 120,
+        opacity: 0.9,
+        flipX: true,
+        rotation: -20,
+      },
+    ],
+  }
+  const bytes = await savedDraft(page, 'v3', released, true)
+  await save(page, 'v3')
+  expect((await native.jsonValue()).writes).toEqual([auto('v3', bytes), manual('v3', bytes)])
+  const entries = decodeArchive(Uint8Array.from(bytes))
+  expect(entries.size).toBe(2)
+  expect(entries.get('assets/' + photo.meta.id)).toEqual(Uint8Array.from(photo.bytes))
+  await openArchive(page, Uint8Array.from(bytes), 2)
+  await page.locator('[data-layer=first] .ps-name').click()
+  await expect(page.locator('[data-redaction]')).toHaveCount(1)
+  await expect(button(page, '撤销 (Ctrl+Z)')).toBeDisabled()
+})
+
+test('3F 无可编辑子图也能从父属性逐步解锁背景，保留子图锁和隐藏状态', async ({ page }) => {
+  const project = structuredClone(preset)
+  const { background, windows } = project.layers[0].preset!
+  if (background.kind !== 'image') throw Error('测试需要图片背景')
+  background.image.locked = true
+  windows[0].image.visible = false
+  windows[1].image.locked = true
+  await openArchive(page, makeArchive(project), 1)
+  await page.locator('[data-layer=parent] .ps-name').click()
+  await expect(button(page, '编辑预设')).toBeDisabled()
+  await button(page, '解锁背景图片').click()
+  await expect(button(page, '解除预设')).toBeDisabled()
+  await button(page, '解锁背景全部打码层').click()
+  await page.locator('.ps-delete-layer').click()
+  await expect(page.locator('[data-layer]')).toHaveCount(2)
+  const layers = await page.evaluate(async () => {
+    const path = '/src/core/store.ts'
+    const { useEditor }: typeof import('../src/core/store') = await import(path)
+    return useEditor.getState().project.layers
+  })
+  expect(layers).toMatchObject([
+    { id: 'first', visible: false },
+    { id: 'second', locked: true },
+  ])
+})
+
 test('3E 打开 V3 后自动与手动保存共用原授权，撤销重做同步同版项目和草稿', async ({ page }) => {
   await startBoth(page)
   const calls = await decodeCount(page)

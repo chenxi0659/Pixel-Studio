@@ -12,6 +12,7 @@ import type {
 import { copyLayers, objectIdAllocator } from './copyLayers'
 import {
   createPresetDraft,
+  detachPresetImage,
   editPresetWindow,
   fitPresetBackground,
   fitPresetPicture,
@@ -81,6 +82,35 @@ export function backgroundLock(background: PresetBackground) {
   if (background.image.redactions?.some((r) => r.layerState?.locked)) return 'redactions'
 }
 
+export function removalError(layer: Layer) {
+  if (layer.locked) return '请先解锁图层'
+  if (layer.preset && backgroundLock(layer.preset.background))
+    return '请先解锁背景图片及其打码层，再解除预设'
+  if (layer.redactions?.some((r) => r.layerState?.locked)) return '请先解锁关联的打码层'
+}
+
+/** A released picture keeps its owner ID and cover state. Only the background is discarded. */
+export function releasePicture(parent: Layer, mask: PresetMask, id: string): Layer {
+  const image = detachPresetImage(mask, id)
+  return {
+    ...image,
+    visible: parent.visible && image.visible,
+    opacity: parent.opacity * image.opacity,
+  }
+}
+
+export function unlockBackground(
+  background: PresetBackground,
+  target: 'image' | 'redactions',
+): PresetBackground {
+  if (background.kind !== 'image' || backgroundLock(background) !== target) return background
+  const image =
+    target === 'image'
+      ? { ...background.image, locked: undefined }
+      : clearCoverFlag(background.image, 'locked')
+  return { kind: 'image', image }
+}
+
 /** Showing a cover and unlocking it are separate edits. Preserve the other flag. */
 function clearCoverFlag(image: PresetWindow['image'], flag: 'hidden' | 'locked') {
   if (!image.redactions?.some((r) => r.layerState?.[flag])) return image
@@ -103,16 +133,8 @@ function backgroundFor(
 ): PresetBackground {
   const { preset } = parent
   const current = preset.background
-  const lock = backgroundLock(current)
-  if (change.kind === 'unlockBackground') {
-    if (current.kind !== 'image' || !lock || change.target !== lock) return current
-    const image =
-      lock === 'image'
-        ? { ...current.image, locked: undefined }
-        : clearCoverFlag(current.image, 'locked')
-    return { kind: 'image', image }
-  }
-  if (lock) throw Error('请先解锁背景图片及其打码层，再更换背景')
+  if (change.kind === 'unlockBackground') return unlockBackground(current, change.target)
+  if (backgroundLock(current)) throw Error('请先解锁背景图片及其打码层，再更换背景')
   if (change.value === 'transparent')
     return current.kind === 'transparent' ? current : { kind: 'transparent' }
   if (change.value === 'solid') {
