@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 3F Edge 244/358
+# Pixel Studio 2.0 · 2026-12-30 · 3F Edge 316/358
 
-[速读](QUICK_READ.md) · [报告 23](速读报告/2026-12-30-23-导入图层与右键菜单通过.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
+[速读](QUICK_READ.md) · [报告 24](速读报告/2026-12-30-24-裁剪蒙版文字与像素通过.md) · [检查点](docs/CHECKPOINT.md) · [阶段 3](docs/PHASE3.md)
 
 ## A. 目标与验收
 
@@ -12,11 +12,11 @@
 
 ## C. 实测结果
 
-十二批 31 文件 244/358，最近 `budget` 10、`refs` 25、`tree` 13、`menu` 28。`recovery`、`edits`、`imports` 中断均已补齐。报告 20 的类型、Lint、691 单测和双构建通过；原生 24、Python 15 见报告 16。主 JS 958.19 kB 有体积提示，EXE 未实跑。
+十五批 40 文件 316/358，最近 `crop` 22、`text` 27、`pixels` 23。`recovery`、`edits`、`imports` 中断均已补齐。报告 20 的类型、Lint、691 单测和双构建通过；原生 24、Python 15 见报告 16。主 JS 958.19 kB 有体积提示，EXE 未实跑。
 
 ## D. 下一步
 
-先 `node .tools/3f-run.cjs check`。仅按 pending 接 `node .tools/3f-run.cjs crop 2 phase2-independent phase2`、`node .tools/3f-run.cjs text 2 phase3-regressions phase3-text`、`node .tools/3f-run.cjs pixels 2 picker png-area png-effects png-sized png`。后续 privacy、project、ui 参照 TESTING 报告 09。全过再更新 §7、§18 矩阵及说明。
+先 `node .tools/3f-run.cjs check`。仅按 pending 接 `node .tools/3f-run.cjs privacy 1 privacy`、`node .tools/3f-run.cjs files 1 project`、`node .tools/3f-run.cjs ui 2 sampler text-placement tone-composite tooltip transform-budget`。全过再更新 §7、§18 矩阵及说明。
 
 ## E. 约束与排雷
 
