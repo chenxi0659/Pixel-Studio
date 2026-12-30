@@ -1,5 +1,9 @@
 # 验收方法
 
+## 2.0 阶段 4 · 艺术拼贴 · 2026-12-30
+
+- **报告 37** `pnpm.cmd test src/core/artLayout.test.ts tests/art-rearrange.test.ts tests/art-compat.test.ts --reporter=dot` 三套 49 项，`pnpm.cmd test --reporter=dot` 64 文件 743 项，`pnpm.cmd typecheck`、`pnpm.cmd lint`、九文件 Prettier、`pnpm.cmd build` 通过。主 JS 975.04 kB 有体积提示。V1/V2 使用真实 PNG 包，单测替代 Image 解码，比较重开素材字节。接手时 `.tools/4a-entry-36` 两项失败，`4a-stage-37`、`4a-repeat-37`、`4a-precision-37` 仅余通过标记，均不计入正式清单。
+
 ## 2.0 阶段 3 · 预设蒙版 · 2026-12-30
 
 - **报告 34 · 3G 验收通过** F 用 `python -B` 独立比对 `.tools/3g-start-list.json`、14 份报告、各目录 `.last-run.json` 和 Git `d6fa267`。49 文件、377 个唯一 ID、套件、标题与源码位置一致，均 `msedge`，每项单次 `passed`，重试、跳过、波动、意外、遗漏、重复均为 0。`entry`、`child`、`imports`、`crop` 中断目录未计入。双 worker `files` 21.406 秒：privacy 10、project 14；`ui` 11.449 秒：sampler 2、text-placement 8、tone-composite 1、tooltip 5、transform-budget 2。G 复核 §12.1 和 §18，未发现阻塞。19 项启动已包含在全量内。真实 Windows 最近项目见报告 29；原生索引占用时可能显示空列表，模拟 IPC 报错的提示只覆盖接口失败。未实测本版 V3 桌面双写、强退与安装包。

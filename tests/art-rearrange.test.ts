@@ -129,6 +129,44 @@ function withPreset() {
   return parent
 }
 
+it.each([
+  {
+    side: 800,
+    seed: 50,
+    first: { width: 100, height: 100 },
+    second: { width: 1, height: 0.7502872270387239 },
+  },
+  { side: 844, seed: 1, first: { width: 2500, height: 1521 }, second: { width: 80, height: 60 } },
+  {
+    side: 800,
+    seed: 1,
+    first: { width: 11, height: 10, crop: { x: 0, y: 0, width: 6.544567212581745e-7, height: 1 } },
+    second: { width: 80, height: 60 },
+  },
+])(
+  'replays focus without changing sides, history or crop limits: %j',
+  ({ side, seed, first, second }) => {
+    const { project } = get()
+    const base = project.layers[3]
+    const layers = [
+      { ...base, id: 'a', ...first },
+      { ...base, id: 'b', ...second },
+    ]
+    load({ ...project, width: side, height: side, layers }, ['a', 'b'])
+    const errors = vi.fn()
+    onTestFinished(onEditError(errors))
+    const command = { mode: 'focus', seed, tilt: 0, spread: 50 } as const
+    expect(get().rearrangeArt(command)).toBe(true)
+    expect(get().patch('b', { x: 1 })).toBe(true)
+    const redo = get().project
+    get().undo()
+    reject(command)
+    expect(errors).not.toHaveBeenCalled()
+    get().redo()
+    expect(get().project).toBe(redo)
+  },
+)
+
 it('round-trips V3 with the unselected preset in place and repeats the command after reopening', async () => {
   const parent = withPreset()
   expect(get().rearrangeArt(options)).toBe(true)

@@ -1,10 +1,24 @@
 import { canCollage } from '../collageOptions'
+import { normalizeDecoration } from '../decoration'
 import type { ArtLayoutOptions, Layer, Project } from '../model'
 import { rotation, visibleBounds } from './bounds'
 import { fullFrame } from './crop'
 import { checkSize, MAX_COORDINATE } from './size'
 
 type Board = Pick<Project, 'width' | 'height'>
+type Area = Board & { left: number; top: number }
+
+// The satellites can overlap each other and the main photo, but leave its centre clear.
+function around(photo: Layer, { width, height }: Board): Area[] {
+  const gap = Math.min(photo.width, photo.height) * 0.08
+  // Subtract the gap last on both sides so a centred frame has equal capacity.
+  return [
+    { left: 0, top: 0, width: photo.x - gap, height },
+    { left: photo.x + gap, top: 0, width: width - photo.x - gap, height },
+    { left: 0, top: 0, width, height: photo.y - gap },
+    { left: 0, top: photo.y + gap, width, height: height - photo.y - gap },
+  ]
+}
 
 // Mulberry32 keeps layout reproducible without sharing state with other tools.
 function generator(seed: number) {
@@ -31,7 +45,7 @@ function validFrame({ x, y, width, height, rotation }: Layer) {
 /** Fit the rotated frame without scaling fixed-pixel decoration or changing the crop. */
 function place(
   source: Layer,
-  board: Board,
+  areas: Area[],
   degrees: number,
   size: number,
   cx: number,
@@ -42,37 +56,67 @@ function place(
   const longest = Math.max(source.width, source.height)
   const w = source.width / longest
   const h = source.height / longest
-  const layer = { ...source, rotation: degrees }
+  const layer = { ...source, rotation: degrees || 0 }
   function measure(length: number) {
     layer.width = w * length
     layer.height = h * length
     return visibleBounds(layer, angle)
   }
-  const fits = (bounds: ReturnType<typeof measure>) =>
-    bounds.width <= board.width && bounds.height <= board.height
+  const fits = (bounds: Board, area: Area) =>
+    bounds.width <= area.width && bounds.height <= area.height
+  const fitsAny = (bounds: Board) => areas.some((area) => fits(bounds, area))
 
   // Give narrower photos a little more length so they have comparable visual weight.
   let length = size / Math.sqrt(Math.max(0.5, w * h))
   let bounds = measure(length)
-  if (!fits(bounds)) {
+  if (!fitsAny(bounds)) {
     // Rounded corners can change radius as the picture shrinks. The occupied
     // width and height are monotone, even with an asymmetric shadow.
     let low = 0
-    for (let i = 0; i < 36; i++) {
+    for (let i = 0; i < 60; i++) {
       const mid = (length + low) / 2
-      if (fits(measure(mid))) low = mid
+      if (mid === low || mid === length) break
+      if (fitsAny(measure(mid))) low = mid
       else length = mid
     }
     bounds = measure(low)
   }
-  if (!fits(bounds) || Math.min(layer.width, layer.height) < 0.001)
+  // Recomputing the aspect ratio after a resize may lose the last bit. Reuse an
+  // already fitting size before picking a side or testing the uncropped extent.
+  if (
+    Math.abs(layer.width - source.width) < 1e-9 &&
+    Math.abs(layer.height - source.height) < 1e-9
+  ) {
+    const original = visibleBounds(source, angle)
+    if (fitsAny(original)) {
+      layer.width = source.width
+      layer.height = source.height
+      bounds = original
+    }
+  }
+  if (!fitsAny(bounds) || Math.min(layer.width, layer.height) < 0.001) {
+    if (areas.length > 1) throw Error('主图周围空间不足，请扩大画板或减小装饰和倾角')
     throw Error('画板无法容纳图片及装饰，请扩大画板或减小外边距、阴影和倾角')
+  }
+  const { borderWidth, padding } = normalizeDecoration(source.decoration ?? {})
+  const inset = 2 * (borderWidth - padding)
+  if (inset > 0 && Math.min(layer.width, layer.height) < inset + 1)
+    throw Error('缩小后描边会遮住图片，请减小描边宽度或扩大画板')
 
-  // Clamp the decorated frame, not just the centre of the unrotated photo.
-  const left = Math.min(board.width - bounds.width, Math.max(0, cx - bounds.width / 2))
-  const top = Math.min(board.height - bounds.height, Math.max(0, cy - bounds.height / 2))
-  layer.x = left - bounds.left
-  layer.y = top - bounds.top
+  // Choose the closest feasible position for the entire decorated frame.
+  const left = cx - bounds.width / 2
+  const top = cy - bounds.height / 2
+  let best = Infinity
+  for (const area of areas) {
+    if (!fits(bounds, area)) continue
+    const x = Math.min(area.left + area.width - bounds.width, Math.max(area.left, left))
+    const y = Math.min(area.top + area.height - bounds.height, Math.max(area.top, top))
+    const distance = Math.hypot(x - left, y - top)
+    if (distance >= best) continue
+    best = distance
+    layer.x = x - bounds.left
+    layer.y = y - bounds.top
+  }
   if (!validFrame(fullFrame(layer))) throw Error('重排后原图尺寸超限，请先调整图片裁剪')
   return layer
 }
@@ -109,10 +153,14 @@ export function artLayout(
   const start = random() * turn
   const focus = mode === 'focus'
   const distance = spread / 100
+  let areas = [{ width, height, left: 0, top: 0 }]
   return photos.map((photo, i) => {
     const lean = (random() * 2 - 1) * tilt
-    if (focus && i === 0)
-      return place(photo, board, Math.round(lean / 3), short * 0.78, width / 2, height / 2)
+    if (focus && i === 0) {
+      const main = place(photo, areas, Math.round(lean / 3), short * 0.78, width / 2, height / 2)
+      areas = around(main, board)
+      return main
+    }
 
     // Distribute a few satellites evenly. For larger sets use a golden-angle
     // spiral, painting from the outside in so the top photos stay near the centre.
@@ -124,7 +172,7 @@ export function artLayout(
     const size = focus ? Math.min(short * 0.34, cell * 0.82) : Math.min(short * 0.59, cell * 1.34)
     return place(
       photo,
-      board,
+      areas,
       Math.round(lean),
       size * (0.88 + random() * 0.24),
       width * (0.5 + Math.cos(theta) * offset),

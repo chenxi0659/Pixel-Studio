@@ -1,8 +1,13 @@
-# Pixel Studio 2.0 检查点 · 2026-12-30 · 4A 多选入口
+# Pixel Studio 2.0 检查点 · 2026-12-30 · 4A 重排集成
 
-[交接](../HANDOFF.md) · [报告 36](../速读报告/2026-12-30-36-接回重排与多选入口.md) · [阶段 4](PHASE4_ART.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
+[交接](../HANDOFF.md) · [报告 37](../速读报告/2026-12-30-37-接回重排边界与旧项目验证.md) · [阶段 4](PHASE4_ART.md) · [进度](PROGRESS.md) · [测试](TESTING.md)
 
-## 当前检查点 · 报告 36
+## 当前检查点 · 报告 37
+
+- `main` 接手 `9bbc52a` 领先 29，三份修改和两份未跟踪均随本单提交，未推送。五文件、实测和复验操作见[交接 B–D](../HANDOFF.md#b-已完成改动)。全量单测 743 通过，未完成新 Edge 和桌面构建。`.tools/4a-run.cjs` 现成，无须复制旧脚本。
+- Windows，pnpm.cmd、Node、Cargo、Python 可用，Pirten 两款聊天模型、未列并发上限。两名默认 general 同区隔离，F 仅 `.tools/4a-f37` 数值复核，G 只读独立审查；主线接回旧 E 等工作、整合、验证、文档和提交。
+
+## 历史 · 报告 36
 
 - `main` 接手 `8242b95` 领先 28，已跟踪改动两份、未跟踪四份，开发文件随本单提交，未推送。重排按 ID 排序后用种子打乱，再回填选中位置。测试与接续见[交接 B–D](../HANDOFF.md#b-已完成改动)。本版尚无 Edge 和构建记录。
 - Windows、Node 24.18、pnpm.cmd、Python 3.14、Cargo；Pirten 两款聊天模型，未列并发上限。三名默认 general 同区隔离：E 仅写旧版归档单测，F 仅 `.tools/4a-f`，G 只读。主线负责整合、交互和像素、Edge、文档及提交。

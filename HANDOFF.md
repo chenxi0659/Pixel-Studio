@@ -1,6 +1,6 @@
-# Pixel Studio 2.0 · 2026-12-30 · 4A 重排已接入多选
+# Pixel Studio 2.0 · 2026-12-30 · 4A 重排接回与整合
 
-[速读](QUICK_READ.md) · [报告 36](速读报告/2026-12-30-36-接回重排与多选入口.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
+[速读](QUICK_READ.md) · [报告 37](速读报告/2026-12-30-37-接回重排边界与旧项目验证.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
 
 ## A. 目标与验收
 
@@ -8,16 +8,16 @@
 
 ## B. 已完成改动
 
-`main` `8242b95` 后接回 `src/model.ts`、`src/core/{store,artLayout,artLayout.test}.ts`、`src/ui/ArtCollagePanel.tsx`、`tests/art-rearrange.test.ts`。`src/ui/tools.tsx` 接入多选，输入不合法时禁用操作。七文件随本次记录提交，未推送。规则见[阶段 4](docs/PHASE4_ART.md)。
+`main` `9bbc52a` 已有命令和入口。本次接回 `src/core/artLayout{,.test}.ts`、`tests/art-rearrange.test.ts`、`tests/art-compat.test.ts` 和 `tests/art-rearrange.spec.ts`，随记录提交，未推送。主图中心留空、粗描边保护、重放精度与旧件测试已写；交互脚本已完整，勿重写。见[阶段 4](docs/PHASE4_ART.md)。
 
 ## C. 实测结果
 
-4A 两套 Vitest 41/41、类型与七文件 ESLint 通过。含 100 图、实际 4 MiB 限额、撤销重做及 V3 往返。旧版 3G 377/377 等见[测试](docs/TESTING.md)，勿累计。
+4A 三套 49/49（含 V1、V2、V3），全量单测 743/743、类型、Lint、九文件格式及前端构建通过。JS 975.04 kB 有提示。现场旧 Edge 仅有 `.last-run.json`，不计入本轮。
 
 ## D. 下一步
 
-1. 接续 `tests/art-rearrange.spec.ts` 的真实按钮、窄窗键盘、画布与 PNG 像素、保存重开；E 单独补 `tests/art-compat.test.ts`，F 边界探针和 G 独立审查待收。勿重写已有布局和面板。
-2. 整合后全量单测、类型、Lint、双构建及新基线 Edge。4A 尚未验收；4B 配方和 4C 自定义预设分开验证。
+1. 收 F 数值与 G 独立复核。先查 `.tools/4a-board-base.txt`，无基线才 `node .tools/4a-run.cjs list`，否则 `node .tools/4a-run.cjs check`；接 `node .tools/4a-run.cjs art 2 art-rearrange startup`（以 pending 文件名为准）。剩余分批，勿重复已计入文件。
+2. `pnpm.cmd tauri build --no-bundle -- -j 3`，核输出。清单无遗漏、复核通过再验收 4A 和更新矩阵；4B 配方、4C 自定义预设独立处理。
 
 ## E. 约束与排雷
 

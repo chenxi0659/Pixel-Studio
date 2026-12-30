@@ -32,11 +32,19 @@ function checked(input: Layer[], size: typeof board, settings: ArtLayoutOptions)
     expect(Math.min(width, height)).toBeGreaterThanOrEqual(0.001)
     expect(width / height).toBeCloseTo(source.width / source.height, 9)
     expect(Math.abs(rotation)).toBeLessThanOrEqual(settings.tilt)
+    expect(Object.is(rotation, -0)).toBe(false)
     const b = visibleBounds(layer)
     expect(x + b.left).toBeGreaterThanOrEqual(-1e-8)
     expect(y + b.top).toBeGreaterThanOrEqual(-1e-8)
     expect(x + b.left + b.width).toBeLessThanOrEqual(size.width + 1e-8)
     expect(y + b.top + b.height).toBeLessThanOrEqual(size.height + 1e-8)
+    if (settings.mode === 'focus' && layer !== result[0]) {
+      const main = result[0]
+      const clearance = Math.min(main.width, main.height) * 0.08
+      const dx = Math.abs(x + b.left + b.width / 2 - main.x) - b.width / 2
+      const dy = Math.abs(y + b.top + b.height / 2 - main.y) - b.height / 2
+      expect(Math.max(dx, dy)).toBeGreaterThanOrEqual(clearance - 1e-8)
+    }
   }
   return result
 }
@@ -68,6 +76,48 @@ it('stacks overlapping squares and gives focus a single larger picture', () => {
   const areas = focus.map((l) => l.width * l.height).sort((a, b) => b - a)
   expect(areas[0]).toBeGreaterThan(areas[1])
   expect(focus).not.toEqual(stack)
+})
+
+it('never shrinks an open border into a solid block', () => {
+  const photos = pictures(2).map((l) => ({
+    ...l,
+    width: 300,
+    height: 300,
+    decoration: { borderWidth: 110 },
+  }))
+  const small = { width: 320, height: 320 }
+  expect(() => artLayout(photos, small, options)).toThrow(/描边/)
+  for (const photo of photos) Object.assign(photo.decoration, { padding: 110 })
+  checked(photos, small, options)
+})
+
+it('refuses a focus layout when an opaque surround would bury the central photo', () => {
+  const photos = pictures(2)
+  photos[1].decoration = { background: 'solid', padding: 100 }
+  expect(() =>
+    artLayout(photos, { width: 320, height: 320 }, { ...options, mode: 'focus', tilt: 0 }),
+  ).toThrow(/主图/)
+})
+
+it('keeps both sides available when identical decorated squares just fit', () => {
+  const photos = pictures(6).map((l, i): Layer => ({
+    ...l,
+    id: String(i),
+    width: 500,
+    height: 500,
+    decoration: { background: 'solid', padding: 86 },
+  }))
+  const result = checked(
+    photos,
+    { width: 1080, height: 1080 },
+    {
+      ...options,
+      mode: 'focus',
+      tilt: 0,
+      spread: 100,
+    },
+  )
+  expect(new Set(result.map(({ x, y }) => `${x}:${y}`)).size).toBe(photos.length)
 })
 
 it.each(['stack', 'focus'] as const)(
