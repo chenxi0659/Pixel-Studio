@@ -49,7 +49,7 @@ export function saveToken(
   file: ProjectFile,
   version: Project['version'],
   asNew: boolean,
-  hasArt = false,
+  hasArt: boolean,
 ) {
   if (asNew) return
   if (file.conflicted) throw new ProjectConflictError()

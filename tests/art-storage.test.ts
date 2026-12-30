@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto'
 import { PNG } from 'pngjs'
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 import { collect } from '../src/assets'
+import { copyLayers } from '../src/core/copyLayers'
+import { imageOwners } from '../src/core/references'
 import { draftProject, useEditor } from '../src/core/store'
 import type { Layer, PresetWindow, Project } from '../src/model'
 import { ProjectConflictError } from '../src/native/project'
@@ -150,6 +152,34 @@ it.each([2, 3] as const)('round-trips art in manual and draft V%i archives', asy
     photo('d', { artFrame: 'torn', tape: true }),
   )
   await roundTrip(project)
+})
+
+it('pastes independent art on a photo, window and background into V2 in one transaction', async () => {
+  const { project, child, background } = nested()
+  child.decoration = { artFrame: 'film' }
+  background.decoration = { artFrame: 'torn', tape: true }
+  project.layers.push(photo('print', { artFrame: 'instant' }))
+  const opened = await prepareProject(archive(project), 'editor')
+  opened.publishAssets()
+  const target = board(2)
+  get().loadProject(target)
+  const copies = copyLayers(opened.project.layers, target.layers, 'paste')
+  expect(get().add(copies, 'paste')).toBe(true)
+  const pasted = get().project
+  expect(pasted.version).toBe(3)
+  const sources = opened.project.layers.flatMap(imageOwners)
+  const owners = pasted.layers.slice(2).flatMap(imageOwners)
+  expect(owners).toHaveLength(4)
+  owners.forEach((copy, i) => {
+    expect(copy.id).not.toBe(sources[i].id)
+    expect(copy.decoration).toEqual(sources[i].decoration)
+    expect(copy.decoration).not.toBe(sources[i].decoration)
+  })
+  get().undo()
+  expect(get().project).toBe(target)
+  get().redo()
+  expect(get().project).toBe(pasted)
+  await roundTrip(pasted)
 })
 
 it.each(['child', 'background'] as const)(

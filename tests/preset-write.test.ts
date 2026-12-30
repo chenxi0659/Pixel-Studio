@@ -40,20 +40,20 @@ it.each([
   [3, 2, undefined],
   [3, 3, 'v3'],
 ] as const)('checks manual overwrite of V%i with V%i', (disk, outgoing, token) => {
-  expect(saveToken(file(disk), outgoing, false)).toBe(token)
-  expect(saveToken(file(disk), outgoing, true)).toBeUndefined()
+  expect(saveToken(file(disk), outgoing, false, false)).toBe(token)
+  expect(saveToken(file(disk), outgoing, true, false)).toBeUndefined()
 })
 
 it.each([2, 3] as const)('never infers V%i overwrite permission from the file name', (version) => {
   const targets: ProjectFile[] = [{ name: null }, { name }, { name, formatVersion: version }]
   for (const target of targets) {
     expect(autosaveToken(target, board(version))).toBeUndefined()
-    expect(saveToken(target, version, false)).toBeUndefined()
+    expect(saveToken(target, version, false, false)).toBeUndefined()
   }
   const revoked = { name, conflicted: true } as const
   expect(autosaveToken(revoked, board(version))).toBeUndefined()
-  expect(() => saveToken(revoked, version, false)).toThrow(ProjectConflictError)
-  expect(saveToken(revoked, version, true)).toBeUndefined()
+  expect(() => saveToken(revoked, version, false, false)).toThrow(ProjectConflictError)
+  expect(saveToken(revoked, version, true, false)).toBeUndefined()
 })
 
 function encodedVersion(bytes: Uint8Array) {
@@ -74,7 +74,7 @@ it('keeps a normal V1 grant manual until saving the migrated V2 archive', async 
   expect(autosaveToken(opened, board(3))).toBeUndefined()
   const written = encodedVersion(await encodeProject(project))
   expect(written).toBe(2)
-  expect(saveToken(opened, written, false)).toBe('v1')
+  expect(saveToken(opened, written, false, false)).toBe('v1')
   expect(autosaveToken({ ...opened, formatVersion: written }, project)).toBe('v1')
 })
 

@@ -213,7 +213,7 @@ it('keeps V3 grants and reopens the last dissolved preset with just the shared s
     const file = { name: '作品.pixproj', formatVersion, token: `v${formatVersion}` }
     const token = formatVersion === 3 ? file.token : undefined
     expect(autosaveToken(file, result)).toBe(token)
-    expect(saveToken(file, archiveVersion(result), false)).toBe(token)
+    expect(saveToken(file, archiveVersion(result), false, false)).toBe(token)
   }
   const bytes = await encodeProject(result)
   get().reset()

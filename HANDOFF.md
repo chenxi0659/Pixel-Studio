@@ -1,23 +1,23 @@
-# Pixel Studio 2.0 · 2026-12-30 · 4C 自定义风格与草稿风险
+# Pixel Studio 2.0 · 2026-12-30 · 草稿期限已修，接 4C 复核
 
-[速读](QUICK_READ.md) · [报告 45](速读报告/2026-12-30-45-自定义风格重启与草稿风险.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
+[速读](QUICK_READ.md) · [报告 46](速读报告/2026-12-30-46-草稿期限修复与跨项目粘贴.md) · [检查点](docs/CHECKPOINT.md) · [矩阵](docs/UPGRADE_MATRIX.md)
 
 ## A. 目标与验收
 
-[长期方案](PIXEL_STUDIO_DEVELOPMENT_PLAN.md) §8.1–3：风格应用、保留样式重排和自定义风格离线复用。进入验收前先处理连续操作的草稿期限。
+[长期方案](PIXEL_STUDIO_DEVELOPMENT_PLAN.md) §8.1–3：风格应用、保留样式重排和自定义风格离线复用。保护草稿和跨窗口保存。
 
 ## B. 已完成改动
 
-`main` 配方与文件 `f7ca868`，相框与面板 `7e115e3`。随本单提交 `src/ui/artPresets.ts`、`ArtPresetDialog.tsx`、`ArtCollagePanel` TSX/CSS、`tests/art-presets` 两套。仅保存名称和九项参数；打开时读本机，写前核原值，失败保留旧记录。未推送。
+`main` 配方与文件 `f7ca868`，相框与面板 `7e115e3`，本机风格 `640af58`。随本单提交 `autosave` 及测试、`writePolicy`、`art-storage`、`preset-write` 和 `preset-dissolve`。取消旧目标时保留同批草稿期限，手动写入必传艺术装饰标识。未推送。
 
 ## C. 实测结果
 
-4B 定向 34+4，4C 单测 22、Edge 3（含隔离配置两次启动）、类型、局部 Lint 与格式通过。F 几何通过，保守外框和非等比阴影限制见[测试](docs/TESTING.md)。G 发现连续改变写入资格会推迟草稿。4C 复核、全量及双构建待做。
+草稿第 10 秒修前 0 次 → 修后 1 次；68 项专项、802 项单测、类型、Lint、格式和前端构建通过。4B/C 专项见[测试](docs/TESTING.md)。G 发现两个窗口同时保存可能覆盖、名称可能看不清、确认返回丢焦点。最终全量 Edge 及桌面待做。
 
 ## D. 下一步
 
-1. `src/project/autosave.test.ts` 补连续 10 秒每秒切换目标资格；`autosave.ts::update` 在取消无效目标的同时保留待写批次截止时间。确认第 10 秒写最新草稿，旧件不写，恢复资格可双写。收 4C 复核。
-2. 代码稳定提交后再用新前缀建 Edge 清单，合并验收 [4B/4C](docs/PHASE4_ART.md)、双构建、更新矩阵。无需重复 4A 或接线。
+1. `ui/artPresets` 在 Web Lock 内比较并写入；`ArtPresetDialog` 处理不可见名称和确认返回焦点。补双窗口与键盘回归，收 G 复验。
+2. 代码稳定提交后 `node .tools/4c-run.cjs list`（已准备，前缀 `4c-library-`，尚未建清单），合并验收 [4B/4C](docs/PHASE4_ART.md)、双构建、更新矩阵。无需重复 4A 或接线。
 
 ## E. 约束与排雷
 

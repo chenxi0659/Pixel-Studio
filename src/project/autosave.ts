@@ -328,6 +328,9 @@ export function createAutosave(
       cleanup = setTimeout(() => void clear('savepoint'), 1500)
       return
     }
+    // Undo can change file eligibility on every edit. Retire the old destination
+    // without restarting the ten-second limit for this batch of unsaved edits.
+    const pending = timer !== undefined || queued
     if (token !== target) cancel()
     clearTimeout(cleanup)
     cleanup = undefined
@@ -336,7 +339,7 @@ export function createAutosave(
     token = target
     retryPending = false
     if (queued) return
-    if (!timer) {
+    if (!pending) {
       report({ kind: 'pending' })
       deadline = performance.now() + 10000
     }

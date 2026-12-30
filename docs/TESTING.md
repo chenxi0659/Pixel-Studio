@@ -2,6 +2,7 @@
 
 ## 2.0 阶段 4 · 艺术拼贴 · 2026-12-30
 
+- **报告 46** `autosave.test.ts -t ten-second` 每秒改变文件资格，修前第 10 秒未写，修后只写最新草稿、下一次恢复双写。跨项目粘贴测试改用公开 `add`，`autosave`、`art-storage`、`preset-write`、`preset-dissolve` 68/68。`pnpm.cmd typecheck`、Lint、28 文件格式、67 文件 802 单测通过。前端构建一次宿主中断，单独复跑通过，JS 986.36 kB 体积提示。4C G 的 Node 交错写入和 jsdom 确认焦点问题待修。
 - **报告 45** `tests/art-presets.test.ts` 22/22、类型、六文件 Prettier 和 ESLint 通过。`4c-custom-45` 与并行类型检查宿主中断，单独重试类型、`4c-solo-45` 单 worker `tests/art-presets.spec.ts` 3/3。临时目录同配置两次启动 Edge 验证 920×620、保存九参数、换项目载入后一次应用撤销；另测重名、写入受限、删除、坏记录和拒读。未实跑桌面版。
 - F `.tools/4b-f45/` Node 路径探针 4,704 个角度组合、1,440 组布局（1,140 成功、300 空间不足）、120 次合成、900 次隐藏或单独打码拦截。完整装饰外框与画板相交时可能只导出透明边；极端非等比拉伸下阴影可能在短轴截断，留阶段 6 像素复核。G 内存验证 6 组复制、嵌套预设、紧凑 V1、旧读器拒绝新字段。模拟时钟每秒撤销/重做，双写首次草稿延至 16.5 秒，待修。
 - **报告 44** `f7ca868` 加八个暂存文件。`pnpm.cmd typecheck`、`lint`、相对 `7c02cc5` 的 20 个源码和测试 Prettier、暂存差异检查通过。`art-style.test` 和 `art-storage.test` 34/34。`pnpm.cmd e2e tests/art-style.spec.ts tests/preset-storage.spec.ts -g 4B --workers=2 --reporter=list --output=.tools/4b-integrate-44` Edge 4/4，含实际画布、取色、1× 和 4× PNG、半透明与选中导出、窄窗撤销重开、旧件写入限制（真实草稿、模拟原生 IPC）。定向结果不累计进最终全量。

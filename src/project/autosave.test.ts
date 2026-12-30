@@ -27,13 +27,14 @@ function dual() {
   const saved = vi.fn<(project: Project) => void>()
   const conflict = vi.fn<(token: string) => void>()
   const report = vi.fn()
+  const encodeDraft = vi.fn<(project: Project) => Promise<Blob>>().mockResolvedValue(packed)
   const session = createAutosave(
     report,
     null,
-    { encodeDraft: async () => packed, writeDraft: draft, removeDraft: remove },
+    { encodeDraft, writeDraft: draft, removeDraft: remove },
     { write, saved, conflict },
   )
-  return { ...session, draft, remove, write, saved, conflict, report }
+  return { ...session, draft, remove, write, saved, conflict, report, encodeDraft }
 }
 
 it('commits the same bytes to recovery before writing and retains them at the new save point', async () => {
@@ -203,6 +204,26 @@ it('coalesces edits, ignores unchanged documents and bounds continuous input', a
   session.update(latest, null)
   await vi.advanceTimersByTimeAsync(500)
   expect(session.writeDraft).toHaveBeenCalledTimes(2)
+})
+
+it('keeps the ten-second draft deadline while undo and redo change file eligibility', async () => {
+  const session = dual()
+  const plain = project(2)
+  const styled = project(3)
+  for (let second = 0; second < 10; second++) {
+    if (second % 2) session.update(styled, 'A')
+    else session.update(plain, 'A', 'target')
+    expect(session.draft).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1000)
+  }
+  expect(session.draft).toHaveBeenCalledOnce()
+  expect(session.encodeDraft.mock.calls[0][0]).toBe(styled)
+  expect(session.write).not.toHaveBeenCalled()
+  session.update(plain, 'A', 'target')
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(session.draft).toHaveBeenCalledTimes(2)
+  expect(session.write).toHaveBeenCalledExactlyOnceWith(expect.any(Uint8Array), 'target')
+  expect(session.saved).toHaveBeenCalledExactlyOnceWith(plain)
 })
 
 it('runs one encoder at a time and takes the newest pending revision when free', async () => {
