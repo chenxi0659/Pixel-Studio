@@ -1,5 +1,9 @@
 # 验收方法
 
+## 2026-12-31 · 安装包统一软件图标
+
+读取主程序、安装包和卸载器的 Windows 图标资源，16、24、32、48、64、256 像素六档逐字节一致。隔离静默安装、启动、同名分层 PNG 与卸载通过。新版安装包 SHA-256 EA35536EC7078BDBC809DF7C4E6C23363D6E6901AC8A524E05AC3512CD175BA1。 仅改打包配置，未重跑应用全量。安装包未签名，资源管理器可能保留旧图标缓存。
+
 ## 2026-12-31 · Windows分享包与安装卸载实测
 
 基线 8d99581，pnpm.cmd build 后取 index.html、assets、materials 到 .tools/transfer-8d99581/web。配置 build.json 指向该目录，独立 target 以路径映射和移除符号构建。tauri bundle --ci --no-sign -b nsis 配合临时 nsis.json，简体中文、currentUser、downloadBootstrapper。加载 DLL 由 Tauri 自动带入。安装后与便携版主程序仅安装类型标记 UNK → NSS 三字节不同，DLL 与第三方声明一致。smoke-export-windows.mjs 两版运行 --materials 和 --layers，安装版再跑默认三格式。卸载未请求删除应用数据，已清理残留测试安装路径键。
