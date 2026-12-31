@@ -46,6 +46,7 @@ function text(v: unknown) {
     row(v) &&
     str(v.content, MAX_MANIFEST_BYTES) &&
     str(v.fontFamily, 256) &&
+    maybe(v.fontWeight, (w) => num(w, 100, 900) && w % 100 === 0 && v.bold === w >= 700) &&
     num(v.fontSize, 6, 600) &&
     hex(v.color) &&
     [v.bold, v.italic, v.underline].every(bool) &&

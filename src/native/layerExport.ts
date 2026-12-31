@@ -10,6 +10,7 @@ function encodeName(name: string) {
 export async function saveLayerPngs(
   names: readonly string[],
   render: (index: number) => Promise<Blob>,
+  signal?: AbortSignal,
 ): Promise<string | null> {
   const grant = await invoke<[string, string] | null>('begin_layer_export', { count: names.length })
   if (!grant) return null
@@ -26,6 +27,7 @@ export async function saveLayerPngs(
     }
     return folder
   } catch (error) {
+    const cancelled = signal?.aborted && error === signal.reason
     const reason = error instanceof Error ? error.message : String(error)
     // Rust automatically revokes a fully consumed grant. Preserve the primary
     // failure if revoking a partially used grant also fails.
@@ -34,7 +36,9 @@ export async function saveLayerPngs(
       () => '。无法确认导出授权已释放，请重启应用后重试。',
     )
     throw new Error(
-      `第 ${completed + 1} 张导出失败，已保存 ${completed}/${names.length} 张至 ${folder}。${reason}${cleanup}`,
+      cancelled
+        ? `已取消，已保存 ${completed}/${names.length} 张至 ${folder}。${cleanup}`
+        : `第 ${completed + 1} 张导出失败，已保存 ${completed}/${names.length} 张至 ${folder}。${reason}${cleanup}`,
     )
   }
 }

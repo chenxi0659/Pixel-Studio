@@ -258,3 +258,9 @@ src/native/project.ts 封装浏览器文件选择和下载、Tauri 读写。Rust
 顶栏三格式共用 ExportDialog。RegionPreview 仅在区域模式且隐藏打码检查通过后挂载，以最长边 1200 像素为限调用 drawProject。画板引用不变时仅移动选框。regionGesture 从按下时的画板坐标计算整数位移。TopBar 按 documentEpoch 隔离成功选区，重试表单另存，不进入项目或历史。
 
 LayerMenu 经 Actions.exportLayers 进入 main 的互斥文件任务。layerPngs 先过滤画板内可见层并检查整批打码，再按需调用 renderImage。单窗口沿用父变换和裁剪，移除其余窗口与背景。每次只渲染、传输、写入一张。Windows 通过 begin_layer_export 选择本地目录，Rust 持有目录句柄并限制批次数量，write_layer_png 仅接收凭据、名称和 PNG。完成、失败清理、刷新和销窗都会释放授权。浏览器用目录选择器和同源 Web Lock 串行写入，无法阻止外部进程同时修改目录。
+
+## 阶段 8 · 字体与编辑预览
+
+- `src/fontCatalog.json` 只存元数据。构建校验 `public/fonts` 的原版字库及授权。内置字体使用独立 FontFace 别名，首次预览、项目载入与导出按需等待同一加载任务，失败后可重试。收藏按字体存于本机。项目只记录字体名与可选百位字重，旧文档继续按 bold 推断 400/700。
+- `src/assets/proxy.ts` 为大幅普通图按原图实例共享降采样位图，队列串行，累计最多 800 万像素。释放原图时一并关闭位图，过期异步结果立即关闭。只有编辑画布传入重绘回调。取色、裁剪、打码、滤镜、离屏输出都不请求代理。
+- 批量操作沿用 run 互斥。取消时等待当前异步边界，导入不提交中间结果，导出回报实际写入数并撤销未用完的原生目录授权。

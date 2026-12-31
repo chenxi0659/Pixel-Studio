@@ -36,3 +36,18 @@
 body:has(.ps-overlay) .notice {
   display: none;
 }
+
+.operation button {
+  margin-left: 16px;
+  padding: 4px 10px;
+  border: 1px solid #ffffff50;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.operation button:hover {
+  background: #ffffff20;
+}
+.operation button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}

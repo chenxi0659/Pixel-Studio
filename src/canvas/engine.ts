@@ -40,6 +40,7 @@ class Picture extends FabricObject {
   constructor(
     public layer: Layer,
     private reportMissingLayer: () => void,
+    private redrawProxy: () => void,
   ) {
     super(style)
   }
@@ -47,7 +48,9 @@ class Picture extends FabricObject {
     // A fixed preset background can remain on screen beyond all window handles.
     return (
       Boolean(
-        this.layer.preset || this.layer.decoration?.padding || this.layer.decoration?.shadow,
+        (this.layer.preset && this.layer.preset.background.kind !== 'transparent') ||
+        this.layer.decoration?.padding ||
+        this.layer.decoration?.shadow,
       ) || super.isOnScreen()
     )
   }
@@ -75,7 +78,15 @@ class Picture extends FabricObject {
     // A lost marker buffer has not touched ctx yet. Retry with a fresh surface once.
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        return drawLayer(ctx, this.layer, this.layer.preset ? this.presetBoard() : undefined)
+        const state = useEditor.getState()
+        const preview =
+          this.layer.assetId && state.tool !== 'picker' && !state.privacy && !state.cropDraft
+        return drawLayer(
+          ctx,
+          this.layer,
+          this.layer.preset ? this.presetBoard() : undefined,
+          preview ? this.redrawProxy : undefined,
+        )
       } catch (error) {
         if (this.layer.preset) break
         if (!(error instanceof MarkerBufferError)) throw error
@@ -142,7 +153,10 @@ export function mountWorkspace(host: HTMLDivElement, setMissingLayer: (missing: 
   const objects = new Map<string, Picture>()
   const clearGuides = attachSnap(canvas)
   let syncing = false
-  function reconcile(layers: Layer[]) {
+  function redrawProxy() {
+    if (!canvas.disposed && !canvas.destroyed) canvas.requestRenderAll()
+  }
+  function reconcile(layers: Layer[], reset?: Set<FabricObject>) {
     // Old V1 groups can contain a mix of locked, hidden and editable members.
     const blocked = blockedGroupIds(layers)
     const live = new Set(layers.map((l) => l.id))
@@ -155,8 +169,21 @@ export function mountWorkspace(host: HTMLDivElement, setMissingLayer: (missing: 
     const order = canvas.getObjects()
     layers.forEach((layer, index) => {
       let obj = objects.get(layer.id)
+      const interactive =
+        layer.visible && !layer.locked && (!layer.groupId || !blocked.has(layer.groupId))
+      // Never reuse a live transform, even when the store rejected its edit.
+      if (
+        reset &&
+        obj &&
+        obj.layer === layer &&
+        order[index] === obj &&
+        !reset.has(obj) &&
+        obj.selectable === interactive &&
+        obj.visible === layer.visible
+      )
+        return
       if (!obj) {
-        obj = new Picture(layer, reportMissingLayer)
+        obj = new Picture(layer, reportMissingLayer, redrawProxy)
         objects.set(layer.id, obj)
 
         canvas.add(obj)
@@ -182,8 +209,6 @@ export function mountWorkspace(host: HTMLDivElement, setMissingLayer: (missing: 
         bl: corners,
         br: corners,
       })
-      const interactive =
-        layer.visible && !layer.locked && (!layer.groupId || !blocked.has(layer.groupId))
       obj.set({
         width: layer.width,
         height: layer.height,
@@ -299,8 +324,19 @@ export function mountWorkspace(host: HTMLDivElement, setMissingLayer: (missing: 
         old?.project !== project ||
         !!old?.cropDraft !== !!cropDraft
       if (rebuild) {
+        const reset =
+          old?.view === view &&
+          !interrupted &&
+          !old.presetEdit &&
+          !presetEdit &&
+          !old.cropDraft &&
+          !cropDraft &&
+          !old.privacy &&
+          !privacy
+            ? new Set(canvas.getActiveObjects())
+            : undefined
         canvas.discardActiveObject()
-        reconcile(presetEdit ? presetLayers(project.layers, presetEdit) : project.layers)
+        reconcile(presetEdit ? presetLayers(project.layers, presetEdit) : project.layers, reset)
         if (cropDraft && state.selectedId) objects.get(state.selectedId)?.set('visible', false)
       } else if (presetEdit && old?.presetEdit?.parent !== presetEdit.parent) {
         // The temporary parent keeps its place in the stack for the entire
@@ -319,8 +355,8 @@ export function mountWorkspace(host: HTMLDivElement, setMissingLayer: (missing: 
             : selectedIds
                 .map((id) => objects.get(id))
                 .filter((o): o is Picture => !!o?.visible && o.selectable)
-        const active = canvas.getActiveObjects()
-        if (desired.length !== active.length || !desired.every((o) => active.includes(o))) {
+        const active = new Set(canvas.getActiveObjects())
+        if (desired.length !== active.size || !desired.every((o) => active.has(o))) {
           canvas.discardActiveObject()
           if (desired.length === 1) canvas.setActiveObject(desired[0])
           else if (desired.length > 1)

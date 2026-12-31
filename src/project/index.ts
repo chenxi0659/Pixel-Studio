@@ -1,3 +1,4 @@
+import { ensureProjectFonts } from '../fonts'
 import type { Project } from '../model'
 import { collectAssetIds } from '../core/references'
 import { getAsset, prepareProjectAssets } from '../assets'
@@ -71,6 +72,7 @@ export async function prepareProject(bytes: Uint8Array, target: 'archive' | 'edi
     // A compact number can expand on the next save even if the ZIP itself fits.
     checkProjectSize(size)
   }
+  await ensureProjectFonts(project)
   const publishAssets = await prepareProjectAssets(files)
   return { project, publishAssets, formatVersion }
 }

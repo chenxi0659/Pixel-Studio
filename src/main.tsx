@@ -74,6 +74,7 @@ function App() {
   const [recent, setRecent] = useState<RecentProject[] | 'browser' | 'loading' | 'error'>('loading')
   const [busy, setBusy] = useState<string | null>('正在检查本地草稿')
   const [notice, notify] = useState('')
+  const [batch, setBatch] = useState<AbortController | null>(null)
   const running = useRef(true)
   const collectionPending = useRef(false)
   const busyRef = useRef(busy)
@@ -131,6 +132,7 @@ function App() {
       return false
     } finally {
       running.current = false
+      setBatch(null)
       busyRef.current = null
       // Drain deferred history changes even if a save failed. A rejected open stages its
       // images privately and, without a reference change, needs no global collection.
@@ -157,12 +159,19 @@ function App() {
       collectionPending.current = true
       const { project, add } = useEditor.getState()
       const items: Layer[] = []
+      const controller = new AbortController()
+      if (inputs.length > 1) setBatch(controller)
       for (const file of inputs) {
+        if (inputs.length > 1) setBusy(`正在导入图片 ${items.length + 1} / ${inputs.length}`)
         try {
           items.push(await importLayer(file, project, items.length))
         } catch (e) {
           // run() collects every uncommitted image in its finally block.
           throw Error(`本批图片未导入：${file.name} · ${message(e)}`)
+        }
+        if (controller.signal.aborted) {
+          notify('本批导入已取消，未添加图层')
+          return false
         }
       }
       if (!add(items)) return false
@@ -331,12 +340,19 @@ function App() {
           return
         }
         const save = isTauri() ? saveLayerPngs : saveBrowserLayers
+        const controller = new AbortController()
         const folder = await save(
           outputs.map((o) => o.name),
-          (index) => {
+          async (index) => {
+            controller.signal.throwIfAborted()
+            setBatch(controller)
             setBusy('正在导出图层 ' + (index + 1) + ' / ' + outputs.length)
-            return outputs[index].render()
+            const image = await outputs[index].render()
+            controller.signal.throwIfAborted()
+            if (index === outputs.length - 1) setBatch(null)
+            return image
           },
+          controller.signal,
         )
         if (folder) notify('已导出 ' + outputs.length + ' 张 PNG 至 ' + folder)
       }),
@@ -460,7 +476,21 @@ function App() {
       {dialog}
       {busy && !dialog && (
         <div className="operation" role="status">
-          <span>{busy}…</span>
+          <span>
+            {busy}…
+            {batch && (
+              <button
+                type="button"
+                disabled={batch.signal.aborted}
+                onClick={() => {
+                  batch.abort()
+                  setBusy('正在取消')
+                }}
+              >
+                取消任务
+              </button>
+            )}
+          </span>
         </div>
       )}
       {notice && (

@@ -14,6 +14,7 @@ import type { Layer, TextData } from '../model'
 import { useEditor } from '../core/store'
 import { FONT_OPTIONS } from '../text'
 import { ColorControl } from './ColorControl'
+import { FontLibrary } from './FontLibrary'
 import { Field } from './Field'
 import { Button } from './primitives'
 import { Alignment } from './tools'
@@ -121,7 +122,9 @@ export function TextProperties({ layer, busy }: { layer: Layer; busy: boolean })
               <select
                 aria-label="字体"
                 value={text.fontFamily}
-                onChange={(event) => change({ fontFamily: event.currentTarget.value })}
+                onChange={(event) =>
+                  change({ fontFamily: event.currentTarget.value, fontWeight: undefined })
+                }
               >
                 {!FONT_OPTIONS.some((option) => option.value === text.fontFamily) && (
                   <option value={text.fontFamily}>{text.fontFamily}</option>
@@ -143,6 +146,7 @@ export function TextProperties({ layer, busy }: { layer: Layer; busy: boolean })
               commit={(fontSize) => change({ fontSize })}
             />
           </div>
+          <FontLibrary key={layer.id} text={text} busy={busy} change={change} />
           <div className="ps-text-style">
             <ColorControl
               label="文字颜色"
@@ -153,7 +157,7 @@ export function TextProperties({ layer, busy }: { layer: Layer; busy: boolean })
               <Button
                 hint="加粗"
                 aria-pressed={text.bold}
-                onClick={() => change({ bold: !text.bold })}
+                onClick={() => change({ bold: !text.bold, fontWeight: undefined })}
               >
                 <Bold />
               </Button>

@@ -278,3 +278,83 @@ test('6C 同源并发分层写入同一目录时各自新建文件夹', async ({
   })
   expect(folders.sort()).toEqual(['Pixel Studio 图层', 'Pixel Studio 图层 (2)'])
 })
+
+test('取消分别导出后只保留已写文件并撤回授权', async ({ page }) => {
+  await photos(page)
+  const writes = await page.evaluateHandle(() => {
+    const calls: string[] = []
+    Object.assign(window, {
+      isTauri: true,
+      __TAURI_INTERNALS__: {
+        async invoke(command: string) {
+          calls.push(command)
+          if (command === 'begin_layer_export') return ['batch', '测试目录']
+          if (command === 'write_layer_png')
+            await new Promise<void>((resolve) =>
+              window.addEventListener('resume', () => resolve(), { once: true }),
+            )
+        },
+      },
+    })
+    return calls
+  })
+  await menu(page)
+  await item(page, '分别导出 PNG').click()
+  await expect.poll(() => writes.jsonValue()).toContain('write_layer_png')
+  await button(page, '取消任务').click()
+  await page.evaluate(() => window.dispatchEvent(new Event('resume')))
+  await expect(page.locator('.notice')).toContainText('已取消，已保存 1/2')
+  expect(await writes.jsonValue()).toEqual([
+    'begin_layer_export',
+    'write_layer_png',
+    'end_layer_export',
+  ])
+})
+
+test('取消批量导入不留下部分图层或历史', async ({ page }) => {
+  await photos(page)
+  await page.evaluate(() => {
+    const decode = HTMLImageElement.prototype.decode
+    HTMLImageElement.prototype.decode = async function () {
+      HTMLImageElement.prototype.decode = decode
+      await new Promise<void>((resolve) =>
+        window.addEventListener('resume', () => resolve(), { once: true }),
+      )
+      return decode.call(this)
+    }
+  })
+  const picker = page.waitForEvent('filechooser')
+  await page.locator('header').getByText('导入图片').click()
+  const buffer = PNG.sync.write(new PNG({ width: 72, height: 50 }))
+  await (
+    await picker
+  ).setFiles(['a.png', 'b.png'].map((name) => ({ name, mimeType: 'image/png', buffer })))
+  await page.waitForFunction(() =>
+    HTMLImageElement.prototype.decode.toString().includes('[native code]'),
+  )
+  await button(page, '取消任务').click()
+  await page.evaluate(() => window.dispatchEvent(new Event('resume')))
+  await expect(page.locator('.notice')).toContainText('本批导入已取消')
+  await expect(page.locator('[data-layer]')).toHaveCount(2)
+  await expect(button(page, '撤销 (Ctrl+Z)')).toBeDisabled()
+})
+
+test('浏览器写入中断不会误报为用户取消', async ({ page }) => {
+  await photos(page)
+  const message = await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory()
+    Object.assign(window, { showDirectoryPicker: async () => root })
+    const path = '/src/native/browserLayers.ts'
+    const { saveBrowserLayers }: typeof import('../src/native/browserLayers') = await import(path)
+    FileSystemFileHandle.prototype.createWritable = async () => {
+      throw new DOMException('磁盘中断', 'AbortError')
+    }
+    return saveBrowserLayers(
+      ['图层'],
+      async () => new Blob(['test']),
+      new AbortController().signal,
+    ).catch(String)
+  })
+  expect(message).toContain('导出失败')
+  expect(message).toContain('磁盘中断')
+})

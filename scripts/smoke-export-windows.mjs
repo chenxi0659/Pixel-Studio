@@ -20,14 +20,15 @@ const payloadOnly = process.argv[3] === '--payload-only'
 const autosave = process.argv[3] === '--autosave'
 const recent = process.argv[3] === '--recent'
 const materials = process.argv[3] === '--materials'
-const restart = recent || materials
+const fonts = process.argv[3] === '--fonts'
+const restart = recent || materials || fonts
 if (
   process.platform !== 'win32' ||
   basename(process.argv[2] ?? '') !== 'pixel-studio.exe' ||
   process.argv.length !== (layers || payloadOnly || autosave || restart ? 4 : 3)
 ) {
   throw Error(
-    'Usage: node scripts/smoke-export-windows.mjs path/to/pixel-studio.exe [--layers|--payload-only|--autosave|--recent|--materials]',
+    'Usage: node scripts/smoke-export-windows.mjs path/to/pixel-studio.exe [--layers|--payload-only|--autosave|--recent|--materials|--fonts]',
   )
 }
 const executable = await realpath(process.argv[2])
@@ -520,6 +521,10 @@ async function run(saved) {
     browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout })
     const page = await isolatedPage(browser, restarting)
     if (layers) return await verifyLayers(page,app,port)
+    if (fonts) {
+      const { verifyFonts } = await import('./smoke-fonts.mjs')
+      return await verifyFonts(page, saved, (name) => native(app, port, name))
+    }
     if (materials) {
       const { verifyMaterials } = await import('./smoke-materials.mjs')
       return await verifyMaterials(page, saved, (name) => native(app, port, name), readOutput)
@@ -556,6 +561,7 @@ try {
   await checkRoot()
   await rm(root, { recursive: true, force: true, maxRetries: 12, retryDelay: 200 })
 }
+if (fonts) console.log('Native offline fonts, license, project restart and canvas pixels passed')
 if (materials)
   console.log('Native offline material previews, licenses, undo, save and restart passed')
 if (recent)

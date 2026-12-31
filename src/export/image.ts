@@ -1,3 +1,4 @@
+import { ensureProjectFonts } from '../fonts'
 import { drawProject } from '../composite'
 import type { ExportOptions, Project } from '../model'
 import { resolveRedaction } from '../core/references'
@@ -23,6 +24,7 @@ export async function renderImage(
   // the complete child stack of each source, never just the selected covers.
   const blocked = hiddenCoverError(project.layers)
   if (blocked) throw new Error(blocked)
+  await ensureProjectFonts(project)
   const { format = 'png', quality = defaultQuality } = options
   const { name, mime } = exportFormats[format]
   const canvas = document.createElement('canvas')

@@ -1,5 +1,6 @@
 import { releaseProtected } from '../privacy'
 import { releaseThumbnail } from './preview'
+import { releaseProxy } from './proxy'
 import type { Asset, Layer, Project } from '../model'
 import { imageSize } from 'image-size'
 import { assetContentId, validAssetMime, validAssetName } from './fileInfo'
@@ -15,6 +16,7 @@ export function collect(keep: Set<string>) {
     if (keep.has(id)) continue
     releaseProtected(image)
     releaseThumbnail(image)
+    releaseProxy(image)
     URL.revokeObjectURL(image.src)
     assets.delete(id)
   }

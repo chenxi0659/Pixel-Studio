@@ -32,6 +32,7 @@ function numbered(name: string, index: number) {
 export async function saveBrowserLayers(
   names: readonly string[],
   render: (index: number) => Promise<Blob>,
+  signal?: AbortSignal,
 ) {
   const host = window as Window & { showDirectoryPicker?: Picker }
   if (!host.showDirectoryPicker) throw Error('当前浏览器不支持选择文件夹，请使用桌面版或 Edge。')
@@ -45,7 +46,7 @@ export async function saveBrowserLayers(
   // File System Access provides no exclusive create. Serialize competing tabs
   // after the picker (which needs user activation) and before checking names.
   return navigator.locks.request('pixel-studio:layer-export', () =>
-    writeBatch(parent, names, render),
+    writeBatch(parent, names, render, signal),
   )
 }
 
@@ -53,6 +54,7 @@ async function writeBatch(
   parent: FileSystemDirectoryHandle,
   names: readonly string[],
   render: (index: number) => Promise<Blob>,
+  signal?: AbortSignal,
 ) {
   let folder: FileSystemDirectoryHandle | undefined
   for (let n = 1; n <= 10000; n++) {
@@ -91,6 +93,8 @@ async function writeBatch(
     }
     return folder.name
   } catch (error) {
+    if (signal?.aborted && error === signal.reason)
+      throw Error(`已取消，已保存 ${completed}/${names.length} 张至 ${folder.name}。`)
     throw Error(
       '第 ' +
         (completed + 1) +

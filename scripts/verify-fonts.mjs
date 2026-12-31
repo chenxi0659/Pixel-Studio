@@ -14,8 +14,10 @@ function read(name) {
   return readFileSync(file)
 }
 const hash = (data) => createHash('sha256').update(data).digest('hex')
-const catalog = JSON.parse(read('catalog.json').toString('utf8'))
-const resources = ['catalog.json']
+const catalog = JSON.parse(
+  readFileSync(new URL('../src/fontCatalog.json', import.meta.url), 'utf8'),
+)
+const resources = []
 const licenseHashes = []
 let bytes = 0
 assert(Array.isArray(catalog) && catalog.length === 15, '缺少已审核字体')

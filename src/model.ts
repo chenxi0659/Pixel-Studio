@@ -54,6 +54,7 @@ export type TextAlign = 'left' | 'center' | 'right'
 export interface TextData {
   content: string
   fontFamily: string
+  fontWeight?: number
   fontSize: number
   color: string
   bold: boolean

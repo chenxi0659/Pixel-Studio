@@ -1,4 +1,5 @@
 import type { Layer, TextData } from './model'
+import { fontStack } from './fonts'
 import { layerKind } from './core/references'
 
 export const TEXT_PADDING = 8
@@ -59,6 +60,13 @@ export function normalizeText(text: TextData): TextData {
         : DEFAULT_TEXT.fontFamily,
     fontSize: numberIn(text.fontSize, 6, 600, DEFAULT_TEXT.fontSize),
     color: colorOrNull(text.color, DEFAULT_TEXT.color) ?? DEFAULT_TEXT.color,
+    ...(text.fontWeight &&
+    text.fontWeight >= 100 &&
+    text.fontWeight <= 900 &&
+    text.fontWeight % 100 === 0 &&
+    text.fontWeight >= 700 === Boolean(text.bold)
+      ? { fontWeight: text.fontWeight }
+      : {}),
     bold: Boolean(text.bold),
     italic: Boolean(text.italic),
     underline: Boolean(text.underline),
@@ -75,8 +83,8 @@ export function normalizeText(text: TextData): TextData {
 }
 
 export function textFontCss(text: TextData) {
-  const family = text.fontFamily.replaceAll('"', '')
-  return `${text.italic ? 'italic ' : ''}${text.bold ? '700 ' : '400 '}${text.fontSize}px "${family}", sans-serif`
+  const weight = text.fontWeight ?? (text.bold ? 700 : 400)
+  return `${text.italic ? 'italic ' : ''}${weight} ${text.fontSize}px ${fontStack(text.fontFamily)}`
 }
 
 let metrics: CanvasRenderingContext2D | null | undefined

@@ -1,5 +1,6 @@
 import { protectedSource } from './privacy'
 import { getAsset } from './assets'
+import { previewSource } from './assets/proxy'
 import { layerContent } from './core/references'
 import type { Layer, Mask } from './model'
 import { whole } from './core/crop'
@@ -56,7 +57,12 @@ export function shape(ctx: CanvasRenderingContext2D, mask: Mask, w: number, h: n
   ctx.closePath()
 }
 // Both export and Fabric apply position, rotation and opacity outside this routine.
-export function drawLayer(ctx: CanvasRenderingContext2D, l: Layer, board?: BoardTransform) {
+export function drawLayer(
+  ctx: CanvasRenderingContext2D,
+  l: Layer,
+  board?: BoardTransform,
+  onProxyReady?: () => void,
+) {
   const content = layerContent(l)
   if (content.kind === 'preset')
     return drawPreset(ctx, board ?? boardFromCentre(ctx, l), content.value, (surface, image) =>
@@ -76,10 +82,15 @@ export function drawLayer(ctx: CanvasRenderingContext2D, l: Layer, board?: Board
     ctx.restore()
     return
   }
-  drawPicture(ctx, l, content.value)
+  drawPicture(ctx, l, content.value, onProxyReady)
 }
 
-function drawPicture(ctx: CanvasRenderingContext2D, l: Layer, assetId: string) {
+function drawPicture(
+  ctx: CanvasRenderingContext2D,
+  l: Layer,
+  assetId: string,
+  onProxyReady?: () => void,
+) {
   const image = getAsset(assetId).image
   if (l.decoration) {
     const decoration = normalizeDecoration(l.decoration)
@@ -95,7 +106,7 @@ function drawPicture(ctx: CanvasRenderingContext2D, l: Layer, assetId: string) {
     }
     return drawImageLayer(ctx, l, image, decoration.radius)
   }
-  drawImageLayer(ctx, l, image)
+  drawImageLayer(ctx, l, image, 0, onProxyReady)
 }
 
 // Apply the mask zoom before expanding a crop that could overflow a Canvas float.
@@ -110,10 +121,13 @@ function drawImageLayer(
   l: Layer,
   image: HTMLImageElement,
   radius = 0,
+  onProxyReady?: () => void,
 ) {
   const { width: w, height: h } = l,
     c = l.crop ?? whole
-  const source = protectedSource(l, image)
+  const original = protectedSource(l, image)
+  const source =
+    onProxyReady && original === image ? previewSource(image, l, ctx, onProxyReady) : original
   ctx.save()
   try {
     if (radius) {
