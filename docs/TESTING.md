@@ -1,5 +1,14 @@
 # 验收方法
 
+## 2026-12-31 · Windows分享包与安装卸载实测
+
+基线 8d99581，pnpm.cmd build 后取 index.html、assets、materials 到 .tools/transfer-8d99581/web。配置 build.json 指向该目录，独立 target 以路径映射和移除符号构建。tauri bundle --ci --no-sign -b nsis 配合临时 nsis.json，简体中文、currentUser、downloadBootstrapper。加载 DLL 由 Tauri 自动带入。安装后与便携版主程序仅安装类型标记 UNK → NSS 三字节不同，DLL 与第三方声明一致。smoke-export-windows.mjs 两版运行 --materials 和 --layers，安装版再跑默认三格式。卸载未请求删除应用数据，已清理残留测试安装路径键。
+
+- PixelStudio-0.1.0-Win64-8d99581.zip · SHA-256 fd11613ca7de279083f005d47777ae0e0710edc531501da1b73667135a08f40d
+- PixelStudio-0.1.0-Win64-8d99581-Setup.exe · SHA-256 093e0192dbe7a22131d48ef86a2fd86d4e381792f5716aab0252074bcf9d87f9
+
+ZIP 完整性及解压文件一致。两版均通过隔离离线素材、撤销、保存重启、同名分层 PNG 实盘验证。NSIS 静默指定目录安装和卸载均返回 0，注册项及测试目录已清理，另验三格式共六份图片。 两版均未签名，需 WebView2 Runtime。未测试缺运行时的电脑、交互安装向导和其他机型。未接入的字体资源未打入分享包。
+
 ## 2026-12-31 · 字体资源与图层缩略图交接
 
 node scripts/verify-fonts.mjs 核验 15 款共 84783440 字节。资源智能体独立 Edge 加载通过，图形智能体缩略图单测 3 项通过。磁吸 Edge 25 项及最终 3 项、类型检查通过。 阶段 7 按用户要求延期。字体仅资源就绪，界面、性能和桌面终验均未完成。当前 EXE 仍为阶段 6。

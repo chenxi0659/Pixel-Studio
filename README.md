@@ -192,7 +192,7 @@ pnpm install --frozen-lockfile
 pnpm tauri dev
 ```
 
-新克隆没有 .tools，请预先安装系统工具链。单独运行 `pnpm dev` 可在浏览器预览，请勿和 tauri dev 同时占用 localhost:1420。构建桌面程序使用 `pnpm tauri build --no-bundle`，默认输出在 src-tauri/target/release，加载本机便携环境脚本后改为 .tools/target/release。尚未制作安装包或签名。
+新克隆没有 .tools，请预先安装系统工具链。单独运行 `pnpm dev` 可在浏览器预览，请勿和 tauri dev 同时占用 localhost:1420。构建桌面程序使用 `pnpm tauri build --no-bundle`，默认输出在 src-tauri/target/release，加载本机便携环境脚本后改为 .tools/target/release。已用临时配置验证 Windows x64 NSIS 安装包，默认构建仍不打包，未签名。
 
 ## 使用
 
