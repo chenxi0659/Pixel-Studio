@@ -180,7 +180,7 @@ export function PresetImage({ item }: { item: PresetWindow }) {
           重新铺满
         </Button>
       </div>
-      <small>100% 为等比铺满当前窗口的图框尺寸。</small>
+      <small>100% 等比铺满。拖动吸附窗口中心和边缘，按住 Alt 暂停。</small>
       <PictureSource windowId={item.id} />
       <div className="ps-fields">
         <Field

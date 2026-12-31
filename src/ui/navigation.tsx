@@ -316,6 +316,7 @@ export function Rail({ help, busy }: Pick<Panels, 'help'> & Pick<Actions, 'busy'
         (l) => l.id === s.selectedId && !l.locked && l.visible && isImageLayer(l),
       ),
   )
+  const editingImage = useEditor((s) => s.presetEdit?.target === 'image')
   const snap = useEditor((s) => s.snap)
   const { setTool, setSnap, beginCrop, configureAnnotation } = useEditor.getState()
   const startDrawing = () => {
@@ -360,7 +361,7 @@ export function Rail({ help, busy }: Pick<Panels, 'help'> & Pick<Actions, 'busy'
       <Button
         hint="智能吸附 (Alt 暂停)"
         aria-pressed={snap}
-        disabled={locked || privacy}
+        disabled={(locked && !editingImage) || privacy}
         onClick={() => setSnap(!snap)}
       >
         <Magnet />

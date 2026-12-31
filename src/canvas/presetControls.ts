@@ -10,6 +10,7 @@ import type {
   UV,
   View,
 } from '../model'
+import { snapPicture, snapZoom, type Guides } from './presetSnap'
 import { toProject } from './coordinates'
 import { finishFieldEdit } from './privacy'
 
@@ -88,7 +89,7 @@ export function hitPreset(edit: PresetEdit, view: View, point: UV, touch: boolea
   if (id) return { id, handle: 'move' as const }
 }
 
-function paint(ctx: CanvasRenderingContext2D, edit: PresetEdit, view: View) {
+function paint(ctx: CanvasRenderingContext2D, edit: PresetEdit, view: View, guides: Guides) {
   const box = activeBox(edit, view)
   if (!box) return
   ctx.save()
@@ -107,10 +108,33 @@ function paint(ctx: CanvasRenderingContext2D, edit: PresetEdit, view: View) {
       ctx.strokeRect(x - 4, y - 4, 8, 8)
     }
   }
+  if (edit.target === 'image') {
+    const p = edit.parent.preset
+    const { x, y } = guides
+    ctx.beginPath()
+    ctx.rect(box.left, box.top, box.right - box.left, box.bottom - box.top)
+    ctx.clip()
+    ctx.setLineDash([])
+    ctx.strokeStyle = '#ec4899'
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    if (x !== undefined) {
+      const at = view.x + view.zoom * (p.x + p.scale * x)
+      ctx.moveTo(at, box.top)
+      ctx.lineTo(at, box.bottom)
+    }
+    if (y !== undefined) {
+      const at = view.y + view.zoom * (p.y + p.scale * y)
+      ctx.moveTo(box.left, at)
+      ctx.lineTo(box.right, at)
+    }
+    ctx.stroke()
+  }
   ctx.restore()
 }
 
 type Drag = {
+  last?: UV
   pointer: number
   parent: PresetParent
   target: PresetEdit['target']
@@ -127,11 +151,15 @@ function cursor(handle: PresetHandle, target: PresetEdit['target']) {
 
 // The store owns both the temporary parent and the gesture's starting snapshot.
 export function attachPresetControls(
-  canvas: Pick<Canvas, 'upperCanvasEl' | 'setCursor' | 'defaultCursor' | 'on' | 'getContext'>,
+  canvas: Pick<
+    Canvas,
+    'upperCanvasEl' | 'setCursor' | 'defaultCursor' | 'on' | 'getContext' | 'requestRenderAll'
+  >,
 ) {
   const el = canvas.upperCanvasEl
   const abort = new AbortController()
   const capture = { capture: true, signal: abort.signal }
+  let guides: Guides = {}
   let drag: Drag | undefined
   let wheel:
     { parent: PresetParent; anchor: UV; factor: number; delta: UV; timer?: number } | undefined
@@ -145,6 +173,8 @@ export function attachPresetControls(
   function finish(cancel: boolean) {
     const parent = drag?.parent ?? wheel?.parent
     if (!parent) return
+    guides = {}
+    canvas.requestRenderAll()
     if (wheel) {
       window.clearTimeout(wheel.timer)
       wheel = undefined
@@ -220,15 +250,36 @@ export function attachPresetControls(
   )
 
   function preview(e: PointerEvent, active: Drag) {
-    const { start, scale, handle, anchor, target } = active
+    const { start, scale, handle, target } = active
     const delta = { x: (e.clientX - start.x) / scale, y: (e.clientY - start.y) / scale }
-    const { previewPresetGesture } = useEditor.getState()
-    previewPresetGesture(
-      target === 'window'
-        ? { kind: 'window', handle, delta }
-        : { kind: 'image', anchor, factor: 1, delta },
-    )
+    if (target === 'window')
+      return useEditor.getState().previewPresetGesture({ kind: 'window', handle, delta })
+    active.last = delta
+    moveImage(active, delta, e.altKey)
   }
+  function moveImage(active: Drag, delta: UV, alt: boolean) {
+    const s = useEditor.getState()
+    const item = active.parent.preset.windows.find((w) => w.id === s.presetEdit?.windowId)
+    const aligned =
+      s.snap && !alt && item && (delta.x || delta.y)
+        ? snapPicture(item, delta, active.scale)
+        : undefined
+    guides = aligned?.guides ?? {}
+    s.previewPresetGesture({
+      kind: 'image',
+      anchor: active.anchor,
+      factor: 1,
+      delta: aligned?.delta ?? delta,
+    })
+    canvas.requestRenderAll()
+  }
+  function bypass(e: KeyboardEvent) {
+    if (e.key !== 'Alt' || !drag?.last || e.repeat) return
+    e.preventDefault()
+    moveImage(drag, drag.last, e.type === 'keydown')
+  }
+  window.addEventListener('keydown', bypass, capture)
+  window.addEventListener('keyup', bypass, capture)
 
   el.addEventListener(
     'pointermove',
@@ -271,7 +322,7 @@ export function attachPresetControls(
   })
   const off = canvas.on('after:render', ({ ctx }) => {
     const { presetEdit, view } = useEditor.getState()
-    if (presetEdit && ctx === canvas.getContext()) paint(ctx, presetEdit, view)
+    if (presetEdit && ctx === canvas.getContext()) paint(ctx, presetEdit, view, guides)
   })
   return {
     cancel,
@@ -305,12 +356,26 @@ export function attachPresetControls(
       wheel.factor *= factor
       window.clearTimeout(wheel.timer)
       wheel.timer = window.setTimeout(commitWheel, 200)
+      const item = wheel.parent.preset.windows.find((w) => w.id === edit.windowId)
+      const aligned =
+        item && s.snap && !e.altKey
+          ? snapZoom(
+              item,
+              wheel.anchor,
+              wheel.factor,
+              wheel.delta,
+              s.view.zoom * wheel.parent.preset.scale,
+              anchor,
+            )
+          : undefined
+      guides = aligned?.guides ?? {}
       s.previewPresetGesture({
         kind: 'image',
         anchor: wheel.anchor,
-        factor: wheel.factor,
-        delta: wheel.delta,
+        factor: aligned?.factor ?? wheel.factor,
+        delta: aligned?.delta ?? wheel.delta,
       })
+      canvas.requestRenderAll()
       return true
     },
     dispose() {
