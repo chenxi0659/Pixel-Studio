@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { visibleBounds } from './bounds'
 import { collageLayout } from './collage'
 import type { CollageOptions, Layer } from '../model'
 
@@ -118,3 +119,42 @@ it('rejects unsupported selections, input ranges and either kind of canvas overf
     collageLayout(pictures.slice(0, 9), { ...options, mode: 'nine', size: 2048 }),
   ).toThrow('画布上限')
 })
+
+for (const mode of ['heart', 'star'] as const) {
+  it(
+    mode + ' preserves edited sources, spacing and outer margins including asymmetric shadows',
+    () => {
+      const photos = Array.from({ length: 21 }, (_, i) =>
+        picture(String(i), {
+          rotation: i * 17,
+          flipX: i % 2 === 1,
+          crop: { x: 0.1, y: 0, width: 0.8, height: 1 },
+          decoration: { padding: 4, shadow: true, shadowX: 9, shadowY: -4, shadowBlur: 2 },
+        }),
+      )
+      const config = { ...options, mode }
+      const { width, height, layers } = collageLayout(photos, config)
+      const boxes = layers.map((layer, i) => {
+        expect(layer.id).toBe(photos[i].id)
+        expect(layer.crop).toBe(photos[i].crop)
+        expect(layer.rotation).toBe(photos[i].rotation)
+        const b = visibleBounds(layer)
+        const x = layer.x + b.left,
+          y = layer.y + b.top
+        return { x, y, right: x + b.width, bottom: y + b.height }
+      })
+      expect(Math.min(...boxes.map((b) => b.x))).toBeCloseTo(options.margin)
+      expect(Math.min(...boxes.map((b) => b.y))).toBeCloseTo(options.margin)
+      expect(width - Math.max(...boxes.map((b) => b.right))).toBeLessThan(options.margin + 1)
+      for (const [i, a] of boxes.entries()) {
+        expect(a.right).toBeLessThanOrEqual(width - options.margin + 1e-7)
+        expect(a.bottom).toBeLessThanOrEqual(height - options.margin + 1e-7)
+        for (const b of boxes.slice(i + 1))
+          expect(
+            Math.max(a.x - b.right, b.x - a.right, a.y - b.bottom, b.y - a.bottom),
+          ).toBeGreaterThanOrEqual(options.gap - 1e-7)
+      }
+      expect(() => collageLayout(photos, { ...config, size: 2048 })).toThrow('画布上限')
+    },
+  )
+}

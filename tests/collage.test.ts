@@ -89,3 +89,25 @@ it('reapplying a rotated layout does not create a history entry for floating-poi
   expect(get().project.layers[0].x).toBe(first.x)
   expect(get().project.layers[0].rotation).toBe(13.7)
 })
+
+it('contour commands keep other layers intact and undo the entire rearrangement once', () => {
+  const e = get()
+  const extra = Array.from({ length: 10 }, (_, i) => picture('photo' + i, 80, 80))
+  e.add(extra)
+  e.selectMany(extra.map((l) => l.id).reverse())
+  const before = get().project
+  const config = { ...options, mode: 'star' as const, fitBoard: false }
+  e.applyCollage(config)
+  const arranged = get().project
+  expect(arranged.layers.slice(0, 3)).toEqual(before.layers.slice(0, 3))
+  expect([arranged.width, arranged.height]).toEqual([before.width, before.height])
+  expect(arranged.layers.slice(3).every((l, i) => l.id === extra[i].id)).toBe(true)
+  e.applyCollage(config)
+  expect(get().project).toBe(arranged)
+  e.undo()
+  expect(get().project).toBe(before)
+  e.redo()
+  expect(get().project).toBe(arranged)
+  expect(() => e.applyCollage({ ...config, size: 2048 })).toThrow('画布上限')
+  expect(get().project).toBe(arranged)
+})

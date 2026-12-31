@@ -11,7 +11,7 @@ export type Mask =
   | 'diamond'
 export type Align = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom' | 'spaceX' | 'spaceY'
 export interface CollageOptions {
-  mode: 'horizontal' | 'vertical' | 'grid' | 'nine'
+  mode: 'horizontal' | 'vertical' | 'grid' | 'nine' | 'heart' | 'star'
   size: number
   gap: number
   margin: number

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { ChevronDown, ChevronUp, LayoutGrid } from 'lucide-react'
+import { ChevronDown, ChevronUp, Heart, LayoutGrid, Star } from 'lucide-react'
+import { contourPoints } from '../core/contour'
 import { useEditor } from '../core/store'
 import type { CollageOptions } from '../model'
 import { Button } from './primitives'
@@ -9,7 +10,40 @@ const layouts = [
   ['vertical', '纵向等宽'],
   ['grid', '网格'],
   ['nine', '九宫格'],
+  ['heart', '爱心轮廓', Heart],
+  ['star', '星形轮廓', Star],
 ] as const
+
+function ContourPreview({ mode, count }: { mode: 'heart' | 'star'; count: number }) {
+  const points = contourPoints(mode, count)
+  const xs = points.map((p) => p.x)
+  const ys = points.map((p) => p.y)
+  const left = Math.min(...xs)
+  const top = Math.min(...ys)
+  const width = Math.max(...xs) - left
+  const height = Math.max(...ys) - top
+  return (
+    <svg
+      role="img"
+      aria-label={mode === 'heart' ? '爱心轮廓点位预览' : '星形轮廓点位预览'}
+      width="100%"
+      height="100"
+      viewBox={`${left - 0.5} ${top - 0.5} ${width + 1} ${height + 1}`}
+      fill="var(--accent)"
+    >
+      <polygon
+        points={points.map(({ x, y }) => `${x},${y}`).join(' ')}
+        fillOpacity="0.08"
+        stroke="var(--accent)"
+        strokeOpacity="0.36"
+        vectorEffect="non-scaling-stroke"
+      />
+      {points.map(({ x, y }, index) => (
+        <circle key={index} cx={x} cy={y} r={0.29} />
+      ))}
+    </svg>
+  )
+}
 
 export function CollagePanel({
   allSelected,
@@ -20,6 +54,9 @@ export function CollagePanel({
 }) {
   const [open, setOpen] = useState(false)
   const [mode, setMode] = useState<CollageOptions['mode']>('grid')
+  const count = useEditor((state) => state.selectedIds.length)
+  const minimum = mode === 'heart' ? 8 : mode === 'star' ? 10 : 0
+  const insufficient = count < minimum
   const [fitBoardPreference, setFitBoard] = useState<boolean | null>(null)
   const fitBoard = fitBoardPreference ?? allSelected
   const [unifyDecoration, setUnifyDecoration] = useState(false)
@@ -30,6 +67,7 @@ export function CollagePanel({
 
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (insufficient) return
     const form = event.currentTarget
     if (!form.checkValidity()) {
       setFailure({
@@ -78,7 +116,7 @@ export function CollagePanel({
         onChange={() => setFailure(null)}
       >
         <div className="ps-tabs" role="group" aria-label="拼图布局">
-          {layouts.map(([key, label]) => (
+          {layouts.map(([key, label, Icon]) => (
             <Button
               key={key}
               size="small"
@@ -88,10 +126,20 @@ export function CollagePanel({
                 setFailure(null)
               }}
             >
+              {Icon && <Icon aria-hidden />}
               {label}
             </Button>
           ))}
         </div>
+        {(mode === 'heart' || mode === 'star') && (
+          <>
+            {open && !insufficient && <ContourPreview mode={mode} count={count} />}
+            <small role="status" style={insufficient ? { color: 'var(--danger)' } : undefined}>
+              {mode === 'heart' ? '爱心轮廓' : '星形轮廓'}至少需 {minimum} 张图片，已选 {count} 张。
+            </small>
+            <small>图片沿轮廓排布，每张仍可独立编辑。</small>
+          </>
+        )}
         {mode === 'nine' && <small>固定 3 × 3，最多 9 张，空格保留。</small>}
         {(mode === 'grid' || mode === 'nine') && <small>图片等比缩放，格子为装饰预留空间。</small>}
         <div className="ps-fields">
@@ -160,7 +208,7 @@ export function CollagePanel({
             {error}
           </div>
         )}
-        <Button size="default" variant="default" type="submit">
+        <Button size="default" variant="default" type="submit" disabled={insufficient}>
           应用拼图
         </Button>
       </form>

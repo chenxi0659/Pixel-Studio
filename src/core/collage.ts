@@ -1,3 +1,4 @@
+import { contourPoints } from './contour'
 import { canCollage } from '../collageOptions'
 import { normalizeDecoration, sameDecoration } from '../decoration'
 import type { CollageOptions, ImageDecoration, Layer } from '../model'
@@ -99,6 +100,26 @@ function arrangeGrid(tiles: Tile[], { mode, size, gap, margin }: CollageOptions)
   }
 }
 
+// The normalized path guarantees separation on at least one axis for every pair.
+// Use visible extents so rotated tiles, padding and shadows also respect the gap.
+function arrangeContour(tiles: Tile[], mode: 'heart' | 'star', { gap, margin }: CollageOptions) {
+  const points = contourPoints(mode, tiles.length)
+  const step = gap + Math.max(...tiles.map(({ bounds }) => Math.max(bounds.width, bounds.height)))
+  const boxes = tiles.map(({ bounds }, i) => ({
+    left: points[i].x * step - bounds.width / 2,
+    top: points[i].y * step - bounds.height / 2,
+    right: points[i].x * step + bounds.width / 2,
+    bottom: points[i].y * step + bounds.height / 2,
+  }))
+  const dx = margin - Math.min(...boxes.map((b) => b.left))
+  const dy = margin - Math.min(...boxes.map((b) => b.top))
+  return {
+    layers: tiles.map((tile, i) => placed(tile, boxes[i].left + dx, boxes[i].top + dy)),
+    width: Math.max(...boxes.map((b) => b.right)) + dx + margin,
+    height: Math.max(...boxes.map((b) => b.bottom)) + dy + margin,
+  }
+}
+
 function roundUp(value: number) {
   // Scaling to an exact target can leave a sub-nanopixel rounding residue.
   return Math.abs(value - Math.round(value)) < 1e-9 ? Math.round(value) : Math.ceil(value)
@@ -114,7 +135,7 @@ export function collageLayout(layers: readonly Layer[], options: CollageOptions)
   const { mode, size, gap, margin } = options
   if (mode === 'nine' && layers.length > 9) throw Error('九宫格最多容纳 9 张图片')
   if (
-    !['horizontal', 'vertical', 'grid', 'nine'].includes(mode) ||
+    !['horizontal', 'vertical', 'grid', 'nine', 'heart', 'star'].includes(mode) ||
     !integerInRange(size, 32, 2048) ||
     !integerInRange(gap, 0, 512) ||
     !integerInRange(margin, 0, 512)
@@ -125,7 +146,9 @@ export function collageLayout(layers: readonly Layer[], options: CollageOptions)
   const result =
     mode === 'horizontal' || mode === 'vertical'
       ? arrangeStrip(tiles, options)
-      : arrangeGrid(tiles, options)
+      : mode === 'heart' || mode === 'star'
+        ? arrangeContour(tiles, mode, options)
+        : arrangeGrid(tiles, options)
   const width = roundUp(result.width)
   const height = roundUp(result.height)
   if (
