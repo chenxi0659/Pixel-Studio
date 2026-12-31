@@ -79,3 +79,117 @@ for (const mode of ['爱心轮廓', '星形轮廓']) {
     await expect(page.locator('[data-layer]')).toHaveCount(0)
   })
 }
+
+async function previewPoints(page: Page, mode: string) {
+  const preview = page.getByRole('img', { name: mode + '点位预览' })
+  await expect(preview).toBeVisible()
+  const circles = preview.locator('circle')
+  await expect(circles).toHaveCount(20)
+  return circles.evaluateAll((nodes) =>
+    nodes.map((c) => ({
+      x: Number(c.getAttribute('cx')),
+      y: Number(c.getAttribute('cy')),
+    })),
+  )
+}
+
+async function verifyLayout(page: Page, mode: string, before: Awaited<ReturnType<typeof project>>) {
+  const points = await previewPoints(page, mode)
+  expect(await project(page)).toEqual(before)
+  await button(page, '应用拼图').click()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  const { width, height, layers } = await project(page)
+  expect(layers.map((l) => l.id)).toEqual(before.layers.map((l) => l.id))
+  const { at } = await download(page, width, height, () => exportBoard(page))
+  layers.forEach(({ x, y }, i) => {
+    // 12 px margin, half of each 64 px tile, 8 px gap.
+    expect(x).toBeCloseTo(44 + points[i].x * 72, 3)
+    expect(y).toBeCloseTo(44 + points[i].y * 72, 3)
+    expect(at(Math.floor(x), Math.floor(y))).toEqual(color(i))
+  })
+  await page.keyboard.press('Control+z')
+  expect(await project(page)).toEqual(before)
+  return { at, width, height, layers }
+}
+
+test('字符轮廓切换 8 到 B，保留上下孔洞并按预览导出', async ({ page }) => {
+  const before = await arrange(page, 20, '字符轮廓')
+  const glyph = field(page, '轮廓字符')
+  await expect(glyph).toHaveValue('8')
+  const eight = await previewPoints(page, '字符轮廓')
+  await glyph.selectOption('B')
+  await expect(glyph).toHaveValue('B')
+  expect(await previewPoints(page, '字符轮廓')).not.toEqual(eight)
+  const { at, width, height, layers } = await verifyLayout(page, '字符轮廓', before)
+  for (const t of [0.25, 0.75]) {
+    const y = Math.floor(height * t)
+    expect(at(Math.floor(width / 2), y)).toEqual(clear)
+    for (const side of [-1, 1]) {
+      expect(
+        layers.some((l) => (l.x - width / 2) * side > 0 && Math.abs(l.y - y) < height / 5),
+      ).toBe(true)
+    }
+  }
+  expect(
+    layers.some(
+      (l) => Math.abs(l.x - width / 2) < width / 4 && Math.abs(l.y - height / 2) < height / 10,
+    ),
+  ).toBe(true)
+})
+
+async function vertex(page: Page, u: number, v: number) {
+  const drawing = field(page, '绘制轮廓')
+  await drawing.scrollIntoViewIfNeeded()
+  const { width, height } = await drawing.evaluate((el) => {
+    const { width, height } = el.getBoundingClientRect()
+    return { width, height }
+  })
+  await drawing.click({ position: { x: width * u, y: height * v } })
+}
+
+test('自定义矩形自动闭合，所有照片位于外框且中间透明', async ({ page }) => {
+  const before = await arrange(page, 20, '自定义轮廓')
+  const apply = button(page, '应用拼图')
+  await expect(apply).toBeDisabled()
+  await vertex(page, 0.2, 0.2)
+  await vertex(page, 0.8, 0.2)
+  await expect(apply).toBeDisabled()
+  await vertex(page, 0.8, 0.8)
+  await expect(apply).toBeEnabled()
+  await vertex(page, 0.2, 0.8)
+  const { at, width, height, layers } = await verifyLayout(page, '自定义轮廓', before)
+  expect(at(Math.floor(width / 2), Math.floor(height / 2))).toEqual(clear)
+  for (const { x, y } of layers) {
+    expect(Math.abs(Math.min(x, y, width - x, height - y) - 44)).toBeLessThanOrEqual(1)
+  }
+})
+
+test('顶点多于图片时禁止提交，撤回上点可恢复三角形', async ({ page }) => {
+  const before = await arrange(page, 3, '自定义轮廓')
+  await vertex(page, 0.2, 0.2)
+  await vertex(page, 0.8, 0.2)
+  await vertex(page, 0.8, 0.8)
+  await expect(button(page, '应用拼图')).toBeEnabled()
+  await vertex(page, 0.2, 0.8)
+  await expect(button(page, '应用拼图')).toBeDisabled()
+  await button(page, '撤回上点').click()
+  await expect(button(page, '应用拼图')).toBeEnabled()
+  await expect(page.getByRole('img', { name: '自定义轮廓点位预览' }).locator('circle')).toHaveCount(
+    3,
+  )
+  expect(await project(page)).toEqual(before)
+})
+
+test('自定义轮廓交叉时禁止提交，绘制不占用文档历史', async ({ page }) => {
+  const before = await arrange(page, 20, '自定义轮廓')
+  await vertex(page, 0.2, 0.2)
+  await vertex(page, 0.8, 0.8)
+  await vertex(page, 0.2, 0.8)
+  await expect(button(page, '应用拼图')).toBeEnabled()
+  await vertex(page, 0.8, 0.2)
+  await expect(button(page, '应用拼图')).toBeDisabled()
+  await expect(page.getByText(/交叉|自交/)).toBeVisible()
+  expect(await project(page)).toEqual(before)
+  await page.keyboard.press('Control+z')
+  await expect(page.locator('[data-layer]')).toHaveCount(0)
+})

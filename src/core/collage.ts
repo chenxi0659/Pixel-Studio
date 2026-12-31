@@ -102,8 +102,13 @@ function arrangeGrid(tiles: Tile[], { mode, size, gap, margin }: CollageOptions)
 
 // The normalized path guarantees separation on at least one axis for every pair.
 // Use visible extents so rotated tiles, padding and shadows also respect the gap.
-function arrangeContour(tiles: Tile[], mode: 'heart' | 'star', { gap, margin }: CollageOptions) {
-  const points = contourPoints(mode, tiles.length)
+function arrangeContour(
+  tiles: Tile[],
+  mode: 'heart' | 'star' | 'glyph' | 'custom',
+  options: CollageOptions,
+) {
+  const { gap, margin } = options
+  const points = contourPoints(mode, tiles.length, options)
   const step = gap + Math.max(...tiles.map(({ bounds }) => Math.max(bounds.width, bounds.height)))
   const boxes = tiles.map(({ bounds }, i) => ({
     left: points[i].x * step - bounds.width / 2,
@@ -135,7 +140,9 @@ export function collageLayout(layers: readonly Layer[], options: CollageOptions)
   const { mode, size, gap, margin } = options
   if (mode === 'nine' && layers.length > 9) throw Error('九宫格最多容纳 9 张图片')
   if (
-    !['horizontal', 'vertical', 'grid', 'nine', 'heart', 'star'].includes(mode) ||
+    !['horizontal', 'vertical', 'grid', 'nine', 'heart', 'star', 'glyph', 'custom'].includes(
+      mode,
+    ) ||
     !integerInRange(size, 32, 2048) ||
     !integerInRange(gap, 0, 512) ||
     !integerInRange(margin, 0, 512)
@@ -146,7 +153,7 @@ export function collageLayout(layers: readonly Layer[], options: CollageOptions)
   const result =
     mode === 'horizontal' || mode === 'vertical'
       ? arrangeStrip(tiles, options)
-      : mode === 'heart' || mode === 'star'
+      : mode !== 'grid' && mode !== 'nine'
         ? arrangeContour(tiles, mode, options)
         : arrangeGrid(tiles, options)
   const width = roundUp(result.width)

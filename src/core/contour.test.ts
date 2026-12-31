@@ -52,3 +52,54 @@ it('keeps the five peaks and five valleys when the edge counts are unequal', () 
     expect(corners).toEqual([1, -1, 1, -1, 1, -1, 1, -1, 1, -1])
   }
 })
+
+it('shares stroke junctions and covers every valid glyph count without collisions', () => {
+  for (const glyph of '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+    let accepted = 0
+    for (let n = 2; n <= 100; n++) {
+      let pts
+      try {
+        pts = contourPoints('glyph', n, { glyph })
+      } catch (error) {
+        expect(String(error)).toContain('张图片')
+        expect(accepted).toBe(0)
+        continue
+      }
+      accepted++
+      if (pts.length !== n || pts.some((p) => !Number.isFinite(p.x + p.y)))
+        throw Error(glyph + ' ' + n)
+      for (let i = 0; i < n; i++)
+        for (let j = 0; j < i; j++) {
+          if (Math.max(Math.abs(pts[i].x - pts[j].x), Math.abs(pts[i].y - pts[j].y)) < 1 - 1e-8)
+            throw Error(glyph + ' collision ' + n)
+        }
+    }
+    expect(accepted).toBeGreaterThanOrEqual(81)
+  }
+})
+
+it('closes concave paths, keeps the first corner and rejects invalid custom boundaries', () => {
+  const a = { x: 0, y: 0 },
+    b = { x: 1, y: 0 },
+    c = { x: 1, y: 1 },
+    d = { x: 0, y: 1 }
+  const custom = (vertices: (typeof a)[], count = 12) =>
+    contourPoints('custom', count, { vertices })
+  const concave = [a, b, c, { x: 0.5, y: 0.5 }, d]
+  expect(custom(concave)).toHaveLength(12)
+  expect(custom([a, b, c, d], 4)).toEqual([a, b, c, d])
+  expect(custom([a, b, c, d], 8)[7]).toEqual({ x: 0, y: 1 })
+  for (const bad of [
+    [a, b],
+    [a, b, c, a],
+    [a, c, b, d],
+    [b, a, { x: 0.4, y: 0 }, d],
+    [a, b, { x: NaN, y: 1 }],
+    [a, b, { x: 0, y: 1.1 }],
+    [a, b, { x: 0.7, y: 0 }],
+    Array(33).fill(a),
+  ]) {
+    expect(() => custom(bad)).toThrow()
+  }
+  expect(() => custom(concave, 4)).toThrow('张图片')
+})

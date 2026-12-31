@@ -11,7 +11,10 @@ export type Mask =
   | 'diamond'
 export type Align = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom' | 'spaceX' | 'spaceY'
 export interface CollageOptions {
-  mode: 'horizontal' | 'vertical' | 'grid' | 'nine' | 'heart' | 'star'
+  mode: 'horizontal' | 'vertical' | 'grid' | 'nine' | 'heart' | 'star' | 'glyph' | 'custom'
+  /** Transient layout inputs. The document only stores the arranged photos. */
+  glyph?: string
+  vertices?: readonly { x: number; y: number }[]
   size: number
   gap: number
   margin: number

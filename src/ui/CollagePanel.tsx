@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import { ChevronDown, ChevronUp, Heart, LayoutGrid, Star } from 'lucide-react'
+import { ChevronDown, ChevronUp, Heart, LayoutGrid, Pentagon, Star, Type } from 'lucide-react'
 import { contourPoints } from '../core/contour'
 import { useEditor } from '../core/store'
 import type { CollageOptions } from '../model'
 import { Button } from './primitives'
+import { CustomContour } from './CustomContour'
 
 const layouts = [
   ['horizontal', '横向等高'],
@@ -12,10 +13,29 @@ const layouts = [
   ['nine', '九宫格'],
   ['heart', '爱心轮廓', Heart],
   ['star', '星形轮廓', Star],
+  ['glyph', '字符轮廓', Type],
+  ['custom', '自定义轮廓', Pentagon],
 ] as const
 
-function ContourPreview({ mode, count }: { mode: 'heart' | 'star'; count: number }) {
-  const points = contourPoints(mode, count)
+type ContourMode = Parameters<typeof contourPoints>[0]
+type Points = NonNullable<CollageOptions['vertices']>
+
+function preview(mode: ContourMode, count: number, glyph: string, vertices: Points) {
+  try {
+    return { points: contourPoints(mode, count, { glyph, vertices }) }
+  } catch (err) {
+    if (mode === 'heart' || mode === 'star') {
+      const minimum = mode === 'heart' ? 8 : 10
+      if (count < minimum)
+        return {
+          error: `${mode === 'heart' ? '爱心' : '星形'}轮廓至少需 ${minimum} 张图片，已选 ${count} 张。`,
+        }
+    }
+    return { error: err instanceof Error ? err.message : '请检查轮廓和所选图片数量。' }
+  }
+}
+
+function ContourPreview({ mode, points }: { mode: ContourMode; points: Points }) {
   const xs = points.map((p) => p.x)
   const ys = points.map((p) => p.y)
   const left = Math.min(...xs)
@@ -25,19 +45,21 @@ function ContourPreview({ mode, count }: { mode: 'heart' | 'star'; count: number
   return (
     <svg
       role="img"
-      aria-label={mode === 'heart' ? '爱心轮廓点位预览' : '星形轮廓点位预览'}
+      aria-label={layouts.find(([key]) => key === mode)?.[1] + '点位预览'}
       width="100%"
       height="100"
       viewBox={`${left - 0.5} ${top - 0.5} ${width + 1} ${height + 1}`}
       fill="var(--accent)"
     >
-      <polygon
-        points={points.map(({ x, y }) => `${x},${y}`).join(' ')}
-        fillOpacity="0.08"
-        stroke="var(--accent)"
-        strokeOpacity="0.36"
-        vectorEffect="non-scaling-stroke"
-      />
+      {(mode === 'heart' || mode === 'star') && (
+        <polygon
+          points={points.map(({ x, y }) => `${x},${y}`).join(' ')}
+          fillOpacity="0.08"
+          stroke="var(--accent)"
+          strokeOpacity="0.36"
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
       {points.map(({ x, y }, index) => (
         <circle key={index} cx={x} cy={y} r={0.29} />
       ))}
@@ -55,19 +77,22 @@ export function CollagePanel({
   const [open, setOpen] = useState(false)
   const [mode, setMode] = useState<CollageOptions['mode']>('grid')
   const count = useEditor((state) => state.selectedIds.length)
-  const minimum = mode === 'heart' ? 8 : mode === 'star' ? 10 : 0
-  const insufficient = count < minimum
+  const [glyph, setGlyph] = useState('8')
+  const [vertices, setVertices] = useState<Points>([])
+  const contour =
+    mode === 'heart' || mode === 'star' || mode === 'custom' || mode === 'glyph' ? mode : null
+  const result = open && contour ? preview(contour, count, glyph, vertices) : null
   const [fitBoardPreference, setFitBoard] = useState<boolean | null>(null)
   const fitBoard = fitBoardPreference ?? allSelected
   const [unifyDecoration, setUnifyDecoration] = useState(false)
   const [failure, setFailure] = useState<{ key: string; message: string } | null>(null)
   const error = failure?.key === selectionKey ? failure.message : null
   const sizeLabel =
-    mode === 'horizontal' ? '统一高度' : mode === 'vertical' ? '统一宽度' : '图片长边'
+    mode === 'horizontal' ? '统一高度' : mode === 'vertical' ? '统一宽度' : '旋转后外框长边'
 
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (insufficient) return
+    if (!open || result?.error) return
     const form = event.currentTarget
     if (!form.checkValidity()) {
       setFailure({
@@ -80,6 +105,8 @@ export function CollagePanel({
     try {
       useEditor.getState().applyCollage({
         mode,
+        ...(mode === 'glyph' && { glyph }),
+        ...(mode === 'custom' && { vertices }),
         size: Number(fields.get('size')),
         gap: Number(fields.get('gap')),
         margin: Number(fields.get('margin')),
@@ -131,13 +158,45 @@ export function CollagePanel({
             </Button>
           ))}
         </div>
-        {(mode === 'heart' || mode === 'star') && (
+        {mode === 'glyph' && (
+          <label className="ps-field ps-text-select">
+            <span>轮廓字符</span>
+            <select
+              aria-label="轮廓字符"
+              value={glyph}
+              onChange={(event) => setGlyph(event.target.value.toUpperCase())}
+            >
+              {Array.from('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ', (value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+            <ChevronDown />
+          </label>
+        )}
+        {mode === 'custom' && (
+          <CustomContour
+            vertices={vertices}
+            onChange={(next) => {
+              setVertices(next)
+              setFailure(null)
+            }}
+          />
+        )}
+        {contour && result && (
           <>
-            {open && !insufficient && <ContourPreview mode={mode} count={count} />}
-            <small role="status" style={insufficient ? { color: 'var(--danger)' } : undefined}>
-              {mode === 'heart' ? '爱心轮廓' : '星形轮廓'}至少需 {minimum} 张图片，已选 {count} 张。
+            {result.points && <ContourPreview mode={contour} points={result.points} />}
+            <small role="status" style={result.error ? { color: 'var(--danger)' } : undefined}>
+              {result.error ?? `已选 ${count} 张图片。`}
             </small>
-            <small>图片沿轮廓排布，每张仍可独立编辑。</small>
+            <small>
+              {mode === 'custom'
+                ? '用「撤回上点」修改轮廓。Ctrl+Z 会撤销文档操作。'
+                : mode === 'glyph' && count < 20
+                  ? '照片较少时笔画可能不清晰，建议使用至少 20 张。'
+                  : '图片沿轮廓排布，每张仍可独立编辑。'}
+            </small>
           </>
         )}
         {mode === 'nine' && <small>固定 3 × 3，最多 9 张，空格保留。</small>}
@@ -208,7 +267,7 @@ export function CollagePanel({
             {error}
           </div>
         )}
-        <Button size="default" variant="default" type="submit" disabled={insufficient}>
+        <Button size="default" variant="default" type="submit" disabled={Boolean(result?.error)}>
           应用拼图
         </Button>
       </form>
