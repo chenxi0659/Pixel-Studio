@@ -33,6 +33,7 @@ import { PickerPanel } from './PickerPanel'
 import { AnnotationPanel } from './AnnotationPanel'
 import { TextProperties } from './TextPanel'
 import { Alignment, CropProperties, MaskProperties, MultiProperties } from './tools'
+import { PhotoMosaic } from './PhotoMosaic'
 import { resolutions } from './resolutions'
 
 const presets = [...resolutions, ['方形', 1080, 1080], ['竖屏', 1080, 1920]] as const
@@ -94,6 +95,7 @@ function BoardProperties() {
           透明
         </span>
       </div>
+      <PhotoMosaic />
     </section>
   )
 }

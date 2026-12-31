@@ -274,3 +274,7 @@ LayerMenu 经 Actions.exportLayers 进入 main 的互斥文件任务。layerPngs
 ## 阶段 7B · 字符与自定义轮廓
 
 `core/glyph.ts` 用折线描述 36 个单线字符。`core/contour.ts` 按坐标合并交点，优先细分最长的间隔，保持拐点并避免笔画间增加连线。自定义轮廓按点击顺序闭合，拒绝自交、重叠和退化多边形。字符与顶点仅存在于 CollageOptions 和当前面板，应用后沿用原有图层事务与存档格式。
+
+## 7C 照片马赛克
+
+PhotoMosaic 在独立对话框持有临时文件，关闭释放预览。mosaic/match 按行贪心匹配，mosaic/render 逐张解码，按来源分组，每 256 格让出主线程。预览和导出共用布局，目标图只提供颜色与透明度。最多 500 张、128 × 128 格，最终编码仍需完整离屏画布。不新增 Fabric 对象或项目数据。

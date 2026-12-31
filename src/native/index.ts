@@ -49,16 +49,19 @@ function browserFiles(list: ArrayLike<File> | null) {
   return files
 }
 
-async function nativeFiles(paths: string[]) {
+async function nativeFiles(paths: string[], signal?: AbortSignal) {
   // Read sequentially to avoid buffering concurrent IPC responses for a large batch.
   const files: File[] = []
   let total = 0
   for (const path of paths) {
+    signal?.throwIfAborted()
     const name = path.split(/[\\/]/).pop() ?? ''
     const info = await stat(path)
+    signal?.throwIfAborted()
     if (!info.isFile) throw new Error('请选择图片文件，暂不支持文件夹。')
     const type = validateFile(name, info.size, total)
     const data = await readFile(path)
+    signal?.throwIfAborted()
     validateFile(name, data.byteLength, total)
     files.push(new File([data], name, { type }))
     total += data.byteLength
@@ -66,11 +69,16 @@ async function nativeFiles(paths: string[]) {
   return files
 }
 
-export async function pickImages(checkCount?: (count: number) => void): Promise<File[]> {
+export async function pickImages(
+  checkCount?: (count: number) => void,
+  signal?: AbortSignal,
+): Promise<File[]> {
+  signal?.throwIfAborted()
   if (isTauri()) {
     const paths = await open({ multiple: true, filters: [{ name: '图片', extensions }] })
+    signal?.throwIfAborted()
     if (paths?.length) checkCount?.(paths.length)
-    return nativeFiles(paths ?? [])
+    return nativeFiles(paths ?? [], signal)
   }
 
   return new Promise((resolve, reject) => {
@@ -80,6 +88,7 @@ export async function pickImages(checkCount?: (count: number) => void): Promise<
     input.accept = extensions.map((ext) => '.' + ext).join(',')
     input.onchange = () => {
       try {
+        signal?.throwIfAborted()
         if (input.files?.length) checkCount?.(input.files.length)
         resolve(browserFiles(input.files))
       } catch (error) {
@@ -91,11 +100,22 @@ export async function pickImages(checkCount?: (count: number) => void): Promise<
   })
 }
 
+// Independent generators do not enter the project command queue. Serialize
+// the window-close decision with native image writes in both directions.
+let pendingWrites = 0
+let closing = false
+
 export async function saveImage(blob: Blob, format: ExportFormat): Promise<boolean | 'download'> {
   const { mime, extension } = exportFormats[format]
   if (!blob.size || blob.type !== mime) throw new Error('导出数据与图片格式不符')
   if (isTauri()) {
-    return invoke<boolean>(`save_${format}`, new Uint8Array(await blob.arrayBuffer()))
+    if (closing) throw Error('正在关闭窗口，请稍后重试')
+    pendingWrites++
+    try {
+      return await invoke<boolean>(`save_${format}`, new Uint8Array(await blob.arrayBuffer()))
+    } finally {
+      pendingWrites--
+    }
   }
   const link = document.createElement('a')
   link.download = `Pixel Studio.${extension}`
@@ -147,11 +167,10 @@ export async function guardClose(
 ): Promise<() => void> {
   if (!isTauri()) return () => {}
   const currentWindow = getCurrentWindow()
-  let pending = false
   return currentWindow.onCloseRequested(async (event) => {
     event.preventDefault()
-    if (pending || !canRequestClose()) return
-    pending = true
+    if (closing || pendingWrites || !canRequestClose()) return
+    closing = true
     let destroyed = false
     try {
       if (autosave) await autosave.prepare()
@@ -177,7 +196,7 @@ export async function guardClose(
     } catch (error) {
       await onError?.(error)
     } finally {
-      pending = false
+      closing = false
       if (!destroyed) autosave?.resume()
     }
   })

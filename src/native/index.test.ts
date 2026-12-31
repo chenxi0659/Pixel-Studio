@@ -324,3 +324,41 @@ describe('Tauri drop bridge', () => {
     expect(native.readFile).not.toHaveBeenCalled()
   })
 })
+
+it('does not read further images when a mosaic picker is cancelled mid-read', async () => {
+  const controller = new AbortController()
+  native.open.mockResolvedValueOnce(['a.png', 'b.png'])
+  native.stat.mockResolvedValueOnce({ size: 1, isFile: true })
+  native.readFile.mockImplementationOnce(async () => {
+    controller.abort()
+    return new Uint8Array([1])
+  })
+  await expect(pickImages(undefined, controller.signal)).rejects.toMatchObject({
+    name: 'AbortError',
+  })
+  expect(native.stat).toHaveBeenCalledTimes(1)
+  expect(native.readFile).toHaveBeenCalledTimes(1)
+})
+
+it('protects standalone native PNG saves from close and blocks new writes during close', async () => {
+  let release!: () => void
+  const pending = new Promise<boolean>((resolve) => {
+    release = () => resolve(true)
+  })
+  native.invoke.mockReturnValueOnce(pending)
+  const png = new Blob(['png'], { type: 'image/png' })
+  const before = vi.fn(async () => {
+    await expect(saveImage(png, 'png')).rejects.toThrow('正在关闭')
+    return true
+  })
+  await guardClose(() => null, before)
+  const saving = saveImage(png, 'png')
+  await requestClose()
+  expect(before).not.toHaveBeenCalled()
+  expect(native.destroy).not.toHaveBeenCalled()
+  release()
+  await saving
+  await requestClose()
+  expect(native.invoke).toHaveBeenCalledTimes(1)
+  expect(native.destroy).toHaveBeenCalledOnce()
+})
