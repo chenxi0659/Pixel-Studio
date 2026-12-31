@@ -40,7 +40,7 @@
 |---|---|---|
 |5.1 只切模式、画布点击创建、重复点工具不新建|已实现|1D `text`、`attachTextPlacement`、`store.addText(point)`；`text-placement.spec.ts` 实测取消、缩放平移、分数 DPR 和原选择恢复。|
 |5.1 创建后聚焦、继续编辑|已实现|`EditorShell` 持久展开、`textFocus` 和 `TextProperties` 聚焦全选，支持双击编辑和会话撤销。`phase3-text.spec.ts`、`phase3-regressions.spec.ts`、`text-placement.spec.ts`。完整中文输入法仍需实机专项。|
-|5.2 中英文字体、五类、搜索、实时预览、收藏、回退、字重、授权|部分实现|`text.ts::FONT_OPTIONS` 六个系统字体名，CSS `sans-serif` 回退及 400/700；项目无内置字体文件。任务书 10 英文、5 中文候选均待逐项许可、再分发和字形核验，无库管理、受控回退及预览。|
+|5.2 中英文字体、五类、搜索、实时预览、收藏、回退、字重、授权|部分实现|`text.ts::FONT_OPTIONS` 六个系统字体名，CSS `sans-serif` 回退及 400/700；public/fonts 已收录 15 款原版字体与许可证，尚未接入界面。任务书 10 英文、5 中文候选已完成资源核验，无库管理、受控回退及预览。|
 |5.3 6–1000 项目单位、预设、输入、滑块、微调|部分实现|`TextPanel` 数字框、`normalizeText`、`project/schema.ts` 均限 6–600；`engine.ts` 缩放改字号。须同步扩界、补预设和滑杆，再验保存与旧版兼容。|
 |5.4 字体、字号、颜色、行距、对齐、粗斜体、下划线、描边、阴影、透明度|已实现|`TextData`、`Layer.opacity`、`drawTextBody`，`text.test.ts`、`phase3-text.spec.ts`。保留文字度量和共享绘制。|
 |5.4 字符间距、删除线、独立字重|未实现|须同步测量、渲染、格式校验与迁移，覆盖中文、混排和导出。|
@@ -104,7 +104,7 @@
 |12.3 恢复快照、手动项目安全写入|已实现|`autosave.ts`、`draftStorage.ts`、`useRecovery.tsx`、`project.rs`、`atomic_write.rs`；`phase4-recovery.spec.ts`、`project.spec.ts` 和 Rust 测试。2D `58091e8` 通过 Edge V1→V2 项目与草稿像素对照、隔离 WebView2 草稿恢复和再编辑。保留原子替换、授权失效与失败回退。|
 |12.3 关闭/仅恢复/双写配置、自动写项目|已实现，V2 Windows 专项通过|`5e3c27f` 实盘 V2 双写、撤销重做、另存和外部替换后撤销通过。`8a463e9` 文件资格同时核对归档版本与艺术装饰有无，切换资格仍保留草稿期限。V2 已实盘验证，`preset-storage` 验证跨版另存及恢复无授权，原生 IPC 为模拟。|
 |13 图片缓存、内存回收、不可见优化|部分实现|素材按内容去重，`collect` 释放 URL 与处理缓存；`drawProject` 跳过隐藏/透明层，`Picture.isOnScreen` 给阴影/外边距留例外。无完整进程树内存回落数据。|
-|13 原图和独立缩略图、低分代理、分块|未实现|`LayerPanel` 直接用原图 URL，打码显示盾牌；取色和滤镜仍有全尺寸表面，取色读回块不能代替分块渲染。|
+|13 原图和独立缩略图、低分代理、分块|部分实现|LayerPanel 可见行共享独立 72 px 缩略图，打码显示盾牌；取色和滤镜仍有全尺寸表面，取色读回块不能代替分块渲染。|
 |13 高分辨率离屏|已实现|`renderImage` 直接按目标矩阵绘制；`png.spec.ts` 三档视图、`png-sized.spec.ts` 尺寸与像素。单边 8192、总 33,554,432 px，单 RGBA 面最高 128 MiB。|
 |13 大量图层压力、卡顿、保存可靠性|部分实现|2A/B 已保护新增和修改的容量边界。`reconcile` 每层维护对象，缺 4K→8K 连续导出和多层帧时基线。|
 |13 长任务状态、进度、取消|部分实现|`main.run` 显示忙碌文字、任务互斥，草稿 Worker 有超时；无通用进度、主动取消与逐段资源回收。|

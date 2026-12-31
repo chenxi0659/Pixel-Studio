@@ -1,0 +1,167 @@
+[
+  {
+    "family": "Inter",
+    "label": "Inter",
+    "category": "无衬线",
+    "file": "inter.ttf",
+    "license": "inter-OFL.txt",
+    "min": 100,
+    "max": 900,
+    "source": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf",
+    "sha256": "29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031"
+  },
+  {
+    "family": "Roboto",
+    "label": "Roboto",
+    "category": "无衬线",
+    "file": "roboto.ttf",
+    "license": "roboto-OFL.txt",
+    "min": 100,
+    "max": 900,
+    "source": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/roboto/Roboto%5Bwdth%2Cwght%5D.ttf",
+    "sha256": "d7598e12c5dbef095ff8272cfc55da0250bd07fbdecbac8a530b9b277872a134"
+  },
+  {
+    "family": "Montserrat",
+    "label": "Montserrat",
+    "category": "无衬线",
+    "file": "montserrat.ttf",
+    "license": "montserrat-OFL.txt",
+    "min": 100,
+    "max": 900,
+    "source": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/montserrat/Montserrat%5Bwght%5D.ttf",
+    "sha256": "0f7b311b2f3279e4eef9b2f968bcdbab6e28f4daeb1f049f4f278a902bcd82f7"
+  },
+  {
+    "family": "Playfair Display",
+    "label": "Playfair Display",
+    "category": "衬线",
+    "file": "playfairdisplay.ttf",
+    "license": "playfairdisplay-OFL.txt",
+    "min": 400,
+    "max": 900,
+    "source": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf",
+    "sha256": "c40f2293766a503bc70cce9e512ef844a4ccb7cbcde792fe2ea31d191917d8d6"
+  },
+  {
+    "family": "Lora",
+    "label": "Lora",
+    "category": "衬线",
+    "file": "lora.ttf",
+    "license": "lora-OFL.txt",
+    "min": 400,
+    "max": 700,
+    "source": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/lora/Lora%5Bwght%5D.ttf",
+    "sha256": "822a6621ccbe8d97d20ac88c1c41f5615c9c2c202eaa75f272cd452aac6475a7"
+  },
+  {
+    "family": "Bebas Neue",
+    "label": "Bebas Neue",
+    "category": "展示",
+    "file": "bebasneue.ttf",
+    "license": "bebasneue-OFL.txt",
+    "min": 400,
+    "max": 400,
+    "source": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/bebasneue/BebasNeue-Regular.ttf",
+    "sha256": "08e4623805102d819f58601e46e345648846075e363b2ceb23313c2d1c83ec73"
+  },
+  {
+    "family": "Oswald",
+    "label": "Oswald",
+    "category": "展示",
+    "file": "oswald.ttf",
+    "license": "oswald-OFL.txt",
+    "min": 200,
+    "max": 700,
+    "source": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/oswald/Oswald%5Bwght%5D.ttf",
+    "sha256": "5b38c246e255a12f5712d640d56bcced0472466fc68983d2d0410ec0457c2817"
+  },
+  {
+    "family": "Caveat",
+    "label": "Caveat",
+    "category": "手写",
+    "file": "caveat.ttf",
+    "license": "caveat-OFL.txt",
+    "min": 400,
+    "max": 700,
+    "source": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/caveat/Caveat%5Bwght%5D.ttf",
+    "sha256": "0bdb6b660482d31531b3945849fba5916b3ef8695da7024a9e6b9ee3c4157988"
+  },
+  {
+    "family": "Pacifico",
+    "label": "Pacifico",
+    "category": "手写",
+    "file": "pacifico.ttf",
+    "license": "pacifico-OFL.txt",
+    "min": 400,
+    "max": 400,
+    "source": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/pacifico/Pacifico-Regular.ttf",
+    "sha256": "5b6c0d5334a7bf77dea52b975c5a0c408878c0f7115ed5b6fb151f634b7bf701"
+  },
+  {
+    "family": "JetBrains Mono",
+    "label": "JetBrains Mono",
+    "category": "等宽",
+    "file": "jetbrainsmono.ttf",
+    "license": "jetbrainsmono-OFL.txt",
+    "min": 100,
+    "max": 800,
+    "source": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf",
+    "sha256": "48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda"
+  },
+  {
+    "family": "Noto Sans SC",
+    "label": "Noto 黑体（简体）",
+    "category": "无衬线",
+    "file": "notosanssc.ttf",
+    "license": "notosanssc-OFL.txt",
+    "min": 100,
+    "max": 900,
+    "source": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf",
+    "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da"
+  },
+  {
+    "family": "Noto Serif SC",
+    "label": "Noto 宋体（简体）",
+    "category": "衬线",
+    "file": "notoserifsc.ttf",
+    "license": "notoserifsc-OFL.txt",
+    "min": 200,
+    "max": 900,
+    "source": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/notoserifsc/NotoSerifSC%5Bwght%5D.ttf",
+    "sha256": "050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9"
+  },
+  {
+    "family": "LXGW WenKai",
+    "label": "霞鹜文楷",
+    "category": "手写",
+    "file": "lxgwwenkai.ttf",
+    "license": "lxgwwenkai-OFL.txt",
+    "min": 400,
+    "max": 400,
+    "source": "https://raw.githubusercontent.com/lxgw/LxgwWenKai/b3c80faad2a95745a1733ca96efabf3c169b3746/fonts/TTF/LXGWWenKai-Regular.ttf",
+    "sha256": "9fe0868ce1910bfab748506c4d01015f257a1bcbc4ef08658b1744a6548ddc90"
+  },
+  {
+    "family": "Ma Shan Zheng",
+    "label": "马善政楷体",
+    "category": "手写",
+    "file": "mashanzheng.ttf",
+    "license": "mashanzheng-OFL.txt",
+    "min": 400,
+    "max": 400,
+    "source": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/mashanzheng/MaShanZheng-Regular.ttf",
+    "sha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb"
+  },
+  {
+    "family": "ZCOOL XiaoWei",
+    "label": "站酷小薇体",
+    "category": "展示",
+    "file": "zcoolxiaowei.ttf",
+    "license": "zcoolxiaowei-OFL.txt",
+    "min": 400,
+    "max": 400,
+    "source": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/zcoolxiaowei/ZCOOLXiaoWei-Regular.ttf",
+    "sha256": "a42b620140f493db42f741351dfbf343c0936d58588ee8004b8b2a218d997ff1"
+  }
+]

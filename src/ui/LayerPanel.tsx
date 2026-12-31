@@ -1,4 +1,5 @@
 import {
+  memo,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -28,6 +29,7 @@ import {
 } from 'lucide-react'
 import type { Actions, Layer, Privacy, RedactionLayer } from '../model'
 import { getAsset } from '../assets'
+import { observeThumbnail } from '../assets/preview'
 import { layerContent, redactionLayers } from '../core/references'
 import { useEditor } from '../core/store'
 import { effectNames, hasHiddenRedactions, layerActions } from './layerActions'
@@ -61,6 +63,16 @@ function dragTarget(e: PointerEvent) {
   if (id) return { id, above, header: !!row.dataset.group }
 }
 
+const LayerThumbnail = memo(function LayerThumbnail({ image }: { image: HTMLImageElement }) {
+  return (
+    <img
+      ref={(target) => (target ? observeThumbnail(image, target) : undefined)}
+      alt=""
+      draggable={false}
+    />
+  )
+})
+
 function thumbnail(layer: Layer) {
   if (hasHiddenRedactions(layer))
     return (
@@ -72,7 +84,7 @@ function thumbnail(layer: Layer) {
     case 'preset':
       return <LayoutDashboard className="ps-protected-icon" aria-label="多图预设" />
     case 'image':
-      return <img alt="" draggable={false} src={getAsset(content.value).image.src} />
+      return <LayerThumbnail image={getAsset(content.value).image} />
     case 'marker':
       return <MarkerDot {...content.value} />
     case 'annotation':
