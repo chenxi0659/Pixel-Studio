@@ -151,6 +151,101 @@ test('不足与超限均禁止导出，修正后可预览，形状和透明度�
   await expect(generate).toBeDisabled()
 })
 
+test('追加照片后按全部照片的序号定位坏图，清空重选后可继续', async ({ page }) => {
+  const { action, choose, dialog, error, generate, preview, save } = await open(page)
+  await generate.click()
+  await expect(save).toBeEnabled()
+  const invalid = { ...sources[1], name: '破损照片.png', buffer: Buffer.from('broken') }
+  await choose('导入照片', [sources[0], invalid, sources[2]])
+  await expect(dialog).toContainText('已导入 7 张')
+  await expect(preview).toHaveCount(0)
+  await generate.click()
+  await expect(error).toContainText('第 6 张照片「破损照片.png」读取失败')
+  await expect(save).toBeDisabled()
+  await action('清空照片').click()
+  await choose('导入照片', sources)
+  await generate.click()
+  await expect(save).toBeEnabled()
+  await expect(error).toHaveCount(0)
+})
+
+test('读取第二张时取消导入，保留上次预览，不发布半批照片或继续读取', async ({ page }) => {
+  const { action, dialog, generate, preview, save } = await open(page)
+  await generate.click()
+  await expect(save).toBeEnabled()
+  const original = await preview.getAttribute('src')
+  // Hold exactly one IPC response so the assertions do not depend on disk speed.
+  const batch = await page.evaluateHandle(() => {
+    const reads: string[] = []
+    let resume!: () => void
+    const pending = new Promise<void>((resolve) => {
+      resume = resolve
+    })
+    Object.assign(window, {
+      isTauri: true,
+      __TAURI_INTERNALS__: {
+        async invoke(command: string, { path }: { path: string }) {
+          if (command === 'plugin:dialog|open') return ['1.png', '2.png', '3.png']
+          if (command === 'plugin:fs|stat') return { isFile: true, size: 1 }
+          if (command !== 'plugin:fs|read_file') throw Error(command)
+          reads.push(path)
+          if (path === '2.png') await pending
+          return [1]
+        },
+      },
+    })
+    return { reads, resume }
+  })
+  await action('导入照片').click()
+  await expect.poll(() => batch.evaluate(({ reads }) => reads)).toEqual(['1.png', '2.png'])
+  await action('取消').click()
+  await batch.evaluate(({ resume }) => resume())
+  await expect(dialog.getByRole('status')).toContainText('已取消导入')
+  await expect(dialog).toContainText('已导入 4 张')
+  await expect(preview).toHaveAttribute('src', original!)
+  await expect(save).toBeEnabled()
+  expect(await batch.evaluate(({ reads }) => reads)).toEqual(['1.png', '2.png'])
+})
+
+test('原生保存期间阻止关闭、Esc 和二次导出，取消保存后可重试', async ({ page }) => {
+  const { action, dialog, generate, save, set } = await open(page)
+  await set('输出长边', 256)
+  await generate.click()
+  await expect(save).toBeEnabled()
+  const writer = await page.evaluateHandle(() => {
+    let finish!: (success: boolean) => void
+    const saving = new Promise<boolean>((resolve) => {
+      finish = resolve
+    })
+    const commands: string[] = []
+    Object.assign(window, {
+      isTauri: true,
+      __TAURI_INTERNALS__: {
+        async invoke(command: string) {
+          commands.push(command)
+          return commands.length === 1 ? saving : true
+        },
+      },
+    })
+    return { commands, finish }
+  })
+  await save.click()
+  await expect.poll(() => writer.evaluate(({ commands }) => commands)).toEqual(['save_png'])
+  await expect(action('关闭')).toBeDisabled()
+  await expect(action('取消')).toHaveCount(0)
+  await expect(save).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeVisible()
+  await writer.evaluate(({ finish }) => finish(false))
+  await expect(dialog.getByRole('status')).toContainText('已取消保存')
+  await save.click()
+  await expect(dialog.getByRole('status')).toContainText('已保存 PNG')
+  expect(await writer.evaluate(({ commands }) => commands)).toEqual(['save_png', 'save_png'])
+  await action('关闭').click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.locator('[data-layer]')).toHaveCount(0)
+})
+
 test('绘制中途取消后原文件可重试，128 列无缝导出 4096 × 2048', async ({ page }) => {
   await page.goto('/')
   const result = await page.evaluate(async () => {

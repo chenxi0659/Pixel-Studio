@@ -40,9 +40,14 @@ function browserFiles(list: ArrayLike<File> | null) {
   return files
 }
 
-async function nativeFiles(paths: string[], signal?: AbortSignal) {
+async function nativeFiles(
+  paths: string[],
+  signal?: AbortSignal,
+  checkTotal?: (bytes: number) => void,
+) {
   // Read sequentially to avoid buffering concurrent IPC responses for a large batch.
   const files: File[] = []
+  let bytes = 0
   for (const path of paths) {
     signal?.throwIfAborted()
     const name = path.split(/[\\/]/).pop() ?? ''
@@ -50,9 +55,12 @@ async function nativeFiles(paths: string[], signal?: AbortSignal) {
     signal?.throwIfAborted()
     if (!info.isFile) throw new Error('请选择图片文件，暂不支持文件夹。')
     const type = validateFile(name, info.size)
+    checkTotal?.(bytes + info.size)
     const data = await readFile(path)
     signal?.throwIfAborted()
     validateFile(name, data.byteLength)
+    bytes += data.byteLength
+    checkTotal?.(bytes)
     files.push(new File([data], name, { type }))
   }
   return files
@@ -61,13 +69,14 @@ async function nativeFiles(paths: string[], signal?: AbortSignal) {
 export async function pickImages(
   checkCount?: (count: number) => void,
   signal?: AbortSignal,
+  checkTotal?: (bytes: number) => void,
 ): Promise<File[]> {
   signal?.throwIfAborted()
   if (isTauri()) {
     const paths = await open({ multiple: true, filters: [{ name: '图片', extensions }] })
     signal?.throwIfAborted()
     if (paths?.length) checkCount?.(paths.length)
-    return nativeFiles(paths ?? [], signal)
+    return nativeFiles(paths ?? [], signal, checkTotal)
   }
 
   return new Promise((resolve, reject) => {
@@ -79,7 +88,9 @@ export async function pickImages(
       try {
         signal?.throwIfAborted()
         if (input.files?.length) checkCount?.(input.files.length)
-        resolve(browserFiles(input.files))
+        const files = browserFiles(input.files)
+        checkTotal?.(files.reduce((sum, file) => sum + file.size, 0))
+        resolve(files)
       } catch (error) {
         reject(error)
       }

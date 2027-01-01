@@ -1,4 +1,5 @@
-import { checkRasterSize } from '../memory'
+import { checkRasterSize, needsTiledPng, previewPixelBudget } from '../memory'
+import { tiledPng } from '../export/tiledPng'
 import { previewFile } from '../assets'
 import { shape } from '../render'
 import { matchTiles, type RGB } from './match'
@@ -41,12 +42,11 @@ function cover(
   ctx.drawImage(image, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h)
 }
 
-function clip(ctx: CanvasRenderingContext2D, mode: MosaicOptions['shape']) {
-  const { width: w, height: h } = ctx.canvas
+function clip(ctx: CanvasRenderingContext2D, mode: MosaicOptions['shape'], w: number, h: number) {
   ctx.translate(w / 2, h / 2)
   shape(ctx, mode, w, h)
   ctx.clip()
-  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.translate(-w / 2, -h / 2)
 }
 
 // Supersample each cell to include partial boundary cells, excluding transparent pixels.
@@ -83,10 +83,12 @@ function plan(image: HTMLImageElement, options: MosaicOptions, preview: boolean)
   if (rows > 128) throw Error('纵向超过 128 行，请降低列数或使用较宽的目标图片')
   const width = Math.max(1, Math.round(Math.min(1, ratio) * size))
   const height = Math.max(1, Math.round(Math.min(1, 1 / ratio) * size))
+  if (size > 0x7fffffff) throw Error('尺寸超出 PNG 格式范围')
+  checkRasterSize(width, height)
   const scale = preview ? Math.min(768 / size, 1) : 1
-  const w = Math.round(width * scale),
-    h = Math.round(height * scale)
-  if (w < columns || h < rows) throw Error('目标图片比例过窄，请减小密度或更换目标图')
+  const w = Math.max(columns, Math.round(width * scale)),
+    h = Math.max(rows, Math.round(height * scale))
+  if (width < columns || height < rows) throw Error('目标图片比例过窄，请减小密度或更换目标图')
   const ctx = surface(columns * 8, rows * 8, true)
   try {
     const { width: sw, height: sh } = ctx.canvas
@@ -114,9 +116,14 @@ function pause() {
 const samples = new WeakMap<File, { aspect: number; color: RGB }>()
 
 async function readPhoto<T>(file: File, index: number, read: Parameters<typeof previewFile<T>>[1]) {
+  let decoded = false
   try {
-    return await previewFile(file, read)
+    return await previewFile(file, (asset) => {
+      decoded = true
+      return read(asset)
+    })
   } catch (error) {
+    if (decoded && index < 0) throw error
     const name = index < 0 ? '目标图' : '第 ' + (index + 1) + ' 张照片'
     const reason = error instanceof Error ? error.message : String(error)
     throw Error(
@@ -164,7 +171,6 @@ export async function renderMosaic(
   progress('分析目标图片')
   const grid = await readPhoto(target, -1, async ({ image }) => plan(image, options, preview))
   const { w, h, rows, aspect } = grid
-  if (!preview) checkRasterSize(w, h)
   const colors: RGB[] = []
   const sample = surface(16, 16, true)
   try {
@@ -197,10 +203,12 @@ export async function renderMosaic(
   cells.forEach((source, index) => {
     if (source >= 0) groups[source].push(index)
   })
+  if (!preview && needsTiledPng(w, h))
+    return exportTiles(target, photos, options, grid, cells, groups, signal, progress)
   const ctx = surface(w, h)
   try {
     ctx.save()
-    clip(ctx, options.shape)
+    clip(ctx, options.shape, w, h)
     ctx.globalAlpha = opacity / 100
     // Decode one source at a time, render its crop once, then copy into integer
     // cell bounds in short batches. Memory does not grow with photo resolution × count.
@@ -254,5 +262,83 @@ export async function renderMosaic(
     return blob
   } finally {
     release(ctx)
+  }
+}
+
+// Scanline order revisits the same photo across many strips. Crop only the
+// chosen sources, once each, and share a bounded set of rasters across strips.
+async function exportTiles(
+  target: File,
+  photos: readonly File[],
+  options: MosaicOptions,
+  { w, h, rows, aspect }: ReturnType<typeof plan>,
+  cells: Int32Array,
+  groups: number[][],
+  signal: AbortSignal,
+  progress: (message: string) => void,
+) {
+  const { columns, opacity } = options
+  const used = groups.filter((group) => group.length).length
+  const tw = Math.ceil(w / columns),
+    th = Math.ceil(h / rows)
+  const scale = Math.min(1, Math.sqrt(previewPixelBudget() / (used * tw * th)))
+  const tiles = new Map<number, CanvasRenderingContext2D>()
+  const xEdges = Array.from({ length: columns + 1 }, (_, i) => Math.round((i * w) / columns))
+  const yEdges = Array.from({ length: rows + 1 }, (_, i) => Math.round((i * h) / rows))
+  try {
+    for (const [i, group] of groups.entries()) {
+      if (!group.length) continue
+      signal.throwIfAborted()
+      progress('准备照片 ' + (tiles.size + 1) + ' / ' + used)
+      const tile = surface(
+        Math.max(1, Math.floor(tw * scale)),
+        Math.max(1, Math.floor(th * scale)),
+        true,
+      )
+      tiles.set(i, tile)
+      await readPhoto(photos[i], i, async ({ image }) =>
+        cover(tile, image, 0, 0, tile.canvas.width, tile.canvas.height, aspect),
+      )
+      if (tile.isContextLost()) throw Error('照片缓存失效，请重新生成')
+    }
+    signal.throwIfAborted()
+    return await previewFile(target, async ({ image }) => {
+      const result = await tiledPng(
+        w,
+        h,
+        (ctx, x, y) => {
+          ctx.imageSmoothingQuality = 'high'
+          ctx.translate(-x, -y)
+          ctx.save()
+          clip(ctx, options.shape, w, h)
+          ctx.globalAlpha = opacity / 100
+          for (let row = 0; row < rows && yEdges[row] < y + ctx.canvas.height; row++) {
+            if (yEdges[row + 1] <= y) continue
+            for (let col = 0; col < columns && xEdges[col] < x + ctx.canvas.width; col++) {
+              if (xEdges[col + 1] <= x) continue
+              const id = cells[row * columns + col]
+              if (id < 0) continue
+              const tile = tiles.get(id)!
+              if (tile.isContextLost()) throw Error('照片缓存失效，请重新生成')
+              ctx.drawImage(
+                tile.canvas,
+                xEdges[col],
+                yEdges[row],
+                xEdges[col + 1] - xEdges[col],
+                yEdges[row + 1] - yEdges[row],
+              )
+            }
+          }
+          ctx.restore()
+          ctx.globalCompositeOperation = 'destination-in'
+          ctx.drawImage(image, 0, 0, w, h)
+        },
+        { signal, progress: (percent) => progress('分块导出 ' + percent + '% · ' + w + ' × ' + h) },
+      )
+      signal.throwIfAborted()
+      return result
+    })
+  } finally {
+    for (const tile of tiles.values()) release(tile)
   }
 }

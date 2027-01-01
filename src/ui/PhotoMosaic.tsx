@@ -11,7 +11,7 @@ const fields = [
   ['strength', '颜色匹配', 0, 100, '%'],
   ['maxUses', '每张使用上限', 0, 128 * 128, '次'],
   ['opacity', '不透明度', 0, 100, '%'],
-  ['size', '输出长边', 256, Number.MAX_SAFE_INTEGER, 'px'],
+  ['size', '输出长边', 256, 0x7fffffff, 'px'],
 ] as const
 
 const defaults: MosaicOptions = {
@@ -112,22 +112,27 @@ function Generator({
     try {
       if (action === 'target' || action === 'photos') {
         report('正在选择图片…')
-        const files = await pickImages((count) => {
-          report(action === 'photos' ? '正在读取 ' + count + ' 张照片…' : '正在读取目标图片…')
-          if (action === 'target' && count !== 1) throw Error('请只选择一张目标图片。')
-          if (action === 'photos' && photos.length + count > 500)
-            throw Error('照片总数不能超过 500 张。')
-        }, signal)
+        const files = await pickImages(
+          (count) => {
+            report(action === 'photos' ? '正在读取 ' + count + ' 张照片…' : '正在读取目标图片…')
+            if (action === 'target' && count !== 1) throw Error('请只选择一张目标图片。')
+            if (action === 'photos' && photos.length + count > 500)
+              throw Error('照片总数不能超过 500 张。')
+          },
+          signal,
+          action === 'photos'
+            ? (bytes) => {
+                if (photoBytes + bytes > 512 * 1024 * 1024)
+                  throw Error('照片合计不能超过 512 MiB。')
+              }
+            : undefined,
+        )
         if (signal.aborted || !files.length) {
           report('')
           return
         }
         if (action === 'target') setTarget(files[0])
-        else {
-          if (files.reduce((sum, file) => sum + file.size, photoBytes) > 512 * 1024 * 1024)
-            throw Error('照片合计不能超过 512 MiB。')
-          setPhotos([...photos, ...files])
-        }
+        else setPhotos([...photos, ...files])
         invalidate()
         return
       }
@@ -259,7 +264,8 @@ function Generator({
             </label>
           ))}
           <small>
-            颜色匹配越高，越优先选用近似色。使用上限填 0 可不限次数。按目标比例排布，最多 128 行。
+            匹配值越高，颜色越接近目标。上限 0 表示不限次数，最多 128
+            行。大图分块导出，按内存调整单格清晰度。
           </small>
         </fieldset>
       </div>

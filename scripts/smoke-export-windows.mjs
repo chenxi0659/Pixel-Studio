@@ -15,6 +15,7 @@ import { PNG } from 'pngjs'
 import { enterEditor } from '../tests/enterEditor.ts'
 
 // Native saves are the default. Never silently downgrade a failed disk check to an IPC check.
+const mosaic = process.argv[3] === '--mosaic'
 const layers = process.argv[3] === '--layers'
 const payloadOnly = process.argv[3] === '--payload-only'
 const autosave = process.argv[3] === '--autosave'
@@ -25,10 +26,10 @@ const restart = recent || materials || fonts
 if (
   process.platform !== 'win32' ||
   basename(process.argv[2] ?? '') !== 'pixel-studio.exe' ||
-  process.argv.length !== (layers || payloadOnly || autosave || restart ? 4 : 3)
+  process.argv.length !== (mosaic || layers || payloadOnly || autosave || restart ? 4 : 3)
 ) {
   throw Error(
-    'Usage: node scripts/smoke-export-windows.mjs path/to/pixel-studio.exe [--layers|--payload-only|--autosave|--recent|--materials|--fonts]',
+    'Usage: node scripts/smoke-export-windows.mjs path/to/pixel-studio.exe [--mosaic|--layers|--payload-only|--autosave|--recent|--materials|--fonts]',
   )
 }
 const executable = await realpath(process.argv[2])
@@ -486,6 +487,37 @@ async function verifyRecent(page, app, port, saved) {
   await checkMoved()
 }
 
+async function verifyMosaic(page, app, port) {
+  await page.getByRole('button', { name: '照片马赛克', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '照片马赛克' })
+  const click = (name) => dialog.getByRole('button', { name, exact: true }).click()
+  for (const [i, label] of ['选择目标图片', '导入照片'].entries()) {
+    const png = new PNG({ width: 64, height: 64 })
+    for (let j = 0; j < png.data.length; j += 4)
+      png.data.set(i ? [80, 90, 180, 255] : [250, 0, 0, 255], j)
+    const name = 'mosaic-input' + (i + 1) + '.png'
+    await writeFile(join(root, name), PNG.sync.write(png), { flag: 'wx' })
+    await click(label)
+    await native(app, port, name)
+    await expect(dialog).toContainText(i ? '已导入 1 张' : name)
+  }
+  await click('生成预览')
+  await expect(dialog.getByAltText('照片马赛克预览')).toBeVisible()
+  await click('导出 PNG')
+  await native(app, port, 'cancel-mosaic.png')
+  await expect(dialog).toContainText('已取消保存')
+  await expect(dialog.getByAltText('照片马赛克预览')).toBeVisible()
+  await click('导出 PNG')
+  await native(app, port, 'area.png')
+  await expect(dialog).toContainText('已保存 PNG')
+  const image = PNG.sync.read(await readOutput('area.png'))
+  expect([image.width, image.height]).toEqual([2048, 2048])
+  expect([...image.data.slice(0, 4)]).toEqual([80, 90, 180, 255])
+  await click('关闭')
+  await expect(page.locator('[data-layer]')).toHaveCount(0)
+  console.log('Native mosaic: close guard, cancel, retry and disk PNG pixels passed')
+}
+
 async function run(saved) {
   const restarting = !!saved
   await checkRoot()
@@ -520,6 +552,7 @@ async function run(saved) {
     await native(app, port)
     browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout })
     const page = await isolatedPage(browser, restarting)
+    if (mosaic) return await verifyMosaic(page, app, port)
     if (layers) return await verifyLayers(page,app,port)
     if (fonts) {
       const { verifyFonts } = await import('./smoke-fonts.mjs')

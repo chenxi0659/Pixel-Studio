@@ -29,11 +29,13 @@ if (!$env:PIXEL_SMOKE_OUTPUT) {
 $root = Get-Item -LiteralPath $env:TEMP
 if ($root.FullName -ne (Get-Location).Path -or $root.Name -cnotmatch '^pixel-export-[a-zA-Z0-9]{6}$' -or
     ($root.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
-    $env:PIXEL_SMOKE_OUTPUT -cnotmatch '\A(layers|(area|selection)\.(png|jpg|webp)|autosave-[ab]\.pixproj)\z') {
+    $env:PIXEL_SMOKE_OUTPUT -cnotmatch '\A(layers|cancel-mosaic\.png|mosaic-input[12]\.png|(area|selection)\.(png|jpg|webp)|autosave-[ab]\.pixproj)\z') {
     throw 'Unexpected export directory or filename'
 }
 $destination = Join-Path $root.FullName $env:PIXEL_SMOKE_OUTPUT
-if (Test-Path -LiteralPath $destination) { throw 'Refusing to replace a file' }
+if($env:PIXEL_SMOKE_OUTPUT -like 'mosaic-input*'){
+  if (!(Test-Path -LiteralPath $destination -PathType Leaf) -or ((Get-Item -LiteralPath $destination).Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Expected test input'}
+} elseif(Test-Path -LiteralPath $destination){throw 'Refusing to replace a file'}
 
 $folderMode = $env:PIXEL_SMOKE_OUTPUT -ceq 'layers'
 if ($folderMode) { New-Item -ItemType Directory -Path $destination -ErrorAction Stop | Out-Null }
@@ -109,19 +111,35 @@ public static class ExportDialog {
         var button = windows.SingleOrDefault(w => Matches(editor, w, "Button") && GetDlgCtrlID(w) == IDOK);
         if (button == IntPtr.Zero) return "Save button";
         if (folder && ReadEdit(editor, dialog) != "选择保存位置，将自动新建图层文件夹") return "layer folder picker";
+        var opening = Path.GetFileName(path).StartsWith("mosaic-input");
         var expected = "Pixel Studio" + Path.GetExtension(path);
         var edit = windows.SingleOrDefault(w => {
             if (!Matches(editor, w, "Edit")) return false;
             if (folder) return true; // Single visible Edit in the verified owned folder dialog.
             var initial = ReadEdit(editor, w);
+            if(opening) return initial.Length == 0;
             return initial == expected || initial == "Pixel Studio";
         });
         if (edit == IntPtr.Zero) return "filename edit with the expected default";
 
+        if (Path.GetFileName(path) == "cancel-mosaic.png") {
+            var owner = GetWindow(dialog, GW_OWNER);
+            var cancel = windows.SingleOrDefault(w => Matches(editor, w, "Button") && GetDlgCtrlID(w) == 2);
+            if (!Owns(editor, owner) || cancel == IntPtr.Zero || !IsChild(dialog, cancel))
+                return "owned cancel button";
+            // Request close on the isolated test editor while its native save is pending.
+            Send(editor, owner, 0x0010, null);
+            System.Threading.Thread.Sleep(300);
+            if (!Owns(editor, owner) || !Matches(editor, cancel, "Button") || !IsChild(dialog, cancel))
+                throw new InvalidOperationException("Editor closed during save");
+            Send(editor, cancel, BM_CLICK, null);
+            return null;
+        }
         Send(editor, edit, WM_SETTEXT, new StringBuilder(path));
         if (!Matches(editor, dialog, "#32770") || !Owns(editor, GetWindow(dialog, GW_OWNER)) ||
             !IsChild(dialog, edit) || !IsChild(dialog, button) || GetDlgCtrlID(button) != IDOK ||
-            !Matches(editor, button, "Button") || File.Exists(path) || Directory.Exists(path) != folder ||
+            !Matches(editor, button, "Button") || File.Exists(path) != opening ||
+            (opening && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) || Directory.Exists(path) != folder ||
             (folder && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) ||
             (File.GetAttributes(Path.GetDirectoryName(path)) & FileAttributes.ReparsePoint) != 0 ||
             ReadEdit(editor, edit) != path) {

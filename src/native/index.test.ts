@@ -254,6 +254,20 @@ describe('desktop boundary', () => {
     expect(native.stat).not.toHaveBeenCalled()
     expect(native.readFile).not.toHaveBeenCalled()
   })
+  it('checks optional generator budgets before each read and again if a file grew', async () => {
+    const check = (total: number) => {
+      if (total > 5) throw Error('合计超限')
+    }
+    native.open.mockResolvedValueOnce(['a.png', 'b.png']).mockResolvedValueOnce(['b.png'])
+    native.stat.mockResolvedValue({ size: 3, isFile: true })
+    native.readFile
+      .mockResolvedValueOnce(new Uint8Array(3))
+      .mockResolvedValueOnce(new Uint8Array(6))
+    await expect(pickImages(undefined, undefined, check)).rejects.toThrow('合计超限')
+    expect(native.readFile).toHaveBeenCalledTimes(1)
+    await expect(pickImages(undefined, undefined, check)).rejects.toThrow('合计超限')
+    expect(native.readFile).toHaveBeenCalledTimes(2)
+  })
   it('rejects an empty native file before reading', async () => {
     native.open.mockResolvedValueOnce(['photo.jpg'])
     native.stat.mockResolvedValueOnce({ size: 0, isFile: true })
