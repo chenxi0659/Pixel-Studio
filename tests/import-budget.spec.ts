@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+import { openArchive } from './budget-project'
 import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
 import { enterEditor } from './enterEditor'
@@ -195,4 +197,59 @@ test('2C 删图后第 80 步为文字输入，失焦才淘汰含原图的最后�
   expect(await liveImages(page)).toBe(1)
   await text.blur()
   expect(await liveImages(page)).toBe(0)
+})
+
+test('累计 1.32 亿像素的原图可拼图、保存并在空缓存中重新打开', async ({ page }) => {
+  test.setTimeout(90000)
+  await page.evaluate(async () => {
+    localStorage.setItem('pixel-studio:autosave-mode', 'off')
+    const canvas = document.createElement('canvas')
+    canvas.width = 4000
+    canvas.height = 3000
+    const ctx = canvas.getContext('2d')!
+    const files = new DataTransfer()
+    for (let i = 0; i < 11; i++) {
+      ctx.fillStyle = 'rgb(' + i * 20 + ',80,120)'
+      ctx.fillRect(0, 0, 4000, 3000)
+      const blob = await new Promise<Blob>((resolve, reject) =>
+        canvas.toBlob((b) => (b ? resolve(b) : reject()), 'image/jpeg'),
+      )
+      files.items.add(new File([blob], '原图' + i + '.jpg', { type: blob.type }))
+    }
+    canvas.width = canvas.height = 0
+    document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: files, bubbles: true }))
+  })
+  await expect(page.locator('[data-layer]')).toHaveCount(11, { timeout: 30000 })
+  await page.keyboard.press('Control+a')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('自动拼图').click()
+  await button('网格').click()
+  await button('应用拼图').click()
+  const originals = () =>
+    page.evaluate(async () => {
+      const path = '/src/assets/index.ts'
+      const { getAsset } = (await import(path)) as typeof import('../src/assets')
+      const store = '/src/core/store.ts'
+      const { useEditor } = (await import(store)) as typeof import('../src/core/store')
+      const project = useEditor.getState().project
+      const sizes = project.layers.map((l) => {
+        const { image } = getAsset(l.assetId!)
+        return image.naturalWidth * image.naturalHeight
+      })
+      return {
+        width: project.width,
+        ids: project.layers.map((l) => l.assetId),
+        pixels: sizes.reduce((a, b) => a + b, 0),
+      }
+    })
+  const before = await originals()
+  expect(new Set(before.ids).size).toBe(11)
+  expect(before.pixels).toBe(132000000)
+  expect(before.width).toBe(1056)
+  const saving = page.waitForEvent('download')
+  await page.keyboard.press('Control+s')
+  const bytes = await readFile(await (await saving).path())
+  await page.goto('about:blank')
+  await openArchive(page, bytes, 11)
+  expect(await originals()).toEqual(before)
 })

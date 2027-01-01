@@ -23,11 +23,6 @@ export function collect(keep: Set<string>) {
 }
 
 const maxBytes = 64 * 1024 * 1024
-function totalPixels() {
-  let count = 0
-  for (const { image } of assets.values()) count += image.naturalWidth * image.naturalHeight
-  return count
-}
 
 async function inspectFile(file: File) {
   if (!file.size || file.size > maxBytes) throw new Error('图片文件为空或超过 64 MiB')
@@ -45,15 +40,10 @@ async function inspectFile(file: File) {
   return { id, buffer }
 }
 
-async function decodeAsset(
-  file: File,
-  id: string,
-  buffer: ArrayBuffer,
-  cachedPixels: number,
-): Promise<Asset> {
+async function decodeAsset(file: File, id: string, buffer: ArrayBuffer): Promise<Asset> {
   function checkPixels(pixels: number) {
-    if (!pixels || pixels > 48e6 || cachedPixels + pixels > 128e6)
-      throw new Error('超过图片内存限制（单张 4800 万，总计含历史 1.28 亿像素）')
+    if (!pixels || pixels > 48e6)
+      throw new Error('图片尺寸无效或超过单张 4800 万像素上限')
   }
   let dimensions
   try {
@@ -81,7 +71,7 @@ export async function previewFile<T>(file: File, preview: (asset: Asset) => Prom
   if (!validAssetName(file.name) || !validAssetMime(file.type)) throw Error('图片文件名或类型无效')
   const { id, buffer } = await inspectFile(file)
   const copy = new File([buffer], file.name, { type: file.type })
-  const asset = await decodeAsset(copy, id, buffer, totalPixels())
+  const asset = await decodeAsset(copy, id, buffer)
   try {
     return await preview(asset)
   } finally {
@@ -98,7 +88,6 @@ export async function prepareProjectAssets(files: ReadonlyMap<string, File>) {
       if (assets.get(id)?.image !== image) URL.revokeObjectURL(image.src)
     staged.clear()
   }
-  let pixels = totalPixels()
   try {
     for (const [expected, file] of files) {
       const { id, buffer } = await inspectFile(file)
@@ -109,8 +98,7 @@ export async function prepareProjectAssets(files: ReadonlyMap<string, File>) {
         staged.set(id, { ...loaded, file })
         continue
       }
-      const asset = await decodeAsset(file, id, buffer, pixels)
-      pixels += asset.image.naturalWidth * asset.image.naturalHeight
+      const asset = await decodeAsset(file, id, buffer)
       staged.set(id, asset)
     }
   } catch (error) {
@@ -136,7 +124,7 @@ export async function importLayer(
     // A browser File can lose its backing path. Keep the exact bytes already hashed,
     // including when a later insertion reuses the image from the redo branch.
     const copy = new File([buffer], name, { type: validAssetMime(file.type) ? file.type : '' })
-    assets.set(assetId, await decodeAsset(copy, assetId, buffer, totalPixels()))
+    assets.set(assetId, await decodeAsset(copy, assetId, buffer))
   }
   const { naturalWidth: w, naturalHeight: h } = getAsset(assetId).image
   const scale = Math.min(maxScale, project.width / w, project.height / h)
