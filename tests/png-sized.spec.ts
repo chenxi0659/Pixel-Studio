@@ -223,3 +223,35 @@ test('超大 PNG 可在分块合成时取消，保留设置并可重新导出', 
   await button(page, '1×').click()
   await download(page, 320, 160)
 })
+
+test('分块剔除保留心形顶部超出图片矩形的曲线', async ({ page }) => {
+  await seed(page)
+  const alpha = await page.evaluate(async () => {
+    const renderer = '/tests/renderer.ts'
+    const { renderPng, useEditor } = (await import(renderer)) as typeof import('./renderer')
+    const project = useEditor.getState().project
+    // The nominal top is 517. The left lobe extends into the strip above y=512.
+    const blob = await renderPng({
+      ...project,
+      width: 500,
+      height: 17000,
+      layers: [
+        {
+          ...project.layers[0],
+          x: 250,
+          y: 5517,
+          width: 300,
+          height: 10000,
+          mask: 'heart',
+          innerZoom: 1.2,
+        },
+      ],
+    })
+    const sample = await createImageBitmap(blob, 169, 507, 1, 1)
+    const ctx = new OffscreenCanvas(1, 1).getContext('2d')!
+    ctx.drawImage(sample, 0, 0)
+    sample.close()
+    return ctx.getImageData(0, 0, 1, 1).data[3]
+  })
+  expect(alpha).toBe(255)
+})

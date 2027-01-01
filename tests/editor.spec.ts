@@ -231,6 +231,10 @@ test.describe('1B import and layer controls', () => {
   }) => {
     await page.goto('/')
     await enterEditor(page)
+    // Keep Playwright's interception active between both opens. Otherwise Edge
+    // can dispatch cancel on the second input before the new listener is armed.
+    let openings = 0
+    page.on('filechooser', () => openings++)
     await choose(page, solid('header.png', 48, 24, 0))
     const rail = page.getByRole('complementary', { name: '工具栏' })
     const remove = page.locator('.ps-layers button[aria-label^="删除图层"]')
@@ -252,6 +256,7 @@ test.describe('1B import and layer controls', () => {
     await expect(page.locator('[data-layer]')).toHaveCount(2)
     await expect(rail.getByRole('button', { name: /文字/ })).toBeVisible()
     await expect(rail.getByRole('button', { name: /导入/ })).toHaveCount(0)
+    expect(openings).toBe(2)
   })
 
   test('the layer heading owns the only delete button and the panel has no add-text action', async ({

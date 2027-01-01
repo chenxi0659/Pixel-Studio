@@ -10,15 +10,17 @@ import { createServer } from 'vite'
 import { PNG } from 'pngjs'
 import { enterEditor } from '../tests/enterEditor.ts'
 
-// Run from the repo root: node scripts/perf-editor.mjs [source tree]
+// Run from the repo root: node --expose-gc scripts/perf-editor.mjs [source tree] [--collage]
 // This uses a new temporary Edge profile and only the PIDs returned by that browser's CDP.
-const root = resolve(process.argv[2] ?? '.')
+const collage = process.argv.includes('--collage')
+const source = process.argv.slice(2).find((arg) => arg !== '--collage')
+const root = resolve(source ?? '.')
 const reports = resolve('.tools/8perf')
 await mkdir(reports, { recursive: true })
 process.chdir(root)
 const stamp = new Date().toISOString().replaceAll(':', '-')
 const log = resolve(reports, stamp + '.json')
-const result = { stamp, samples: [], cycles: [], errors: [] }
+const result = { stamp, collage, samples: [], cycles: [], errors: [] }
 const mib = (n) => Math.round(n / 1048576)
 const ms = (v) => Math.round(v * 10) / 10
 function guard(limit = 1536) {
@@ -38,7 +40,7 @@ const server = await createServer({
     fs: { allow: [root, resolve(reports, '../../node_modules'), reports] },
   },
 })
-let browser, meter, sampling, monitorError
+let browser, meter, sampling, monitorError, pending
 try {
   await server.listen()
   browser = await chromium.launch({ channel: 'msedge' })
@@ -46,7 +48,7 @@ try {
   const cdp = await browser.newBrowserCDPSession()
   // Sample private committed bytes as well as working set (may double-count shared pages).
   // Reuse one PowerShell process to avoid launching a shell during every rendered frame.
-  if (process.platform === 'win32') {
+  function startMeter() {
     meter = spawn(
       'powershell.exe',
       [
@@ -57,17 +59,28 @@ try {
       ],
       { windowsHide: true, stdio: ['pipe', 'pipe', 'inherit'] },
     )
+    const child = meter
+    child.stdin.on('error', () => child.stdout.destroy())
+    return createInterface({ input: meter.stdout })[Symbol.asyncIterator]()
   }
-  const lines = meter && createInterface({ input: meter.stdout })[Symbol.asyncIterator]()
-  let phase = 'startup',
-    pending
+  let lines = process.platform === 'win32' ? startMeter() : null
+  let phase = 'startup'
   async function collect() {
     guard()
     const point = { phase, t: ms(performance.now()), freeMiB: mib(freemem()) }
     if (meter) {
       const { processInfo } = await cdp.send('SystemInfo.getProcessInfo')
-      meter.stdin.write(processInfo.map((x) => x.id).join(',') + '\n')
-      const { value } = await lines.next()
+      const query = processInfo.map((x) => x.id).join(',') + '\n'
+      meter.stdin.write(query)
+      let { value } = await lines.next()
+      if (!value) {
+        // A transient sampler exit must not discard a multi-round recording.
+        meter.stdin.end()
+        lines = startMeter()
+        meter.stdin.write(query)
+        value = (await lines.next()).value
+        point.samplerRestarted = true
+      }
       assert(value, 'Edge memory sampler stopped before returning a measurement')
       const [ws, pb, count] = value.split(',').map(Number)
       assert(count && ws && pb, 'Cannot read isolated Edge process memory')
@@ -111,7 +124,7 @@ try {
   await idle()
   await checkpoint('start')
   sampling = setInterval(sample, 250)
-  for (let round = 1; round <= 2; round++) {
+  for (let round = 1; round <= (collage ? 10 : 2); round++) {
     const cycle = { round, exports: [] }
     result.cycles.push(cycle)
     // Four distinct, real 3840×2160 images. Leave one original on the board as the output reference.
@@ -181,9 +194,9 @@ try {
       }
     })
     assert(cycle.thumbnails.loaded > 0)
-    if (!process.argv[2]) assert(cycle.thumbnails.maxWidth <= 72)
+    if (!source) assert(cycle.thumbnails.maxWidth <= 72)
     await checkpoint(round + ' pan')
-    const frames = await page.evaluate(async () => {
+    const frames = await page.evaluate(async (zoom) => {
       const { useEditor: e } = await import('/tests/renderer.ts')
       const initial = e.getState().view
       const next = () => new Promise((r) => requestAnimationFrame(r))
@@ -192,6 +205,7 @@ try {
       for (let i = 0; i < 72; i++) {
         e.getState().setView({
           ...initial,
+          zoom: initial.zoom * (zoom ? 1 + 0.35 * Math.sin(i / 18) : 1),
           x: initial.x + Math.sin(i / 11) * 80,
           y: initial.y + Math.cos(i / 9) * 30,
         })
@@ -201,7 +215,7 @@ try {
       }
       e.getState().setView(initial)
       return samples
-    })
+    }, collage)
     frames.sort((a, b) => a - b)
     cycle.frameMs = {
       median: ms(frames[29]),
@@ -239,11 +253,28 @@ try {
       if (project.layers.length !== 4) throw Error('Batch undo failed')
       patchMany(Object.fromEntries(project.layers.slice(1).map((l) => [l.id, { visible: false }])))
     })
+    if (collage) {
+      await checkpoint(round + ' reopen')
+      page.once('dialog', (dialog) => dialog.accept())
+      await page.keyboard.press('Control+n')
+      await expect(page.locator('[data-layer]')).toHaveCount(0)
+      await idle()
+      start = performance.now()
+      const chooser = page.waitForEvent('filechooser')
+      await page.keyboard.press('Control+o')
+      await (
+        await chooser
+      ).setFiles({ name: 'stress.pixproj', mimeType: 'application/zip', buffer: bytes })
+      await expect(page.locator('[data-layer]')).toHaveCount(300)
+      await idle()
+      cycle.reopenMs = ms(performance.now() - start)
+    }
     for (const [name, width, height] of [
       ['4K', 3840, 2160],
       ['8K', 7680, 4320],
     ]) {
       await checkpoint(round + ' ' + name)
+      if (name === '8K' && mib(freemem()) < 2048) await delay(3000)
       guard(name === '8K' ? 2048 : 1536)
       await button('导出 PNG').click()
       await button(name).click()
@@ -255,19 +286,13 @@ try {
       const elapsed = ms(performance.now() - start)
       await idle()
       guard()
-      const image = PNG.sync.read(data)
-      assert.deepEqual([image.width, image.height], [width, height])
-      for (const [x, rgb] of [
-        [width / 4, [18, 52, 86, 255]],
-        [(width * 3) / 4, [220, 110, 35, 255]],
-      ]) {
-        const i = (width * (height / 2) + x) * 4
-        assert.deepEqual([...image.data.subarray(i, i + 4)], rgb)
-      }
+      verifyOutput(data, width, height)
+      // Only release the Node test runner's PNG buffers. Never force GC in Edge.
+      globalThis.gc?.()
       cycle.exports.push({ name, elapsed, bytes: data.length })
     }
     await checkpoint(round + ' clear')
-    page.once('dialog', (dialog) => dialog.accept())
+    if (!collage) page.once('dialog', (dialog) => dialog.accept())
     await page.keyboard.press('Control+n')
     await expect(page.locator('[data-layer]')).toHaveCount(0)
     await idle()
@@ -287,9 +312,27 @@ try {
   result.passed = true
 } finally {
   clearInterval(sampling)
+  await pending
   meter?.stdin.end()
   await browser?.close()
   await server.close()
   await writeFile(log, JSON.stringify(result, null, 2))
   console.log(log)
+}
+
+function verifyOutput(data, width, height) {
+  const image = PNG.sync.read(data)
+  assert.deepEqual([image.width, image.height], [width, height])
+  for (const [x, rgb] of collage
+    ? [
+        [(width * 72) / 3840, [18, 52, 86, 255]],
+        [(width * 120) / 3840, [220, 110, 35, 255]],
+      ]
+    : [
+        [width / 4, [18, 52, 86, 255]],
+        [(width * 3) / 4, [220, 110, 35, 255]],
+      ]) {
+    const i = (width * (collage ? (height * 27) / 2160 : height / 2) + x) * 4
+    assert.deepEqual([...image.data.subarray(i, i + 4)], rgb)
+  }
 }

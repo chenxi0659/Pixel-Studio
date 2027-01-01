@@ -576,19 +576,35 @@ export function mountWorkspace(host: HTMLDivElement, setMissingLayer: (missing: 
   }
   canvas.upperCanvasEl.addEventListener('pointerdown', choose, true)
   const unsubscribe = useEditor.subscribe(sync)
+  let resolution: MediaQueryList | undefined
+  let appliedRatio = 0
+  function checkResolution() {
+    if (window.devicePixelRatio !== appliedRatio) resize()
+  }
   function resize() {
     const width = host.clientWidth,
       height = host.clientHeight
     if (!width || !height) return
-    config.devicePixelRatio = window.devicePixelRatio
+    const ratio = window.devicePixelRatio
+    const sizeChanged = !appliedRatio || width !== canvas.width || height !== canvas.height
+    if (ratio !== appliedRatio) {
+      // Moving between monitors can leave the CSS viewport unchanged. Track the
+      // current resolution and refresh Fabric's cached DPR before resizing.
+      resolution?.removeEventListener('change', checkResolution)
+      resolution = window.matchMedia(`(resolution: ${ratio}dppx)`)
+      resolution.addEventListener('change', checkResolution)
+      appliedRatio = config.devicePixelRatio = ratio
+    } else if (!sizeChanged) return
     canvas.setDimensions({ width, height })
-    setViewportSize(width, height)
+    if (sizeChanged) setViewportSize(width, height)
   }
   sync(useEditor.getState())
   resize()
   const observer = new ResizeObserver(resize)
   observer.observe(host)
   window.addEventListener('resize', resize)
+  window.addEventListener('focus', checkResolution)
+  host.addEventListener('pointerdown', checkResolution, true)
   return () => {
     window.removeEventListener('keydown', interrupt, true)
     unsubscribe()
@@ -605,6 +621,9 @@ export function mountWorkspace(host: HTMLDivElement, setMissingLayer: (missing: 
     detachGestures()
     detachContext()
     window.removeEventListener('resize', resize)
+    window.removeEventListener('focus', checkResolution)
+    host.removeEventListener('pointerdown', checkResolution, true)
+    resolution?.removeEventListener('change', checkResolution)
     observer.disconnect()
     syncing = true
     void canvas.dispose()

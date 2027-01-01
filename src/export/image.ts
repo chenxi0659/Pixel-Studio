@@ -3,7 +3,8 @@ import { tiledPng, type ExportTask } from './tiledPng'
 import { ensureProjectFonts } from '../fonts'
 import { drawProject } from '../composite'
 import type { ExportOptions, Project } from '../model'
-import { resolveRedaction } from '../core/references'
+import { rotatedHalfExtents, rotation } from '../core/bounds'
+import { isImageLayer, resolveRedaction } from '../core/references'
 import { defaultQuality, exportFormats } from './formats'
 import { exportGeometry } from './geometry'
 import { exportSelection, hiddenCoverError } from './selection'
@@ -32,6 +33,21 @@ export async function renderImage(
   const { name, mime } = exportFormats[format]
   const { width, height } = options
   checkRasterSize(width, height)
+  const tiled = format === 'png' && needsTiledPng(width, height)
+  // Compute conservative output bounds once, after the full privacy check.
+  // Custom mask curves and inner zoom may extend beyond the nominal frame.
+  // Shadows, presets and other content can paint beyond that frame.
+  const bounds = tiled
+    ? project.layers.map((layer) => {
+        if (!isImageLayer(layer) || layer.decoration || layer.mask) return null
+        const half = rotatedHalfExtents(layer.width, layer.height, 0, rotation(layer.rotation))
+        const cx = left + (layer.x - source.x) * scaleX
+        const cy = top + (layer.y - source.y) * scaleY
+        const dx = half.x * scaleX + 2
+        const dy = half.y * scaleY + 2
+        return { left: cx - dx, right: cx + dx, top: cy - dy, bottom: cy + dy }
+      })
+    : null
   function draw(ctx: CanvasRenderingContext2D, x = 0, y = 0) {
     if (format === 'jpeg') {
       // Flatten the entire output, including any bars outside the content clip.
@@ -47,9 +63,21 @@ export async function renderImage(
     const e = left - x - source.x * scaleX
     const f = top - y - source.y * scaleY
     ctx.setTransform(scaleX, 0, 0, scaleY, e, f)
-    drawProject(ctx, project, { a: scaleX, d: scaleY, e, f })
+    const layers = bounds
+      ? project.layers.filter((_, i) => {
+          const b = bounds[i]
+          return (
+            !b ||
+            (b.right >= x &&
+              b.bottom >= y &&
+              b.left <= x + ctx.canvas.width &&
+              b.top <= y + ctx.canvas.height)
+          )
+        })
+      : project.layers
+    drawProject(ctx, { ...project, layers }, { a: scaleX, d: scaleY, e, f })
   }
-  if (format === 'png' && needsTiledPng(width, height)) return tiledPng(width, height, draw, task)
+  if (tiled) return tiledPng(width, height, draw, task)
   const canvas = document.createElement('canvas')
   try {
     canvas.width = options.width
