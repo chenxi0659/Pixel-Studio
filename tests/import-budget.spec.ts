@@ -46,10 +46,10 @@ async function importAboveText(page: Page) {
   return text
 }
 
-test('2A 外部粘贴逐张与整批限额都先于读取，不访问系统剪贴板', async ({ page }) => {
+test('2A 外部粘贴整批排除空文件后再读取，不访问系统剪贴板', async ({ page }) => {
   for (const [sizes, notice] of [
-    [[1, 65], '64 MiB'],
-    [[64, 64, 64, 64, 1], '256 MiB'],
+    [[0], '文件为空'],
+    [[257, 0], '文件为空'],
   ] as const) {
     const reads = await page.evaluate(async (sizes) => {
       let reads = 0
@@ -70,15 +70,14 @@ test('2A 外部粘贴逐张与整批限额都先于读取，不访问系统剪�
   }
 })
 
-test('2A 后一张越过单图像素上限，整批回收后可重新导入', async ({ page }) => {
+test('2A 后一张图片尺寸无效，整批回收后可重新导入', async ({ page }) => {
   const large = Buffer.from(png)
   // Exercise the dimension check before decode without allocating a large bitmap.
-  large.writeUInt32BE(8000, 16)
-  large.writeUInt32BE(6001, 20)
+  large.writeUInt32BE(0, 16)
   const pending = page.waitForEvent('filechooser')
   await page.keyboard.press('Control+i')
-  await (await pending).setFiles([image, { ...image, name: '超限.png', buffer: large }])
-  await expect(page.locator('.notice')).toContainText('4800 万')
+  await (await pending).setFiles([image, { ...image, name: '坏图.png', buffer: large }])
+  await expect(page.locator('.notice')).toContainText('坏图.png')
   await expect(page.locator('[data-layer]')).toHaveCount(0)
   await expect(page.getByRole('button', { name: '撤销 (Ctrl+Z)' })).toBeDisabled()
   expect(await liveImages(page)).toBe(0)
@@ -96,7 +95,10 @@ test('2A 新建后仅由内部剪贴板持有的原图在替换快照时释放',
   await expect(page.locator('[data-active=true]')).toContainText('样图.png')
   const copy = () =>
     page.evaluate(() => {
-      const event = new ClipboardEvent('copy', { cancelable: true, clipboardData: new DataTransfer() })
+      const event = new ClipboardEvent('copy', {
+        cancelable: true,
+        clipboardData: new DataTransfer(),
+      })
       window.dispatchEvent(event)
       return event.defaultPrevented
     })
@@ -141,7 +143,9 @@ test('2D 保存结算文字后下载失败，清理失效的重做素材且输�
       }
       return create(blob)
     }
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, cancelable: true }))
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 's', ctrlKey: true, cancelable: true }),
+    )
   })
   await expect(page.locator('.notice')).toContainText('测试拒绝下载')
   await expect(page.getByRole('button', { name: '重做 (Ctrl+Y)' })).toBeDisabled()
@@ -156,22 +160,25 @@ test('2C 输入中拖入新图片，解码前释放已截断重做分支的素�
   await text.fill('拖放时结束输入')
   await expect(text).toBeFocused()
   expect(await liveImages(page)).toBe(1)
-  const liveBeforeDecode = await page.evaluate(async (bytes) => {
-    const create = URL.createObjectURL
-    const count = new Promise<number | undefined>((resolve) => {
-      URL.createObjectURL = (file) => {
-        if (file instanceof File && file.name === '新图.png') {
-          URL.createObjectURL = create
-          resolve((window as Window & { live?: Set<string> }).live?.size)
+  const liveBeforeDecode = await page.evaluate(
+    async (bytes) => {
+      const create = URL.createObjectURL
+      const count = new Promise<number | undefined>((resolve) => {
+        URL.createObjectURL = (file) => {
+          if (file instanceof File && file.name === '新图.png') {
+            URL.createObjectURL = create
+            resolve((window as Window & { live?: Set<string> }).live?.size)
+          }
+          return create(file)
         }
-        return create(file)
-      }
-    })
-    const dataTransfer = new DataTransfer()
-    dataTransfer.items.add(new File([new Uint8Array(bytes)], '新图.png', { type: 'image/png' }))
-    window.dispatchEvent(new DragEvent('drop', { dataTransfer, cancelable: true }))
-    return count
-  }, [...PNG.sync.write(new PNG({ width: 3, height: 2 }))])
+      })
+      const dataTransfer = new DataTransfer()
+      dataTransfer.items.add(new File([new Uint8Array(bytes)], '新图.png', { type: 'image/png' }))
+      window.dispatchEvent(new DragEvent('drop', { dataTransfer, cancelable: true }))
+      return count
+    },
+    [...PNG.sync.write(new PNG({ width: 3, height: 2 }))],
+  )
   await expect(page.locator('[data-active=true]')).toContainText('新图.png')
   expect(liveBeforeDecode).toBe(0)
   expect(await liveImages(page)).toBe(1)
@@ -199,18 +206,26 @@ test('2C 删图后第 80 步为文字输入，失焦才淘汰含原图的最后�
   expect(await liveImages(page)).toBe(0)
 })
 
-test('累计 1.32 亿像素的原图可拼图、保存并在空缓存中重新打开', async ({ page }) => {
+test('单张 5000 万、累计 1.32 亿像素的原图可拼图、保存并在空缓存中重新打开', async ({ page }) => {
   test.setTimeout(90000)
+  // Preferences are read once on startup. Apply before creating the large batch.
+  await page.evaluate(() => localStorage.setItem('pixel-studio:autosave-mode', 'off'))
+  await page.reload()
+  await enterEditor(page)
+  await expect(page.locator('.ps-shell')).toHaveAttribute('aria-busy', 'false')
   await page.evaluate(async () => {
-    localStorage.setItem('pixel-studio:autosave-mode', 'off')
     const canvas = document.createElement('canvas')
-    canvas.width = 4000
-    canvas.height = 3000
+    canvas.width = 10000
+    canvas.height = 5000
     const ctx = canvas.getContext('2d')!
     const files = new DataTransfer()
     for (let i = 0; i < 11; i++) {
+      if (i === 1) {
+        canvas.width = 4100
+        canvas.height = 2000
+      }
       ctx.fillStyle = 'rgb(' + i * 20 + ',80,120)'
-      ctx.fillRect(0, 0, 4000, 3000)
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
       const blob = await new Promise<Blob>((resolve, reject) =>
         canvas.toBlob((b) => (b ? resolve(b) : reject()), 'image/jpeg'),
       )
@@ -239,11 +254,13 @@ test('累计 1.32 亿像素的原图可拼图、保存并在空缓存中重新�
       return {
         width: project.width,
         ids: project.layers.map((l) => l.assetId),
+        largest: Math.max(...sizes),
         pixels: sizes.reduce((a, b) => a + b, 0),
       }
     })
   const before = await originals()
   expect(new Set(before.ids).size).toBe(11)
+  expect(before.largest).toBe(50000000)
   expect(before.pixels).toBe(132000000)
   expect(before.width).toBe(1056)
   const saving = page.waitForEvent('download')

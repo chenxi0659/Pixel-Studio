@@ -3,7 +3,14 @@ import { createHash } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { collect, getAsset, importLayer } from '../assets'
 import type { Project } from '../model'
-import { decodeArchive, encodeArchive, MAX_MANIFEST_BYTES } from './archive'
+import {
+  archiveLayout,
+  createArchiveWriter,
+  decodeArchive,
+  encodeArchive,
+  MAX_ARCHIVE_BYTES,
+  MAX_MANIFEST_BYTES,
+} from './archive'
 import { captureProject, encodeProject, prepareProject } from './index'
 import { packProject, prepareManifest, type ProjectSnapshot } from './pack'
 
@@ -46,12 +53,12 @@ function mockDecode() {
 it('rejects an oversized combined project before reading any image data', () => {
   const files = Array.from({ length: 4 }, (_, index) => ({
     id: String(index).repeat(64),
-    file: Object.defineProperty(new File([], '合成.png'), 'size', { value: 64 * 1024 * 1024 - 1 }),
+    file: Object.defineProperty(new File([], '合成.png'), 'size', { value: 1024 ** 3 - 1 }),
   }))
   const ids = files.map(({ id }) => id)
   const smaller = { project: pictures(ids.slice(0, 3)), files: files.slice(0, 3) }
   expect(() => prepareManifest(smaller)).not.toThrow()
-  expect(() => prepareManifest({ project: pictures(ids), files })).toThrow('256 MiB')
+  expect(() => prepareManifest({ project: pictures(ids), files })).toThrow('ZIP32')
 })
 
 describe.each([false, true])('snapshot files (compact V1: %s)', (compact) => {
@@ -164,14 +171,13 @@ describe.each([false, true])('snapshot files (compact V1: %s)', (compact) => {
     const raw = new TextDecoder().decode(snapshot.original!.manifest)
     snapshot.original!.manifest = new TextEncoder().encode(raw.padEnd(MAX_MANIFEST_BYTES + 1))
     const read = vi.spyOn(snapshot.files[0].file, 'arrayBuffer')
-    await expect(packProject(snapshot)).rejects.toThrow('4 MiB')
+    await expect(packProject(snapshot)).rejects.toThrow('清单条目大小')
     expect(read).not.toHaveBeenCalled()
   })
 
   it.each([
-    [1, 64 * 1024 * 1024 + 1, '条目大小'],
-    [4, 64 * 1024 * 1024, '256 MiB'],
-    [1026, 1, '条目数量'],
+    [1, MAX_ARCHIVE_BYTES + 1, '条目大小'],
+    [4, 1024 ** 3, 'ZIP32'],
   ] as const)('preflights %i compact assets of %i bytes', async (count, size, error) => {
     const read = vi.fn()
     const files = Array.from({ length: count }, (_, i) => ({
@@ -264,3 +270,27 @@ it('opens a legacy V1 archive, keeps its pixels, and writes a V2 archive on resa
   const reopened = await prepareProject(saved)
   expect(reopened.project).toEqual(opened.project)
 })
+
+it('enforces the ZIP32 entry count without allocating image data', () => {
+  const entries = new Map([['project.json', { byteLength: 1 }]])
+  for (let i = 1; i < 0xfffe; i++) {
+    entries.set('assets/' + i.toString(16).padStart(64, '0'), { byteLength: 1 })
+  }
+  expect(() => archiveLayout(entries)).not.toThrow()
+  entries.set('thumbnail.webp', { byteLength: 1 })
+  expect(() => archiveLayout(entries)).toThrow('条目数量')
+})
+
+it('copies each source immediately and checks the planned entry sizes and completeness', () => {
+  const writer = createArchiveWriter(new Map([['project.json', { byteLength: 1 }]]))
+  expect(() => writer.finish()).toThrow('不完整')
+  expect(() => writer.append('project.json', new Uint8Array(2))).toThrow('不符')
+  const bytes = Uint8Array.of(7)
+  writer.append('project.json', bytes)
+  bytes[0] = 9
+  expect(() => writer.append('project.json', bytes)).toThrow('不符')
+  expect(decodeArchive(writer.finish()).get('project.json')).toEqual(Uint8Array.of(7))
+})
+
+// Simulate a small container for failure and rollback coverage without allocating GiBs.
+vi.mock('./limits', () => ({ MAX_MANIFEST_BYTES: 4 * 1024 * 1024, MAX_LAYERS: 10_000 }))

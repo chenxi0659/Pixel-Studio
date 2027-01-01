@@ -1,3 +1,4 @@
+import { previewPixelBudget } from './memory'
 import { normalizeAdjustments } from './adjustments'
 import { colorTemperatureFilter } from './colorTemperature'
 import { sharpenFilter } from './detailFilter'
@@ -153,7 +154,7 @@ export function protectedSource(
     ctx.clearRect(0, 0, w, h)
   } else {
     drop(id)
-    while (cache.size && (pixels + w * h > 48e6 || cache.size >= 12))
+    while (cache.size && (pixels + w * h > previewPixelBudget() * 2 || cache.size >= 12))
       drop(cache.keys().next().value!)
     ctx = surface(w, h)
   }

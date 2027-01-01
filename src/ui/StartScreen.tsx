@@ -97,7 +97,6 @@ function NewCanvas({
     type: 'number',
     required: true,
     min: 1,
-    max: 8192,
     'aria-invalid': !!error,
     'aria-describedby': error ? 'ps-start-size-error' : undefined,
   }

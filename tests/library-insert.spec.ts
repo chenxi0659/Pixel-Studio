@@ -161,7 +161,7 @@ test('5A 清单超限在素材库内提示，保留选中图层、撤销和重�
   const dialog = await library(page)
   await insertFilm(page)
   await expect(dialog.getByRole('alert')).toBeVisible()
-  await expect(dialog.getByRole('alert')).toContainText('4 MiB')
+  await expect(dialog.getByRole('alert')).toContainText('清单条目大小')
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
   await expect(page.locator('[data-layer]')).toHaveCount(2)

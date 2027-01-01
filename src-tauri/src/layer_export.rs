@@ -8,7 +8,7 @@ use std::{
     sync::Mutex,
 };
 
-const LIMIT: usize = 10_000;
+const NAME_ATTEMPTS: usize = 10_000;
 const FOLDER: &str = "Pixel Studio 图层";
 const EXPIRED: &str = "图层导出凭据已失效，请重新选择文件夹";
 
@@ -33,8 +33,8 @@ impl LayerExport {
         count: usize,
         choose: impl FnOnce() -> Result<Option<PathBuf>, String>,
     ) -> Result<Option<(String, PathBuf)>, String> {
-        if !(1..=LIMIT).contains(&count) {
-            return Err("每次只能导出 1 至 10,000 个图层".into());
+        if count == 0 {
+            return Err("请至少选择一个图层".into());
         }
         let seed = RandomState::new();
         let token = format!("{:016x}{:016x}", seed.hash_one(0u8), seed.hash_one(1u8));
@@ -231,7 +231,7 @@ impl Folder {
         if parent.canonicalize()? != parent {
             return Err(io::Error::other("请选择不含链接的本地文件夹"));
         }
-        for n in 1..=LIMIT {
+        for n in 1..=NAME_ATTEMPTS {
             let path = parent.join(numbered(FOLDER, n));
             match fs::create_dir(&path) {
                 Ok(()) => (),
@@ -285,7 +285,7 @@ impl Folder {
                 .access_mode(FILE_GENERIC_WRITE | DELETE)
                 .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT);
         }
-        for _ in 0..=LIMIT {
+        for _ in 0..=NAME_ATTEMPTS {
             let name = format!("{}.png", numbered(stem, *next));
             *next += 1;
             let path = parent.join(&name);
@@ -435,10 +435,8 @@ mod tests {
     fn invalid_count_cancellation_and_reload_do_not_leave_a_grant() {
         let dir = TestDirectory::create();
         let state = LayerExport::default();
-        for count in [0, LIMIT + 1] {
-            assert!(state.begin(count, || panic!("unexpected picker")).is_err());
-        }
-        assert_eq!(state.begin(LIMIT, || Ok(None)), Ok(None));
+        assert!(state.begin(0, || panic!("unexpected picker")).is_err());
+        assert_eq!(state.begin(10_001, || Ok(None)), Ok(None));
         assert!(state.begin(1, || Err("取消".into())).is_err());
         let late = state.begin(1, || {
             assert!(state.begin(1, || panic!("second picker")).is_err());
@@ -447,7 +445,7 @@ mod tests {
         });
         assert_eq!(late, Err(EXPIRED.into()));
         assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 0);
-        let token = begin(&state, &dir, LIMIT);
+        let token = begin(&state, &dir, 10_001);
         state.reset();
         assert!(state.write(&token, "a", PNG).is_err());
     }

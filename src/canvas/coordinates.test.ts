@@ -9,6 +9,14 @@ describe('viewport coordinates', () => {
     expect(toViewport(p, view)).toEqual({ x: -23, y: 0 })
     expect(toProject(toViewport(p, view), view)).toEqual(p)
   })
+  it('respects a sub-2% fit boundary when zooming around the cursor', () => {
+    const anchor = { x: 54, y: 42 }
+    const result = zoomAt(anchor, view, 0.001, 0.005)
+    expect(result.zoom).toBe(0.005)
+    const point = toViewport(toProject(anchor, view), result)
+    expect(point.x).toBeCloseTo(anchor.x)
+    expect(point.y).toBeCloseTo(anchor.y)
+  })
   it.each([
     [0, 0.02],
     [1, 1],

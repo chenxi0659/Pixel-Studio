@@ -3,9 +3,9 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
 import type { Layer, ProjectV1 } from '../src/model'
-import { decodeArchive, encodeArchive, MAX_MANIFEST_BYTES } from '../src/project/archive'
+import { decodeArchive, encodeArchive } from '../src/project/archive'
 import { createTextLayer } from '../src/text'
-import { openArchive } from './budget-project'
+import { openArchive, simulateManifestLimit, TEST_MANIFEST_BYTES } from './budget-project'
 import { snapshot } from './draft-record'
 import { enterEditor } from './enterEditor'
 
@@ -84,7 +84,7 @@ function oversizedV2() {
         '"x":1e-6',
       ),
     )
-  hidden.text.content += 'x'.repeat(MAX_MANIFEST_BYTES - compact().length)
+  hidden.text.content += 'x'.repeat(TEST_MANIFEST_BYTES - compact().length)
   return encodeArchive(new Map([['project.json', compact()]]))
 }
 
@@ -437,7 +437,8 @@ test('2D V1 草稿恢复不改原记录，编辑后 Worker 写 V2，重启后像
   expect((await restore()).equals(changed)).toBe(true)
 })
 
-test('2D 错版、无效引用或规范化超限不替换当前编辑、草稿和撤销重做', async ({ page }) => {
+test('2D 错版、无效引用或模拟规范化超限不替换当前编辑、草稿和撤销重做', async ({ page }) => {
+  await simulateManifestLimit(page)
   await openArchive(page, archive(), 4)
   await page.locator('[data-layer=a] .ps-name').click()
   await page.keyboard.press('ArrowRight')
@@ -451,7 +452,7 @@ test('2D 错版、无效引用或规范化超限不替换当前编辑、草稿�
     [archive({ formatVersion: 3 }), '版本不匹配'],
     [archive({ formatVersion: 2 }), '版本不匹配'],
     [archive({ assets: [] }), '素材清单与图层引用不符'],
-    [oversizedV2(), '4 MiB'],
+    [oversizedV2(), '清单条目大小'],
   ] as const) {
     page.once('dialog', (d) => d.accept())
     const chooser = page.waitForEvent('filechooser')

@@ -53,14 +53,14 @@ describe('project ZIP STORE', () => {
 
   it('requires a manifest and checks declared entry budgets', () => {
     expect(() => encodeArchive(new Map([[asset, utf8('data')]]))).toThrow('清单')
-    expect(() =>
-      encodeArchive(new Map([['project.json', new Uint8Array(4 * 1024 * 1024 + 1)]])),
-    ).toThrow('条目大小')
+    const manifest = new Uint8Array(4 * 1024 * 1024 + 1)
+    const large = encodeArchive(new Map([['project.json', manifest]]))
+    expect(decodeArchive(large).get('project.json')?.length).toBe(manifest.length)
     const bytes = fixture()
     const central = directoryStart(bytes)
-    words(bytes).setUint32(central + 20, 4 * 1024 * 1024 + 1, true)
-    words(bytes).setUint32(central + 24, 4 * 1024 * 1024 + 1, true)
-    expect(() => decodeArchive(bytes)).toThrow('条目大小')
+    words(bytes).setUint32(central + 20, 0xffffffff, true)
+    words(bytes).setUint32(central + 24, 0xffffffff, true)
+    expect(() => decodeArchive(bytes)).toThrow('项目 ZIP')
   })
 
   it('rejects truncation and trailing data', () => {

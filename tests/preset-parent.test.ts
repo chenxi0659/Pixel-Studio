@@ -10,6 +10,12 @@ import { MAX_MANIFEST_BYTES } from '../src/project/archive'
 import { validateProject } from '../src/project/schema'
 import { contextActions } from '../src/ui/layerActions'
 
+// Exercise rollback at small test limits without allocating a ZIP32-sized document.
+vi.mock('../src/project/limits', () => ({
+  MAX_MANIFEST_BYTES: 4 * 1024 * 1024,
+  MAX_LAYERS: 10_000,
+}))
+
 const get = useEditor.getState
 const parent = () => get().project.layers[1]
 const errors = vi.fn()
@@ -313,9 +319,13 @@ it('rejects forbidden keys, invalid geometry and payload replacement without los
   ]
   for (const invalid of forbidden) {
     const patch = { name: '不能部分提交', ...invalid }
-    const label = Object.entries(invalid).map(([key, value]) => `${key}=${value}`).join(', ')
+    const label = Object.entries(invalid)
+      .map(([key, value]) => `${key}=${value}`)
+      .join(', ')
     expect(get().patch('mask', patch), label).toBe(false)
-    expect(get().patchMany({ left: { x: 10 }, mask: invalid, right: { x: 490 } }), label).toBe(false)
+    expect(get().patchMany({ left: { x: 10 }, mask: invalid, right: { x: 490 } }), label).toBe(
+      false,
+    )
     expect(get()).toBe(before)
     expect(draftProject()).toBeNull()
   }
@@ -345,7 +355,7 @@ it('keeps an active slider session intact when a mixed edit exceeds the V3 manif
   expect(
     preview.patchMany({ left: { x: 45 }, mask: { name: 'x'.repeat(MAX_MANIFEST_BYTES) } }),
   ).toBe(false)
-  expect(errors).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/4 MiB/))
+  expect(errors).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/清单条目大小/))
   expect(get()).toBe(preview)
   expect(draftProject()).toBeNull()
   get().finishAdjustments(true)

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeAnnotation } from '../src/annotation'
 import { draftProject, useEditor } from '../src/core/store'
 import { makeInk } from '../src/ink'
@@ -7,6 +7,12 @@ import type { Project } from '../src/model'
 import { captureProject } from '../src/project'
 import { prepareManifest } from '../src/project/pack'
 import { createTextLayer } from '../src/text'
+
+// Exercise rollback at small test limits without allocating a ZIP32-sized document.
+vi.mock('../src/project/limits', () => ({
+  MAX_MANIFEST_BYTES: 4 * 1024 * 1024,
+  MAX_LAYERS: 10_000,
+}))
 
 const get = useEditor.getState
 const point = { x: 10, y: 20 }

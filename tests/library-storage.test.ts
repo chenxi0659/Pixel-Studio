@@ -157,16 +157,21 @@ it('deletes the selected pack and its favorites together', async () => {
   })
 })
 
-it('checks aggregate item, file and pack limits against existing entries', async () => {
+it('accepts personal photos beyond the old pixel and byte ceilings', async () => {
+  const item = material()
+  const chunk = new Blob([new Uint8Array(1024 * 1024)])
+  const file = new File(Array.from({ length: 65 }, () => chunk), 'large.png', png)
+  const large = { ...item, file, width: 10000, height: 5000 }
+  requests(records([{ ...first, items: [large] }]))
+  expect((await readLibrary()).packs[0].items[0].file.size).toBe(file.size)
+})
+
+it('checks aggregate item and pack limits against existing entries', async () => {
   const hundred = Array.from({ length: 100 }, material)
   const twenty = Array.from({ length: 20 }, (_, i) => pack(`包 ${i}`))
-  const file = new File([new Uint8Array(1024 * 1024)], 'a.png', png)
-  const full = Array.from({ length: 64 }, () => ({ ...material(), file }))
-  full[0].thumbnail = new Blob([new Uint8Array(512 * 1024)], png)
   for (const [packs, message] of [
     [twenty, '20 个'],
     [[{ ...first, items: hundred }], '100 张'],
-    [[{ ...first, items: full }], '64 MiB'],
   ] as const) {
     const { store } = requests(records([...packs]))
     expect((await readLibrary()).packs).toHaveLength(packs.length)

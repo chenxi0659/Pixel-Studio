@@ -297,7 +297,26 @@ function App() {
       const render = async () => {
         // Give the busy indicator a chance to paint before synchronous layer composition.
         await new Promise((resolve) => setTimeout(resolve, 30))
-        return renderImage(project, options && { ...options, format })
+        const controller = new AbortController()
+        const { signal } = controller
+        try {
+          const blob = await renderImage(project, options && { ...options, format }, {
+            signal,
+            progress(percent) {
+              if (signal.aborted) return
+              setBatch(controller)
+              setBusy('正在合成 PNG ' + percent + '%')
+            },
+          })
+          signal.throwIfAborted()
+          return blob
+        } catch (error) {
+          if (signal.aborted) throw Error('已取消 PNG 合成')
+          throw error
+        } finally {
+          setBatch(null)
+          setBusy(copy ? '正在复制 PNG 到系统剪贴板' : '正在保存 ' + name)
+        }
       }
       if (copy) {
         await copyPng(render)

@@ -15,6 +15,12 @@ import {
   type ProjectFile,
 } from '../src/project/writePolicy'
 
+// Exercise rollback at small test limits without allocating a ZIP32-sized document.
+vi.mock('../src/project/limits', () => ({
+  MAX_MANIFEST_BYTES: 4 * 1024 * 1024,
+  MAX_LAYERS: 10_000,
+}))
+
 const name = '同名.pixproj'
 const file = (formatVersion: Project['version']) => ({
   name,

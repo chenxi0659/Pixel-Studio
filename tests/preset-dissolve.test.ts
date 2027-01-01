@@ -11,6 +11,12 @@ import { measureManifest } from '../src/project/pack'
 import { validateProject } from '../src/project/schema'
 import { archiveVersion, autosaveToken, saveToken } from '../src/project/writePolicy'
 
+// Exercise rollback at small test limits without allocating a ZIP32-sized document.
+vi.mock('../src/project/limits', () => ({
+  MAX_MANIFEST_BYTES: 4 * 1024 * 1024,
+  MAX_LAYERS: 10_000,
+}))
+
 const get = useEditor.getState
 const marker = (n: number) => makeMarker(defaultMarker, n, { x: 20, y: 30 })
 const errors = vi.fn()
@@ -333,5 +339,5 @@ it('rejects dissolution when projected numbers expand the manifest past 4 MiB', 
   expect(bytes([pad, ...released])).toBeGreaterThan(MAX_MANIFEST_BYTES)
   load(source.layers, [group.id])
   expectRefusal(pad, () => get().remove(group.id))
-  expect(errors).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/4 MiB/))
+  expect(errors).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/清单条目大小/))
 })

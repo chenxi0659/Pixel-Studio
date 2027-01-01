@@ -11,7 +11,7 @@ const fields = [
   ['strength', '颜色匹配', 0, 100, '%'],
   ['maxUses', '每张使用上限', 0, 128 * 128, '次'],
   ['opacity', '不透明度', 0, 100, '%'],
-  ['size', '输出长边', 256, 8192, 'px'],
+  ['size', '输出长边', 256, Number.MAX_SAFE_INTEGER, 'px'],
 ] as const
 
 const defaults: MosaicOptions = {
@@ -223,7 +223,7 @@ function Generator({
               <Trash2 />
             </Button>
           </div>
-          <small>可追加至 500 张，单次 256 MiB，合计 512 MiB。</small>
+          <small>可追加至 500 张，合计 512 MiB。</small>
           <label>
             目标形状
             <select

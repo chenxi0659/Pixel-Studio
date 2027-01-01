@@ -12,8 +12,8 @@ export const toProject = (p: XY, view: View) => ({
   x: (p.x - view.x) / view.zoom,
   y: (p.y - view.y) / view.zoom,
 })
-export function zoomAt(anchor: XY, view: View, requested: number): View {
-  const zoom = Math.max(0.02, Math.min(16, requested))
+export function zoomAt(anchor: XY, view: View, requested: number, minimum = 0.02): View {
+  const zoom = Math.max(minimum, Math.min(16, requested))
   const point = toProject(anchor, view)
   return { zoom, x: anchor.x - point.x * zoom, y: anchor.y - point.y * zoom }
 }

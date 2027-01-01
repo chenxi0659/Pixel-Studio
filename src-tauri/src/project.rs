@@ -17,7 +17,8 @@ use tauri_plugin_dialog::{DialogExt, FilePath};
 
 use crate::{atomic_write::write_staged, has_extension};
 
-const MAX_PROJECT_BYTES: u64 = 256 * 1024 * 1024;
+// Match the ZIP32 representation in src/project/archive.ts.
+const MAX_PROJECT_BYTES: u64 = u32::MAX as u64 - 1;
 const PROJECT_TOKEN: &str = "x-pixel-project-token";
 // Stable IPC error code. Ordinary I/O failures remain retryable.
 const PROJECT_CHANGED: &str = "PROJECT_CHANGED";
@@ -201,14 +202,24 @@ impl Grants {
         let token = new_id();
         let header = serde_json::to_vec(&metadata(&path, &token)).map_err(|e| e.to_string())?;
         let offset = 4 + header.len();
-        let mut response = Vec::with_capacity(offset + len as usize);
+        // Leave room to detect growth without reallocating the entire IPC payload.
+        let capacity = usize::try_from(len + 1)
+            .ok()
+            .and_then(|size| offset.checked_add(size))
+            .ok_or("当前平台无法读取此大小的项目")?;
+        let mut response = Vec::new();
+        response
+            .try_reserve_exact(capacity)
+            .map_err(|_| "读取项目时内存不足")?;
         response.extend_from_slice(&(header.len() as u32).to_le_bytes());
         response.extend_from_slice(&header);
         (&file)
-            .take(MAX_PROJECT_BYTES + 1)
+            .take(len + 1)
             .read_to_end(&mut response)
             .map_err(|e| format!("读取项目失败：{e}"))?;
-        check_size((response.len() - offset) as u64)?;
+        if (response.len() - offset) as u64 != len {
+            return Err("读取时项目文件已变化，请重新打开".into());
+        }
         let version = FileVersion::capture(&file, &response[offset..])
             .map_err(|e| format!("无法读取项目：{e}"))?;
         self.candidate = Some(Grant {
@@ -352,7 +363,7 @@ fn check_size(len: u64) -> Result<(), String> {
         return Err("项目文件为空".into());
     }
     if len > MAX_PROJECT_BYTES {
-        return Err("项目文件不能超过 256 MiB".into());
+        return Err("项目文件超过 ZIP32 格式容量".into());
     }
     Ok(())
 }
@@ -672,11 +683,6 @@ mod tests {
         fs::remove_dir(&path).unwrap();
         fs::write(&path, []).unwrap();
         assert!(grants.open_recent(id).unwrap_err().contains("为空"));
-        File::create(&path)
-            .unwrap()
-            .set_len(MAX_PROJECT_BYTES + 1)
-            .unwrap();
-        assert!(grants.open_recent(id).unwrap_err().contains("256 MiB"));
         fs::remove_file(&path).unwrap();
         fs::write(&original, b"unrelated").unwrap();
         fs::hard_link(&original, &path).unwrap();
@@ -1002,17 +1008,25 @@ mod tests {
             assert!(project_bytes(&InvokeBody::Raw(invalid.to_vec())).is_err());
         }
         assert_eq!(project_bytes(&InvokeBody::Raw(ZIP.to_vec())).unwrap(), ZIP);
+        assert!(check_size(256 * 1024 * 1024 + 1).is_ok());
         assert!(check_size(MAX_PROJECT_BYTES).is_ok());
-        assert!(check_size(MAX_PROJECT_BYTES + 1).is_err());
+        assert!(check_size(MAX_PROJECT_BYTES + 1)
+            .unwrap_err()
+            .contains("ZIP32"));
     }
 
     #[test]
-    fn opening_oversized_and_empty_projects_fails_before_reading() {
+    fn opening_empty_or_changed_projects_fails() {
         let dir = TestDirectory::create();
         let path = dir.0.join("large.pixproj");
-        let file = File::create(&path).unwrap();
+        File::create(&path).unwrap();
         assert!(read_project(&path).unwrap_err().contains("为空"));
-        file.set_len(MAX_PROJECT_BYTES + 1).unwrap();
-        assert!(read_project(&path).unwrap_err().contains("256 MiB"));
+        fs::write(&path, ZIP).unwrap();
+        let (file, len) = read_project(&path).unwrap();
+        fs::write(&path, [ZIP, b"extra"].concat()).unwrap();
+        assert!(Grants::default()
+            .stage(path, file, len)
+            .unwrap_err()
+            .contains("已变化"));
     }
 }

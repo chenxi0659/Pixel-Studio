@@ -6,6 +6,12 @@ import { captureProject } from '../src/project'
 import { MAX_MANIFEST_BYTES } from '../src/project/archive'
 import { measureManifest, prepareManifest } from '../src/project/pack'
 
+// Exercise rollback at small test limits without allocating a ZIP32-sized document.
+vi.mock('../src/project/limits', () => ({
+  MAX_MANIFEST_BYTES: 4 * 1024 * 1024,
+  MAX_LAYERS: 10_000,
+}))
+
 const get = useEditor.getState
 const v1 = (...layers: Layer[]): Project => ({ version: 1, width: 640, height: 480, layers })
 const bytes = (project: Project) => prepareManifest(captureProject(project)).byteLength
@@ -102,7 +108,9 @@ it.each([
     expect(e.add(layers)).toBe(true)
     expect.soft(get().selectedIds).toEqual(selected)
     expect(e.remove(selected[0])).toBe(true)
-    expect(get().project.layers.map((layer) => layer.id)).toEqual(remaining.map((layer) => layer.id))
+    expect(get().project.layers.map((layer) => layer.id)).toEqual(
+      remaining.map((layer) => layer.id),
+    )
     expect(get().selectedIds).toEqual(remaining.map((layer) => layer.id))
     e.undo()
     expect(get().project.layers).toEqual(layers)
@@ -227,7 +235,7 @@ it('publishes nothing and preserves redo when a fresh region UUID costs one byte
   }
   expect.soft({ updates, notices, canUndo: get().canUndo, canRedo: get().canRedo }).toEqual({
     updates: 0,
-    notices: [expect.stringContaining('4 MiB')],
+    notices: [expect.stringContaining('清单条目大小')],
     canUndo: false,
     canRedo: true,
   })

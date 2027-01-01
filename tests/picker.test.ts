@@ -35,14 +35,21 @@ it('reuses a tile, invalidates the composite on project replacement and releases
       const c = {
         width: 0,
         height: 0,
-        getContext: () => ({ canvas: c, getImageData: read, isContextLost: () => false }),
+        getContext: () => ({
+          canvas: c,
+          resetTransform: vi.fn(),
+          translate: vi.fn(),
+          clearRect: vi.fn(),
+          getImageData: read,
+          isContextLost: () => false,
+        }),
       }
       canvases.push(c)
       return c
     },
   })
   const sampler = createSampler(),
-    p = state().project
+    p = { ...state().project, width: 100000, height: 40000 }
   expect(sampler.read(p, { x: -1, y: 0 })).toBeNull()
   expect(canvases.length).toBe(0)
   expect(sampler.read(p, { x: 1919, y: 1079 })).toEqual({
@@ -55,7 +62,7 @@ it('reuses a tile, invalidates the composite on project replacement and releases
   expect(read).toHaveBeenCalledTimes(1)
   sampler.read(p, sample)
   expect(read).toHaveBeenCalledTimes(2)
-  expect(canvases).toHaveLength(1)
+  expect(canvases).toEqual([{ width: 64, height: 64, getContext: expect.any(Function) }])
   sampler.read({ ...p }, sample)
   expect(canvases[0].width).toBe(0)
   sampler.dispose()

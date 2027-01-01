@@ -54,11 +54,10 @@ function checkMaterial(item: unknown): asserts item is LocalMaterial {
     !validAssetMime(file.type) ||
     typeof width !== 'number' ||
     typeof height !== 'number' ||
-    !Number.isInteger(width) ||
-    !Number.isInteger(height) ||
+    !Number.isSafeInteger(width) ||
+    !Number.isSafeInteger(height) ||
     width <= 0 ||
-    height <= 0 ||
-    width * height > 48e6
+    height <= 0
   )
     throw new LibraryError('素材标识、原图或尺寸无效')
   if (
@@ -75,7 +74,6 @@ function checkPacks(packs: unknown[]): asserts packs is MaterialPack[] {
   const names = new Set<string>()
   const ids = new Set<string>()
   const materials = new Set<string>()
-  let bytes = 0
   for (const pack of packs) {
     if (
       !isRecord(pack) ||
@@ -98,8 +96,6 @@ function checkPacks(packs: unknown[]): asserts packs is MaterialPack[] {
       checkMaterial(item)
       if (materials.has(item.id)) throw new LibraryError('素材标识重复')
       materials.add(item.id)
-      bytes += item.file.size
-      if (bytes > 64 * 1024 * 1024) throw new LibraryError('本机素材原图合计不能超过 64 MiB')
     }
   }
 }

@@ -2,7 +2,7 @@ import { drawLayer } from './render'
 import type { Project } from './model'
 import type { BoardTransform } from './presetRender'
 
-// The caller sets the board-to-output transform; sampling uses the identity matrix.
+// The caller sets the board-to-output transform including any tile offset.
 export function drawProject(
   ctx: CanvasRenderingContext2D,
   { layers }: Project,

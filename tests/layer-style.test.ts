@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { imageAssetId } from './image-fixture'
 import { defaultAnnotation, lineHeight } from '../src/annotation'
 import {
@@ -15,6 +15,12 @@ import { MAX_MANIFEST_BYTES } from '../src/project/archive'
 import { parseManifest } from '../src/project/manifest'
 import { prepareManifest } from '../src/project/pack'
 import { DEFAULT_TEXT, textLayout } from '../src/text'
+
+// Exercise rollback at small test limits without allocating a ZIP32-sized document.
+vi.mock('../src/project/limits', () => ({
+  MAX_MANIFEST_BYTES: 4 * 1024 * 1024,
+  MAX_LAYERS: 10_000,
+}))
 
 const get = useEditor.getState
 const all: StyleField[] = [
@@ -369,7 +375,7 @@ it('refuses the whole batch one target past the manifest limit and keeps selecti
   try {
     const snapshot = captureStyle({ ...image, opacity: 0.2 })
     expect(before.patchMany(styleChanges(snapshot, [image, text], ['opacity']))).toBe(false)
-    expect(messages).toEqual([expect.stringContaining('4 MiB')])
+    expect(messages).toEqual([expect.stringContaining('清单条目大小')])
     expect(get() === before).toBe(true)
     expect(draftProject() === project).toBe(true)
     get().redo()

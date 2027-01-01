@@ -58,7 +58,18 @@ export async function prepareProject(bytes: Uint8Array, target: 'archive' | 'edi
     const path = 'assets/' + id
     const body = entries.get(path)
     if (!body?.length || body.length !== item.size) throw Error('项目素材缺失或长度不符')
-    files.set(id, new File([Uint8Array.from(body)], item.name, { type: item.mime }))
+    files.set(
+      id,
+      new File(
+        [
+          body.buffer instanceof ArrayBuffer
+            ? new Uint8Array(body.buffer, body.byteOffset, body.byteLength)
+            : Uint8Array.from(body),
+        ],
+        item.name,
+        { type: item.mime },
+      ),
+    )
     entries.delete(path)
   }
   if ([...entries.keys()].some((path) => path !== 'project.json' && path !== 'thumbnail.webp'))

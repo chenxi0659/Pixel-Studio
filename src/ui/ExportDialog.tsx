@@ -64,7 +64,7 @@ function field(
   value: string,
   change: (text: string) => void,
   min = 1,
-  max = 8192,
+  max?: number,
   unit = 'px',
 ) {
   return (

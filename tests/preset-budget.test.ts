@@ -1,9 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { collectAssetIds } from '../src/core/references'
 import type { Layer, PresetWindow, Project, ProjectV3, Redaction } from '../src/model'
 import { encodeArchive, MAX_ARCHIVE_BYTES, MAX_MANIFEST_BYTES } from '../src/project/archive'
 import { checkEdit, warmProject } from '../src/project/budget'
 import { measureManifest, type ProjectSnapshot } from '../src/project/pack'
+
+// Exercise rollback at small test limits without allocating a ZIP32-sized document.
+vi.mock('../src/project/limits', () => ({
+  MAX_MANIFEST_BYTES: 4 * 1024 * 1024,
+  MAX_LAYERS: 10_000,
+}))
 
 type Picture = PresetWindow['image']
 type Target = 'window' | 'background'
@@ -101,7 +107,7 @@ function atManifestLimit(target: Target) {
 describe.each(['window', 'background'] as const)(
   'V3 edits to one %s image after warm-up',
   (target) => {
-    it('accepts a 64 MiB original and rejects one extra byte even with equal-length asset IDs', () => {
+    it('accepts an original larger than 64 MiB within the project budget', () => {
       const snapshot = captureWith(
         new Map([
           [replacement, maxFile],
@@ -114,7 +120,7 @@ describe.each(['window', 'background'] as const)(
       const over = revise({ assetId: excess })
       warmProject(snapshot(base))
       checkEdit(base, exact, snapshot)
-      expect(() => checkEdit(exact, over, snapshot)).toThrow('条目大小')
+      expect(() => checkEdit(exact, over, snapshot)).not.toThrow()
     })
 
     it('counts shared originals once and rejects a one-byte ZIP overflow with unchanged JSON size', () => {
@@ -123,16 +129,18 @@ describe.each(['window', 'background'] as const)(
       const exact = revise({ assetId: replacement })
       const over = revise({ assetId: excess })
       const ids = [shared, b, c, replacement]
-      const sizes = new Map(ids.map((id) => [id, maxFile]))
+      const part = 1024 ** 3
+      const sizes = new Map(ids.map((id) => [id, part]))
       const snapshot = captureWith(sizes)
-      // Measure STORE overhead with one-byte stand-ins. The final sizes still have eight digits.
+      // Measure STORE overhead with one-byte stand-ins. The final sizes still have ten digits.
       const entries = new Map<string, Uint8Array>(
         ids.map((id) => [`assets/${id}`, new Uint8Array(1)]),
       )
       entries.set('project.json', measureManifest(snapshot(exact)).manifest)
       const overhead = encodeArchive(entries).byteLength - ids.length
-      sizes.set(replacement, maxFile - overhead)
-      sizes.set(excess, maxFile - overhead + 1)
+      const finalSize = MAX_ARCHIVE_BYTES - 3 * part - overhead
+      sizes.set(replacement, finalSize)
+      sizes.set(excess, finalSize + 1)
       const limit = measureManifest(snapshot(exact)).size
       expect(limit.archiveBytes).toBe(MAX_ARCHIVE_BYTES)
       expect(measureManifest(snapshot(over)).size).toEqual({
@@ -141,10 +149,10 @@ describe.each(['window', 'background'] as const)(
       })
       warmProject(snapshot(base))
       checkEdit(base, exact, snapshot)
-      expect(() => checkEdit(exact, over, snapshot)).toThrow('256 MiB')
+      expect(() => checkEdit(exact, over, snapshot)).toThrow('ZIP32')
     })
 
-    it('rejects a newly distinct original after 1,025 assets plus project.json', () => {
+    it('accepts a newly distinct original after 1,025 assets plus project.json', () => {
       const others = Array.from({ length: 1024 }, (_, i) =>
         picture(`i${i}`, i.toString(16).padStart(64, '0')),
       )
@@ -152,14 +160,14 @@ describe.each(['window', 'background'] as const)(
       const exact = revise({})
       expect(capture(exact).files).toHaveLength(1025)
       warmProject(capture(exact))
-      expect(() => checkEdit(exact, revise({ assetId: replacement }), capture)).toThrow('条目数量')
+      expect(() => checkEdit(exact, revise({ assetId: replacement }), capture)).not.toThrow()
     })
 
     it('charges the first hidden cover for both its local state and the manifest marker', () => {
       const revise = atManifestLimit(target)
       const base = revise(false, 1)
       expect(warmProject(capture(base)).manifestBytes).toBe(MAX_MANIFEST_BYTES - flagBytes + 1)
-      expect(() => checkEdit(base, revise(true, 1), capture)).toThrow('4 MiB')
+      expect(() => checkEdit(base, revise(true, 1), capture)).toThrow('清单条目大小')
       const exact = revise(true)
       checkEdit(base, exact, capture)
       const { manifest } = measureManifest(capture(exact))
@@ -178,7 +186,7 @@ describe.each(['window', 'background'] as const)(
       const exact = revise(false, flagBytes)
       expect(measureManifest(capture(exact)).size.manifestBytes).toBe(MAX_MANIFEST_BYTES)
       checkEdit(base, exact, capture)
-      expect(() => checkEdit(base, revise(false, flagBytes + 1), capture)).toThrow('4 MiB')
+      expect(() => checkEdit(base, revise(false, flagBytes + 1), capture)).toThrow('清单条目大小')
     })
 
     it('checks image IDs against unchanged top-level layers and the other mask’s images', () => {

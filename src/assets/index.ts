@@ -22,10 +22,8 @@ export function collect(keep: Set<string>) {
   }
 }
 
-const maxBytes = 64 * 1024 * 1024
-
 async function inspectFile(file: File) {
-  if (!file.size || file.size > maxBytes) throw new Error('图片文件为空或超过 64 MiB')
+  if (!file.size) throw new Error('图片文件为空')
   const buffer = await file.arrayBuffer()
   const head = new Uint8Array(buffer, 0, Math.min(12, file.size))
   const magic = String.fromCharCode(...head)
@@ -41,9 +39,9 @@ async function inspectFile(file: File) {
 }
 
 async function decodeAsset(file: File, id: string, buffer: ArrayBuffer): Promise<Asset> {
-  function checkPixels(pixels: number) {
-    if (!pixels || pixels > 48e6)
-      throw new Error('图片尺寸无效或超过单张 4800 万像素上限')
+  function checkDimensions(width: number, height: number) {
+    if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width <= 0 || height <= 0)
+      throw new Error('图片尺寸无效')
   }
   let dimensions
   try {
@@ -51,14 +49,16 @@ async function decodeAsset(file: File, id: string, buffer: ArrayBuffer): Promise
   } catch {
     throw new Error('无法读取图片尺寸，请确认文件完整')
   }
-  checkPixels(dimensions.width * dimensions.height)
+  checkDimensions(dimensions.width, dimensions.height)
   const image = new Image()
   image.decoding = 'async'
   const url = URL.createObjectURL(file)
   try {
     image.src = url
-    await image.decode()
-    checkPixels(image.naturalWidth * image.naturalHeight)
+    await image.decode().catch(() => {
+      throw new Error('图片解码失败，请检查文件完整性或设备可用内存')
+    })
+    checkDimensions(image.naturalWidth, image.naturalHeight)
     return { id, file, image }
   } catch (error) {
     URL.revokeObjectURL(url)

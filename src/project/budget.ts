@@ -18,7 +18,7 @@ export function checkTextContent(content: string): void {
   // At most six JSON bytes per UTF-16 unit (e.g. \u0000), plus the two surrounding quotes.
   if (content.length * 6 + 2 < MAX_MANIFEST_BYTES) return
   if (content.length >= MAX_MANIFEST_BYTES || jsonBytes(content) >= MAX_MANIFEST_BYTES)
-    throw Error('文字内容过长，项目清单不能超过 4 MiB，请缩短文字')
+    throw Error('文字内容过长，清单条目大小超出 ZIP32 格式容量，请缩短文字')
 }
 
 function layerBytes(layer: Layer) {

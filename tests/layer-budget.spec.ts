@@ -21,7 +21,7 @@ test.beforeEach(async ({ page }) => {
 async function expectRefusal(page: Page) {
   const notice = page.locator('.notice')
   await expect(notice).toBeVisible()
-  await expect(notice).toContainText('4 MiB')
+  await expect(notice).toContainText('清单条目大小')
   await expect(notice).toContainText(/\p{Script=Han}/u)
   await expect(page.locator('.ps-status-info')).toContainText('3 个图层')
   await expect(page.locator('header').getByText('未保存', { exact: true })).toHaveCount(0)

@@ -39,7 +39,7 @@ for (const multiple of [false, true]) {
     await expect.poll(async () => (await pixels(page)) !== before).toBe(true)
     await page.mouse.up()
 
-    await expect(page.locator('.notice')).toContainText('4 MiB')
+    await expect(page.locator('.notice')).toContainText('清单条目大小')
     await expect(selected).toHaveText(names)
     await expect(button(page, '撤销 (Ctrl+Z)')).toBeDisabled()
     await expect(page.locator('header').getByText('未保存', { exact: true })).toHaveCount(0)

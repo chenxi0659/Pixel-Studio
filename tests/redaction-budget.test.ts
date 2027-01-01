@@ -8,6 +8,12 @@ import { MAX_MANIFEST_BYTES } from '../src/project/archive'
 import { parseManifest } from '../src/project/manifest'
 import { measureManifest, prepareManifest } from '../src/project/pack'
 
+// Exercise rollback at small test limits without allocating a ZIP32-sized document.
+vi.mock('../src/project/limits', () => ({
+  MAX_MANIFEST_BYTES: 4 * 1024 * 1024,
+  MAX_LAYERS: 10_000,
+}))
+
 const get = useEditor.getState
 const key = redactionKey('photo', 'r')
 const region: Redaction = {
@@ -201,7 +207,9 @@ it('reuses a compact V1 at 4 MiB only for the original snapshot, including a Wor
   const reopened = parseManifest(saved)
   expect(reopened.formatVersion).toBe(1)
   expect(resolveRedaction(reopened.project.layers, key)?.value).toEqual(region)
-  expect(() => prepareManifest({ ...cloned, project: { ...cloned.project } })).toThrow('4 MiB')
+  expect(() => prepareManifest({ ...cloned, project: { ...cloned.project } })).toThrow(
+    '清单条目大小',
+  )
 })
 
 it('locks a child at exactly 4 MiB and drops the optional state when unlocked after reopening', () => {
@@ -244,7 +252,7 @@ it.each([
     const stop = onEditError(notify)
     try {
       expect(e.patchRedaction(key, { locked: true })).toBe(false)
-      expect(notify).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('4 MiB'))
+      expect(notify).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('清单条目大小'))
     } finally {
       stop()
     }

@@ -18,6 +18,12 @@ import { MAX_MANIFEST_BYTES } from '../src/project/archive'
 import { measureManifest } from '../src/project/pack'
 import { validateProject } from '../src/project/schema'
 
+// Exercise rollback at small test limits without allocating a ZIP32-sized document.
+vi.mock('../src/project/limits', () => ({
+  MAX_MANIFEST_BYTES: 4 * 1024 * 1024,
+  MAX_LAYERS: 10_000,
+}))
+
 const get = useEditor.getState
 const parent = () => get().presetEdit!.parent
 const errors = vi.fn()
@@ -860,7 +866,7 @@ it('discards stale gesture callbacks on a document replacement with the same par
 })
 
 it.each(['create', 'edit', 'gesture'])(
-  'refuses a %s transaction over the actual 4 MiB limit without losing redo',
+  'refuses a %s transaction over the simulated 4 MiB limit without losing redo',
   (mode) => {
     const source = structuredClone(mode === 'create' ? get().project : loadPreset())
     const bytes = () => measureManifest(captureProject(source)).size.manifestBytes
@@ -893,7 +899,7 @@ it.each(['create', 'edit', 'gesture'])(
       }
       expect(parent()).toBe(original)
     }
-    expect(errors).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/4 MiB/))
+    expect(errors).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/清单条目大小/))
     check()
     get().exitPreset()
     get().redo()

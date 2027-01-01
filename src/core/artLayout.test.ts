@@ -171,7 +171,7 @@ it.each(['stack', 'focus'] as const)(
         layerState: { locked: true },
       },
     ]
-    for (const size of [board, { width: 8192, height: 4096 }, { width: 640, height: 1024 }]) {
+    for (const size of [board, { width: 16384, height: 8192 }, { width: 640, height: 1024 }]) {
       checked(input, size, { mode, seed: 0xffffffff, tilt: 45, spread: 100 })
     }
   },
@@ -202,8 +202,8 @@ it.each([
 it.each([
   [0, 800],
   [800, 1.5],
-  [8193, 100],
-  [8192, 4097],
+  [Number.MAX_SAFE_INTEGER + 1, 100],
+  [8192, Infinity],
 ])('rejects invalid board dimensions %s × %s', (width, height) => {
   expect(() => artLayout(pictures(2), { width, height }, options)).toThrow(/\S/)
 })

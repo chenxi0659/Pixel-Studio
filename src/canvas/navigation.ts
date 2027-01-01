@@ -1,5 +1,5 @@
 import type { Canvas } from 'fabric'
-import { useEditor } from '../core/store'
+import { minimumZoom, useEditor } from '../core/store'
 import { zoomAt } from './coordinates'
 
 export function attachNavigation(
@@ -112,14 +112,19 @@ export function attachNavigation(
       e.preventDefault()
       e.stopImmediatePropagation()
       if (pan || e.buttons) return
-      const { view, setView } = useEditor.getState()
+      const { view, setView, project } = useEditor.getState()
       const bounds = target.getBoundingClientRect()
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? bounds.height : 1
       const factor = Math.exp(-e.deltaY * unit * 0.0018)
       if (!hand() && zoomContent(e, factor)) return
       if (useEditor.getState().presetGesture) return
       setView(
-        zoomAt({ x: e.clientX - bounds.left, y: e.clientY - bounds.top }, view, view.zoom * factor),
+        zoomAt(
+          { x: e.clientX - bounds.left, y: e.clientY - bounds.top },
+          view,
+          view.zoom * factor,
+          minimumZoom(project),
+        ),
       )
     },
     { ...capture, passive: false },

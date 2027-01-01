@@ -25,7 +25,9 @@ async function state(page: Page) {
   })
 }
 
-test('窄窗新建：超限留在表单，取消不改项目，确认以所选尺寸开始且没有撤销历史', async ({ page }) => {
+test('窄窗新建：非整数留在表单，取消不改项目，确认以所选尺寸开始且没有撤销历史', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 920, height: 620 })
   await page.goto('/')
   const start = page.getByRole('main', { name: '启动选择' })
@@ -34,11 +36,7 @@ test('窄窗新建：超限留在表单，取消不改项目，确认以所选�
   const width = page.getByLabel('宽度', { exact: true })
   const height = page.getByLabel('高度', { exact: true })
   await button(page, '新建项目').click()
-  await width.fill('8192')
-  await height.fill('4097')
   const create = button(page, '创建画布')
-  await expect(create).toBeDisabled()
-  await expect(start.getByRole('alert')).toContainText('总像素不能超过')
   await width.fill('42.5')
   await expect(create).toBeDisabled()
   await expect(start.getByRole('alert')).toContainText('整数')
@@ -51,15 +49,15 @@ test('窄窗新建：超限留在表单，取消不改项目，确认以所选�
   await expect(width).toHaveCount(0)
   expect(await state(page)).toEqual(original)
   await button(page, '新建项目').click()
-  await width.fill('731')
-  await height.fill('1245')
+  await width.fill('16384')
+  await height.fill('8192')
   await create.click()
   await expect(page.locator('canvas.upper-canvas')).toBeVisible()
-  await expect(page.getByLabel('画布宽度')).toHaveValue('731')
-  await expect(page.getByLabel('画布高度')).toHaveValue('1245')
+  await expect(page.getByLabel('画布宽度')).toHaveValue('16384')
+  await expect(page.getByLabel('画布高度')).toHaveValue('8192')
   await page.keyboard.press('Control+z')
   expect(await state(page)).toMatchObject({
-    project: { width: 731, height: 1245, layers: [] },
+    project: { width: 16384, height: 8192, layers: [] },
     dirty: false,
     canUndo: false,
     canRedo: false,

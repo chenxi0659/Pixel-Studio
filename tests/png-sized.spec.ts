@@ -87,7 +87,7 @@ test('resolution presets keep exact dimensions and offer aspect fitting without 
   await download(page, 320, 160, () => page.keyboard.press('Control+e'))
 })
 
-test('preset downloads round odd dimensions and validation enforces both output budgets', async ({
+test('preset downloads round odd dimensions and large custom dimensions are accepted', async ({
   page,
 }) => {
   await seed(page)
@@ -107,9 +107,7 @@ test('preset downloads round odd dimensions and validation enforces both output 
     height = field(page, '导出高度')
   const confirm = button(page, '确认导出')
   for (const [w, h] of [
-    [8193, 1],
-    [1, 8193],
-    [8192, 4097],
+    [Number.MAX_SAFE_INTEGER + 1, 1],
     [0, 10],
     [100, 0],
     [1.5, 20],
@@ -119,10 +117,11 @@ test('preset downloads round odd dimensions and validation enforces both output 
     await expect(confirm).toBeDisabled()
     await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible()
   }
-  await width.fill('8192')
-  await height.fill('4096')
+  await width.fill('9000')
+  await height.fill('4097')
   await expect(confirm).toBeEnabled()
-  await button(page, '取消').click()
+  await height.fill('16')
+  await download(page, 9000, 16)
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(field(page, '画布宽度')).toHaveValue('321')
 })
@@ -170,4 +169,57 @@ test('rotating text does not swap shadow offsets when output scales 3× horizont
   const text = origin(0),
     shadow = origin(2)
   expect([shadow.left - text.left, shadow.top - text.top]).toEqual([144, 24])
+})
+
+test('分块 PNG 跨行跨列保留透明边界和原图色值', async ({ page }) => {
+  await seed(page)
+  await settings(page)
+  await field(page, '保持比例').uncheck()
+  await field(page, '导出宽度').fill('22000')
+  await field(page, '导出高度').fill('320')
+  const { at } = await download(page, 22000, 320)
+  expect(at(8799, 160)).toEqual(clear)
+  for (const x of [12287, 12288]) {
+    expect(at(x, 127)).toEqual(clear)
+    for (const y of [128, 140, 141, 191]) expect(at(x, y)).toEqual(green)
+    expect(at(x, 192)).toEqual(clear)
+  }
+})
+
+test('超出旧面积限制的 PNG 分块合成无需整幅输出画布', async ({ page }) => {
+  await seed(page)
+  const info = await page.evaluate(async () => {
+    const module = '/tests/renderer.ts'
+    const { renderImage, useEditor } = (await import(module)) as typeof import('./renderer')
+    const original = HTMLCanvasElement.prototype.getContext
+    let area = 0
+    HTMLCanvasElement.prototype.getContext = new Proxy(original, {
+      apply(target, canvas, args) {
+        area = Math.max(area, canvas.width * canvas.height)
+        return Reflect.apply(target, canvas, args)
+      },
+    })
+    try {
+      const file = await renderImage(useEditor.getState().project, { width: 9000, height: 5600 })
+      const view = new DataView(await file.slice(0, 24).arrayBuffer())
+      return [file.type, view.getUint32(16), view.getUint32(20), area]
+    } finally {
+      HTMLCanvasElement.prototype.getContext = original
+    }
+  })
+  expect(info.slice(0, 3)).toEqual(['image/png', 9000, 5600])
+  expect(info[3]).toBeLessThanOrEqual(4096 * 512)
+})
+
+test('超大 PNG 可在分块合成时取消，保留设置并可重新导出', async ({ page }) => {
+  await seed(page)
+  await settings(page)
+  await field(page, '导出宽度').fill('50000')
+  await button(page, '确认导出').click()
+  await button(page, '取消任务').click({ timeout: 5000 })
+  await expect(page.locator('.operation')).toHaveCount(0)
+  await settings(page)
+  await expect(field(page, '导出宽度')).toHaveValue('50000')
+  await button(page, '1×').click()
+  await download(page, 320, 160)
 })

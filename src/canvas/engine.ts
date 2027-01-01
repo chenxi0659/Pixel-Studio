@@ -7,6 +7,7 @@ import { presetLayers } from '../core/presetEdit'
 import { blockedGroupIds } from '../core/selection'
 import { useEditor, setViewportSize } from '../core/store'
 import type { Change, Editor, Layer } from '../model'
+import { finishPreviewFrame } from '../assets/proxy'
 import { drawLayer } from '../render'
 import { attachPrivacy, finishFieldEdit } from './privacy'
 import { attachRedactionControls } from './redactionControls'
@@ -129,7 +130,9 @@ export function mountWorkspace(host: HTMLDivElement, setMissingLayer: (missing: 
     missingLayer = true
   }
   canvas.on('after:render', ({ ctx }) => {
-    if (ctx !== canvas.getContext() || warningVisible === missingLayer) return
+    if (ctx !== canvas.getContext()) return
+    finishPreviewFrame()
+    if (warningVisible === missingLayer) return
     warningVisible = missingLayer
     setMissingLayer(missingLayer)
   })

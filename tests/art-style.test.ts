@@ -11,6 +11,12 @@ import { MAX_MANIFEST_BYTES } from '../src/project/archive'
 import { measureManifest } from '../src/project/pack'
 import { validateProject } from '../src/project/schema'
 
+// Exercise rollback at small test limits without allocating a ZIP32-sized document.
+vi.mock('../src/project/limits', () => ({
+  MAX_MANIFEST_BYTES: 4 * 1024 * 1024,
+  MAX_LAYERS: 10_000,
+}))
+
 const get = useEditor.getState
 const torn = artRecipes.find(({ recipe }) => recipe.frame === 'torn')!.recipe
 const seed = 42
@@ -289,13 +295,13 @@ describe('art style commands', () => {
     reject(torn, /无法容纳/)
   })
 
-  it('refuses just the added tape at the real 4 MiB limit without losing redo', () => {
+  it('refuses just the added tape at the simulated 4 MiB limit without losing redo', () => {
     expect(get().applyArtStyle({ ...torn, tape: false }, seed)).toBe(true)
     const source = structuredClone(get().project)
     const bytes = () => measureManifest(captureProject(source)).size.manifestBytes
     source.layers[1].name += 'x'.repeat(MAX_MANIFEST_BYTES - bytes())
     expect(bytes()).toBe(MAX_MANIFEST_BYTES)
     load(source)
-    reject(torn, /4 MiB/)
+    reject(torn, /清单条目大小/)
   })
 })

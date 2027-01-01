@@ -10,6 +10,12 @@ import { MAX_MANIFEST_BYTES } from '../src/project/archive'
 import { measureManifest } from '../src/project/pack'
 import { validateProject } from '../src/project/schema'
 
+// Exercise rollback at small test limits without allocating a ZIP32-sized document.
+vi.mock('../src/project/limits', () => ({
+  MAX_MANIFEST_BYTES: 4 * 1024 * 1024,
+  MAX_LAYERS: 10_000,
+}))
+
 const get = useEditor.getState
 const options: ArtLayoutOptions = { mode: 'stack', tilt: 23, spread: 67, seed: 42 }
 const slots = [
@@ -270,7 +276,7 @@ it('keeps preset creation and a mixed selection containing a preset intact', () 
   })
 })
 
-it('rejects geometry growth past a real 4 MiB manifest and preserves the redo branch', () => {
+it('rejects geometry growth past a simulated 4 MiB manifest and preserves the redo branch', () => {
   const source = structuredClone(get().project)
   const bytes = (p: Project) => measureManifest(captureProject(p)).size.manifestBytes
   expect(get().rearrangeArt(options)).toBe(true)
@@ -282,5 +288,5 @@ it('rejects geometry growth past a real 4 MiB manifest and preserves the redo br
   const errors = vi.fn()
   onTestFinished(onEditError(errors))
   preservesRedo(() => reject())
-  expect(errors).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('4 MiB'))
+  expect(errors).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('清单条目大小'))
 })

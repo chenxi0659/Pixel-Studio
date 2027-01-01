@@ -254,10 +254,10 @@ describe('desktop boundary', () => {
     expect(native.stat).not.toHaveBeenCalled()
     expect(native.readFile).not.toHaveBeenCalled()
   })
-  it('checks the size before reading large native files', async () => {
+  it('rejects an empty native file before reading', async () => {
     native.open.mockResolvedValueOnce(['photo.jpg'])
-    native.stat.mockResolvedValueOnce({ size: 64 * 1024 * 1024 + 1, isFile: true })
-    await expect(pickImages()).rejects.toThrow('64 MiB')
+    native.stat.mockResolvedValueOnce({ size: 0, isFile: true })
+    await expect(pickImages()).rejects.toThrow('文件为空')
     expect(native.readFile).not.toHaveBeenCalled()
   })
   it.each(['png', 'jpeg', 'webp'] as const)(

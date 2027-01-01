@@ -5,15 +5,20 @@ import { PNG } from 'pngjs'
 import { normalizeAdjustments } from '../src/adjustments'
 import { defaultMarker, makeMarker } from '../src/marker'
 import type { Layer, Project } from '../src/model'
-import { decodeArchive, encodeArchive, MAX_MANIFEST_BYTES } from '../src/project/archive'
+import { decodeArchive, encodeArchive } from '../src/project/archive'
 import { createTextLayer } from '../src/text'
-import { openArchive, openAtLimit } from './budget-project'
+import {
+  openArchive,
+  openAtLimit,
+  simulateManifestLimit,
+  TEST_MANIFEST_BYTES,
+} from './budget-project'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const board = (...layers: Layer[]): Project => ({ version: 1, width: 640, height: 480, layers })
 
 async function checkClean(page: Page) {
-  await expect(page.locator('.notice')).toContainText('4 MiB')
+  await expect(page.locator('.notice')).toContainText('清单条目大小')
   await expect(page.locator('header').getByText('未保存', { exact: true })).toHaveCount(0)
   await expect(button(page, '撤销 (Ctrl+Z)')).toBeDisabled()
   await expect(page.locator('.draft-status')).toBeEmpty()
@@ -54,6 +59,30 @@ async function photoProject(page: Page, changes: Partial<Layer> = {}) {
   await page.locator('.ps-name', { hasText: '原图' }).click()
 }
 
+test('真实项目清单超过 4 MiB 仍可打开、改名和保存', async ({ page }) => {
+  const hidden = createTextLayer(0, 100, 100)
+  hidden.visible = false
+  hidden.text.content = 'x'.repeat(TEST_MANIFEST_BYTES + 1)
+  const layer = { ...createTextLayer(1, 320, 240), name: '标题' }
+  const project = board(hidden, layer)
+  const manifest = Buffer.from(
+    JSON.stringify({ format: 'pixel-studio', formatVersion: 1, project, assets: [] }),
+  )
+  await openArchive(page, encodeArchive(new Map([['project.json', manifest]])), 2)
+  await page.locator('.ps-name', { hasText: /^标题$/ }).dblclick()
+  const rename = page.getByLabel('图层名称')
+  await rename.fill('新版标题')
+  await rename.press('Enter')
+  await expect(button(page, '撤销 (Ctrl+Z)')).toBeEnabled()
+  const saving = page.waitForEvent('download')
+  await page.keyboard.press('Control+s')
+  const saved = decodeArchive(await readFile(await (await saving).path())).get('project.json')!
+  expect(saved.byteLength).toBeGreaterThan(TEST_MANIFEST_BYTES)
+  const result = JSON.parse(new TextDecoder().decode(saved))
+  expect(result.project.layers[1].name).toBe('新版标题')
+  expect(result.project.layers[0].text.content === hidden.text.content).toBe(true)
+})
+
 test('2B 图层重命名超限恢复原名，等长替换后可保存临界大小的项目', async ({ page }) => {
   const layer = { ...createTextLayer(1, 320, 240), name: '字' }
   await openAtLimit(page, { project: board(layer), files: [] })
@@ -71,7 +100,7 @@ test('2B 图层重命名超限恢复原名，等长替换后可保存临界大�
   await page.keyboard.press('Control+s')
   const archive = decodeArchive(await readFile(await (await saving).path()))
   const manifest = archive.get('project.json')!
-  expect(manifest.byteLength).toBe(4 * 1024 * 1024)
+  expect(manifest.byteLength).toBe(TEST_MANIFEST_BYTES)
   const { project }: { project: Project } = JSON.parse(new TextDecoder().decode(manifest))
   expect(project.layers[1].name).toBe('文')
 })
@@ -84,7 +113,7 @@ test('2B 输字超限后仍可继续，撤销只需一步，草稿恢复最后�
   await input.fill('第一段')
   await input.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(1, 2))
   await page.keyboard.insertText('超'.repeat(100))
-  await expect(page.locator('.notice')).toContainText('4 MiB')
+  await expect(page.locator('.notice')).toContainText('清单条目大小')
   await expect(input).toBeFocused()
   await expect(input).toHaveValue('第一段')
   await page.keyboard.insertText('二')
@@ -120,7 +149,7 @@ test('2B 亮度拖动超限后仍可拖回合法值，取消或松手只处理�
     const first = await field.inputValue()
     expect(Number(first)).toBeGreaterThan(1)
     await move(box.width * 0.35)
-    await expect(page.locator('.notice')).toContainText('4 MiB')
+    await expect(page.locator('.notice')).toContainText('清单条目大小')
     await expect(slider).toHaveValue(first)
     await expect(field).toHaveValue(first)
     await move(4)
@@ -153,7 +182,8 @@ test('2B 紧凑 V1 重新保存超限，拒绝剪切不写引用，批量删除�
         ':1e8',
       ),
     )
-  hidden.text.content += 'x'.repeat(MAX_MANIFEST_BYTES - compact().length)
+  hidden.text.content += 'x'.repeat(TEST_MANIFEST_BYTES - compact().length)
+  await simulateManifestLimit(page)
   await openArchive(
     page,
     encodeArchive(new Map([['project.json', compact()]])),
@@ -165,7 +195,7 @@ test('2B 紧凑 V1 重新保存超限，拒绝剪切不写引用，批量删除�
     window.dispatchEvent(new ClipboardEvent('cut', { clipboardData, cancelable: true }))
     return clipboardData.getData('text/plain')
   })
-  await expect(page.locator('.notice')).toContainText(/无法剪切.*4 MiB/)
+  await expect(page.locator('.notice')).toContainText(/无法剪切.*清单条目大小/)
   expect(token).toBe('')
   await checkClean(page)
   await expect(page.locator('[data-layer][data-active=true] .ps-name span')).toHaveText('序号 33')
@@ -175,7 +205,7 @@ test('2B 紧凑 V1 重新保存超限，拒绝剪切不写引用，批量删除�
   const saving = page.waitForEvent('download')
   await page.keyboard.press('Control+s')
   const archive = decodeArchive(await readFile(await (await saving).path()))
-  expect(archive.get('project.json')!.byteLength).toBeLessThan(MAX_MANIFEST_BYTES)
+  expect(archive.get('project.json')!.byteLength).toBeLessThan(TEST_MANIFEST_BYTES)
 })
 
 test('2B 超限滑块回到原值，应用裁剪失败保留裁剪框和比例', async ({ page }) => {

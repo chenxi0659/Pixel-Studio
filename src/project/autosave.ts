@@ -291,8 +291,8 @@ export function createAutosave(
           }
           let reason = '请手动保存项目'
           if (error instanceof Error && error.name === 'QuotaExceededError') reason = '本地空间不足'
-          else if (error instanceof Error && error.message.includes('256 MiB'))
-            reason = '项目超过 256 MiB，请移除部分图片后保存'
+          else if (error instanceof Error && error.message.includes('ZIP32'))
+            reason = '项目超过 ZIP32 格式容量，请移除部分图片后保存'
           report({ kind: 'error', message: '自动保存失败，' + reason })
         }
         return false

@@ -1,7 +1,12 @@
 import type { Project } from '../model'
 import { assetContentId, validAssetMime, validAssetName } from '../assets/fileInfo'
 import { collectAssetIds } from '../core/references'
-import { checkProjectSize, encodeArchive, exceedsProjectSize, measureArchive } from './archive'
+import {
+  checkProjectSize,
+  createArchiveWriter,
+  exceedsProjectSize,
+  measureArchive,
+} from './archive'
 import { parseManifest, LEGACY_FORMAT_VERSION, hasLayerState } from './manifest'
 import { migrateProject } from './schema'
 
@@ -90,13 +95,15 @@ export async function packProject(snapshot: ProjectSnapshot) {
   const manifest = prepareManifest(snapshot)
   // Pin immutable File references across awaits even if the caller reuses its snapshot array.
   const files = snapshot.files.map(({ id, file }) => ({ id, file }))
-  const entries = new Map<string, Uint8Array>()
+  const sizes = checkSnapshotFiles(snapshot)
+  sizes.set('project.json', manifest)
+  const writer = createArchiveWriter(sizes)
   for (const { id, file } of files) {
     const buffer = await file.arrayBuffer()
     if (buffer.byteLength !== file.size) throw Error('项目图片文件大小不符')
     if ((await assetContentId(buffer)) !== id) throw Error('项目图片内容与清单不匹配')
-    entries.set('assets/' + id, new Uint8Array(buffer))
+    writer.append('assets/' + id, new Uint8Array(buffer))
   }
-  entries.set('project.json', manifest)
-  return encodeArchive(entries)
+  writer.append('project.json', manifest)
+  return writer.finish()
 }

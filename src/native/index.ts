@@ -14,37 +14,28 @@ const formats = new Map([
   ['bmp', 'image/bmp'],
 ])
 const extensions = [...formats.keys()]
-const maxFileSize = 64 * 1024 * 1024
-const maxBatchSize = 256 * 1024 * 1024
-
-function checkFileSize(size: number, total: number) {
-  if (!size) throw new Error('文件为空。')
-  if (size > maxFileSize) throw new Error('单张图片不能超过 64 MiB。')
-  if (total + size > maxBatchSize) throw new Error('单次导入不能超过 256 MiB，请分批导入。')
+function checkFileSize(size: number) {
+  if (!Number.isSafeInteger(size) || size <= 0) throw new Error('文件为空。')
 }
 
 // Clipboard images may have no extension. Check the whole batch before decoding anything.
 export function checkImportSize(files: readonly File[]) {
-  let total = 0
   for (const file of files) {
-    checkFileSize(file.size, total)
-    total += file.size
+    checkFileSize(file.size)
   }
 }
 
-function validateFile(name: string, size: number, total: number) {
+function validateFile(name: string, size: number) {
   const mime = formats.get(name.split('.').pop()?.toLowerCase() ?? '')
   if (!mime) throw new Error('仅支持 PNG、JPEG、WebP 和 BMP 图片。')
-  checkFileSize(size, total)
+  checkFileSize(size)
   return mime
 }
 
 function browserFiles(list: ArrayLike<File> | null) {
   const files = Array.from(list ?? [])
-  let total = 0
   for (const file of files) {
-    validateFile(file.name, file.size, total)
-    total += file.size
+    validateFile(file.name, file.size)
   }
   return files
 }
@@ -52,19 +43,17 @@ function browserFiles(list: ArrayLike<File> | null) {
 async function nativeFiles(paths: string[], signal?: AbortSignal) {
   // Read sequentially to avoid buffering concurrent IPC responses for a large batch.
   const files: File[] = []
-  let total = 0
   for (const path of paths) {
     signal?.throwIfAborted()
     const name = path.split(/[\\/]/).pop() ?? ''
     const info = await stat(path)
     signal?.throwIfAborted()
     if (!info.isFile) throw new Error('请选择图片文件，暂不支持文件夹。')
-    const type = validateFile(name, info.size, total)
+    const type = validateFile(name, info.size)
     const data = await readFile(path)
     signal?.throwIfAborted()
-    validateFile(name, data.byteLength, total)
+    validateFile(name, data.byteLength)
     files.push(new File([data], name, { type }))
-    total += data.byteLength
   }
   return files
 }

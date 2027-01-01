@@ -73,8 +73,9 @@ async function writeBatch(
       const base = stem(name),
         key = base.toLowerCase()
       let n = counters.get(key) ?? 1
+      const first = n
       while (!(await unused(folder, numbered(base, n) + '.png'))) {
-        if (++n > 20000) throw Error('同名文件过多')
+        if (++n - first > 10000) throw Error('同名文件过多')
       }
       counters.set(key, n + 1)
       const file = await folder.getFileHandle(numbered(base, n) + '.png', { create: true })

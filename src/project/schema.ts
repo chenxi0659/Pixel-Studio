@@ -1,11 +1,12 @@
+import { MAX_LAYERS } from './limits'
 import { validCrop } from '../core/crop'
 import { fitPresetBackground, presetGeometry } from '../core/preset'
 import { imageOwners, layerKind } from '../core/references'
-import { MAX_COORDINATE } from '../core/size'
+import { isDimension, MAX_COORDINATE } from '../core/size'
 import type { Crop, Layer, PresetMask, Project, ProjectV2, ProjectV3 } from '../model'
 import { MAX_MANIFEST_BYTES } from './archive'
 
-export const MAX_LAYERS = 10_000
+export { MAX_LAYERS }
 const MAX_REDACTIONS = 10_000
 export const CURRENT_DOCUMENT_VERSION = 2 as const
 export const LEGACY_DOCUMENT_VERSION = 1 as const
@@ -271,11 +272,8 @@ export function validateProject(value: unknown): Project {
     throw Error('不支持此项目文档版本')
   const { width, height, layers } = value
   if (
-    !num(width, 1, 8192) ||
-    !num(height, 1, 8192) ||
-    !Number.isInteger(width) ||
-    !Number.isInteger(height) ||
-    width * height > 33554432 ||
+    !isDimension(width) ||
+    !isDimension(height) ||
     !Array.isArray(layers) ||
     layers.length > MAX_LAYERS
   )

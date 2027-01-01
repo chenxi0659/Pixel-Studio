@@ -1,3 +1,4 @@
+import { checkSize } from './size'
 import { contourPoints } from './contour'
 import { canCollage } from '../collageOptions'
 import { normalizeDecoration, sameDecoration } from '../decoration'
@@ -158,11 +159,6 @@ export function collageLayout(layers: readonly Layer[], options: CollageOptions)
         : arrangeGrid(tiles, options)
   const width = roundUp(result.width)
   const height = roundUp(result.height)
-  if (
-    !integerInRange(width, 1, 8192) ||
-    !integerInRange(height, 1, 8192) ||
-    width * height > 33554432
-  )
-    throw Error('拼图超出画布上限（边长 8192、总计 33554432 像素），请减小尺寸、间距或留白')
+  checkSize(width, height)
   return { layers: result.layers, width, height }
 }

@@ -106,7 +106,7 @@ it('expands grid cells for decoration and inherits only the chosen frame and sha
   expect(second.decoration?.radius).toBeUndefined()
 })
 
-it('rejects unsupported selections, input ranges and either kind of canvas overflow', () => {
+it('rejects invalid selections and input ranges but accepts large layouts', () => {
   const pictures = Array.from({ length: 10 }, (_, index) => picture(String(index), { height: 40 }))
   expect(() => collageLayout([picture('grouped', { groupId: 'g' }), pictures[0]], options)).toThrow(
     '未成组',
@@ -114,10 +114,9 @@ it('rejects unsupported selections, input ranges and either kind of canvas overf
   expect(() => collageLayout([picture('flat', { width: 0 }), pictures[0]], options)).toThrow('尺寸')
   expect(() => collageLayout(pictures, { ...options, mode: 'nine' })).toThrow('9 张')
   expect(() => collageLayout(pictures, { ...options, gap: 1.2 })).toThrow('整数')
-  expect(() => collageLayout(pictures, { ...options, size: 2048 })).toThrow('画布上限')
-  expect(() =>
-    collageLayout(pictures.slice(0, 9), { ...options, mode: 'nine', size: 2048 }),
-  ).toThrow('画布上限')
+  expect(collageLayout(pictures, { ...options, size: 2048 }).width).toBeGreaterThan(8192)
+  const grid = collageLayout(pictures.slice(0, 9), { ...options, mode: 'nine', size: 2048 })
+  expect(grid.width * grid.height).toBeGreaterThan(33554432)
 })
 
 for (const mode of ['heart', 'star'] as const) {
@@ -154,7 +153,8 @@ for (const mode of ['heart', 'star'] as const) {
             Math.max(a.x - b.right, b.x - a.right, a.y - b.bottom, b.y - a.bottom),
           ).toBeGreaterThanOrEqual(options.gap - 1e-7)
       }
-      expect(() => collageLayout(photos, { ...config, size: 2048 })).toThrow('画布上限')
+      const large = collageLayout(photos, { ...config, size: 2048 })
+      expect(large.width * large.height).toBeGreaterThan(33554432)
     },
   )
 }

@@ -8,7 +8,7 @@ import { attachClipboard, clipboardAssetIds } from './clipboard'
 
 // Exercise the real manifest and ZIP limits without allocating the image bytes.
 vi.mock('../assets', () => ({
-  getAsset: () => ({ file: { name: 'image.png', type: 'image/png', size: 64 * 1024 * 1024 } }),
+  getAsset: () => ({ file: { name: 'image.png', type: 'image/png', size: 1024 ** 3 } }),
 }))
 
 const get = useEditor.getState
@@ -95,7 +95,7 @@ it('refuses a cut one byte over the paste limit before replacing the previous to
   const before = get()
   expect(before.canRedo).toBe(true)
   send('cut')
-  expect(error).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/剪切.*4 MiB/))
+  expect(error).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/剪切.*清单条目大小/))
   expect(setData).not.toHaveBeenCalled()
   expect(notify).not.toHaveBeenCalled()
   expect(get()).toBe(before)
@@ -144,7 +144,7 @@ it('preserves redo on oversize paste and retries with shared assets in one selec
   send('copy')
   notify.mockClear()
 
-  // Four distinct 64 MiB sources plus the manifest exceed the archive budget.
+  // Four distinct 1 GiB sources plus the manifest exceed the archive budget.
   get().loadProject({ ...board, layers: [image('c'), image('d'), image('e', 'a')] })
   get().selectMany(['e', 'c'])
   get().remove('d')
@@ -155,7 +155,7 @@ it('preserves redo on oversize paste and retries with shared assets in one selec
   const updates = vi.fn()
   onTestFinished(useEditor.subscribe(updates))
   send('paste')
-  expect(error).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^无法粘贴图层：.*256 MiB/))
+  expect(error).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^无法粘贴图层：.*ZIP32/))
   expect(notify).not.toHaveBeenCalled()
   expect(updates).not.toHaveBeenCalled()
   expect(get()).toBe(before)
@@ -240,3 +240,6 @@ it('rejects a colliding ID source without dropping the snapshot or redo, then re
   expect(get().project.layers).toHaveLength(2)
   expect(get().project.layers[1].groupId).not.toBe(id)
 })
+
+// A tiny test container exercises real cut rollback without a multi-GiB fixture.
+vi.mock('../project/limits', () => ({ MAX_MANIFEST_BYTES: 4 * 1024 * 1024, MAX_LAYERS: 10_000 }))

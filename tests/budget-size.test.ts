@@ -12,6 +12,12 @@ import { checkEdit, warmProject } from '../src/project/budget'
 import { packProject, prepareManifest, type ProjectSnapshot } from '../src/project/pack'
 import { createTextLayer } from '../src/text'
 
+// Exercise rollback at small test limits without allocating a ZIP32-sized document.
+vi.mock('../src/project/limits', () => ({
+  MAX_MANIFEST_BYTES: 4 * 1024 * 1024,
+  MAX_LAYERS: 10_000,
+}))
+
 const original = 'd'.repeat(64)
 const larger = 'e'.repeat(64)
 
@@ -19,7 +25,7 @@ const larger = 'e'.repeat(64)
 function snapshot(project: Project): ProjectSnapshot {
   const files = project.layers.flatMap(({ assetId: id }) => {
     if (!id) return []
-    const size = 64 * 1024 * 1024 - (id === original ? 8192 : id === larger ? 8191 : 0)
+    const size = 1024 ** 3 - (id === original ? 8192 : id === larger ? 8191 : 0)
     const file = Object.defineProperty(new File([], '图📷.png'), 'size', { value: size })
     return [{ id, file }]
   })
@@ -79,8 +85,8 @@ it('matches full serialization across mixed edits, asset replacement, reorder an
     return next
   }
   function reject(previous: Project, next: Project) {
-    expect(() => prepareManifest(snapshot(next))).toThrow('256 MiB')
-    expect(() => checkEdit(previous, next, capture)).toThrow('256 MiB')
+    expect(() => prepareManifest(snapshot(next))).toThrow('ZIP32')
+    expect(() => checkEdit(previous, next, capture)).toThrow('ZIP32')
   }
 
   // An isolated surrogate takes six JSON bytes. Completing the emoji uses four UTF-8 bytes.
@@ -156,7 +162,7 @@ it('accepts the exact canonical V2 limit but rejects one extra byte before repla
   }
   const current = await prepareProject(archive(0))
   expect(prepareManifest(captureProject(current.project))).toHaveLength(MAX_MANIFEST_BYTES)
-  await expect(prepareProject(archive(1))).rejects.toThrow('4 MiB')
+  await expect(prepareProject(archive(1))).rejects.toThrow('清单条目大小')
 })
 
 it('requires a three-byte saving after a V1 exponent expands and negative zero contracts', async () => {
@@ -184,7 +190,7 @@ it('requires a three-byte saving after a V1 exponent expands and negative zero c
   onTestFinished(editor.reset)
   editor.loadProject(opened)
   const insufficient = { ...opened, layers: [unchanged, { ...edited, name: '稿a' }] }
-  expect(() => prepareManifest(captureProject(insufficient))).toThrow('4 MiB')
+  expect(() => prepareManifest(captureProject(insufficient))).toThrow('清单条目大小')
   expect(editor.patch(edited.id, { name: '稿a' })).toBe(false)
   expect(editor.patch(edited.id, { name: '稿' })).toBe(true)
 

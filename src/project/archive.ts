@@ -1,8 +1,11 @@
+import { MAX_MANIFEST_BYTES } from './limits.ts'
+import { crc32 } from '../crc32.ts'
 /** All .pixproj versions use contiguous, uncompressed regular files. */
-export const MAX_ARCHIVE_BYTES = 256 * 1024 * 1024
-export const MAX_MANIFEST_BYTES = 4 * 1024 * 1024
+// ZIP32 reserves all-ones fields for ZIP64. Keep the native reader in sync.
+export const MAX_ARCHIVE_BYTES = 0xfffffffe
+export { MAX_MANIFEST_BYTES }
 
-const maxEntries = 1026
+const maxEntries = 0xfffe
 const localSignature = 0x04034b50
 const centralSignature = 0x02014b50
 const endSignature = 0x06054b50
@@ -20,28 +23,14 @@ function invalid(message: string): never {
 function entryLimit(name: string) {
   if (name === 'project.json') return MAX_MANIFEST_BYTES
   if (name === 'thumbnail.webp') return 512 * 1024
-  if (name.length === 71 && /^assets\/[0-9a-f]{64}$/.test(name)) return 64 * 1024 * 1024
+  if (name.length === 71 && /^assets\/[0-9a-f]{64}$/.test(name)) return MAX_ARCHIVE_BYTES
   return invalid('包含未允许的条目路径')
 }
 
 function checkEntry(name: string, size: number) {
   const limit = entryLimit(name)
-  if (name === 'project.json' && size > limit) invalid('清单条目大小超过 4 MiB，请减少图层或内容')
-  if (size < 1 || size > limit) invalid('条目大小超出范围')
-}
-
-const crcTable = Uint32Array.from({ length: 256 }, (_, byte) => {
-  let crc = byte
-  for (let bit = 0; bit < 8; bit++) {
-    crc = (crc >>> 1) ^ ((crc & 1) !== 0 ? 0xedb88320 : 0)
-  }
-  return crc
-})
-
-function crc32(bytes: Uint8Array) {
-  let crc = 0xffffffff
-  for (let i = 0; i < bytes.length; i++) crc = (crc >>> 8) ^ crcTable[(crc ^ bytes[i]) & 255]
-  return (crc ^ 0xffffffff) >>> 0
+  if (name === 'project.json' && size > limit) invalid('清单条目大小超出 ZIP32 格式容量')
+  if (!Number.isSafeInteger(size) || size < 1 || size > limit) invalid('条目大小超出范围')
 }
 
 function dataView(bytes: Uint8Array) {
@@ -60,7 +49,7 @@ export function exceedsProjectSize({ manifestBytes, archiveBytes }: ProjectSize)
 
 export function checkProjectSize({ manifestBytes, archiveBytes }: ProjectSize) {
   checkEntry('project.json', manifestBytes)
-  if (archiveBytes > MAX_ARCHIVE_BYTES) invalid('超过 256 MiB')
+  if (archiveBytes > MAX_ARCHIVE_BYTES) invalid('超过 ZIP32 格式容量')
 }
 
 /** Measure a canonical re-save even if its JSON grows beyond the original on-disk budget. */
@@ -89,13 +78,20 @@ export function archiveLayout(entries: EntrySizes) {
   return { total: size.archiveBytes, directoryStart, directorySize }
 }
 
-export function encodeArchive(entries: ReadonlyMap<string, Uint8Array>): Uint8Array<ArrayBuffer> {
+/** Allocate the output once, then copy and release each source independently. */
+export function createArchiveWriter(entries: EntrySizes) {
   const { total, directoryStart, directorySize } = archiveLayout(entries)
   const output = new Uint8Array(total)
   const metadata = dataView(output)
   let local = 0
   let central = directoryStart
-  for (const [name, bytes] of entries) {
+  const pending = new Map<string, number>()
+  for (const [name, entry] of entries) pending.set(name, entry.byteLength)
+  const count = pending.size
+
+  function append(name: string, bytes: Uint8Array) {
+    if (pending.get(name) !== bytes.byteLength) invalid('写入条目与清单不符')
+    pending.delete(name)
     const filename = encoder.encode(name)
     const size = bytes.byteLength
     const crc = crc32(bytes)
@@ -125,12 +121,22 @@ export function encodeArchive(entries: ReadonlyMap<string, Uint8Array>): Uint8Ar
     local += localSize + filename.length + size
     central += centralSize + filename.length
   }
-  metadata.setUint32(central, endSignature, true)
-  metadata.setUint16(central + 8, entries.size, true)
-  metadata.setUint16(central + 10, entries.size, true)
-  metadata.setUint32(central + 12, directorySize, true)
-  metadata.setUint32(central + 16, directoryStart, true)
-  return output
+  function finish() {
+    if (pending.size) invalid('写入条目不完整')
+    metadata.setUint32(central, endSignature, true)
+    metadata.setUint16(central + 8, count, true)
+    metadata.setUint16(central + 10, count, true)
+    metadata.setUint32(central + 12, directorySize, true)
+    metadata.setUint32(central + 16, directoryStart, true)
+    return output
+  }
+  return { append, finish }
+}
+
+export function encodeArchive(entries: ReadonlyMap<string, Uint8Array>): Uint8Array<ArrayBuffer> {
+  const writer = createArchiveWriter(entries)
+  for (const [name, bytes] of entries) writer.append(name, bytes)
+  return writer.finish()
 }
 
 interface Entry {
@@ -205,7 +211,7 @@ function readDirectory(
 
 /** Returns read-only-by-convention views of the input after validating the full ZIP. */
 export function decodeArchive(bytes: Uint8Array): Map<string, Uint8Array> {
-  if (bytes.byteLength > MAX_ARCHIVE_BYTES) invalid('超过 256 MiB')
+  if (bytes.byteLength > MAX_ARCHIVE_BYTES) invalid('超过 ZIP32 格式容量')
   if (bytes.byteLength < endSize) invalid('已截断')
   const view = dataView(bytes)
   const end = bytes.byteLength - endSize

@@ -515,8 +515,8 @@ export function MaterialLibrary({ origin, frame, insert, close }: Props) {
                 <>
                   <h3>新建本机素材包</h3>
                   <p>
-                    选择一张或多张 PNG、JPEG、WebP、BMP 图片。最多 20 个包、100 张原图，合计 64
-                    MiB。请另存备份，清除应用数据会移除本机素材。
+                    选择一张或多张 PNG、JPEG、WebP、BMP 图片。最多 20 个包、100
+                    张原图。请另存备份，清除应用数据会移除本机素材。
                   </p>
                   <label>
                     素材包名称

@@ -14,7 +14,7 @@ import {
 import type { Actions, AutosaveMode, DraftStatus } from '../model'
 import { isImageLayer, resolveRedaction } from '../core/references'
 import { effectNames } from './layerActions'
-import { useEditor } from '../core/store'
+import { minimumZoom, useEditor } from '../core/store'
 import { Button, HintProvider, Item, Menu } from './primitives'
 import { TopBar, Rail, Help } from './navigation'
 import { Inspector, type ImageTab } from './Inspector'
@@ -95,7 +95,8 @@ function StatusBar({
   const presetMode = useEditor((s) => s.presetEdit?.mode)
   const selected = layers.find((layer) => layer.id === id)
   const child = resolveRedaction(layers, id)
-  const zoom = useEditor((s) => s.view.zoom)
+  const { zoom } = useEditor((s) => s.view)
+  const minZoom = useEditor((s) => minimumZoom(s.project))
   const { zoomTo } = useEditor.getState()
   const label = draftLabel(draftStatus, autosaveMode, projectWritable, projectConflict)
   return (
@@ -148,14 +149,15 @@ function StatusBar({
       >
         {label}
       </span>
-      <Button hint="缩小" disabled={zoom <= 0.02} onClick={() => zoomTo(zoom / 1.25)}>
+      <Button hint="缩小" disabled={zoom <= minZoom} onClick={() => zoomTo(zoom / 1.25)}>
         <Minus />
       </Button>
       <Menu
         align="end"
         trigger={
           <Button className="ps-zoom" size="small" aria-label="缩放比例">
-            {Number((zoom * 100).toFixed(1))}%<ChevronDown />
+            {Number(zoom < 0.02 ? (zoom * 100).toPrecision(2) : (zoom * 100).toFixed(1))}%
+            <ChevronDown />
           </Button>
         }
       >

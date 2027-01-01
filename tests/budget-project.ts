@@ -3,13 +3,26 @@ import { packProject, prepareManifest, type ProjectSnapshot } from '../src/proje
 import { createTextLayer } from '../src/text'
 import { enterEditor } from './enterEditor'
 
+export const TEST_MANIFEST_BYTES = 4 * 1024 * 1024
+
+/** Exercise rollback without allocating a ZIP32-sized fixture. Only the routed page is constrained. */
+export async function simulateManifestLimit(page: Page) {
+  await page.route('**/src/project/limits.ts*', (route) =>
+    route.fulfill({
+      contentType: 'application/javascript',
+      body: `export const MAX_MANIFEST_BYTES = ${TEST_MANIFEST_BYTES}; export const MAX_LAYERS = 0xffffffff;`,
+    }),
+  )
+}
+
 /** Pad an archive without making the inspector or layer list lay out a huge string. */
 export async function openAtLimit(page: Page, { project, files }: ProjectSnapshot, spareBytes = 0) {
+  await simulateManifestLimit(page)
   const hidden = createTextLayer(0, 100, 100)
   hidden.visible = false
   hidden.text.content = ''
   const snapshot = { project: { ...project, layers: [hidden, ...project.layers] }, files }
-  const remaining = 4 * 1024 * 1024 - spareBytes - prepareManifest(snapshot).byteLength
+  const remaining = TEST_MANIFEST_BYTES - spareBytes - prepareManifest(snapshot).byteLength
   hidden.text.content = '字'.repeat(Math.floor(remaining / 3)) + 'x'.repeat(remaining % 3)
   await openArchive(page, await packProject(snapshot), snapshot.project.layers.length)
 }

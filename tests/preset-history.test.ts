@@ -14,6 +14,12 @@ import { attachClipboard, clipboardAssetIds } from '../src/native/clipboard'
 import { captureProject } from '../src/project'
 import { MAX_LAYERS, validateProject } from '../src/project/schema'
 
+// Exercise rollback at small test limits without allocating a ZIP32-sized document.
+vi.mock('../src/project/limits', () => ({
+  MAX_MANIFEST_BYTES: 4 * 1024 * 1024,
+  MAX_LAYERS: 10_000,
+}))
+
 const get = useEditor.getState
 const marker = (number: number) => makeMarker(defaultMarker, number, { x: 20, y: 30 })
 const ordinary = (): Project => ({ version: 2, width: 640, height: 480, layers: [marker(2)] })

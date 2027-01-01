@@ -105,7 +105,7 @@
 |12.3 关闭/仅恢复/双写配置、自动写项目|已实现，V2 Windows 专项通过|`5e3c27f` 实盘 V2 双写、撤销重做、另存和外部替换后撤销通过。`8a463e9` 文件资格同时核对归档版本与艺术装饰有无，切换资格仍保留草稿期限。V2 已实盘验证，`preset-storage` 验证跨版另存及恢复无授权，原生 IPC 为模拟。|
 |13 图片缓存、内存回收、不可见优化|部分实现|素材按内容去重，`collect` 释放 URL 与处理缓存；`drawProject` 跳过隐藏/透明层，`Picture.isOnScreen` 给阴影/外边距留例外。无完整进程树内存回落数据。|
 |13 原图和独立缩略图、低分代理、分块|部分实现|可见行 72 px 缩略图，打码隐藏缩略图。普通大图双轴投影 ≤ 原图 1/6 时可用 1/4 代理，总上限 800 万像素。复杂滤镜和大型拼图尚未分块。|
-|13 高分辨率离屏|已实现|`renderImage` 直接按目标矩阵绘制；`png.spec.ts` 三档视图、`png-sized.spec.ts` 尺寸与像素。单边 8192、总 33,554,432 px，单 RGBA 面最高 128 MiB。|
+|13 高分辨率离屏|已实现|`renderImage` 直接按目标矩阵绘制；`png.spec.ts` 三档视图、`png-sized.spec.ts` 尺寸与像素。画布无固定边长和面积限制，大 PNG 分块合成。|
 |13 大量图层压力、卡顿、保存可靠性|部分实现|scripts/perf-editor.mjs 两轮四张 4K、300 层平移、保存、撤销、单图 4K/8K 导出及内存采样。尚需长稳和复杂多图。|
 |13 长任务状态、进度、取消|部分实现|批量导入和分别导出 PNG 可见进度并可取消，保留已写文件。单次编码不能中断。|
 
@@ -114,7 +114,7 @@
 1. **目录和版本**：`package.json`、`pnpm-lock.yaml`、`pnpm.cmd list --depth 0`、`tsconfig.json`、`src-tauri/{Cargo.toml,Cargo.lock}` 核实 Node 24.18.0 / pnpm 12.16.1、React 19.3.1、严格 TS 5.9.3、Vite 8.4.5、Tailwind 4.3.5、Radix 1.9.1、Fabric 7.4.0、Zustand 5.1.1、Tauri API 2.13.0 / CLI 与 Rust crate 2.13.1、dialog 2.9.0、fs 2.8.0、Rust 1.100.1 GNU。Vitest 4.1.12、Playwright 1.66.1；未更换框架或依赖。
 2. **现有数据流**：`main.tsx` 组织文件任务，`ui/index.tsx` 装配 `navigation`、`Inspector`、`LayerPanel`。`model.ts` 的 `Project.layers` 从底到顶；`core/store.ts` 的 `commit/settleEdit/restore/step` 保留最多 80 步项目和选择快照，脏状态按保存点引用判定。`selectedId` 为最后一个选中 ID，未必是层级最高。工具、视图、交互草案不独立写历史。`canvas/engine.ts` 用 `Picture` 映射对象，`object:modified` 解矩阵后一次 `patchMany`；`render.ts::drawLayer` 供 Fabric、`composite.ts::drawProject`、取色与导出共用。CSS 视口按 `(位置−平移)/缩放` 还原到项目，DPR 仅影响显示。沿用这些边界。
 3. **版本与引用**：`project/schema.ts` 校验 V1/V2 的 `assetId/text/annotation/marker` 互斥载荷，V3 另允许 `preset`。`core/references.ts`、`core/copyLayers.ts` 统一类型判别、素材遍历和副本 ID 重映射。旧项目与草稿读取迁移到 V2，紧凑 V1 例外保留。V3 打开及恢复均检查全局唯一所有权与容量，子图和图片背景只能是独立图片。文件授权独立于历史，见[架构](ARCHITECTURE.md)。
-4. **保存上限**：V1–V3 最多 10,000 层（V3 含子图和图片背景）、每个图片层 10,000 个打码区、4 MiB 清单、256 MiB 包、1026 项，图片单张 64 MiB/4800 万像素，素材不再限制累计像素。`checkProjectEdit` 保护提交与预览，超限不改选择、草稿或历史；预设内容变化时完整复核引用和容量。见 `layer-budget`、`edit-budget`、`preset-budget`、`preset-reflow` 和[测试](TESTING.md)。
+4. **保存范围** 由 ZIP32 容量和设备资源决定，素材无固定像素和字节额度。每图保留 10,000 个打码区。`checkProjectEdit` 保护提交与预览，超限不改选择、草稿或历史；预设内容变化时完整复核引用和容量。见 `layer-budget`、`edit-budget`、`preset-budget`、`preset-reflow` 和[测试](TESTING.md)。
 5. **打码关联，2E 已实施**：按原图局部坐标独立编辑，来源标识与局部标识组成选择键。持久化复用紧凑记录，V2 显隐和锁定用显式标记。删除来源会一并删除其子层，可一步撤销。具体排序、剪贴板与输出限制见[架构](ARCHITECTURE.md)与[用户说明](../README.md)。
 6. **几何与艺术分离**：保留普通 `groupId` 和已有快速排版。新增 `PresetMask` 管理窗口、背景与图像引用；分开存窗框、内容变换、背景初始框及父变换，控制框从窗口并集推导。B 的矩阵探针证实仅 `fullFrame` 不能保留内移/缩放。拆分需合成全链变换；变更数量与分离统一走重排预览，移除图保留普通层，应用才写一次历史。艺术配方可共用素材与排版基础，不套用窗口碰撞约束。
 7. **原生及性能**：`src-tauri/capabilities/editor.json` 只授权主窗必要事件、对话框及受限读取；写入走定向 Rust 命令。建议批量输出由 Rust 选目录、限制子路径并分张写。最近项目仅保存用户授权范围内的入口信息；草稿恢复后不能复用文件授权。先测量独立配置下多轮导入、编辑、撤销、导出、清空的耗时、帧时、峰值和回落，设内存停止条件再升 8K。旧版 `bundle.active=false`，开发 EXE 与安装包分开验收。

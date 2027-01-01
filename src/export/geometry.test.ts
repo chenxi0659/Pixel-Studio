@@ -6,7 +6,7 @@ import { renderImage } from './image'
 const board: Project = { version: 1, width: 320, height: 240, layers: [] }
 const region = { x: 17, y: 30, width: 100, height: 50 }
 
-it('keeps exact board dimensions and allows the last pixel and the output budget boundary', () => {
+it('keeps exact board dimensions and allows the last pixel and large output sizes', () => {
   expect(exportGeometry(board, board)).toEqual({
     source: { x: 0, y: 0, width: 320, height: 240 },
     scaleX: 1,
@@ -17,8 +17,8 @@ it('keeps exact board dimensions and allows the last pixel and the output budget
   expect(
     exportError(board, {
       region: { x: 319, y: 239, width: 1, height: 1 },
-      width: 8192,
-      height: 4096,
+      width: 16384,
+      height: 8192,
     }),
   ).toBeNull()
 })
@@ -67,8 +67,7 @@ it('rejects invalid region or output before accessing the DOM or allocating a su
     { width: 0 },
     { height: 0.5 },
     { width: Infinity },
-    { width: 8193 },
-    { width: 8192, height: 4097 },
+    { width: Number.MAX_SAFE_INTEGER + 1 },
   ]) {
     await expect(renderImage(board, { ...size, ...invalid, region })).rejects.toThrow(/宽高|像素/)
   }

@@ -88,20 +88,27 @@ function rejectEdit(action: string, error: unknown): false {
   return false
 }
 const snapshot = ({ project, selectedIds }: Editor) => ({ project, selectedIds })
-const clamp = (n: number) => Math.min(16, Math.max(0.02, n))
+function fitZoom(project: Project) {
+  const { width: w, height: h } = size
+  if (!w || !h) return 0.02
+  return Math.min(
+    Math.max(w - 112, w * 0.7) / project.width,
+    Math.max(h - 112, h * 0.7) / project.height,
+    1,
+  )
+}
+
+export function minimumZoom(project: Project) {
+  return Math.min(0.02, fitZoom(project))
+}
+
 function viewport(project: Project, view: View, value: number | 'fit'): View {
   const { width: w, height: h } = size
   if (value === 'fit') {
-    const zoom = clamp(
-      Math.min(
-        Math.max(w - 112, w * 0.7) / project.width,
-        Math.max(h - 112, h * 0.7) / project.height,
-        1,
-      ),
-    )
+    const zoom = fitZoom(project)
     return { zoom, x: (w - project.width * zoom) / 2, y: (h - project.height * zoom) / 2 }
   }
-  const zoom = clamp(value)
+  const zoom = Math.min(16, Math.max(minimumZoom(project), value))
   return {
     zoom,
     x: w / 2 - ((w / 2 - view.x) * zoom) / view.zoom,

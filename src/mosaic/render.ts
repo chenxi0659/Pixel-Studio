@@ -1,3 +1,4 @@
+import { checkRasterSize } from '../memory'
 import { previewFile } from '../assets'
 import { shape } from '../render'
 import { matchTiles, type RGB } from './match'
@@ -82,7 +83,6 @@ function plan(image: HTMLImageElement, options: MosaicOptions, preview: boolean)
   if (rows > 128) throw Error('纵向超过 128 行，请降低列数或使用较宽的目标图片')
   const width = Math.max(1, Math.round(Math.min(1, ratio) * size))
   const height = Math.max(1, Math.round(Math.min(1, 1 / ratio) * size))
-  if (width * height > 33554432) throw Error('输出超过 33554432 像素，请减小长边')
   const scale = preview ? Math.min(768 / size, 1) : 1
   const w = Math.round(width * scale),
     h = Math.round(height * scale)
@@ -141,13 +141,12 @@ export async function renderMosaic(
 ): Promise<Blob> {
   const { columns, opacity, size, strength, maxUses } = options
   if (
-    ![columns, opacity, size, strength, maxUses].every(Number.isInteger) ||
+    ![columns, opacity, size, strength, maxUses].every(Number.isSafeInteger) ||
     columns < 4 ||
     columns > 128 ||
     opacity < 0 ||
     opacity > 100 ||
     size < 256 ||
-    size > 8192 ||
     strength < 0 ||
     strength > 100 ||
     maxUses < 0 ||
@@ -165,6 +164,7 @@ export async function renderMosaic(
   progress('分析目标图片')
   const grid = await readPhoto(target, -1, async ({ image }) => plan(image, options, preview))
   const { w, h, rows, aspect } = grid
+  if (!preview) checkRasterSize(w, h)
   const colors: RGB[] = []
   const sample = surface(16, 16, true)
   try {

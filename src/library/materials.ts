@@ -9,8 +9,6 @@ export async function chooseMaterials() {
   const files = await pickImages((count) => {
     if (count > 100) throw Error('素材库最多保存 100 张图片')
   })
-  if (files.reduce((bytes, file) => bytes + file.size, 0) > 64 * 1024 * 1024)
-    throw Error('素材库原图合计不能超过 64 MiB')
   const items: LocalMaterial[] = []
   const ids = new Set<string>()
   for (const file of files) {

@@ -97,7 +97,7 @@ it('fits narrow boards, partial grids and the maximum pixel budget', () => {
   checkLayouts(10, 8192, 1, 512)
   checkLayouts(100, 1, 8192, 78)
   checkLayouts(11, 4, 3, 0)
-  checkLayouts(100, 8192, 4096, 512)
+  checkLayouts(100, 16384, 8192, 512)
 })
 
 it('rejects invalid arguments and insufficient capacity with a Chinese error', () => {
@@ -108,11 +108,10 @@ it('rejects invalid arguments and insufficient capacity with a Chinese error', (
   }
   for (const n of [1, 101, 2.5, NaN, Infinity]) invalid(n, 1920, 1080)
   for (const gap of [-1, 513, 1.5, NaN, Infinity]) invalid(2, 1920, 1080, gap)
-  for (const side of [0, 8193, 1.5, NaN, Infinity]) {
+  for (const side of [0, Number.MAX_SAFE_INTEGER + 1, 1.5, NaN, Infinity]) {
     invalid(2, side, 1080)
     invalid(2, 1080, side)
   }
-  invalid(2, 8192, 4097)
   invalid(2, 1, 1)
   invalid(2, 513, 513, 512)
   invalid(11, 5130, 1, 512)

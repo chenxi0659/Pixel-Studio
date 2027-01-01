@@ -1,7 +1,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core'
+import { MAX_ARCHIVE_BYTES } from '../project/archive'
 
 const extension = /\.pixproj$/i
-const maxProjectBytes = 256 * 1024 * 1024
 const defaultName = 'Pixel Studio.pixproj'
 
 export class ProjectConflictError extends Error {
@@ -26,7 +26,7 @@ interface ProjectInput extends ProjectFile {
 
 function checkSize(size: number) {
   if (size === 0) throw new Error('项目文件为空')
-  if (size > maxProjectBytes) throw new Error('项目文件不能超过 256 MiB')
+  if (size > MAX_ARCHIVE_BYTES) throw new Error('项目文件超过 ZIP32 格式容量')
 }
 
 function decodeNativeProject(result: ArrayBuffer): ProjectInput | null {
@@ -108,7 +108,14 @@ export async function writeProject(bytes: Uint8Array, token?: string): Promise<P
 
   const link = document.createElement('a')
   link.download = defaultName
-  const blob = new Blob([Uint8Array.from(bytes)], { type: 'application/zip' })
+  const blob = new Blob(
+    [
+      bytes.buffer instanceof ArrayBuffer
+        ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+        : Uint8Array.from(bytes),
+    ],
+    { type: 'application/zip' },
+  )
   const url = URL.createObjectURL(blob)
   link.href = url
   try {

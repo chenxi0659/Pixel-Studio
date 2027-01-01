@@ -18,6 +18,12 @@ import { MAX_MANIFEST_BYTES } from '../src/project/archive'
 import { measureManifest } from '../src/project/pack'
 import { validateProject } from '../src/project/schema'
 
+// Exercise rollback at small test limits without allocating a ZIP32-sized document.
+vi.mock('../src/project/limits', () => ({
+  MAX_MANIFEST_BYTES: 4 * 1024 * 1024,
+  MAX_LAYERS: 10_000,
+}))
+
 const get = useEditor.getState
 const errors = vi.fn()
 const remove = (...removeWindowIds: string[]) => ({ removeWindowIds, addLayerIds: [] })
@@ -512,7 +518,7 @@ it.each(['reflow', 'reuse'])(
     } else {
       reject(() => get().changePresetPicture({ kind: 'reuse', sourceWindowId: 'wb' }))
     }
-    expect(errors).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/4 MiB/))
+    expect(errors).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/清单条目大小/))
     expect(get().project).toBe(project)
     expect(edit()).toEqual(previous)
     expect(get()).toMatchObject({ selectedIds: ['parent'], canUndo: false, canRedo: true })
