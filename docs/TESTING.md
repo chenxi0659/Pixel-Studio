@@ -1,5 +1,13 @@
 # 验收方法
 
+## 2027-01-01 · 0.1.1 安装程序
+
+类型、lint、939 项单测、31 项 Edge 启动及恢复专项、前端和 Windows Release 构建通过。实测旧包 d3975d2 安装、运行时阻止静默更新、交互取消保留 0.1.0、确认更新到 0.1.1、恢复旧版真实草稿和测试偏好、保留同目录测试文件、同版静默修复、模拟较高注册版本阻止降级。另验全新静默安装、同名图层导出、三份程序六档图标及卸载。隔离注册和目录已清理。 离线手动运行新版安装包，不轮询服务器。便携版不登记安装信息。安装包未签名，缺 WebView2 时可能需要联网。未测其他电脑、断电回滚、实际素材库跨版迁移或第三方安装版，未重跑全套 Edge。
+
+桌面 PixelStudio-0.1.1-Win64 文件夹内的 PixelStudio-0.1.1-Win64-Setup.exe，167723839 字节，SHA-256 为 F1B14EA7F8AFF27BBF88EA8514EDAAE520D3FCA03107CE3FEC65DC4E43E58154。旧分享目录未动。
+
+本机 .tools/upgrade-011/test.ps1 以旧安装包和隔离 WebView2 配置建立草稿。dialogs.ps1 只操作本次启动的安装进程，fresh.ps1 验全新安装。测试目录和卸载注册不存在才允许开始，结束清理仅限本次安装，不删除应用数据。安装版主程序仅三字节打包标记由 UNK 变为 NSS。日志见 test.log 和 fresh.log。
+
 ## 2027-01-01 · 项目容量、画布与内存
 
 - `pnpm typecheck`、`pnpm lint`、`pnpm test --maxWorkers=2`（939 项）、Rust 离线测试 41 项、cargo fmt 检查、`pnpm build`（Tauri 前置）与 Windows x64 Release 无打包构建通过。

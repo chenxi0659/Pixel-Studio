@@ -1,6 +1,18 @@
 # Pixel Studio 检查点 · 2027-01-01
 
-## 当前检查点 · [大项目和自适应预览](../速读报告/2027-01-01-02-大项目与自适应预览.md)
+## 当前检查点 · [0.1.1 安装与更新](../速读报告/2027-01-01-03-Windows安装与原位更新.md)
+
+main 基线 25481b7，随单本地提交，未推送。同步 package.json、Cargo 与 Tauri 版本到 0.1.1。src-tauri/installer-hooks.nsh 校验原安装记录和版本、绕过先卸载及重选路径，拒绝覆盖使用中的程序。tauri.nsis.conf.json 引用备好的第三方声明。沿用软件图标、应用 ID 与数据位置。
+
+共享工作区按文件隔离，upgrade_review 只读检查默认先卸载与强关风险，upgrade_test 编写只读注册检查，主线实现安装钩子、打包和交互实测。最初的多页流程改为一次更新确认及完成提示。
+
+桌面 PixelStudio-0.1.1-Win64 文件夹内的 PixelStudio-0.1.1-Win64-Setup.exe，167723839 字节，SHA-256 为 F1B14EA7F8AFF27BBF88EA8514EDAAE520D3FCA03107CE3FEC65DC4E43E58154。旧分享目录未动。
+
+类型、lint、939 项单测、31 项 Edge 启动及恢复专项、前端和 Windows Release 构建通过。实测旧包 d3975d2 安装、运行时阻止静默更新、交互取消保留 0.1.0、确认更新到 0.1.1、恢复旧版真实草稿和测试偏好、保留同目录测试文件、同版静默修复、模拟较高注册版本阻止降级。另验全新静默安装、同名图层导出、三份程序六档图标及卸载。隔离注册和目录已清理。
+
+离线手动运行新版安装包，不轮询服务器。便携版不登记安装信息。安装包未签名，缺 WebView2 时可能需要联网。未测其他电脑、断电回滚、实际素材库跨版迁移或第三方安装版，未重跑全套 Edge。 后续安装包按语义版本递增。恢复阶段 7C 时按报告 02 补完整回归。 [交接](../HANDOFF.md)
+
+## 历史 · [大项目和自适应预览](../速读报告/2027-01-01-02-大项目与自适应预览.md)
 
 main 基线 06acae3，本批随单本地提交，未推送。共享工作树按文件分工，同时最多 4 个智能体。project_size 负责 ZIP、Tauri 项目和容量回归，canvas_size 负责画布尺寸和单测，adaptive_preview 负责代理队列。review_limits 独立审查发现缩放下限和保存副本问题，随后修复缩放。主线负责素材、内存策略、分块 PNG、取色、原生分层导出与验收。关键入口见 src/memory.ts、src/assets/proxy.ts、src/export/tiledPng.ts、src/project/archive.ts 和 src-tauri/src/project.rs。
 

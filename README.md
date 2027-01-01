@@ -1,6 +1,10 @@
 # Pixel Studio
 
-Windows 优先的离线桌面图片编辑器。当前开发版 0.1.0 支持在无限工作区排版、裁剪、蒙版、打码、标注、调色和自动拼图。可保存带原始素材的可编辑项目，恢复本地草稿，按画板、区域或选中图层导出 PNG、JPEG、WebP，或把透明 PNG 复制到系统剪贴板。
+Windows 优先的离线桌面图片编辑器。当前开发版 0.1.1 支持在无限工作区排版、裁剪、蒙版、打码、标注、调色和自动拼图。可保存带原始素材的可编辑项目，恢复本地草稿，按画板、区域或选中图层导出 PNG、JPEG、WebP，或把透明 PNG 复制到系统剪贴板。
+
+## Windows 安装和更新
+
+首次使用双击安装包。更新前先保存工作并关闭程序，用原 Windows 用户运行新版安装包，确认版本和安装位置后选“是”。原项目、草稿及设置继续使用。同版本可修复。便携版不登记安装信息，首次运行安装包会按新安装处理。当前不在线检查更新。
 
 ## 2.0 升级进度
 
@@ -210,7 +214,7 @@ pnpm tauri dev
 
 构建前自动核验 15 款字体及其授权。分享包须包含完整 dist/fonts（约 81 MiB），用 `node scripts/verify-fonts.mjs dist/fonts` 检查。禁止复用旧版剔除字体的临时构建目录。
 
-新克隆没有 .tools，请预先安装系统工具链。单独运行 `pnpm dev` 可在浏览器预览，请勿和 tauri dev 同时占用 localhost:1420。构建桌面程序使用 `pnpm tauri build --no-bundle`，默认输出在 src-tauri/target/release，加载本机便携环境脚本后改为 .tools/target/release。已用临时配置验证 Windows x64 NSIS 安装包，默认构建仍不打包，未签名。
+新克隆没有 .tools，请预先安装系统工具链。单独运行 `pnpm dev` 可在浏览器预览，请勿和 tauri dev 同时占用 localhost:1420。构建桌面程序使用 `pnpm tauri build --no-bundle`，默认输出在 src-tauri/target/release，加载本机便携环境脚本后改为 .tools/target/release。Windows x64 安装包构建需先将当前依赖和授权声明放在 `.tools/installer/Third-Party-Notices.txt`，再执行 `pnpm tauri bundle --ci --no-sign -b nsis -c src-tauri/tauri.nsis.conf.json`，与桌面构建使用相同的 CARGO_TARGET_DIR。默认构建不打包，安装包未签名。
 
 ## 使用
 

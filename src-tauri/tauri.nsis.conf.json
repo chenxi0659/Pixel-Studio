@@ -1,0 +1,9 @@
+{
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "resources": {
+      "../.tools/installer/Third-Party-Notices.txt": "Third-Party-Notices.txt"
+    }
+  }
+}
